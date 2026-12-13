@@ -1,6 +1,6 @@
 # Agent guidance
 
-These are initial defaults for review, not final architectural decisions. Use `Language Flashcard App Rough Spec.md` as the product reference; it is a draft, so flag ambiguities and consequential trade-offs rather than silently treating every suggestion as settled.
+These are initial defaults for review, not final architectural decisions. Use [the rough spec](docs/Language%20Flashcard%20App%20Rough%20Spec.md) as the product reference; it is a draft, so flag ambiguities and consequential trade-offs rather than silently treating every suggestion as settled.
 
 ## Product and scope
 
@@ -17,6 +17,8 @@ These are initial defaults for review, not final architectural decisions. Use `L
 - Prefer simple, well-maintained dependencies and static hosting. Do not add services, credentials, or network dependencies without a clear need and agreement.
 - Handle loading, empty, offline, and error states explicitly. Do not risk silent loss of user data; consider migration and backup implications when changing persisted data.
 - Follow established project conventions as the codebase develops. Avoid unrelated refactors and document non-obvious decisions or setup requirements.
+- Use the terms in the [glossary](docs/glossary.md) consistently in code and specifications.
+- Follow the [GitHub branching guide](docs/branching.md).
 
 ## Quality and verification
 

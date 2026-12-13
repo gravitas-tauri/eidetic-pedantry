@@ -1,4 +1,4 @@
-Checklist for step 2 of the suggested build order in `PROJECT_STRUCTURE.md`. App and deployment changes were combined in PR #1.
+Checklist for step 2 of the suggested build order in [PROJECT_STRUCTURE.md](../../PROJECT_STRUCTURE.md). App and deployment changes were combined in PR #1.
 
 **A. Decide first**
 
@@ -50,5 +50,5 @@ Checklist for step 2 of the suggested build order in `PROJECT_STRUCTURE.md`. App
 
 - [x] Record the configured URL and deployment considerations in the README.
 - [x] Use the GitHub Pages project subpath rather than a custom domain, as decided in section A.
-- [x] Mark step 2 done in `PROJECT_STRUCTURE.md`; step 3 (core model and events) is next.
+- [x] Mark step 2 done in [PROJECT_STRUCTURE.md](../../PROJECT_STRUCTURE.md); step 3 (core model and events) is next.
 

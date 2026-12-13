@@ -1,0 +1,118 @@
+# Glossary
+
+Draft v0.1. Terms used in the Rough Spec, `PROJECT_STRUCTURE.md` and the use cases. Items marked **(open)** are not yet decided and are collected at the end.
+
+## 1. Notes, cards and study
+
+- **Note**: one thing you want to remember (a word or phrase), with its content: front, back, context, source, tags. Notes hold content, cards hold scheduling.
+- **Card**: one thing to test, created from a note. A card references its note, has a card type, and holds its scheduling state. One note can have several cards.
+- **Card type**: the kind of question a card asks. Recognition (target to English), Production (English to target), Cloze (blank in a sentence), Gender/article, Conjugation, Declension, Listening.
+- **Phrase**: a note made of several words (for example "je m'en fous"). Phrases usually have no lexicon entry and no forms.
+- **Deck**: a named group of notes with its own settings, such as a language or a topic.
+- **Tag**: a free label on a note (source, topic, grammar point) used for filtering.
+- **Review**: one card shown, answered and graded. "Doing a review" means answering and grading a single card.
+- **Session**: a sitting that works through a queue of cards, i.e. a run of reviews.
+- **Review log**: the record of each review: which card, when, the grade, and the scheduling state before and after.
+- **Grade**: the person's own rating of how well they recalled a card: **Again**, **Hard**, **Good** or **Easy**. Not the same as the app's verdict on a typed answer (see **close**).
+- **Queue**: the ordered list of cards for a session, built by `core/selection`.
+- **Due date**: the date and time a card is next scheduled to be reviewed. A card is **due** once that time has arrived.
+- **Overdue**: due for some time already. How overdue a card is matters for ordering, especially in catch-up mode.
+- **New card**: a card that has never been reviewed.
+- **Learning / mature**: maturity stages after a card is first seen. Learning cards have short intervals; mature cards have long, stable ones. The exact threshold is open (see end).
+- **Lapse**: forgetting a card that was already learned, recorded when it is graded Again. A high lapse count marks a **weak spot**.
+- **Weak spot**: a lemma, tag or grammar category with a high lapse rate.
+- **Daily limit**: the cap on how many new cards and how many reviews are shown per day.
+- **Catch-up mode**: after time away, caps the session size and prioritises the cards most at risk of being forgotten, instead of showing the whole backlog.
+- **Sibling**: another card made from the same note.
+- **Bury**: hide a card's siblings, or a card itself, for the rest of the session or day, so related cards don't appear back to back.
+- **Suspend**: hide a card until the person turns it back on.
+- **Interleaving**: mixing card types and categories in a session instead of showing them in blocks.
+- **Filtered session**: a session limited to a deck, tag, language, card type, grammar category or weak spots.
+- **Cloze**: a sentence with a blank to fill in, used to practise grammar in context.
+- **Drill**: a fast run of generated cards on one grammar area, such as German dative or *avoir* in the present tense.
+
+## 2. Scheduling
+
+- **Scheduler**: the component that, given a card's state, a grade and the current time, returns the new state and due date. It sits behind an interface so algorithms can be swapped.
+- **FSRS** (Free Spaced Repetition Scheduler): the default scheduling algorithm. It models memory with three values per card (stability, difficulty and retrievability) and uses them to choose the next due date. Used here through the `ts-fsrs` package, behind our own `Scheduler` interface.
+- **SM-2**: an older, simpler scheduling algorithm. A possible alternative behind the same interface.
+- **Stability**: roughly how long a memory lasts. In FSRS, the time for the chance of recall to fall to 90%.
+- **Difficulty**: how hard a card is for this person. A per-card value in FSRS.
+- **Retrievability**: the estimated chance of recalling a card right now. It falls over time since the last review.
+- **Target retention**: the recall rate the scheduler aims for when picking due dates (for example 90%). Higher means more reviews. The default is open.
+- **Interval**: the time between one review and the next due date.
+- **Scheduling state**: everything the scheduler stores for a card (stability, difficulty, due date, lapses). Derived from the review log, so it can be recomputed.
+
+## 3. Answer checking
+
+- **Typed answer**: an answer entered by typing rather than revealing and self-grading.
+- **Matching**: comparing a typed answer to the expected one, with options for accents, capitalisation (such as German nouns), articles and typos.
+- **Strictness**: a setting for how exact matching must be.
+- **Close**: a verdict for a typed answer that is nearly right, such as a minor typo or a missing accent. Flagged rather than failed. The three verdicts are **correct**, **close** and **wrong**. It's the app's verdict; the grade is still the person's choice **(open)**.
+
+## 4. Language data
+
+- **Lexicon**: the built-in, read-only reference data for each language: words, their parts of speech, genders and inflected forms. It ships with the app as static files, separate from the person's notes. Not a dictionary of meanings.
+- **Lexeme**: a word as an abstract unit: a lemma plus its part of speech and meaning (the verb *avoir*, not the form *ai*).
+- **Lemma**: the dictionary headword a lexeme is listed under. See the table in section 5 for what it is per part of speech.
+- **Form** (inflected form): one concrete shape of a lexeme, such as *ai* or *avons* for *avoir*. Not to be confused with a UI form field.
+- **Inflection**: the changes a word undergoes for tense, person, number, gender or case.
+- **Feature tag**: a label on a form saying which grammatical feature it carries (tense, person, case, number).
+- **Language pack**: the data and rules for one language: genders, cases, tenses, article tables, and the generators that produce drill cards.
+- **Variant generation**: producing a set of cards from one word, for example every tense of one verb.
+- **Gender**: the grammatical gender of a noun (masculine, feminine, neuter, depending on language).
+- **Article**: the word that marks a noun's gender, number and case (*der/die/das*, *le/la*, *el/la*, *il/la*).
+- **Number**: singular or plural.
+- **Case**: the role a word plays in a sentence, marked by its form. German has nominative, accusative, dative and genitive.
+- **Declension**: how nouns, adjectives and articles change by case, number and gender (a German focus), plus Romance plurals.
+- **Conjugation**: how a verb changes by tense, mood, person and number.
+- **Tense / mood**: when an action happens (present, imperfect, future) and the attitude of the verb (indicative, subjunctive, imperative, conditional).
+- **Person**: who does the action (first, second or third, singular or plural).
+- **Agreement**: adjectives matching the gender and number of the noun they describe.
+- **Irregular**: a word that doesn't follow the language's regular rules, so its forms need to be stored explicitly.
+- **Reflexive verb**: a verb used with a reflexive pronoun (*se laver*, *sich waschen*).
+- **Separable verb**: a German verb whose prefix splits off in some constructions (*anrufen*: *ich rufe an*).
+- **Auxiliary verb**: the helper verb used to form compound tenses (*être/avoir*, *sein/haben*).
+
+## 5. Parts of speech
+
+A lexeme's part of speech decides which features apply, what its lemma is, and which drills make sense. Other parts of speech (adverbs, prepositions, and so on) are plain vocabulary with no forms for now.
+
+| Part of speech | Lemma is | Features that apply | Drill |
+|---|---|---|---|
+| Noun | singular (German: nominative singular) | gender, number, case (German), plural formation | gender/article, declension |
+| Verb | infinitive | tense, mood, person, number, auxiliary, reflexive, separable | conjugation |
+| Adjective | masculine singular | agreement (gender, number), case endings (German) | declension, agreement |
+
+## 6. Data and architecture
+
+- **Event**: an append-only record that something happened (note added, note edited, card reviewed, deck changed). Events are the source of truth.
+- **Event log**: the ordered list of all events. Two devices merge by taking the union of their logs, de-duplicated by event ID.
+- **Derived state**: anything rebuilt from the event log, such as current notes and card scheduling state. It can always be recomputed.
+- **Reducer**: a pure function that turns an event log into state.
+- **Schema version**: a number stored with events and records so older data can be migrated.
+- **Port**: an interface defined in `core` that the app needs from the outside world (storage, sync, audio, clock).
+- **Adapter**: an implementation of a port, such as the Dexie storage adapter or the Google Drive sync adapter.
+- **Module**: a self-contained feature (capture, review, decks, ...) that owns its UI and logic and exposes a small public API through `index.ts`.
+- **Core / infra / modules / app**: the four layers, with one-way dependencies. `core` is pure TypeScript, `infra` holds adapters, `modules` holds features, `app` wires everything together.
+
+## 7. Platform and sync
+
+- **PWA** (progressive web app): a web app that can be installed to the Home Screen and run offline.
+- **Service worker**: a script the browser runs in the background that serves cached files, making offline use possible.
+- **Precache**: files saved up front when the app is installed. Here, the app shell. Language lexicon files are cached when first used instead.
+- **Offline-first / local-first**: the device holds the working copy of the data, and the app works without a connection. Sync is optional.
+- **IndexedDB / Dexie**: the browser's built-in database, and the library used to work with it.
+- **Sync**: copying the event log between devices through a sync adapter.
+- **`appDataFolder`**: a hidden Google Drive folder that only the app can see, used for sync. It needs only the narrow `drive.appdata` scope.
+- **TTS** (text to speech): the browser reading text aloud, used for audio.
+- **Import / export**: moving data in and out of the app as CSV, JSON or (later) Anki files.
+
+## Open points
+
+1. **Close versus grade.** Should the app suggest a grade from the typed-answer verdict (for example, close suggests Hard), or leave grading entirely to the person?
+2. **Maturity threshold.** When does a card count as mature? Anki's convention is an interval of 21 days or more. Pick a value, or leave it as a setting.
+3. **Target retention default.** FSRS commonly defaults to 90%. Confirm, and decide whether it's a user setting.
+4. **Lexicon versus dictionary.** The lexicon holds forms and grammar, not definitions. Is that the intended scope?
+5. **Phrases and the lexicon.** Can a phrase ever be linked to lexicon entries (for example the verb inside it), or only single words?
+6. **"Form".** Always say "inflected form" for grammar, so it isn't confused with a UI form.

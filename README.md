@@ -1,6 +1,13 @@
 # eidetic-pedantry
 Remember stuff.  With exacting detail.
 
+## Documentation
+
+- [Rough product spec](docs/Language%20Flashcard%20App%20Rough%20Spec.md) (draft)
+- [Project structure](docs/PROJECT_STRUCTURE.md) (draft)
+- [Glossary](docs/glossary.md)
+- [GitHub branching guide](docs/branching.md)
+
 ## Deployment
 
 The configured GitHub Pages URL is https://gravitas-tauri.github.io/eidetic-pedantry/. Vite's base path and the PWA manifest's start URL and scope must all remain `/eidetic-pedantry/`. Pages uses the GitHub Actions source and deploys from `main`.
