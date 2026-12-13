@@ -1,6 +1,12 @@
 # eidetic-pedantry
 Remember stuff.  With exacting detail.
 
+## Deployment
+
+The configured GitHub Pages URL is https://gravitas-tauri.github.io/eidetic-pedantry/. Vite's base path and the PWA manifest's start URL and scope must all remain `/eidetic-pedantry/`. Pages uses the GitHub Actions source and deploys from `main`.
+
+The app shell is available offline after an initial successful load. PWA updates require the user to reload; the update flow has been verified on iPhone. A future domain change may require reinstalling the app and updating any configured OAuth origins.
+
 ## Development
 
 Use Node.js 22.12+, 24 or 26+ and npm.

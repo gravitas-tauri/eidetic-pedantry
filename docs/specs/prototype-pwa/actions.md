@@ -1,4 +1,4 @@
-Checklist for 8.2, based on the repo as it stands: the scaffold is there, but there's no PWA support and no workflow yet. Each group below is one branch and PR, or you can combine them if you prefer.
+Checklist for step 2 of the suggested build order in `PROJECT_STRUCTURE.md`. App and deployment changes were combined in PR #1.
 
 **A. Decide first**
 
@@ -43,12 +43,12 @@ Checklist for 8.2, based on the repo as it stands: the scaffold is there, but th
 - [x] Open the URL in Safari and Add to Home Screen. Check the icon and name look right.
 - [x] Launch from the Home Screen: it should open full-screen without the Safari address bar.
 - [x] Turn on airplane mode, fully close the app, reopen it: it should still load.
-- [ ] Back online, merge a trivial change (e.g. new build text), reopen the app: the update prompt should appear and the new version should load after reload.
-- [ ] Note anything odd (layout under the notch or home bar, status bar colour, blank screen on cold start).
+- [x] Back online, merge a trivial change (e.g. new build text), reopen the app: the update prompt should appear and the new version should load after reload.
+- [x] Note anything odd (layout under the notch or home bar, status bar colour, blank screen on cold start).
 
 **G. Wrap up**
 
-- [ ] Record the final URL and any gotchas you hit in the README or `AGENTS.md`.
-- [ ] If you plan to use a custom domain, decide now, because switching later means reinstalling the app on each device and updating the Google OAuth origin.
-- [ ] Mark 8.2 done in `PROJECT_STRUCTURE.md` and move on to step 3 (core model and events).
+- [x] Record the configured URL and deployment considerations in the README.
+- [x] Use the GitHub Pages project subpath rather than a custom domain, as decided in section A.
+- [x] Mark step 2 done in `PROJECT_STRUCTURE.md`; step 3 (core model and events) is next.
 
