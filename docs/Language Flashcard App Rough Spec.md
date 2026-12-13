@@ -34,7 +34,7 @@ Primary user: a self-directed adult learner who reads, watches and travels in th
 
 ### 3.1 Card capture
 
-- Quick-add: front (target language phrase), back (English meaning), optional note/context/source.
+- Quick-add: front (target language phrase), back (English meaning), optional context and source.
 - Auto-assist (optional, user-triggered): suggest translation, detect part of speech, lemma, gender, example sentences, audio.
 - Add from clipboard, share sheet (mobile), or browser extension (later).
 - Bulk import: CSV/TSV, Anki deck export, paste-a-list.

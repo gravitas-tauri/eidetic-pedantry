@@ -1,6 +1,6 @@
 # Project Structure: Language Flashcard PWA
 
-Companion to the rough spec. Defines the codebase layout, module boundaries and the initial set of components. Draft v0.1.
+Companion to the [rough spec](Language%20Flashcard%20App%20Rough%20Spec.md). Defines the codebase layout, module boundaries and the initial set of components. Draft v0.1.
 
 ## 1. Stack
 
