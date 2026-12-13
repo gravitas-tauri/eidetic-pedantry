@@ -299,7 +299,7 @@ Exact shapes will change as the data model settles; the principle is that featur
 ## 8. Suggested build order (Phase 0)
 
 1. Scaffold: Vite + Vue 3 + TS, ESLint with boundary rules, Vitest.
-2. Deploy an empty PWA to GitHub Pages and verify the install and offline path on iPhone.
+2. **Done:** Deploy an empty PWA to GitHub Pages and verify the install and offline path on iPhone.
 3. `core/model` and `core/events` (types, reducer).
 4. `core/scheduler` with the FSRS adapter and tests.
 5. `core/selection` (basic due plus new-card queue) with tests.
