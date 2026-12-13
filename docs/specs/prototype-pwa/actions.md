@@ -21,10 +21,10 @@ Checklist for 8.2, based on the repo as it stands: the scaffold is there, but th
 
 **C. Deployment workflow (branch 2)**
 
-- [ ] Add the GitHub Actions workflow that builds the app and deploys to Pages on pushes to `main` (plus a manual trigger).
-- [ ] Check the current major versions of the actions against GitHub's Pages documentation before committing.
-- [ ] Make sure the workflow's permissions are the minimum needed.
-- [ ] Optionally run lint and tests in CI before the build.
+- [x] Add the GitHub Actions workflow that builds the app and deploys to Pages on pushes to `main` (plus a manual trigger).
+- [x] Check the current major versions of the actions against GitHub's Pages documentation before committing.
+- [x] Make sure the workflow's permissions are the minimum needed.
+- [x] Optionally run lint and tests in CI before the build.
 
 **D. Repo settings (browser, one-off)**
 
