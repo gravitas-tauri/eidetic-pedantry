@@ -1,0 +1,26 @@
+# Agent guidance
+
+These are initial defaults for review, not final architectural decisions. Use `Language Flashcard App Rough Spec.md` as the product reference; it is a draft, so flag ambiguities and consequential trade-offs rather than silently treating every suggestion as settled.
+
+## Product and scope
+
+- Build a calm, accessible, local-first language-learning PWA with Vue 3. Avoid ads, coercive gamification, and disruptive prompts.
+- Work in small, reviewable increments. Prioritise the Phase 0 loop: capture and manage phrases, review with FSRS, local persistence, and CSV import/export. Do not implement later phases unless requested.
+- Keep capture fast and the core review flow usable offline. User data belongs to the user; avoid requiring accounts or a server for core functionality.
+- Preserve the distinction between notes (content) and cards (independent scheduling). Treat review history as append-only; design changes with export, recovery, and eventual sync in mind.
+
+## Engineering defaults
+
+- Use Vue 3 idioms and small, focused components. Prefer TypeScript for new application code; keep domain logic separate from UI and persistence.
+- Put scheduling and storage behind interfaces. Prefer an established FSRS implementation over a home-grown scheduler, and keep scheduling logic deterministic and testable.
+- Design language-specific data and rules so additional languages do not require rewriting the core. Do not treat AI-generated grammar as authoritative.
+- Prefer simple, well-maintained dependencies and static hosting. Do not add services, credentials, or network dependencies without a clear need and agreement.
+- Handle loading, empty, offline, and error states explicitly. Do not risk silent loss of user data; consider migration and backup implications when changing persisted data.
+- Follow established project conventions as the codebase develops. Avoid unrelated refactors and document non-obvious decisions or setup requirements.
+
+## Quality and verification
+
+- Add focused tests for domain logic, scheduling, persistence and data import/export, including failure and edge cases. Keep tests deterministic and independent of network access where practical.
+- Verify changed behaviour with the smallest meaningful test set, then run broader checks when warranted. Report commands run and any checks not performed; do not invent commands before tooling exists.
+- Support keyboard use, semantic HTML, accessible labels and responsive layouts. Check that primary capture and review flows work on both desktop and mobile.
+- Never commit secrets or real user data. Ask before making destructive changes or introducing irreversible data migrations.
