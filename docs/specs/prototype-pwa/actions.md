@@ -9,15 +9,15 @@ Checklist for 8.2, based on the repo as it stands: the scaffold is there, but th
 
 **B. Prepare the app (branch 1)**
 
-- [ ] Add the PWA plugin as a dev dependency.
-- [ ] Configure the manifest: name, short name, `start_url`, `scope`, `display: standalone`, colours, icon entries.
-- [ ] Set the Vite `base` path to match your URL decision, and make sure `start_url` and `scope` agree with it.
-- [ ] Set the service worker to prompt-on-update rather than update silently.
-- [ ] Add the service worker registration and a "new version available, reload" toast in `app/pwa.ts`.
-- [ ] Make the placeholder page display something visible plus a build timestamp, so you can tell which version your phone is running.
-- [ ] Create placeholder icons: 192px, 512px, a maskable version, and a 180px Apple touch icon.
-- [ ] Add the iOS-specific tags to `index.html` (Apple touch icon, mobile web app capable, status bar style, viewport).
-- [ ] Run lint, tests and a production build locally, then preview the built output (not just the dev server) and check the manifest and service worker in your browser's dev tools.
+- [x] Add the PWA plugin as a dev dependency.
+- [x] Configure the manifest: name, short name, `start_url`, `scope`, `display: standalone`, colours, icon entries.
+- [x] Set the Vite `base` path to match your URL decision, and make sure `start_url` and `scope` agree with it.
+- [x] Set the service worker to prompt-on-update rather than update silently.
+- [x] Add the service worker registration and a "new version available, reload" toast in `app/pwa.ts`.
+- [x] Make the placeholder page display something visible plus a build timestamp, so you can tell which version your phone is running.
+- [x] Create placeholder icons: 192px, 512px, a maskable version, and a 180px Apple touch icon.
+- [x] Add the iOS-specific tags to `index.html` (Apple touch icon, mobile web app capable, status bar style, viewport).
+- [x] Check the manifest and service worker in browser dev tools. Lint, tests, production build and HTTP preview checks pass locally.
 
 **C. Deployment workflow (branch 2)**
 
