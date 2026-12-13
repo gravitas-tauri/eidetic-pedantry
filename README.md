@@ -10,4 +10,4 @@ npm install
 npm run dev
 ```
 
-Run `npm run build`, `npm run lint`, and `npm test` for the production build, lint checks, and tests. The scaffold does not yet include PWA installation or offline support.
+Run `npm run build`, `npm run lint`, and `npm test` for the production build, lint checks, and tests. Use `npm run preview` to test the built PWA at `/eidetic-pedantry/`; service worker support requires localhost or HTTPS. After the first successful load, the app shell is available offline. Updates are installed when the user chooses to reload.
