@@ -28,21 +28,21 @@ Checklist for 8.2, based on the repo as it stands: the scaffold is there, but th
 
 **D. Repo settings (browser, one-off)**
 
-- [ ] Settings → Pages → Source: **GitHub Actions**.
-- [ ] Restrict the `github-pages` environment to deploy from `main` only.
-- [ ] If you made CI checks required in your ruleset, confirm the check names match the workflow's job names so merges aren't blocked.
+- [x] Settings → Pages → Source: **GitHub Actions**.
+- [x] Restrict the `github-pages` environment to deploy from `main` only.
+- [x] If you made CI checks required in your ruleset, confirm the check names match the workflow's job names so merges aren't blocked. No checks are currently required.
 
 **E. Ship it**
 
-- [ ] Open PR 1, review it, merge. Open PR 2, review it, merge.
-- [ ] Watch the Actions tab for the deploy and fix any failure (base path and Pages source are the usual causes).
-- [ ] Open the live URL on your computer and confirm the page loads, the manifest is found and the service worker registers.
+- [x] Merge the app and deployment changes. Both were combined in PR #1.
+- [x] Watch the Actions tab for the deploy and fix any failure (base path and Pages source are the usual causes). The build and deploy jobs succeeded.
+- [x] Open the live URL on your computer and confirm the page loads, the manifest is found and the service worker registers.
 
 **F. Verify on the iPhone**
 
-- [ ] Open the URL in Safari and Add to Home Screen. Check the icon and name look right.
-- [ ] Launch from the Home Screen: it should open full-screen without the Safari address bar.
-- [ ] Turn on airplane mode, fully close the app, reopen it: it should still load.
+- [x] Open the URL in Safari and Add to Home Screen. Check the icon and name look right.
+- [x] Launch from the Home Screen: it should open full-screen without the Safari address bar.
+- [x] Turn on airplane mode, fully close the app, reopen it: it should still load.
 - [ ] Back online, merge a trivial change (e.g. new build text), reopen the app: the update prompt should appear and the new version should load after reload.
 - [ ] Note anything odd (layout under the notch or home bar, status bar colour, blank screen on cold start).
 
