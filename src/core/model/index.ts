@@ -2,6 +2,12 @@ export const DEFAULT_DECK_ID = 'default' as const
 
 export type JsonValue = null | boolean | number | string | readonly JsonValue[] | { readonly [key: string]: JsonValue }
 
+/**
+ * Persistable per-card scheduling snapshot. `scheduler` identifies the
+ * implementation and state format; `data` is opaque to callers and must be
+ * passed back unchanged to a compatible scheduler. It summarizes prior
+ * reviews for scheduling, rather than storing the complete review log.
+ */
 export interface SchedulingState {
   readonly scheduler: string
   readonly data: JsonValue

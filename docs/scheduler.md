@@ -1,0 +1,5 @@
+# Scheduler contract
+
+The core scheduler interface accepts and returns scheduler-neutral `SchedulingState` values. Times passed to it are UTC ISO 8601 strings with millisecond precision (as produced by `Date.toISOString()`); the caller supplies the time. The FSRS adapter returns a new state without changing the input and rejects reviews earlier than the previous review.
+
+The `fsrs-6/v1` state contains JSON-serializable `ts-fsrs` card fields, including its due date and last review. The adapter uses the pinned `ts-fsrs` 5.4.2 default parameters with fuzz disabled for deterministic replay. Changing the library version, parameters, or state format can change replay results: preserve the old behavior or introduce a versioned adapter and migration strategy before changing them. The event log and persistence are separate work; this adapter does not store review history.
