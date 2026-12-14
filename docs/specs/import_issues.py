@@ -4,16 +4,23 @@
 Pass 1: create labels and milestones, then one issue per UC-xx / FD-xx item,
         recording which GitHub issue number each ID received.
 Pass 2: rewrite each issue body so its dependencies are real issue links
-        ("Blocked by #12 (UC-21)"), and optionally set GitHub's native
-        "blocked by" relationship.
+        ("Blocked by #12 (UC-21)"). This is text only; GitHub search cannot
+        filter on it.
+Pass 3: set GitHub's native "blocked by" relationships (the ones shown under
+        "Relationships" in the issue sidebar and used by `-is:blocked`).
+        Skips links that already exist, retries when GitHub rate-limits, and
+        verifies the result, exiting non-zero if anything is missing.
+Check:  read-only. Compare the native relationships on GitHub with the
+        dependencies in the markdown and report any that are missing.
 
 Usage:
     gh auth login                                  # once
-
-                 # print what would happen
-    python3 import_issues.py                       # run both passes
+    python3 import_issues.py --dry-run             # print what would happen
+    python3 import_issues.py                       # passes 1, 2 and 3
     python3 import_issues.py --pass 1              # only create issues
-    python3 import_issues.py --pass 2              # only link dependencies
+    python3 import_issues.py --pass 2              # only rewrite body text
+    python3 import_issues.py --pass 3              # only native relationships
+    python3 import_issues.py --pass check          # verify, change nothing
 
 The mapping (ID -> issue number) is saved to issue-map.json after every issue
 is created, so a failed or interrupted run can be resumed by running the
@@ -204,13 +211,21 @@ class Gh:
     def edit_issue_body(self, number, body):
         self.run(["issue", "edit", str(number), "-R", self.repo, "--body-file", "-"], stdin=body)
 
-    def add_native_dependency(self, blocked_number, blocker_number):
-        """Best effort: GitHub's own 'blocked by' relationship (REST API)."""
-        blocker_id = self.run(["api", f"repos/{self.repo}/issues/{blocker_number}",
-                               "--jq", ".id"], read_only=True) if not self.dry_run else "<id>"
+    def issue_id(self, number):
+        """The numeric id (not the #number) the dependencies API needs."""
+        return int(self.run(["api", f"repos/{self.repo}/issues/{number}", "--jq", ".id"],
+                            read_only=True))
+
+    def list_blockers(self, number):
+        """Issue numbers that currently block this issue (native relationship)."""
+        out = self.run(["api", f"repos/{self.repo}/issues/{number}/dependencies/blocked_by?per_page=100",
+                        "--jq", ".[].number"], read_only=True)
+        return {int(line) for line in out.splitlines() if line.strip()}
+
+    def add_blocker(self, number, blocker_id):
         self.run(["api", "-X", "POST",
-                  f"repos/{self.repo}/issues/{blocked_number}/dependencies/blocked_by",
-                  "-F", f"issue_id={blocker_id}"])
+                  f"repos/{self.repo}/issues/{number}/dependencies/blocked_by",
+                  "--input", "-"], stdin=json.dumps({"issue_id": blocker_id}))
 
 
 def shell_quote(arg):
@@ -283,11 +298,15 @@ def pass_one(gh, items, phases, mapping, map_path, delay):
           else f"Dry run: would create {created} issue(s).")
 
 
-def pass_two(gh, items, mapping, native):
-    print("Pass 2: dependencies")
+def require_all_mapped(items, mapping):
     missing = [i["id"] for i in items if i["id"] not in mapping]
     if missing:
         sys.exit("These IDs have no issue number yet; run pass 1 first: " + ", ".join(missing))
+
+
+def pass_two(gh, items, mapping):
+    print("Pass 2: dependency links in issue bodies")
+    require_all_mapped(items, mapping)
 
     updated = 0
     for item in items:
@@ -298,14 +317,98 @@ def pass_two(gh, items, mapping, native):
         updated += 1
         print(f"  {item['id']} (#{number}) blocked by "
               + ", ".join(f"#{mapping[d]}" for d in item["deps"]))
-        if native:
-            for dep in item["deps"]:
-                try:
-                    gh.add_native_dependency(number, mapping[dep])
-                except RuntimeError as err:
-                    print(f"    warning: native dependency {dep} -> {item['id']} failed: "
-                          f"{str(err).splitlines()[-1]}")
     print(f"Updated {updated} issue(s).")
+
+
+RATE_LIMIT_HINTS = ("rate limit", "spam", "abuse")
+
+
+def add_with_retry(gh, number, blocker_id, retries, wait):
+    for attempt in range(1, retries + 2):
+        try:
+            gh.add_blocker(number, blocker_id)
+            return None
+        except RuntimeError as err:
+            message = " ".join(str(err).split("\n")[1:]) or str(err)
+            limited = any(h in message.lower() for h in RATE_LIMIT_HINTS)
+            if limited and attempt <= retries:
+                print(f"    rate limited; waiting {wait * attempt:.0f}s (attempt {attempt}/{retries})")
+                time.sleep(wait * attempt)
+                continue
+            return message
+    return "gave up"
+
+
+def find_missing(gh, items, mapping):
+    """Compare GitHub's native relationships to the markdown. Returns (id, dep) pairs."""
+    missing = []
+    for item in items:
+        if not item["deps"]:
+            continue
+        actual = gh.list_blockers(mapping[item["id"]])
+        for dep in item["deps"]:
+            if mapping[dep] not in actual:
+                missing.append((item["id"], dep))
+    return missing
+
+
+def pass_three(gh, items, mapping, delay, retries, retry_wait):
+    print("Pass 3: native 'blocked by' relationships")
+    require_all_mapped(items, mapping)
+
+    ids = {}
+    added = existing = 0
+    failures = []
+
+    for item in items:
+        if not item["deps"]:
+            continue
+        number = mapping[item["id"]]
+        have = set() if gh.dry_run else gh.list_blockers(number)
+        for dep in item["deps"]:
+            blocker = mapping[dep]
+            label = f"{item['id']} (#{number}) blocked by {dep} (#{blocker})"
+            if blocker in have:
+                existing += 1
+                print(f"  already set: {label}")
+                continue
+            if blocker not in ids:
+                ids[blocker] = "<id>" if gh.dry_run else gh.issue_id(blocker)
+            error = add_with_retry(gh, number, ids[blocker], retries, retry_wait)
+            if error:
+                failures.append((label, error))
+                print(f"  FAILED: {label}\n          {error}")
+            else:
+                added += 1
+                print(f"  set: {label}")
+                if not gh.dry_run:
+                    time.sleep(delay)
+
+    print(f"Relationships: {added} set, {existing} already present, {len(failures)} failed.")
+    if gh.dry_run:
+        return 0
+
+    print("Verifying against GitHub...")
+    missing = find_missing(gh, items, mapping)
+    if missing:
+        print("Still missing: " + ", ".join(f"{a} <- {b}" for a, b in missing))
+    else:
+        print("All relationships are in place.")
+    return 1 if failures or missing else 0
+
+
+def pass_check(gh, items, mapping):
+    print("Check: native relationships vs the markdown")
+    require_all_mapped(items, mapping)
+    missing = find_missing(gh, items, mapping)
+    total = sum(len(i["deps"]) for i in items)
+    if missing:
+        print(f"{len(missing)} of {total} relationships are missing:")
+        for item_id, dep in missing:
+            print(f"  {item_id} (#{mapping[item_id]}) should be blocked by {dep} (#{mapping[dep]})")
+        return 1
+    print(f"All {total} relationships are in place.")
+    return 0
 
 
 def main():
@@ -313,11 +416,12 @@ def main():
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("file", nargs="?", default="use-cases.md", help="markdown file (default: use-cases.md)")
     parser.add_argument("--repo", default=DEFAULT_REPO, help=f"OWNER/REPO (default: {DEFAULT_REPO})")
-    parser.add_argument("--pass", dest="which", choices=["1", "2", "both"], default="both")
+    parser.add_argument("--pass", dest="which", choices=["1", "2", "3", "check", "all"], default="all")
     parser.add_argument("--map", default="issue-map.json", help="where to store the ID -> issue number map")
-    parser.add_argument("--delay", type=float, default=1.0, help="seconds to wait between issue creations")
-    parser.add_argument("--native-deps", action="store_true",
-                        help="also set GitHub's native 'blocked by' relationship (best effort, untested)")
+    parser.add_argument("--delay", type=float, default=1.0,
+                        help="seconds to wait between writes (issues and relationships)")
+    parser.add_argument("--retries", type=int, default=3, help="retries when GitHub rate-limits a relationship write")
+    parser.add_argument("--retry-wait", type=float, default=30.0, help="base seconds to wait before a retry")
     parser.add_argument("--dry-run", action="store_true", help="print the gh commands without running them")
     args = parser.parse_args()
 
@@ -333,10 +437,16 @@ def main():
     map_path = Path(args.map)
     mapping = load_map(map_path, args.repo)
 
-    if args.which in ("1", "both"):
+    status = 0
+    if args.which in ("1", "all"):
         pass_one(gh, items, phases, mapping, map_path, args.delay)
-    if args.which in ("2", "both"):
-        pass_two(gh, items, mapping, args.native_deps)
+    if args.which in ("2", "all"):
+        pass_two(gh, items, mapping)
+    if args.which in ("3", "all"):
+        status = pass_three(gh, items, mapping, args.delay, args.retries, args.retry_wait)
+    if args.which == "check":
+        status = pass_check(gh, items, mapping)
+    sys.exit(status)
 
 
 if __name__ == "__main__":
