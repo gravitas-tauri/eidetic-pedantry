@@ -23,6 +23,7 @@ describe('dependency boundaries', () => {
 
   async function violations(from: string, source: string) {
     const [result] = await eslint.lintText(source, { filePath: join(root, 'src', from) })
+    if (!result) throw new Error('ESLint returned no result')
     return result.messages.filter((message) => message.ruleId?.startsWith('boundaries/')).map((message) => message.message)
   }
 

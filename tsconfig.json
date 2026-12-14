@@ -1,9 +1,9 @@
 {
   "extends": "@vue/tsconfig/tsconfig.dom.json",
-  "include": ["src/**/*.ts", "src/**/*.vue", "tests/model.test.ts", "tests/scheduler.test.ts"],
+  "include": ["src/**/*.ts", "src/**/*.vue", "tests/**/*.ts"],
   "compilerOptions": {
     "strict": true,
     "noEmit": true,
-    "types": ["vite/client"]
+    "types": ["vite/client", "node"]
   }
 }

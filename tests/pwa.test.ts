@@ -21,7 +21,7 @@ describe('PWA updates', () => {
   it('prompts before applying an available update', async () => {
     registerPwa()
     expect(registerSW).toHaveBeenCalledWith(expect.objectContaining({ immediate: true }))
-    registerSW.mock.calls[0][0].onNeedRefresh()
+    registerSW.mock.calls[0]![0].onNeedRefresh()
     expect(pwaState.updateAvailable).toBe(true)
     expect(updateSW).not.toHaveBeenCalled()
     await reloadForUpdate()
@@ -30,7 +30,7 @@ describe('PWA updates', () => {
 
   it('reports registration and update failures', async () => {
     registerPwa()
-    registerSW.mock.calls[0][0].onRegisterError(new Error('registration failed'))
+    registerSW.mock.calls[0]![0].onRegisterError(new Error('registration failed'))
     expect(pwaState.error).toContain('Offline support')
     updateSW.mockRejectedValue(new Error('update failed'))
     await reloadForUpdate()
