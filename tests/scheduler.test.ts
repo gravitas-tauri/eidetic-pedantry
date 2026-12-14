@@ -35,6 +35,41 @@ describe('FSRS scheduler', () => {
     expect(replay()).toEqual(replay())
   })
 
+  it('preserves the fsrs-6/v1 replay contract for fixed reviews', () => {
+    const scheduler = createFsrsScheduler()
+    const initial: SchedulingState = {
+      scheduler: 'fsrs-6/v1',
+      data: { due: now, stability: 0, difficulty: 0, elapsed_days: 0, scheduled_days: 0, reps: 0, lapses: 0, learning_steps: 0, state: 0, last_review: null },
+    }
+    const reviews: { grade: Grade, timestamp: string, expected: SchedulingState }[] = [
+      {
+        grade: 'good', timestamp: '2026-01-01T12:00:00.000Z',
+        expected: { scheduler: 'fsrs-6/v1', data: { due: '2026-01-01T12:10:00.000Z', stability: 2.3065, difficulty: 2.11810397, elapsed_days: 0, scheduled_days: 0, reps: 1, lapses: 0, learning_steps: 1, state: 1, last_review: '2026-01-01T12:00:00.000Z' } },
+      },
+      {
+        grade: 'easy', timestamp: '2026-01-03T12:00:00.000Z',
+        expected: { scheduler: 'fsrs-6/v1', data: { due: '2026-01-22T12:00:00.000Z', stability: 18.52175344, difficulty: 1, elapsed_days: 2, scheduled_days: 19, reps: 2, lapses: 0, learning_steps: 0, state: 2, last_review: '2026-01-03T12:00:00.000Z' } },
+      },
+      {
+        grade: 'again', timestamp: '2026-02-20T12:00:00.000Z',
+        expected: { scheduler: 'fsrs-6/v1', data: { due: '2026-02-20T12:10:00.000Z', stability: 2.35224127, difficulty: 7.02698957, elapsed_days: 48, scheduled_days: 0, reps: 3, lapses: 1, learning_steps: 0, state: 3, last_review: '2026-02-20T12:00:00.000Z' } },
+      },
+      {
+        grade: 'hard', timestamp: '2026-02-20T12:10:00.000Z',
+        expected: { scheduler: 'fsrs-6/v1', data: { due: '2026-02-20T12:25:00.000Z', stability: 2.35224127, difficulty: 8.01160551, elapsed_days: 0, scheduled_days: 0, reps: 4, lapses: 1, learning_steps: 0, state: 3, last_review: '2026-02-20T12:10:00.000Z' } },
+      },
+    ]
+
+    let state = scheduler.initialState(now)
+    expect(state).toEqual(initial)
+    for (const review of reviews) {
+      state = JSON.parse(JSON.stringify(state)) as SchedulingState
+      state = scheduler.review(state, review.grade, review.timestamp)
+      expect(state).toEqual(review.expected)
+      expect(scheduler.dueDate(state)).toBe((review.expected.data as { due: string }).due)
+    }
+  })
+
   it('rejects invalid input and incompatible or corrupt state', () => {
     const scheduler = createFsrsScheduler()
     const initial = scheduler.initialState(now)
