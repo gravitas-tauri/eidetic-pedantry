@@ -49,6 +49,19 @@ describe('versioned note CSV/TSV', () => {
     expect(() => readNotes(header + `,1,1,a,b,en,${invalidJson},null,[]`)).toThrow(`Invalid note record 2: ${jsonMessage}`)
   })
 
+  it.each([',', '\t'] as const)('reports logical record numbers for syntax errors with delimiter %j', (delimiter) => {
+    const valid = writeNotes([notes[0]!], delimiter)
+    for (const [row, message] of [
+      ['bad"quote', 'Invalid quoted field'],
+      ['"closed"extra', 'Invalid quoted field'],
+      ['"unterminated', 'Unterminated quoted field'],
+      ['bare\rreturn', 'Bare carriage return outside quoted field'],
+    ]) {
+      expect(() => readNotes(valid + row, delimiter)).toThrow(`Invalid note record 3: ${message}`)
+    }
+    expect(() => readNotes('"unterminated', delimiter)).toThrow('Invalid note record 1: Unterminated quoted field')
+  })
+
   it('rejects invalid note data and unknown fields rather than dropping them', () => {
     expect(() => writeNotes([{ ...notes[0]!, schemaVersion: Infinity }])).toThrow()
     expect(() => writeNotes([{ ...notes[0]!, extra: 'lost' } as Note])).toThrow()

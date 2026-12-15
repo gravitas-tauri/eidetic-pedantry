@@ -16,6 +16,7 @@ function parseRows(text: string, delimiter: NoteDelimiter): string[][] {
   let cell = ''
   let state: 'start' | 'plain' | 'quoted' | 'closed' = 'start'
   let endedRow = false
+  const syntaxError = (message: string) => new Error(`Invalid note record ${rows.length + 1}: ${message}`)
   for (let i = 0; i < text.length; i++) {
     const ch = text[i]!
     endedRow = false
@@ -27,18 +28,18 @@ function parseRows(text: string, delimiter: NoteDelimiter): string[][] {
       row.push(cell); cell = ''; state = 'start'
     } else if (ch === '\n' || ch === '\r') {
       if (ch === '\r') {
-        if (text[i + 1] !== '\n') throw new Error('Bare carriage return outside quoted field')
+        if (text[i + 1] !== '\n') throw syntaxError('Bare carriage return outside quoted field')
         i++
       }
       row.push(cell); rows.push(row); row = []; cell = ''; state = 'start'; endedRow = true
     } else if (ch === '"' && state === 'start') {
       state = 'quoted'
     } else {
-      if (ch === '"' || state === 'closed') throw new Error('Invalid quoted field')
+      if (ch === '"' || state === 'closed') throw syntaxError('Invalid quoted field')
       cell += ch; state = 'plain'
     }
   }
-  if (state === 'quoted') throw new Error('Unterminated quoted field')
+  if (state === 'quoted') throw syntaxError('Unterminated quoted field')
   if (!endedRow) { row.push(cell); rows.push(row) }
   return rows
 }
@@ -79,8 +80,9 @@ export function writeNotes(notes: readonly Note[], delimiter: NoteDelimiter = ',
  * Read the exact version 1 format produced by {@link writeNotes}; this is not
  * a generic spreadsheet importer. Accepts LF or CRLF records, with or without
  * a final terminator. Throws on malformed syntax, headers, rows or values;
- * record errors include the record number and original message; no partial
- * results are returned. The delimiter defaults to CSV.
+ * syntax and record errors include the 1-based logical record number (header
+ * included) and original message; no partial results are returned. The
+ * delimiter defaults to CSV.
  */
 export function readNotes(text: string, delimiter: NoteDelimiter = ','): Note[] {
   checkDelimiter(delimiter)
