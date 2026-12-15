@@ -1,0 +1,108 @@
+import { reduceEvents } from '../../core/events'
+import type { Event } from '../../core/events'
+import type { Scheduler } from '../../core/scheduler'
+import type { Settings, Storage } from '../../core/storage'
+
+const DATABASE_VERSION = 1
+const EVENTS = 'events'
+const SETTINGS = 'settings'
+
+export interface IndexedDbStorage extends Storage {
+  /** Close this connection when it is no longer needed. */
+  close(): void
+}
+
+/**
+ * Open local storage. Schema upgrades are applied in the IndexedDB upgrade
+ * transaction; a database from a newer app version is never downgraded.
+ * Projections and append validation use the supplied scheduler, as in memory storage.
+ */
+export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidetic-pedantry'): Promise<IndexedDbStorage> {
+  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open(name, DATABASE_VERSION)
+    let blocked = false
+    request.onupgradeneeded = event => {
+      if (blocked) {
+        request.transaction?.abort()
+        return
+      }
+      if (event.oldVersion < 1) {
+        request.result.createObjectStore(EVENTS, { autoIncrement: true })
+        request.result.createObjectStore(SETTINGS)
+      }
+    }
+    request.onblocked = () => {
+      blocked = true
+      reject(new Error('IndexedDB upgrade blocked by another connection'))
+    }
+    request.onerror = () => reject(request.error)
+    request.onsuccess = () => {
+      const database = request.result
+      if (blocked) {
+        database.close()
+        return
+      }
+      database.onversionchange = () => database.close()
+      resolve(database)
+    }
+  })
+
+  function readEvents(): Promise<Event[]> {
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(EVENTS, 'readonly')
+      const request = transaction.objectStore(EVENTS).getAll()
+      transaction.oncomplete = () => resolve(request.result as Event[])
+      transaction.onabort = () => reject(transaction.error ?? new Error('IndexedDB read aborted'))
+    })
+  }
+
+  return {
+    async appendEvent(event) {
+      const copy = structuredClone(event)
+      return new Promise((resolve, reject) => {
+        const transaction = db.transaction(EVENTS, 'readwrite')
+        const store = transaction.objectStore(EVENTS)
+        const request = store.getAll()
+        let validationError: unknown
+        request.onsuccess = () => {
+          try {
+            reduceEvents([...(request.result as Event[]), copy], scheduler)
+            store.add(copy)
+          } catch (error) {
+            validationError = error
+            transaction.abort()
+          }
+        }
+        transaction.oncomplete = () => resolve()
+        transaction.onabort = () => reject(validationError ?? transaction.error ?? new Error('IndexedDB append aborted'))
+      })
+    },
+    readEvents,
+    async readNotes() {
+      return reduceEvents(await readEvents(), scheduler).notes
+    },
+    async readCards() {
+      return reduceEvents(await readEvents(), scheduler).cards
+    },
+    readSettings() {
+      return new Promise((resolve, reject) => {
+        const transaction = db.transaction(SETTINGS, 'readonly')
+        const request = transaction.objectStore(SETTINGS).get('current')
+        transaction.oncomplete = () => resolve((request.result as Settings | undefined) ?? {})
+        transaction.onabort = () => reject(transaction.error ?? new Error('IndexedDB read aborted'))
+      })
+    },
+    async writeSettings(settings) {
+      const copy = structuredClone(settings)
+      return new Promise((resolve, reject) => {
+        const transaction = db.transaction(SETTINGS, 'readwrite')
+        transaction.objectStore(SETTINGS).put(copy, 'current')
+        transaction.oncomplete = () => resolve()
+        transaction.onabort = () => reject(transaction.error ?? new Error('IndexedDB write aborted'))
+      })
+    },
+    close() {
+      db.close()
+    },
+  }
+}
