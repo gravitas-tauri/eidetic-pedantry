@@ -38,14 +38,15 @@ export async function addNote(input: CaptureInput, services: CaptureServices): P
   if (deck && deck.languageCode !== languageCode) throw new Error('Language must match the default deck')
 
   const now = services.clock.now()
-  // Events are replayed by timestamp then ID. Keep this batch after the log
-  // without moving its timestamp into the future for same-millisecond saves.
+  // Replay orders by timestamp then ID. Advance a logical millisecond when
+  // necessary, including after clock rollback, without nesting previous IDs.
+  // The event timestamp can therefore be ahead of the actual capture time.
   const latest = log.reduce((max, event) => event.timestamp > max ? event.timestamp : max, '')
-  const timestamp = latest > now ? latest : now
-  const priorId = log.filter(event => event.timestamp === timestamp).reduce((max, event) => event.id > max ? event.id : max, '')
+  if (latest >= now && latest === '9999-12-31T23:59:59.999Z') throw new Error('Cannot advance event timestamp')
+  const timestamp = latest >= now ? new Date(Date.parse(latest) + 1).toISOString() : now
   const noteId = services.ids.generate()
   const cardId = services.ids.generate()
-  const eventIds = Array.from({ length: deck ? 2 : 3 }, () => `${priorId ? `${priorId}~` : ''}${services.ids.generate()}`).sort()
+  const eventIds = Array.from({ length: deck ? 2 : 3 }, () => services.ids.generate()).sort()
   const base = (index: number) => ({ id: eventIds[index]!, schemaVersion: 1 as const, timestamp })
   const events: Event[] = []
   if (!deck) events.push({ ...base(events.length), type: 'deckChanged', deck: { id: DEFAULT_DECK_ID, schemaVersion: 1, name: 'Default', languageCode } })

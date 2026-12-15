@@ -40,6 +40,35 @@ describe('capture', () => {
     expect(await services.storage.readEvents()).toEqual(before)
   })
 
+  it('keeps event IDs bounded and replayable during a prolonged clock rollback', async () => {
+    const services = setup()
+    await addNote(input, services)
+    services.clock.now = () => '2025-01-01T12:00:00.000Z'
+    for (let i = 0; i < 30; i++) await addNote(input, services)
+
+    const events = await services.storage.readEvents()
+    expect(Math.max(...events.map(event => event.id.length))).toBeLessThanOrEqual(10)
+    expect(await services.storage.readNotes()).toHaveLength(31)
+    expect(await services.storage.readCards()).toHaveLength(31)
+    expect(new Set(events.map(event => event.id)).size).toBe(events.length)
+    expect(events[events.length - 1]!.timestamp).toBe('2026-01-01T12:00:00.030Z')
+    services.clock.now = () => '2026-01-02T12:00:00.000Z'
+    await addNote(input, services)
+    expect((await services.storage.readEvents()).slice(-1)[0]!.timestamp).toBe('2026-01-02T12:00:00.000Z')
+  })
+
+  it('orders new captures after existing events with legacy chained IDs', async () => {
+    const services = setup()
+    await addNote(input, services)
+    const original = await services.storage.readEvents()
+    const storage = createMemoryStorage(services.scheduler)
+    await storage.appendEvents(original.map((event, index) => ({ ...event, id: `legacy${'~legacy'.repeat(index + 20)}` })))
+    await addNote(input, { ...services, storage })
+    const events = await storage.readEvents()
+    expect(events.slice(3).every(event => event.id.length < 10)).toBe(true)
+    expect(await storage.readCards()).toHaveLength(2)
+  })
+
   it('rejects a conflicting first language even when captures race', async () => {
     const services = setup()
     const results = await Promise.allSettled([addNote(input, services), addNote({ ...input, languageCode: 'de' }, services)])
