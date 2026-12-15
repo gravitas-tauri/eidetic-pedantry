@@ -56,27 +56,32 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
     })
   }
 
+  async function appendEvents(events: readonly Event[]): Promise<void> {
+    const copy = structuredClone(events)
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(EVENTS, 'readwrite')
+      const store = transaction.objectStore(EVENTS)
+      const request = store.getAll()
+      let validationError: unknown
+      request.onsuccess = () => {
+        try {
+          reduceEvents([...(request.result as Event[]), ...copy], scheduler)
+          for (const event of copy) store.add(event)
+        } catch (error) {
+          validationError = error
+          transaction.abort()
+        }
+      }
+      transaction.oncomplete = () => resolve()
+      transaction.onabort = () => reject(validationError ?? transaction.error ?? new Error('IndexedDB append aborted'))
+    })
+  }
+
   return {
     async appendEvent(event) {
-      const copy = structuredClone(event)
-      return new Promise((resolve, reject) => {
-        const transaction = db.transaction(EVENTS, 'readwrite')
-        const store = transaction.objectStore(EVENTS)
-        const request = store.getAll()
-        let validationError: unknown
-        request.onsuccess = () => {
-          try {
-            reduceEvents([...(request.result as Event[]), copy], scheduler)
-            store.add(copy)
-          } catch (error) {
-            validationError = error
-            transaction.abort()
-          }
-        }
-        transaction.oncomplete = () => resolve()
-        transaction.onabort = () => reject(validationError ?? transaction.error ?? new Error('IndexedDB append aborted'))
-      })
+      return appendEvents([event])
     },
+    appendEvents,
     readEvents,
     async readNotes() {
       return reduceEvents(await readEvents(), scheduler).notes

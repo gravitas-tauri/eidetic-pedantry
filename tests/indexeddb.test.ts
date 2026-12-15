@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Event } from '../src/core/events'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createIndexedDbStorage } from '../src/infra/storage/indexeddb'
@@ -10,6 +10,64 @@ const note = { id: 'n', schemaVersion: 1 as const, front: 'bonjour', back: 'hell
 const added: Event = { id: '1', schemaVersion: 1, timestamp, type: 'noteAdded', note }
 
 describe('IndexedDB storage', () => {
+  it('appends dependent batches atomically and isolates their inputs', async () => {
+    const storage = await createIndexedDbStorage(scheduler, 'batch-atomic')
+    try {
+      const card: Event = { id: '2', schemaVersion: 1, timestamp, type: 'cardAdded', card: { id: 'c', schemaVersion: 1, noteId: 'n', deckId: 'default', type: 'recognition', schedulingState: scheduler.initialState(timestamp) } }
+      const batch = structuredClone([added, card])
+      await storage.appendEvents([])
+      const pending = storage.appendEvents(batch)
+      if (batch[0]?.type === 'noteAdded') batch[0].note.tags.push('changed')
+      await pending
+      expect(await storage.readEvents()).toEqual([added, card])
+      const valid: Event = { id: '3', schemaVersion: 1, timestamp, type: 'noteDeleted', noteId: 'n' }
+      const invalid: Event = { id: '4', schemaVersion: 1, timestamp, type: 'noteDeleted', noteId: 'missing' }
+      await expect(storage.appendEvents([valid, invalid])).rejects.toThrow()
+      expect(await storage.readEvents()).toEqual([added, card])
+      expect(await storage.readCards()).toEqual([card.card])
+    } finally {
+      storage.close()
+    }
+  })
+
+  it('rolls back queued writes if a later add throws', async () => {
+    const storage = await createIndexedDbStorage(scheduler, 'batch-write-failure')
+    const original = IDBObjectStore.prototype.add
+    let calls = 0
+    const spy = vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementation(function (this: IDBObjectStore, ...args) {
+      if (++calls === 2) throw new Error('write failed')
+      return original.apply(this, args)
+    })
+    try {
+      const second: Event = { ...added, id: '2', note: { ...note, id: 'n2' } }
+      await expect(storage.appendEvents([added, second])).rejects.toThrow('write failed')
+      expect(await storage.readEvents()).toEqual([])
+    } finally {
+      spy.mockRestore()
+      storage.close()
+    }
+  })
+
+  it('serializes competing batches across connections without committing a losing prefix', async () => {
+    const first = await createIndexedDbStorage(scheduler, 'concurrent-batches')
+    const second = await createIndexedDbStorage(scheduler, 'concurrent-batches')
+    try {
+      const a: Event = { ...added, id: '2', note: { ...note, id: 'a' } }
+      const b: Event = { ...added, id: '3', note: { ...note, id: 'b' } }
+      const conflict: Event = { ...added, id: '4', note: { ...note, front: 'salut' } }
+      const batches = [[a, added], [b, conflict]]
+      const results = await Promise.allSettled([first.appendEvents(batches[0]!), second.appendEvents(batches[1]!)])
+      expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1)
+      expect(results.filter(result => result.status === 'rejected')).toHaveLength(1)
+      const winner = batches[results.findIndex(result => result.status === 'fulfilled')]
+      expect(await first.readEvents()).toEqual(winner)
+      expect(await second.readEvents()).toEqual(winner)
+    } finally {
+      first.close()
+      second.close()
+    }
+  })
+
   it('persists isolated snapshots, settings and projections across reopen', async () => {
     const name = 'persistence'
     const storage = await createIndexedDbStorage(scheduler, name)

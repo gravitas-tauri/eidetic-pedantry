@@ -1,5 +1,85 @@
+<script setup lang="ts">
+import { inject, onMounted, ref } from 'vue'
+import { servicesKey } from './providers'
+import { addNote, defaultLanguage } from '../modules/capture'
+import type { CaptureInput } from '../modules/capture'
+import CaptureForm from '../modules/capture/CaptureForm.vue'
+
+const services = inject(servicesKey)
+const language = ref<string | null>(null)
+const loading = ref(true)
+const loadError = ref(false)
+const busy = ref(false)
+const error = ref<string | null>(null)
+const saved = ref(false)
+
+async function load() {
+  loading.value = true
+  loadError.value = false
+  try {
+    if (!services?.value) throw new Error('Services unavailable')
+    language.value = await defaultLanguage(services.value)
+  } catch {
+    loadError.value = true
+  } finally {
+    loading.value = false
+  }
+}
+
+async function save(input: CaptureInput) {
+  if (!services?.value || busy.value) return
+  busy.value = true
+  saved.value = false
+  error.value = null
+  try {
+    await addNote(input, services.value)
+    language.value = input.languageCode
+    saved.value = true
+  } catch {
+    error.value = 'Could not save your note. Your entries are still here; please try again.'
+    try {
+      const currentLanguage = await defaultLanguage(services.value)
+      if (currentLanguage && currentLanguage !== input.languageCode) {
+        language.value = currentLanguage
+        error.value = 'The default deck language was chosen in another window. Check your entries before saving again.'
+      }
+    } catch {
+      // Keep the original error and the user's entries when storage is unavailable.
+    }
+  } finally {
+    busy.value = false
+  }
+}
+
+onMounted(load)
+</script>
+
 <template>
-  <h2>Welcome</h2>
-  <p>A calm place to remember the language you encounter.</p>
-  <p>Capture and review are not available yet.</p>
+  <h2>Add a note</h2>
+  <p
+    v-if="loading"
+    role="status"
+  >
+    Loading your default deck…
+  </p>
+  <div
+    v-else-if="loadError"
+    role="alert"
+  >
+    <p>Could not load your default deck.</p>
+    <button
+      type="button"
+      @click="load"
+    >
+      Try again
+    </button>
+  </div>
+  <CaptureForm
+    v-else
+    :language-code="language"
+    :busy="busy"
+    :error="error"
+    :saved="saved"
+    @submit="save"
+  />
 </template>

@@ -1,3 +1,4 @@
+import { DEFAULT_DECK_ID } from '../model'
 import type { Card, Deck, Note, Review } from '../model'
 import type { Scheduler } from '../scheduler'
 
@@ -115,6 +116,9 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
       case 'reviewUndone':
         break
       case 'deckChanged':
+        if (event.deck.id === DEFAULT_DECK_ID && decks.has(DEFAULT_DECK_ID) && decks.get(DEFAULT_DECK_ID)!.languageCode !== event.deck.languageCode) {
+          throw new Error('Default deck language cannot be changed')
+        }
         decks.set(event.deck.id, structuredClone(event.deck))
         break
       default:

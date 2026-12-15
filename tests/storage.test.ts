@@ -11,6 +11,32 @@ const added: Event = { id: '1', schemaVersion: 1, timestamp, type: 'noteAdded', 
 const cardAdded: Event = { id: '2', schemaVersion: 1, timestamp, type: 'cardAdded', card: { id: 'c', schemaVersion: 1, noteId: 'n', deckId: 'default', type: 'recognition', schedulingState: scheduler.initialState(timestamp) } }
 
 describe('memory storage', () => {
+  it('appends dependent batches atomically and isolates their inputs', async () => {
+    const storage = createMemoryStorage(scheduler)
+    const batch = structuredClone([added, cardAdded])
+    await storage.appendEvents([])
+    await storage.appendEvents(batch)
+    if (batch[0]?.type === 'noteAdded') batch[0].note.tags.push('changed')
+    expect(await storage.readEvents()).toEqual([added, cardAdded])
+    const valid: Event = { id: '3', schemaVersion: 1, timestamp, type: 'noteDeleted', noteId: 'n' }
+    const invalid: Event = { id: '4', schemaVersion: 1, timestamp, type: 'noteDeleted', noteId: 'missing' }
+    await expect(storage.appendEvents([valid, invalid])).rejects.toThrow()
+    expect(await storage.readEvents()).toEqual([added, cardAdded])
+    expect(await storage.readCards()).toEqual([cardAdded.card])
+  })
+
+  it('serializes competing batches without committing the losing prefix', async () => {
+    const storage = createMemoryStorage(scheduler)
+    const other: Event = { ...added, id: '3', note: { ...note, front: 'salut' } }
+    const extra: Event = { ...added, id: '4', note: { ...note, id: 'extra' } }
+    const results = await Promise.allSettled([
+      storage.appendEvents([added, cardAdded]),
+      storage.appendEvents([extra, other]),
+    ])
+    expect(results.map(result => result.status)).toEqual(['fulfilled', 'rejected'])
+    expect(await storage.readEvents()).toEqual([added, cardAdded])
+  })
+
   it('stores events and derives notes and cards without sharing mutable data', async () => {
     const storage = createMemoryStorage(scheduler)
     expect(await storage.readEvents()).toEqual([])
