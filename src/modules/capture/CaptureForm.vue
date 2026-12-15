@@ -23,10 +23,14 @@ const front = ref('')
 const back = ref('')
 const context = ref('')
 const source = ref('')
+const validationAttempted = ref(false)
+const frontInvalid = computed(() => validationAttempted.value && !front.value.trim())
+const backInvalid = computed(() => validationAttempted.value && !back.value.trim())
 const fixedLanguage = computed(() => languages.find((language) => language.code === props.languageCode)?.name ?? props.languageCode)
 
 watch(() => props.saved, (saved, wasSaved) => {
   if (saved && !wasSaved) {
+    validationAttempted.value = false
     front.value = ''
     back.value = ''
     context.value = ''
@@ -37,6 +41,8 @@ watch(() => props.saved, (saved, wasSaved) => {
 function submit(event: Event) {
   const form = event.currentTarget as HTMLFormElement
   if (props.busy || !form.reportValidity()) return
+  validationAttempted.value = true
+  if (!front.value.trim() || !back.value.trim()) return
   const languageCode = props.languageCode ?? selectedLanguage.value
   if (!languageCode) return
   emit('submit', { front: front.value, back: back.value, languageCode, context: context.value, source: source.value })
@@ -73,11 +79,29 @@ function submit(event: Event) {
       <label>Front (target language) <textarea
         v-model="front"
         required
+        :aria-invalid="frontInvalid ? 'true' : undefined"
+        :aria-describedby="frontInvalid ? 'front-error' : undefined"
       /></label>
+      <p
+        v-if="frontInvalid"
+        id="front-error"
+        role="alert"
+      >
+        Enter text for the front.
+      </p>
       <label>Back (English meaning) <textarea
         v-model="back"
         required
+        :aria-invalid="backInvalid ? 'true' : undefined"
+        :aria-describedby="backInvalid ? 'back-error' : undefined"
       /></label>
+      <p
+        v-if="backInvalid"
+        id="back-error"
+        role="alert"
+      >
+        Enter text for the back.
+      </p>
       <label>Context (optional) <textarea v-model="context" /></label>
       <label>Source (optional) <input
         v-model="source"
