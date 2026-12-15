@@ -36,6 +36,30 @@ function canonical(value: unknown): string {
 }
 
 /**
+ * Union two logs, ordering by timestamp then ID and deduplicating equal events.
+ * Conflicting contents for the same ID or invalid event metadata are rejected;
+ * neither input is modified and the returned events do not share their data.
+ * This does not resolve causal ordering or conflicting edits from different IDs:
+ * the reducer can still reject a merged log with invalid references.
+ */
+export function mergeEvents(first: readonly Event[], second: readonly Event[]): Event[] {
+  return structuredClone(normalizeEvents([...first, ...second]))
+}
+
+function normalizeEvents(log: readonly Event[]): Event[] {
+  const unique = new Map<string, Event>()
+  for (const event of log) {
+    if (event.schemaVersion !== 1 || !event.id || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(event.timestamp) || !Number.isFinite(Date.parse(event.timestamp)) || new Date(event.timestamp).toISOString() !== event.timestamp) {
+      throw new Error('Invalid event metadata')
+    }
+    const existing = unique.get(event.id)
+    if (existing && canonical(existing) !== canonical(event)) throw new Error(`Conflicting event ID: ${event.id}`)
+    unique.set(event.id, event)
+  }
+  return [...unique.values()].sort((a, b) => a.timestamp < b.timestamp ? -1 : a.timestamp > b.timestamp ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+}
+
+/**
  * Rebuild state without modifying the log. Events are ordered by UTC timestamp
  * then event ID; identical IDs must have identical contents or replay fails.
  * Undo targets a review event ID, regardless of where the undo appears in the
@@ -47,16 +71,8 @@ function canonical(value: unknown): string {
  * causal clock. Cross-device clock skew can therefore require conflict handling.
  */
 export function reduceEvents(log: readonly Event[], scheduler: Scheduler): DerivedState {
-  const unique = new Map<string, Event>()
-  for (const event of log) {
-    if (event.schemaVersion !== 1 || !event.id || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(event.timestamp) || !Number.isFinite(Date.parse(event.timestamp)) || new Date(event.timestamp).toISOString() !== event.timestamp) {
-      throw new Error('Invalid event metadata')
-    }
-    const existing = unique.get(event.id)
-    if (existing && canonical(existing) !== canonical(event)) throw new Error(`Conflicting event ID: ${event.id}`)
-    unique.set(event.id, event)
-  }
-  const events = [...unique.values()].sort((a, b) => a.timestamp < b.timestamp ? -1 : a.timestamp > b.timestamp ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  const events = normalizeEvents(log)
+  const unique = new Map(events.map(event => [event.id, event]))
   const undone = new Set<string>()
   for (const event of events) {
     if (event.type === 'reviewUndone') {
