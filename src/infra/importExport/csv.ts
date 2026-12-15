@@ -79,7 +79,8 @@ export function writeNotes(notes: readonly Note[], delimiter: NoteDelimiter = ',
  * Read the exact version 1 format produced by {@link writeNotes}; this is not
  * a generic spreadsheet importer. Accepts LF or CRLF records, with or without
  * a final terminator. Throws on malformed syntax, headers, rows or values;
- * no partial results are returned. The delimiter defaults to CSV.
+ * record errors include the record number and original message; no partial
+ * results are returned. The delimiter defaults to CSV.
  */
 export function readNotes(text: string, delimiter: NoteDelimiter = ','): Note[] {
   checkDelimiter(delimiter)
@@ -101,8 +102,8 @@ export function readNotes(text: string, delimiter: NoteDelimiter = ','): Note[] 
       if (source !== null) note.source = source
       validateNote(note)
       return note
-    } catch {
-      throw new Error(`Invalid note record ${index + 2}`)
+    } catch (error) {
+      throw Object.assign(new Error(`Invalid note record ${index + 2}: ${error instanceof Error ? error.message : String(error)}`), { cause: error })
     }
   })
 }

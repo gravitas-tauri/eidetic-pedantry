@@ -39,6 +39,16 @@ describe('versioned note CSV/TSV', () => {
     ]) expect(() => readNotes(header + row)).toThrow()
   })
 
+  it('includes the record number and original error message', () => {
+    const header = 'eidetic-notes-v1,id,schemaVersion,front,back,languageCode,context,source,tags\r\n'
+    expect(() => readNotes(header + ',1,NaN,a,b,en,null,null,[]')).toThrow('Invalid note record 2: Invalid schema version')
+    expect(() => readNotes(header + ',1,1,a,b,en,null,null,"[1]"')).toThrow('Invalid note record 2: Invalid encoded values')
+    const invalidJson = 'missing'
+    let jsonMessage = ''
+    try { JSON.parse(invalidJson) } catch (error) { jsonMessage = (error as Error).message }
+    expect(() => readNotes(header + `,1,1,a,b,en,${invalidJson},null,[]`)).toThrow(`Invalid note record 2: ${jsonMessage}`)
+  })
+
   it('rejects invalid note data and unknown fields rather than dropping them', () => {
     expect(() => writeNotes([{ ...notes[0]!, schemaVersion: Infinity }])).toThrow()
     expect(() => writeNotes([{ ...notes[0]!, extra: 'lost' } as Note])).toThrow()
