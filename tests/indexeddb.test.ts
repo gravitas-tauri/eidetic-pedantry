@@ -44,6 +44,25 @@ describe('IndexedDB storage', () => {
     second.close()
   })
 
+  it('accepts only one concurrent creation of the same note', async () => {
+    const first = await createIndexedDbStorage(scheduler, 'concurrent-conflict')
+    const second = await createIndexedDbStorage(scheduler, 'concurrent-conflict')
+    try {
+      const events: Event[] = [added, { ...added, id: '2', note: { ...note, front: 'salut' } }]
+      const results = await Promise.allSettled([first.appendEvent(events[0]!), second.appendEvent(events[1]!)])
+      expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1)
+      expect(results.filter(result => result.status === 'rejected')).toHaveLength(1)
+      const rejected = results.find(result => result.status === 'rejected')
+      expect(rejected?.reason).toEqual(new Error('Note already exists'))
+      const winner = events[results.findIndex(result => result.status === 'fulfilled')]
+      expect(await first.readEvents()).toEqual([winner])
+      expect(await second.readEvents()).toEqual([winner])
+    } finally {
+      first.close()
+      second.close()
+    }
+  })
+
   it('replays card reviews and undo while retaining the complete log', async () => {
     const storage = await createIndexedDbStorage(scheduler, 'review-replay')
     const before = scheduler.initialState(timestamp)
