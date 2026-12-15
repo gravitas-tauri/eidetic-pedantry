@@ -4,6 +4,7 @@ import { servicesKey } from './providers'
 import { addNote, defaultLanguage } from '../modules/capture'
 import type { CaptureInput } from '../modules/capture'
 import CaptureForm from '../modules/capture/CaptureForm.vue'
+import DueSummary from './DueSummary.vue'
 
 const services = inject(servicesKey)
 const language = ref<string | null>(null)
@@ -12,6 +13,7 @@ const loadError = ref(false)
 const busy = ref(false)
 const error = ref<string | null>(null)
 const saved = ref(false)
+const dueSummary = ref<InstanceType<typeof DueSummary> | null>(null)
 
 async function load() {
   loading.value = true
@@ -35,6 +37,7 @@ async function save(input: CaptureInput) {
     await addNote(input, services.value)
     language.value = input.languageCode
     saved.value = true
+    void dueSummary.value?.refresh()
   } catch {
     error.value = 'Could not save your note. Your entries are still here; please try again.'
     try {
@@ -55,6 +58,7 @@ onMounted(load)
 </script>
 
 <template>
+  <DueSummary ref="dueSummary" />
   <h2>Add a note</h2>
   <p
     v-if="loading"

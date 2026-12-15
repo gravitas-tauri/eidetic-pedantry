@@ -21,6 +21,7 @@ it('saves through the page, retains failed entries, and reuses the deck language
   app.mount(container)
   cleanup = () => { app.unmount(); container.remove() }
   await vi.waitFor(() => expect(container.querySelector('form')).not.toBeNull())
+  await vi.waitFor(() => expect(container.textContent).toContain('0 cards due'))
   const select = container.querySelector('select')!
   select.value = 'fr'
   select.dispatchEvent(new Event('change', { bubbles: true }))
@@ -35,6 +36,7 @@ it('saves through the page, retains failed entries, and reuses the deck language
   expect(await storage.readEvents()).toHaveLength(0)
   container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
   await vi.waitFor(() => expect(container.textContent).toContain('Saved.'))
+  await vi.waitFor(() => expect(container.textContent).toContain('1 card due'))
   expect(await storage.readNotes()).toHaveLength(1)
   expect(await storage.readCards()).toHaveLength(1)
   expect(container.textContent).toContain('Language: French')
