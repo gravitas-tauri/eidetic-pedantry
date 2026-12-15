@@ -20,7 +20,10 @@ async function load() {
   loading.value = true
   loadError.value = false
   try {
-    if (!services?.value) throw new Error('Services unavailable')
+    if (!services?.value) {
+      // noinspection ExceptionCaughtLocallyJS
+      throw new Error('Services unavailable')
+    }
     language.value = await defaultLanguage(services.value)
   } catch (cause) {
     reportError('Load default deck', cause)

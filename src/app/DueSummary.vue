@@ -15,11 +15,17 @@ async function refresh() {
   loading.value = true
   error.value = false
   try {
-    if (!services?.value) throw new Error('Services unavailable')
+    if (!services?.value) {
+      // noinspection ExceptionCaughtLocallyJS
+      throw new Error('Services unavailable')
+    }
     const { storage, scheduler, clock } = services.value
     const cards = await storage.readCards()
     const end = new Date(clock.now())
-    if (!Number.isFinite(end.getTime())) throw new Error('Invalid current time')
+    if (!Number.isFinite(end.getTime())) {
+      // noinspection ExceptionCaughtLocallyJS
+      throw new Error('Invalid current time')
+    }
     end.setHours(23, 59, 59, 999)
     const deadline = end.getTime()
     const total = cards.filter(card => {
