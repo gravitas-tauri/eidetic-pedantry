@@ -1,0 +1,190 @@
+import type { Event } from '../../core/events'
+import type { Settings } from '../../core/storage'
+
+/** Version 1 contains the complete event log in append order and user settings. */
+export interface JsonBackup {
+  readonly version: 1
+  readonly events: readonly Event[]
+  readonly settings: Settings
+}
+
+function fail(path: string): never {
+  throw new Error(`Invalid or unsupported JSON backup at ${path}`)
+}
+
+function object(value: unknown, path: string): asserts value is Record<string, unknown> {
+  if (value === null || typeof value !== 'object' || Array.isArray(value) || (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)) fail(path)
+}
+
+function fields(value: unknown, path: string, required: string[], optional: string[] = []): asserts value is Record<string, unknown> {
+  object(value, path)
+  for (const key of required) if (!Object.prototype.hasOwnProperty.call(value, key)) fail(`${path}.${key}`)
+  for (const key of Object.keys(value)) if (!required.includes(key) && !optional.includes(key)) fail(`${path}.${key}`)
+}
+
+function text(value: unknown, path: string, nonempty = false): void {
+  if (typeof value !== 'string' || (nonempty && !value)) fail(path)
+}
+
+function version(value: unknown, path: string): void {
+  if (value !== 1) fail(path)
+}
+
+function timestamp(value: unknown, path: string): void {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value) || !Number.isFinite(Date.parse(value)) || new Date(value).toISOString() !== value) fail(path)
+}
+
+function json(value: unknown, path: string, ancestors = new Set<object>()): void {
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value) || Object.is(value, -0)) fail(path)
+    return
+  }
+  if (typeof value !== 'object' || ancestors.has(value)) fail(path)
+  ancestors.add(value)
+  if (Array.isArray(value)) {
+    if (Reflect.ownKeys(value).length !== value.length + 1) fail(path)
+    for (let i = 0; i < value.length; i++) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, i)
+      if (!descriptor || !descriptor.enumerable || !('value' in descriptor)) fail(`${path}[${i}]`)
+      json(descriptor.value, `${path}[${i}]`, ancestors)
+    }
+  } else {
+    object(value, path)
+    for (const key of Reflect.ownKeys(value)) {
+      if (typeof key !== 'string') fail(path)
+      const descriptor = Object.getOwnPropertyDescriptor(value, key)!
+      if (!descriptor.enumerable || !('value' in descriptor)) fail(`${path}.${key}`)
+      json(descriptor.value, `${path}.${key}`, ancestors)
+    }
+  }
+  ancestors.delete(value)
+}
+
+function scheduling(value: unknown, path: string): void {
+  fields(value, path, ['scheduler', 'data'])
+  text(value.scheduler, `${path}.scheduler`, true)
+  json(value.data, `${path}.data`)
+}
+
+function record(value: unknown, path: string, kind: 'note' | 'card' | 'deck' | 'review'): void {
+  const common = ['id', 'schemaVersion']
+  const required = {
+    note: ['front', 'back', 'languageCode', 'tags'],
+    card: ['noteId', 'deckId', 'type', 'schedulingState'],
+    deck: ['name', 'languageCode'],
+    review: ['cardId', 'timestamp', 'grade', 'stateBefore', 'stateAfter'],
+  }[kind]
+  fields(value, path, [...common, ...required], kind === 'note' ? ['context', 'source'] : kind === 'review' ? ['elapsedTimeMs'] : [])
+  text(value.id, `${path}.id`, true)
+  version(value.schemaVersion, `${path}.schemaVersion`)
+  if (kind === 'note') {
+    for (const key of ['front', 'back', 'languageCode']) text(value[key], `${path}.${key}`)
+    for (const key of ['context', 'source']) if (Object.prototype.hasOwnProperty.call(value, key)) text(value[key], `${path}.${key}`)
+    if (!Array.isArray(value.tags)) fail(`${path}.tags`)
+    value.tags.forEach((tag, i) => text(tag, `${path}.tags[${i}]`))
+  } else if (kind === 'card') {
+    text(value.noteId, `${path}.noteId`, true)
+    text(value.deckId, `${path}.deckId`, true)
+    if (!['recognition', 'production', 'cloze', 'gender', 'conjugation', 'declension', 'listening'].includes(value.type as string)) fail(`${path}.type`)
+    scheduling(value.schedulingState, `${path}.schedulingState`)
+  } else if (kind === 'deck') {
+    text(value.name, `${path}.name`)
+    text(value.languageCode, `${path}.languageCode`)
+  } else {
+    text(value.cardId, `${path}.cardId`, true)
+    timestamp(value.timestamp, `${path}.timestamp`)
+    if (!['again', 'hard', 'good', 'easy'].includes(value.grade as string)) fail(`${path}.grade`)
+    scheduling(value.stateBefore, `${path}.stateBefore`)
+    scheduling(value.stateAfter, `${path}.stateAfter`)
+    if (Object.prototype.hasOwnProperty.call(value, 'elapsedTimeMs') && (typeof value.elapsedTimeMs !== 'number' || value.elapsedTimeMs < 0)) fail(`${path}.elapsedTimeMs`)
+  }
+}
+
+function validate(value: unknown): asserts value is JsonBackup {
+  json(value, '$')
+  fields(value, '$', ['version', 'events', 'settings'])
+  version(value.version, '$.version')
+  object(value.settings, '$.settings')
+  if (!Array.isArray(value.events)) fail('$.events')
+  value.events.forEach((event: unknown, i: number) => {
+    const path = `$.events[${i}]`
+    object(event, path)
+    const payloads: Record<string, string> = { noteAdded: 'note', noteEdited: 'note', noteDeleted: 'noteId', cardAdded: 'card', cardReviewed: 'review', reviewUndone: 'reviewEventId', deckChanged: 'deck' }
+    const payload = typeof event.type === 'string' && Object.prototype.hasOwnProperty.call(payloads, event.type) ? payloads[event.type] : undefined
+    if (!payload) fail(`${path}.type`)
+    fields(event, path, ['id', 'schemaVersion', 'timestamp', 'type', payload])
+    text(event.id, `${path}.id`, true)
+    version(event.schemaVersion, `${path}.schemaVersion`)
+    timestamp(event.timestamp, `${path}.timestamp`)
+    if (payload === 'noteId' || payload === 'reviewEventId') text(event[payload], `${path}.${payload}`, true)
+    else record(event[payload], `${path}.${payload}`, payload as 'note' | 'card' | 'deck' | 'review')
+  })
+}
+
+// JSON.parse accepts duplicate keys, losing earlier values. Scan valid JSON first.
+function rejectDuplicateKeys(source: string): void {
+  let pos = 0
+  const whitespace = () => { while (/\s/.test(source[pos] ?? '') && pos < source.length) pos++ }
+  function string(): string {
+    const start = pos++
+    while (source[pos] !== '"') {
+      if (source[pos] === '\\') pos++
+      pos++
+    }
+    pos++
+    return JSON.parse(source.slice(start, pos)) as string
+  }
+  function value(): void {
+    whitespace()
+    if (source[pos] === '{') {
+      pos++
+      whitespace()
+      const keys = new Set<string>()
+      while (source[pos] !== '}') {
+        const key = string()
+        if (keys.has(key)) fail('duplicate key')
+        keys.add(key)
+        whitespace(); pos++; value(); whitespace()
+        if (source[pos] !== ',') break
+        pos++; whitespace()
+      }
+      pos++
+    } else if (source[pos] === '[') {
+      pos++; whitespace()
+      while (source[pos] !== ']') {
+        value(); whitespace()
+        if (source[pos] !== ',') break
+        pos++; whitespace()
+      }
+      pos++
+    } else if (source[pos] === '"') string()
+    else while (pos < source.length && !/[\s,\]}]/.test(source[pos]!)) pos++
+  }
+  value()
+}
+
+/**
+ * Serialize events in their supplied order and settings as a version-1 backup.
+ * Throws on unsupported structures or non-JSON values rather than dropping them.
+ * Does not access storage or verify event references or replayability.
+ */
+export function writeJsonBackup(events: readonly Event[], settings: Settings): string {
+  const backup: JsonBackup = { version: 1, events, settings }
+  validate(backup)
+  return JSON.stringify(backup)
+}
+
+/**
+ * Parse a version-1 backup, rejecting duplicate keys, unknown structural fields,
+ * unsupported versions and malformed values. Arbitrary settings and scheduler
+ * data remain opaque. Does not modify storage or verify references or replayability;
+ * callers must arrange safe, atomic restoration themselves. JSON numbers use
+ * JavaScript number precision.
+ */
+export function readJsonBackup(source: string): JsonBackup {
+  const value: unknown = JSON.parse(source)
+  rejectDuplicateKeys(source)
+  validate(value)
+  return value
+}
