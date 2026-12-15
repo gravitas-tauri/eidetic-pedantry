@@ -1,14 +1,40 @@
 <script setup lang="ts">
 /* global __BUILD_TIMESTAMP__ */
+import { onMounted, provide, shallowRef } from 'vue'
 import { pwaState, reloadForUpdate } from './app/pwa'
+import { createServices, servicesKey } from './app/providers'
+import type { Services } from './app/providers'
 
 const buildTimestamp = __BUILD_TIMESTAMP__
+const services = shallowRef<Services | null>(null)
+const storageError = shallowRef(false)
+provide(servicesKey, services)
+
+onMounted(async () => {
+  try {
+    services.value = await createServices()
+  } catch {
+    storageError.value = true
+  }
+})
 </script>
 
 <template>
   <main>
     <h1>Eidetic Pedantry</h1>
-    <p>A calm place to remember the language you encounter.</p>
+    <p
+      v-if="storageError"
+      role="alert"
+    >
+      Local storage could not be opened. Check your browser settings and reload to try again.
+    </p>
+    <p
+      v-else-if="!services"
+      role="status"
+    >
+      Opening local storage…
+    </p>
+    <RouterView v-else />
     <p>Build: <time :datetime="buildTimestamp">{{ buildTimestamp }}</time></p>
     <div
       v-if="pwaState.updateAvailable"
