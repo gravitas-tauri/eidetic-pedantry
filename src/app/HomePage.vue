@@ -4,6 +4,8 @@ import { servicesKey } from './providers'
 import { addNote, defaultLanguage } from '../modules/capture'
 import type { CaptureInput } from '../modules/capture'
 import CaptureForm from '../modules/capture/CaptureForm.vue'
+import DueSummary from './DueSummary.vue'
+import { reportError } from './reportError'
 
 const services = inject(servicesKey)
 const language = ref<string | null>(null)
@@ -12,14 +14,19 @@ const loadError = ref(false)
 const busy = ref(false)
 const error = ref<string | null>(null)
 const saved = ref(false)
+const dueSummary = ref<InstanceType<typeof DueSummary> | null>(null)
 
 async function load() {
   loading.value = true
   loadError.value = false
   try {
-    if (!services?.value) throw new Error('Services unavailable')
+    if (!services?.value) {
+      // noinspection ExceptionCaughtLocallyJS
+      throw new Error('Services unavailable')
+    }
     language.value = await defaultLanguage(services.value)
-  } catch {
+  } catch (cause) {
+    reportError('Load default deck', cause)
     loadError.value = true
   } finally {
     loading.value = false
@@ -35,7 +42,9 @@ async function save(input: CaptureInput) {
     await addNote(input, services.value)
     language.value = input.languageCode
     saved.value = true
-  } catch {
+    void dueSummary.value?.refresh()
+  } catch (cause) {
+    reportError('Save note', cause)
     error.value = 'Could not save your note. Your entries are still here; please try again.'
     try {
       const currentLanguage = await defaultLanguage(services.value)
@@ -43,7 +52,8 @@ async function save(input: CaptureInput) {
         language.value = currentLanguage
         error.value = 'The default deck language was chosen in another window. Check your entries before saving again.'
       }
-    } catch {
+    } catch (cause) {
+      reportError('Reload default deck after save failure', cause)
       // Keep the original error and the user's entries when storage is unavailable.
     }
   } finally {
@@ -55,6 +65,7 @@ onMounted(load)
 </script>
 
 <template>
+  <DueSummary ref="dueSummary" />
   <h2>Add a note</h2>
   <p
     v-if="loading"
