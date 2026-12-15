@@ -8,12 +8,17 @@ export function createMemoryStorage(scheduler: Scheduler): Storage {
   const events: Event[] = []
   let settings: Settings = {}
 
+  async function appendEvents(batch: readonly Event[]): Promise<void> {
+    const copy = structuredClone(batch)
+    reduceEvents([...events, ...copy], scheduler)
+    for (const event of copy) events.push(event)
+  }
+
   return {
     async appendEvent(event) {
-      const copy = structuredClone(event)
-      reduceEvents([...events, copy], scheduler)
-      events.push(copy)
+      return appendEvents([event])
     },
+    appendEvents,
     async readEvents() {
       return structuredClone(events)
     },

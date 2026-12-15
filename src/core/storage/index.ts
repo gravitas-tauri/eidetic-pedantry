@@ -13,6 +13,8 @@ export type Settings = { readonly [key: string]: JsonValue }
 export interface Storage {
   /** Append an event atomically; reject invalid logs without changing storage. */
   appendEvent(event: Event): Promise<void>
+  /** Append events in order atomically; reject invalid logs without changing storage. */
+  appendEvents(events: readonly Event[]): Promise<void>
   /** Return events in append order, including events later undone. */
   readEvents(): Promise<readonly Event[]>
   readNotes(): Promise<readonly Note[]>
