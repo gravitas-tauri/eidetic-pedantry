@@ -5,6 +5,7 @@ import { addNote, defaultLanguage } from '../modules/capture'
 import type { CaptureInput } from '../modules/capture'
 import CaptureForm from '../modules/capture/CaptureForm.vue'
 import DueSummary from './DueSummary.vue'
+import { reportError } from './reportError'
 
 const services = inject(servicesKey)
 const language = ref<string | null>(null)
@@ -21,7 +22,8 @@ async function load() {
   try {
     if (!services?.value) throw new Error('Services unavailable')
     language.value = await defaultLanguage(services.value)
-  } catch {
+  } catch (cause) {
+    reportError('Load default deck', cause)
     loadError.value = true
   } finally {
     loading.value = false
@@ -38,7 +40,8 @@ async function save(input: CaptureInput) {
     language.value = input.languageCode
     saved.value = true
     void dueSummary.value?.refresh()
-  } catch {
+  } catch (cause) {
+    reportError('Save note', cause)
     error.value = 'Could not save your note. Your entries are still here; please try again.'
     try {
       const currentLanguage = await defaultLanguage(services.value)
@@ -46,7 +49,8 @@ async function save(input: CaptureInput) {
         language.value = currentLanguage
         error.value = 'The default deck language was chosen in another window. Check your entries before saving again.'
       }
-    } catch {
+    } catch (cause) {
+      reportError('Reload default deck after save failure', cause)
       // Keep the original error and the user's entries when storage is unavailable.
     }
   } finally {

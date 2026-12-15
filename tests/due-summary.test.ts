@@ -43,13 +43,17 @@ describe('due summary', () => {
   })
 
   it('shows empty state, handles failures, and retries', async () => {
-    const readCards = vi.fn<() => Promise<readonly Card[]>>().mockRejectedValueOnce(new Error('offline')).mockResolvedValue([])
+    const failure = new Error('offline')
+    const report = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const readCards = vi.fn<() => Promise<readonly Card[]>>().mockRejectedValueOnce(failure).mockResolvedValue([])
     const view = mount(readCards, new Date(2026, 0, 1, 12))
     await settle()
     expect(view.querySelector('[role="alert"]')?.textContent).toContain('Could not load due cards')
+    expect(report).toHaveBeenCalledWith('[Load due cards]', failure)
     view.querySelector('button')!.click()
     await settle()
     expect(view.textContent).toContain('0 cards due')
+    report.mockRestore()
   })
 
   it('refreshes after time passes and ignores older pending reads', async () => {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { inject, onMounted, onUnmounted, ref } from 'vue'
 import { servicesKey } from './providers'
+import { reportError } from './reportError'
 
 const services = inject(servicesKey)
 const count = ref<number | null>(null)
@@ -27,7 +28,8 @@ async function refresh() {
       return due <= deadline
     }).length
     if (current === request) count.value = total
-  } catch {
+  } catch (cause) {
+    reportError('Load due cards', cause)
     if (current === request) error.value = true
   } finally {
     if (current === request) loading.value = false
