@@ -3,7 +3,7 @@ import type { Event } from '../src/core/events'
 import type { Card, SchedulingState } from '../src/core/model'
 import type { Scheduler } from '../src/core/scheduler'
 import { createMemoryStorage } from '../src/infra/storage/memory'
-import { startSession } from '../src/modules/study'
+import { gradeCard, startSession } from '../src/modules/study'
 
 const now = '2026-01-02T12:00:00.000Z'
 const earlier = '2026-01-01T12:00:00.000Z'
@@ -101,5 +101,52 @@ describe('startSession', () => {
     const broken = setup(cardEvents('x'))
     broken.scheduler = { ...scheduler, dueDate: () => { throw new Error('scheduler failed') } }
     await expect(startSession(broken)).rejects.toThrow('scheduler failed')
+  })
+})
+
+describe('gradeCard', () => {
+  it('persists a replayable review in storage', async () => {
+    const storage = createMemoryStorage(scheduler)
+    await storage.appendEvents(cardEvents('x'))
+    const services = { storage, scheduler, clock: { now: () => now }, ids: { generate: () => 'review-id' } }
+    await gradeCard('x', 'hard', services)
+    expect((await storage.readEvents()).map(event => event.type)).toEqual(['noteAdded', 'cardAdded', 'cardReviewed'])
+    expect(await storage.readCards()).toHaveLength(1)
+  })
+  it('appends a review with the current scheduling state and scheduler result', async () => {
+    const services = setup([...cardEvents('x'), review('x', 'old', earlier)])
+    const before = { scheduler: 'test', data: 1 }
+    const after = { scheduler: 'test', data: 2 }
+    services.scheduler = { ...scheduler, review: vi.fn(state => state.data === null ? before : after) }
+    services.ids.generate = vi.fn(() => 'new-review')
+    services.storage.appendEvent = vi.fn(async () => {})
+    await gradeCard('x', 'easy', services)
+    expect(services.storage.appendEvent).toHaveBeenCalledWith({
+      id: 'new-review', schemaVersion: 1, timestamp: now, type: 'cardReviewed',
+      review: { id: 'new-review', schemaVersion: 1, cardId: 'x', timestamp: now, grade: 'easy', stateBefore: before, stateAfter: after },
+    })
+  })
+
+  it('rejects missing cards, invalid grades, bad clock values and causal clock rollback without appending', async () => {
+    const services = setup(cardEvents('x'))
+    services.storage.appendEvent = vi.fn(async () => {})
+    await expect(gradeCard('missing', 'good', services)).rejects.toThrow()
+    await expect(gradeCard('x', 'bad' as never, services)).rejects.toThrow()
+    services.clock.now = vi.fn(() => 'invalid')
+    await expect(gradeCard('x', 'good', services)).rejects.toThrow()
+    services.clock.now = vi.fn(() => '2025-01-01T00:00:00.000Z')
+    await expect(gradeCard('x', 'good', services)).rejects.toThrow()
+    expect(services.storage.appendEvent).not.toHaveBeenCalled()
+  })
+
+  it('propagates scheduler and storage failures', async () => {
+    const services = setup(cardEvents('x'))
+    services.scheduler = { ...scheduler, review: () => { throw new Error('scheduler failed') } }
+    services.storage.appendEvent = vi.fn(async () => {})
+    await expect(gradeCard('x', 'good', services)).rejects.toThrow('scheduler failed')
+    expect(services.storage.appendEvent).not.toHaveBeenCalled()
+    services.scheduler = scheduler
+    services.storage.appendEvent = vi.fn().mockRejectedValue(new Error('disk failed'))
+    await expect(gradeCard('x', 'good', services)).rejects.toThrow('disk failed')
   })
 })

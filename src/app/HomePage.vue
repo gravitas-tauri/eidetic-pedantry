@@ -67,7 +67,7 @@ onMounted(load)
 
 <template>
   <DueSummary ref="dueSummary" />
-  <StartSession />
+  <StartSession @reviewed="dueSummary?.refresh()" />
   <h2>Add a note</h2>
   <p
     v-if="loading"
