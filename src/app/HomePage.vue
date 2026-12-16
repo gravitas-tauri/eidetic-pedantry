@@ -5,6 +5,7 @@ import { addNote, defaultLanguage } from '../modules/capture'
 import type { CaptureInput } from '../modules/capture'
 import CaptureForm from '../modules/capture/CaptureForm.vue'
 import DueSummary from './DueSummary.vue'
+import StartSession from './StartSession.vue'
 import { reportError } from './reportError'
 
 const services = inject(servicesKey)
@@ -66,6 +67,7 @@ onMounted(load)
 
 <template>
   <DueSummary ref="dueSummary" />
+  <StartSession />
   <h2>Add a note</h2>
   <p
     v-if="loading"
