@@ -2,13 +2,12 @@ import type { Grade, SchedulingState } from '../model'
 
 /**
  * Calculates when an individual card should next be reviewed. It does not
- * select cards, read the clock, or save data. No application review flow is
- * wired to this interface yet.
+ * select cards, read the clock, or save data.
  *
- * A future caller would create a state when creating a card, then use dueDate
+ * A caller creates a state when creating a card, then uses dueDate
  * to find cards whose due date is at or before the current time. After the
- * learner answers, it would call review with that card's current state, grade
- * and actual review time, and persist the returned state on the card. The
+ * learner answers, it calls review with that card's current state, grade
+ * and actual review time, and persists the returned state on the card. The
  * review record should also preserve the grade, time and before/after states;
  * storage and append-only history are separate responsibilities.
  *
