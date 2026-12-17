@@ -1,0 +1,9 @@
+{
+  "repo": "gravitas-tauri/eidetic-pedantry",
+  "issues": {
+    "UC-38": 77,
+    "UC-39": 78,
+    "BUG-01": 79,
+    "BUG-02": 80
+  }
+}

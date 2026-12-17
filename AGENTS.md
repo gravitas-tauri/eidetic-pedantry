@@ -17,7 +17,7 @@ These are initial defaults for review, not final architectural decisions. Use [t
 - Prefer simple, well-maintained dependencies and static hosting. Do not add services, credentials, or network dependencies without a clear need and agreement.
 - Handle loading, empty, offline, and error states explicitly. Do not risk silent loss of user data; consider migration and backup implications when changing persisted data.
 - Follow established project conventions as the codebase develops. Avoid unrelated refactors and document non-obvious decisions or setup requirements.
-- Use the terms in the [glossary](docs/glossary.md) consistently in code and specifications.
+- Use the terms in the [glossary](docs/glossary.md) consistently in code, interface text and specifications: one word per concept, one concept per word. Check the glossary before naming anything, and list any new or changed terms in the spec that needs them.
 - Follow the [GitHub branching guide](docs/branching.md).
 
 ## Quality and verification
