@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { inject, onMounted, onUnmounted, ref } from 'vue'
 import { servicesKey } from './providers'
-import { reportError } from './reportError'
+import { reportError } from '../shared/reportError'
 
 const services = inject(servicesKey)
 const count = ref<number | null>(null)

@@ -3,7 +3,7 @@ import { computed, inject, nextTick, ref, shallowRef } from 'vue'
 import type { Card, Grade, Note } from '../core/model'
 import { gradeCard, startSession } from '../modules/study'
 import { servicesKey } from './providers'
-import { reportError } from './reportError'
+import { reportError } from '../shared/reportError'
 
 const services = inject(servicesKey)
 const queue = shallowRef<readonly Card[] | null>(null)

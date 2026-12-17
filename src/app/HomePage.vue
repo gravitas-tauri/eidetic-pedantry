@@ -6,7 +6,7 @@ import type { CaptureInput } from '../modules/capture'
 import CaptureForm from '../modules/capture/CaptureForm.vue'
 import DueSummary from './DueSummary.vue'
 import StartSession from './StartSession.vue'
-import { reportError } from './reportError'
+import { reportError } from '../shared/reportError'
 
 const services = inject(servicesKey)
 const language = ref<string | null>(null)

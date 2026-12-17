@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
+import { reportError } from '../../shared/reportError'
 import { StaleNoteError } from '../../core/storage'
 import { loadNote, saveNote } from './index'
 import type { NoteEditInput, NoteEditServices, NoteSnapshot } from './index'
@@ -32,7 +33,10 @@ async function load(reload = false) {
   loading.value = true
   error.value = null
   try {
-    if (!props.services) throw new Error('Services unavailable')
+    if (!props.services) {
+      // noinspection ExceptionCaughtLocallyJS
+      throw new Error('Services unavailable')
+    }
     const note = await loadNote(String(route.params.noteId), props.services)
     if (!note) {
       if (baseline.value) error.value = 'This note no longer exists. Your draft is still here.'
@@ -45,7 +49,7 @@ async function load(reload = false) {
     attempted.value = false
     saved.value = false
   } catch (cause) {
-    console.error('[Load note]', cause)
+    reportError('Load note', cause)
     error.value = baseline.value ? 'Could not reload the note. Your draft is still here; please try again.' : 'Could not load the note. Please try again.'
   } finally {
     loading.value = false
@@ -67,7 +71,7 @@ async function save() {
       conflict.value = true
       error.value = 'This note changed or was deleted elsewhere. Your draft is still here. Reload to see the latest note.'
     } else {
-      console.error('[Save note]', cause)
+      reportError('Save note', cause)
       error.value = 'Could not save your note. Your draft is still here; please try again.'
     }
   } finally {
