@@ -1,6 +1,7 @@
 import { reduceEvents } from '../../core/events'
 import type { Event } from '../../core/events'
 import type { Scheduler } from '../../core/scheduler'
+import { prepareNoteEdit } from '../../core/storage'
 import type { Settings, Storage } from '../../core/storage'
 
 /** Create isolated, non-persistent storage, primarily for tests. */
@@ -19,6 +20,10 @@ export function createMemoryStorage(scheduler: Scheduler): Storage {
       return appendEvents([event])
     },
     appendEvents,
+    async appendNoteEdit(expected, edited, eventId, now) {
+      const [expectedCopy, editedCopy] = structuredClone([expected, edited])
+      events.push(prepareNoteEdit(events, expectedCopy!, editedCopy!, eventId, now, scheduler))
+    },
     async readEvents() {
       return structuredClone(events)
     },
