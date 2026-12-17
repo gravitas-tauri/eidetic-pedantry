@@ -193,7 +193,7 @@ watch(() => route.params.noteId, () => {
         </div>
       </fieldset>
       <p
-        v-if="saved"
+        v-if="saved && !dirty"
         role="status"
       >
         Saved.
