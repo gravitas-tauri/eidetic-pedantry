@@ -2,7 +2,7 @@
 
 Status: describes current behaviour. Updated 17 December 2026 against `main` at `5dcaaa9`.
 
-See also [creation](creation.md) and the proposed fixes for [concurrent grades](concurrent-grades.md) and [clock changes](clock-changes.md).
+See also the proposed fixes for [concurrent grades](concurrent-grades.md) and [clock changes](clock-changes.md).
 
 ## What is stored against what
 

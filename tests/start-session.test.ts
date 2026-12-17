@@ -24,6 +24,19 @@ function setup() {
   return { services, storage, container, app }
 }
 
+it('focuses Reveal answer when a nonempty session starts', async () => {
+  const { services, container } = setup()
+  await addNote({ front: 'bonjour', back: 'hello', languageCode: 'fr', context: '', source: '' }, services)
+  const start = container.querySelector('button')!
+  start.focus()
+  start.click()
+  await vi.waitFor(() => {
+    const reveal = [...container.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Reveal answer')
+    expect(reveal).toBeDefined()
+    expect(document.activeElement).toBe(reveal)
+  })
+})
+
 it('prepares a session from saved cards, showing pending and empty states', async () => {
   const { services, storage, container } = setup()
   const button = container.querySelector('button')!

@@ -235,7 +235,7 @@ done
 if [ $MODE = dry ]; then
   echo "Plan for $REPO (nothing is sent):"
   for key in $ORDER $UPDATES; do
-    case "$key" in U*) action="update #${key#U}" ;; *) action="create $key" ;; esac
+    case "$key" in U[0-9]*) action="update #${key#U}" ;; *) action="create $key" ;; esac
     deps="$(paste -sd' ' "$TMP/$key.deps")"
     echo "  $action: $(cat "$TMP/$key.title")"
     echo "      labels: $(paste -sd',' "$TMP/$key.labels")  blocked by: ${deps:-none}"

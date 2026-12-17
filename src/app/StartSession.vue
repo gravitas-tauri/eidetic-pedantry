@@ -17,6 +17,7 @@ const error = ref(false)
 const counts = ref<Record<Grade, number>>({ again: 0, hard: 0, good: 0, easy: 0 })
 const ended = ref(false)
 const startButton = ref<HTMLButtonElement | null>(null)
+const revealButton = ref<HTMLButtonElement | null>(null)
 const summary = ref<HTMLElement | null>(null)
 const emit = defineEmits<{ reviewed: [] }>()
 const current = computed(() => queue.value?.[index.value])
@@ -51,6 +52,10 @@ async function start() {
     error.value = true
   } finally {
     loading.value = false
+  }
+  if (current.value) {
+    await nextTick()
+    revealButton.value?.focus()
   }
 }
 
@@ -165,6 +170,7 @@ async function end() {
         </button>
         <button
           v-if="!revealed"
+          ref="revealButton"
           type="button"
           @click="revealed = true"
         >
