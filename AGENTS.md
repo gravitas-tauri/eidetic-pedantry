@@ -16,6 +16,7 @@ These are initial defaults for review, not final architectural decisions. Use [t
 - Design language-specific data and rules so additional languages do not require rewriting the core. Do not treat AI-generated grammar as authoritative.
 - Prefer simple, well-maintained dependencies and static hosting. Do not add services, credentials, or network dependencies without a clear need and agreement.
 - Handle loading, empty, offline, and error states explicitly. Do not risk silent loss of user data; consider migration and backup implications when changing persisted data.
+- Report unexpected UI failures with `reportError` from `src/shared/reportError.ts` and show appropriate user-facing feedback. When deliberately throwing an exception caught in the same scope, place `// noinspection ExceptionCaughtLocallyJS` immediately before the throw; handle expected conditions such as conflicts separately.
 - Follow established project conventions as the codebase develops. Avoid unrelated refactors and document non-obvious decisions or setup requirements.
 - Use the terms in the [glossary](docs/glossary.md) consistently in code, interface text and specifications: one word per concept, one concept per word. Check the glossary before naming anything, and list any new or changed terms in the spec that needs them.
 - Follow the [GitHub branching guide](docs/branching.md).

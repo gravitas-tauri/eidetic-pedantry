@@ -1,6 +1,7 @@
 import { reduceEvents } from '../../core/events'
 import type { Event } from '../../core/events'
 import type { Scheduler } from '../../core/scheduler'
+import { prepareNoteEdit } from '../../core/storage'
 import type { Settings, Storage } from '../../core/storage'
 
 const DATABASE_VERSION = 1
@@ -82,6 +83,25 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
       return appendEvents([event])
     },
     appendEvents,
+    async appendNoteEdit(expected, edited, eventId, now) {
+      const [expectedCopy, editedCopy] = structuredClone([expected, edited])
+      return new Promise((resolve, reject) => {
+        const transaction = db.transaction(EVENTS, 'readwrite')
+        const store = transaction.objectStore(EVENTS)
+        const request = store.getAll()
+        let validationError: unknown
+        request.onsuccess = () => {
+          try {
+            store.add(prepareNoteEdit(request.result as Event[], expectedCopy!, editedCopy!, eventId, now, scheduler))
+          } catch (error) {
+            validationError = error
+            transaction.abort()
+          }
+        }
+        transaction.oncomplete = () => resolve()
+        transaction.onabort = () => reject(validationError ?? transaction.error ?? new Error('IndexedDB append aborted'))
+      })
+    },
     readEvents,
     async readNotes() {
       return reduceEvents(await readEvents(), scheduler).notes

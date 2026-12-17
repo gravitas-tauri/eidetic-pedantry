@@ -1,0 +1,224 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
+import { reportError } from '../../shared/reportError'
+import { StaleNoteError } from '../../core/storage'
+import { loadNote, saveNote } from './index'
+import type { NoteEditInput, NoteEditServices, NoteSnapshot } from './index'
+
+const props = defineProps<{ services: NoteEditServices | null }>()
+const route = useRoute()
+const router = useRouter()
+const baseline = ref<NoteSnapshot | null>(null)
+const draft = reactive<NoteEditInput>({ front: '', back: '', context: '', source: '' })
+const loading = ref(false)
+const busy = ref(false)
+const missing = ref(false)
+const error = ref<string | null>(null)
+const conflict = ref(false)
+const attempted = ref(false)
+const saved = ref(false)
+const dirty = computed(() => !!baseline.value && (draft.front !== baseline.value.front || draft.back !== baseline.value.back || draft.context !== (baseline.value.context ?? '') || draft.source !== (baseline.value.source ?? '')))
+const frontInvalid = computed(() => attempted.value && !draft.front.trim())
+const backInvalid = computed(() => attempted.value && !draft.back.trim())
+
+function setBaseline(note: NoteSnapshot) {
+  baseline.value = note
+  Object.assign(draft, { front: note.front, back: note.back, context: note.context ?? '', source: note.source ?? '' })
+}
+
+async function load(reload = false) {
+  if (busy.value || loading.value) return
+  if (reload && !window.confirm('Reload the note? Your current draft will be discarded if loading succeeds.')) return
+  loading.value = true
+  error.value = null
+  try {
+    if (!props.services) {
+      // noinspection ExceptionCaughtLocallyJS
+      throw new Error('Services unavailable')
+    }
+    const note = await loadNote(String(route.params.noteId), props.services)
+    if (!note) {
+      if (baseline.value) error.value = 'This note no longer exists. Your draft is still here.'
+      else missing.value = true
+      return
+    }
+    setBaseline(note)
+    missing.value = false
+    conflict.value = false
+    attempted.value = false
+    saved.value = false
+  } catch (cause) {
+    reportError('Load note', cause)
+    error.value = baseline.value ? 'Could not reload the note. Your draft is still here; please try again.' : 'Could not load the note. Please try again.'
+  } finally {
+    loading.value = false
+  }
+}
+
+async function save() {
+  if (busy.value || loading.value || conflict.value || !baseline.value || !props.services) return
+  attempted.value = true
+  if (frontInvalid.value || backInvalid.value) return
+  busy.value = true
+  error.value = null
+  saved.value = false
+  try {
+    setBaseline(await saveNote(baseline.value, { ...draft }, props.services))
+    saved.value = true
+  } catch (cause) {
+    if (cause instanceof StaleNoteError) {
+      conflict.value = true
+      error.value = 'This note changed or was deleted elsewhere. Your draft is still here. Reload to see the latest note.'
+    } else {
+      reportError('Save note', cause)
+      error.value = 'Could not save your note. Your draft is still here; please try again.'
+    }
+  } finally {
+    busy.value = false
+  }
+}
+
+function canLeave() {
+  if (busy.value || loading.value) return false
+  return !dirty.value || window.confirm('Discard your unsaved changes?')
+}
+onBeforeRouteLeave(canLeave)
+onBeforeRouteUpdate(canLeave)
+function beforeUnload(event: BeforeUnloadEvent) {
+  if (dirty.value || busy.value) {
+    event.preventDefault()
+    event.returnValue = ''
+  }
+}
+onMounted(() => window.addEventListener('beforeunload', beforeUnload))
+onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
+watch(() => route.params.noteId, () => {
+  baseline.value = null
+  missing.value = false
+  void load()
+}, { immediate: true })
+</script>
+
+<template>
+  <section>
+    <h2>Edit note</h2>
+    <p
+      v-if="loading"
+      role="status"
+    >
+      Loading note…
+    </p>
+    <p
+      v-if="missing"
+      role="status"
+    >
+      Note not found.
+    </p>
+    <p
+      v-if="error"
+      role="alert"
+    >
+      {{ error }}
+    </p>
+    <button
+      v-if="!baseline && error && !loading"
+      type="button"
+      @click="load()"
+    >
+      Try again
+    </button>
+    <form
+      v-if="baseline"
+      novalidate
+      @submit.prevent="save"
+    >
+      <fieldset :disabled="busy || loading">
+        <legend>Note content</legend>
+        <label>Front (target language)
+          <textarea
+            v-model="draft.front"
+            required
+            :aria-invalid="frontInvalid ? 'true' : undefined"
+            :aria-describedby="frontInvalid ? 'edit-front-error' : undefined"
+          />
+        </label>
+        <p
+          v-if="frontInvalid"
+          id="edit-front-error"
+          role="alert"
+        >
+          Enter text for the front.
+        </p>
+        <label>Back (English meaning)
+          <textarea
+            v-model="draft.back"
+            required
+            :aria-invalid="backInvalid ? 'true' : undefined"
+            :aria-describedby="backInvalid ? 'edit-back-error' : undefined"
+          />
+        </label>
+        <p
+          v-if="backInvalid"
+          id="edit-back-error"
+          role="alert"
+        >
+          Enter text for the back.
+        </p>
+        <label>Context (optional) <textarea v-model="draft.context" /></label>
+        <label>Source (optional) <input
+          v-model="draft.source"
+          type="text"
+        ></label>
+        <div class="actions">
+          <button
+            type="submit"
+            :disabled="conflict"
+          >
+            {{ busy ? 'Saving…' : 'Save' }}
+          </button>
+          <button
+            v-if="conflict"
+            type="button"
+            @click="load(true)"
+          >
+            Reload note
+          </button>
+          <button
+            type="button"
+            @click="router.push({ name: 'home' })"
+          >
+            Cancel
+          </button>
+        </div>
+      </fieldset>
+      <p
+        v-if="saved && !dirty"
+        role="status"
+      >
+        Saved.
+      </p>
+      <p
+        v-else-if="busy"
+        role="status"
+      >
+        Saving…
+      </p>
+    </form>
+    <button
+      v-if="!baseline && !loading"
+      type="button"
+      @click="router.push({ name: 'home' })"
+    >
+      Back to home
+    </button>
+  </section>
+</template>
+
+<style scoped>
+fieldset { display: grid; gap: 1rem; min-width: 0; }
+label { display: grid; gap: 0.25rem; }
+input, textarea { box-sizing: border-box; width: 100%; max-width: 100%; font: inherit; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+button { font: inherit; }
+</style>
