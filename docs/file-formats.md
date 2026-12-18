@@ -1,6 +1,6 @@
 # File formats
 
-These are local string codecs; they do not read files, write to storage, or implement an import/export interface. The format details are initial decisions for FD-14, not compatibility claims for third-party tools.
+The codecs described here operate on local strings; they do not themselves read files or write to storage. The format details are initial decisions for FD-14, not compatibility claims for third-party tools.
 
 ## JSON backup
 
@@ -12,4 +12,4 @@ These are local string codecs; they do not read files, write to storage, or impl
 
 `writeNotes(notes, delimiter)` and `readNotes(text, delimiter)` use comma by default; pass a tab for TSV. Both use the same explicitly selected delimiter. The header is `eidetic-notes-v1,id,schemaVersion,front,back,languageCode,context,source,tags`; data rows have an empty first cell. Optional `context` and `source` cells contain a JSON string or `null` for absence, and `tags` contains a JSON array of strings. CSV quoting handles delimiters, quotes and line breaks. This preserves note IDs and fields but not cards, scheduling, decks, settings or history.
 
-This is a specific round-trip format, not a generic spreadsheet or Anki importer. A future import flow must decide how to map ordinary CSV files and resolve note IDs and language/deck assignments. Spreadsheet programs may interpret cells beginning with formula characters; use caution opening untrusted files. Use JSON for a complete backup.
+`readNotes` remains a strict reader for this specific round-trip format, not a generic spreadsheet or Anki importer. The separate [note import specification](specs/note-importing/behaviour.md) describes the supported simple layout, app layout, duplicate handling and language assignment; importing is not restoring a backup. Spreadsheet programs may interpret cells beginning with formula characters; use caution opening untrusted files. Use JSON for a complete backup.

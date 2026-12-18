@@ -49,6 +49,30 @@ describe('versioned note CSV/TSV', () => {
     expect(() => readNotes(header + `,1,1,a,b,en,${invalidJson},null,[]`)).toThrow(`Invalid note record 2: ${jsonMessage}`)
   })
 
+  it('identifies invalid value columns and preserves JSON errors as causes', () => {
+    const header = 'eidetic-notes-v1,id,schemaVersion,front,back,languageCode,context,source,tags\r\n'
+    for (const [row, column] of [
+      [',1,NaN,a,b,en,null,null,[]', 'schemaVersion'],
+      [',1,1,a,b,en,1,null,[]', 'context'],
+      [',1,1,a,b,en,null,1,[]', 'source'],
+      [',1,1,a,b,en,null,null,"[1]"', 'tags'],
+    ]) expect(() => readNotes(header + row)).toThrow(`(column ${column})`)
+    try {
+      readNotes(header + ',1,1,a,b,en,null,missing,[]')
+      expect.fail('Expected invalid JSON to fail')
+    } catch (error) {
+      expect((error as Error).message).toContain('(column source)')
+      expect((error as Error & { cause: unknown }).cause).toBeInstanceOf(SyntaxError)
+    }
+  })
+
+  it('identifies the CSV column and input character for syntax errors', () => {
+    const text = 'front,back\n"multi\nline",bad"quote'
+    expect(() => readNotes(text)).toThrow(`Invalid note record 2: Invalid quoted field (column 2, character ${text.indexOf('"quote') + 1})`)
+    const unterminated = 'front,back\na,"unfinished'
+    expect(() => readNotes(unterminated)).toThrow(`Unterminated quoted field (column 2, character ${unterminated.length + 1})`)
+  })
+
   it.each([',', '\t'] as const)('reports logical record numbers for syntax errors with delimiter %j', (delimiter) => {
     const valid = writeNotes([notes[0]!], delimiter)
     for (const [row, message] of [

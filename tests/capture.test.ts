@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest'
-import { addNote, defaultLanguage } from '../src/modules/capture'
+import 'fake-indexeddb/auto'
+import { describe, expect, it, vi } from 'vitest'
+import { addNote, addNotes, defaultLanguage } from '../src/modules/capture'
 import { DEFAULT_DECK_ID } from '../src/core/model'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createMemoryStorage } from '../src/infra/storage/memory'
+import { createIndexedDbStorage } from '../src/infra/storage/indexeddb'
 
 const now = '2026-01-01T12:00:00.000Z'
 const input = { front: ' bonjour ', back: ' hello ', languageCode: 'fr', context: ' greeting ', source: ' book ' }
@@ -14,6 +16,53 @@ function setup() {
 }
 
 describe('capture', () => {
+  it('imports 5,000 notes in one IndexedDB batch', async () => {
+    const services = setup()
+    const storage = await createIndexedDbStorage(services.scheduler, 'batch-capture-5000')
+    try {
+      const inputs = Array.from({ length: 5000 }, (_, index) => ({ ...input, front: `note ${index}` }))
+      const started = performance.now()
+      await addNotes(inputs, { ...services, storage })
+      const elapsed = performance.now() - started
+      expect(await storage.readNotes()).toHaveLength(5000)
+      expect(await storage.readCards()).toHaveLength(5000)
+      console.info(`5,000-note IndexedDB batch: ${Math.round(elapsed)} ms`)
+    } finally { storage.close() }
+  }, 30000)
+  it('rejects a competing deck language across IndexedDB connections without a partial batch', async () => {
+    const services = setup()
+    const first = await createIndexedDbStorage(services.scheduler, 'batch-capture-concurrency')
+    const second = await createIndexedDbStorage(services.scheduler, 'batch-capture-concurrency')
+    try {
+      const results = await Promise.allSettled([
+        addNotes([input, { ...input, front: 'first' }], { ...services, storage: first }),
+        addNotes([{ ...input, languageCode: 'de' }, { ...input, front: 'second', languageCode: 'de' }], { ...services, storage: second }),
+      ])
+      expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1)
+      expect(await first.readNotes()).toHaveLength(2)
+      expect(await first.readCards()).toHaveLength(2)
+      expect(await first.readEvents()).toHaveLength(5)
+    } finally {
+      first.close()
+      second.close()
+    }
+  })
+  it('saves a batch in file order with tags in one append', async () => {
+    const services = setup()
+    const append = vi.spyOn(services.storage, 'appendEvents')
+    await addNotes([{ ...input, tags: ['tag'] }, { ...input, front: 'second' }], services)
+    expect(append).toHaveBeenCalledOnce()
+    expect((await services.storage.readNotes()).map(note => note.front)).toEqual(['bonjour', 'second'])
+    expect((await services.storage.readNotes())[0]!.tags).toEqual(['tag'])
+    expect(await services.storage.readCards()).toHaveLength(2)
+    expect((await services.storage.readEvents()).map(event => event.type)).toEqual(['deckChanged', 'noteAdded', 'cardAdded', 'noteAdded', 'cardAdded'])
+  })
+
+  it('rejects a batch with invalid content without appending', async () => {
+    const services = setup()
+    await expect(addNotes([input, { ...input, back: ' ' }], services)).rejects.toThrow('required')
+    expect(await services.storage.readEvents()).toEqual([])
+  })
   it('creates a default deck, a note and one initially due recognition card', async () => {
     const services = setup()
     expect(await defaultLanguage(services)).toBeNull()

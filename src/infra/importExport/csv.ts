@@ -10,13 +10,13 @@ function checkDelimiter(delimiter: NoteDelimiter): void {
   if (delimiter !== ',' && delimiter !== '\t') throw new Error('Unsupported delimiter')
 }
 
-function parseRows(text: string, delimiter: NoteDelimiter): string[][] {
+export function parseRows(text: string, delimiter: NoteDelimiter | ';'): string[][] {
   const rows: string[][] = []
   let row: string[] = []
   let cell = ''
   let state: 'start' | 'plain' | 'quoted' | 'closed' = 'start'
   let endedRow = false
-  const syntaxError = (message: string) => new Error(`Invalid note record ${rows.length + 1}: ${message}`)
+  const syntaxError = (message: string, offset: number) => new Error(`Invalid note record ${rows.length + 1}: ${message} (column ${row.length + 1}, character ${offset + 1})`)
   for (let i = 0; i < text.length; i++) {
     const ch = text[i]!
     endedRow = false
@@ -28,18 +28,18 @@ function parseRows(text: string, delimiter: NoteDelimiter): string[][] {
       row.push(cell); cell = ''; state = 'start'
     } else if (ch === '\n' || ch === '\r') {
       if (ch === '\r') {
-        if (text[i + 1] !== '\n') throw syntaxError('Bare carriage return outside quoted field')
+        if (text[i + 1] !== '\n') throw syntaxError('Bare carriage return outside quoted field', i)
         i++
       }
       row.push(cell); rows.push(row); row = []; cell = ''; state = 'start'; endedRow = true
     } else if (ch === '"' && state === 'start') {
       state = 'quoted'
     } else {
-      if (ch === '"' || state === 'closed') throw syntaxError('Invalid quoted field')
+      if (ch === '"' || state === 'closed') throw syntaxError('Invalid quoted field', i)
       cell += ch; state = 'plain'
     }
   }
-  if (state === 'quoted') throw syntaxError('Unterminated quoted field')
+  if (state === 'quoted') throw syntaxError('Unterminated quoted field', text.length)
   if (!endedRow) { row.push(cell); rows.push(row) }
   return rows
 }
@@ -81,31 +81,59 @@ export function writeNotes(notes: readonly Note[], delimiter: NoteDelimiter = ',
  * a generic spreadsheet importer. Accepts LF or CRLF records, with or without
  * a final terminator. Throws on malformed syntax, headers, rows or values;
  * syntax and record errors include the 1-based logical record number (header
- * included) and original message; no partial results are returned. The
- * delimiter defaults to CSV.
+ * included) and original message. Syntax errors include a 1-based column and
+ * UTF-16 character offset in the input (one past the end for unterminated
+ * fields); value errors identify the column where possible. No partial results
+ * are returned. The delimiter defaults to CSV.
  */
 export function readNotes(text: string, delimiter: NoteDelimiter = ','): Note[] {
   checkDelimiter(delimiter)
   const rows = parseRows(text, delimiter)
   if (rows[0]?.length !== header.length || !header.every((value, i) => rows[0]?.[i] === value)) throw new Error('Invalid or unsupported note file header')
   return rows.slice(1).map((row, index) => {
+    let column: string | undefined
     try {
-      if (row.length !== header.length || row[0] !== '') throw new Error('Invalid row')
+      if (row.length !== header.length || row[0] !== '') {
+        // noinspection ExceptionCaughtLocallyJS
+        throw new Error('Invalid row')
+      }
       const [, id, version, front, back, languageCode, contextText, sourceText, tagsText] = row as [string, string, string, string, string, string, string, string, string]
-      if (!/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(version)) throw new Error('Invalid schema version')
+      column = 'schemaVersion'
+      if (!/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(version)) {
+        // noinspection ExceptionCaughtLocallyJS
+        throw new Error('Invalid schema version')
+      }
       const schemaVersion = Number(version)
-      if (!Number.isFinite(schemaVersion) || (version !== String(schemaVersion) && version !== '-0')) throw new Error('Non-canonical schema version')
+      if (!Number.isFinite(schemaVersion) || (version !== String(schemaVersion) && version !== '-0')) {
+        // noinspection ExceptionCaughtLocallyJS
+        throw new Error('Non-canonical schema version')
+      }
+      column = 'context'
       const context: unknown = JSON.parse(contextText)
+      if (context !== null && typeof context !== 'string') {
+        // noinspection ExceptionCaughtLocallyJS
+        throw new Error('Invalid encoded values')
+      }
+      column = 'source'
       const source: unknown = JSON.parse(sourceText)
+      if (source !== null && typeof source !== 'string') {
+        // noinspection ExceptionCaughtLocallyJS
+        throw new Error('Invalid encoded values')
+      }
+      column = 'tags'
       const tags: unknown = JSON.parse(tagsText)
-      if ((context !== null && typeof context !== 'string') || (source !== null && typeof source !== 'string') || !Array.isArray(tags) || !tags.every((tag) => typeof tag === 'string')) throw new Error('Invalid encoded values')
+      if (!Array.isArray(tags) || !tags.every((tag) => typeof tag === 'string')) {
+        // noinspection ExceptionCaughtLocallyJS
+        throw new Error('Invalid encoded values')
+      }
       const note: Note = { id, schemaVersion, front, back, languageCode, tags }
       if (context !== null) note.context = context
       if (source !== null) note.source = source
+      column = undefined
       validateNote(note)
       return note
     } catch (error) {
-      throw Object.assign(new Error(`Invalid note record ${index + 2}: ${error instanceof Error ? error.message : String(error)}`), { cause: error })
+      throw Object.assign(new Error(`Invalid note record ${index + 2}: ${error instanceof Error ? error.message : String(error)}${column ? ` (column ${column})` : ''}`), { cause: error })
     }
   })
 }

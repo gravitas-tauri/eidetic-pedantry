@@ -32,6 +32,7 @@ onMounted(load)
 <template>
   <h2>Notes</h2>
   <p><RouterLink :to="{ name: 'home' }">Home</RouterLink></p>
+  <p><RouterLink :to="{ name: 'note-import' }">Import notes</RouterLink></p>
   <p
     v-if="loading"
     role="status"

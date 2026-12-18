@@ -107,6 +107,14 @@ A lexeme's part of speech decides which features apply, what its lemma is, and w
 - **`appDataFolder`**: a hidden Google Drive folder that only the app can see, used for sync. It needs only the narrow `drive.appdata` scope.
 - **TTS** (text to speech): the browser reading text aloud, used for audio.
 - **Import / export**: moving data in and out of the app as CSV, JSON or (later) Anki files.
+- **Note file**: a CSV, TSV or semicolon-delimited text file of notes in a simple layout or app layout.
+- **Simple layout**: a note file layout with a header containing `front` and `back`, and optionally `context` and `source`.
+- **App layout**: the note file layout written by the app's notes codec, headed `eidetic-notes-v1`.
+- **File error**: a fault that stops an import and saves nothing.
+- **Row**: one record of a note file, numbered with the header as row 1; a quoted cell with line breaks remains in one row.
+- **Problem row**: a row that cannot be imported and is skipped after confirmation.
+- **Duplicate note**: an import row whose trimmed, Unicode NFC-normalised front and back match an existing note or an earlier row that will be imported, case-sensitively.
+- **Import preview**: what the person sees after a note file is read and before anything is saved.
 
 ## Open points
 

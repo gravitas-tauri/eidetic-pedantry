@@ -15,6 +15,8 @@ A note contains content; its cards have independent scheduling. Note management 
 
 Implemented in: UC-01
 
+For adding notes from a file, see the [note import specification](../note-importing/behaviour.md). Import creates new notes and recognition cards rather than restoring their scheduling or history.
+
 ## List notes
 
 - Offer a Notes page from home listing all current notes, displaying each front and back as a link to its editor. Opening that editor allows editing or deleting the selected note.
