@@ -57,3 +57,8 @@ export async function saveNote(original: NoteSnapshot, input: NoteEditInput, ser
   await services.storage.appendNoteEdit(expected, edited, services.ids.generate(), services.clock.now())
   return snapshot(edited)
 }
+
+/** Delete the note only if its complete baseline still matches. */
+export async function deleteNote(original: NoteSnapshot, services: NoteEditServices): Promise<void> {
+  await services.storage.appendNoteDeletion(structuredClone(original) as Note, services.ids.generate(), services.clock.now())
+}

@@ -4,7 +4,7 @@ import type { Note } from '../src/core/model'
 import { StaleNoteError } from '../src/core/storage'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createMemoryStorage } from '../src/infra/storage/memory'
-import { loadNote, saveNote } from '../src/modules/note-edit'
+import { deleteNote, loadNote, saveNote } from '../src/modules/note-edit'
 import { gradeCard } from '../src/modules/study'
 
 const time = '2026-01-01T12:00:00.000Z'
@@ -23,6 +23,22 @@ async function setup() {
 }
 
 describe('note editing', () => {
+  it('deletes using the injected id and clock and propagates stale and storage failures', async () => {
+    const { storage, services } = await setup()
+    const original = (await loadNote('n', services))!
+    const append = vi.spyOn(storage, 'appendNoteDeletion')
+    const failure = new Error('disk')
+    append.mockRejectedValueOnce(failure)
+    await expect(deleteNote(original, services)).rejects.toBe(failure)
+    expect(await storage.readNotes()).toEqual([note])
+    await deleteNote(original, services)
+    expect(append).toHaveBeenLastCalledWith(note, 'edit', '2026-01-02T12:00:00.000Z')
+    const events = await storage.readEvents()
+    expect(events[events.length - 1]).toMatchObject({ type: 'noteDeleted', id: 'edit', noteId: 'n' })
+    expect(await storage.readCards()).toEqual([])
+    await expect(deleteNote(original, services)).rejects.toBeInstanceOf(StaleNoteError)
+    expect(original).toEqual(note)
+  })
   it('loads a detached immutable snapshot and reports missing notes', async () => {
     const { services } = await setup()
     expect(await loadNote('missing', services)).toBeNull()
