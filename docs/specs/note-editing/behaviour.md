@@ -1,0 +1,57 @@
+# Note management: functional specification
+
+Status: create, list, edit and delete are implemented. See [implementation notes](implementation.md) for persistence and concurrency details.
+
+## Scope and principles
+
+A note contains content; its cards have independent scheduling. Note management must work locally without an account or network once the app is available offline. Use accessible labels, keyboard-operable controls and clear loading, success and error feedback on desktop and mobile.
+
+## Create a note
+
+- On the home page, enter a front (target language), back (English meaning), and optionally context and source. Front and back must contain non-whitespace text; validation identifies missing fields without discarding input.
+- For the first note, choose French, German, Spanish or Italian for the default deck. Later notes use that fixed language. Trim content on save; omit blank optional fields.
+- A successful save creates the note and one recognition card in the default deck together, clears the content fields and reports success. The initial default deck is created if needed.
+- While saving, prevent duplicate submissions. If loading the default deck fails, show an error and offer retry. If saving fails, retain entries and offer another attempt. If another window chose a different default deck language, show the current language and ask the person to check their entries before retrying.
+
+Implemented in: UC-01
+
+## List notes
+
+- Offer a Notes page from home listing all current notes, displaying each front and back as a link to its editor. Opening that editor allows editing or deleting the selected note.
+- Show loading, empty and retryable read-error states. Reload current notes on return from the editor, including after deletion; never present a read failure as an empty list.
+- Search, filtering and sorting controls are outside this increment. Ordering is not specified. The direct editor remains usable with a known note ID.
+
+(UC-04)
+
+## Edit a note
+
+- Open a known note at `#/notes/:noteId/edit`. Show loading, missing-note and retryable load-error states. Edit front, back, context and source; require nonblank front and back. Trim saved values and remove blank optional fields.
+- Preserve identity, language and tags; changing language or tags is out of scope. An edit does not change cards, their scheduling state or the review log. An unchanged normalized save writes nothing but reports success.
+- On success, show saved feedback only while the displayed draft is unchanged. While loading or saving, block conflicting actions and navigation. Warn before leaving an unsaved draft or reloading it; browser unload also requests a warning for a dirty or busy editor.
+- On save failure, retain the draft and allow retry. If the note changed or was deleted elsewhere, retain the draft, explain the conflict and disable save and deletion. Offer an explicit reload with confirmation; a failed reload or missing note retains the draft. A successful reload replaces it with the current note.
+
+(UC-02)
+
+## Delete a note
+
+- From the editor, require explicit confirmation before deletion. Explain that the note and its cards leave current state while the event log and review history remain; warn if an unsaved draft will be lost. Canceling leaves everything unchanged.
+- On success, return home. The note and its cards are no longer available for ordinary use; other notes and cards are unaffected. Deletion is not secure erasure and has no undo in this increment.
+- While deletion is in flight, block other actions and navigation. A failure retains the draft and allows retry. A stale or missing note is handled as the edit conflict above, rather than deleting newer content.
+
+(UC-03)
+
+## Offline, durability and recovery
+
+After the app shell has been successfully loaded and cached, these local operations do not require a connection. Offline is not itself a save error and does not queue changes for a server. A first visit, uncached assets, unavailable local storage or browser eviction can prevent use; local persistence is not a backup. Drafts are held in the page, not durably saved, and can be lost on reload, tab closure or crash despite warnings. Retry is a deliberate user action, not an automatic background retry. Sync and cross-device conflict resolution are outside this scope.
+
+## Acceptance scenarios
+
+1. Create a valid note offline after caching: it and its recognition card survive reopening; a failed local write leaves the form intact and creates neither.
+2. List with no notes, with notes, and with an unavailable store: show distinct empty, populated and retryable error states; reopening after deletion excludes the deleted note.
+3. Edit required and optional fields: reject blank required text, normalize saved content, preserve protected fields and card scheduling, and retain a failed draft.
+4. Open the same note in two windows: after one changes or deletes it, a changed save or delete from the stale editor is rejected without discarding its draft; deliberate reload warns before replacement.
+5. Cancel deletion and confirm deletion with a dirty draft: cancellation changes nothing; confirmation removes current note and cards but retains the event and review history.
+
+## Glossary
+
+Uses existing [glossary](../../glossary.md) terms; no terms are added or changed.

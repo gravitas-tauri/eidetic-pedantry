@@ -27,6 +27,9 @@ const validationAttempted = ref(false)
 const frontInvalid = computed(() => validationAttempted.value && !front.value.trim())
 const backInvalid = computed(() => validationAttempted.value && !back.value.trim())
 const fixedLanguage = computed(() => languages.find((language) => language.code === props.languageCode)?.name ?? props.languageCode)
+const dirty = computed(() => Boolean(front.value || back.value || context.value || source.value || (props.languageCode === null && selectedLanguage.value)))
+
+defineExpose({ dirty })
 
 watch(() => props.saved, (saved, wasSaved) => {
   if (saved && !wasSaved) {

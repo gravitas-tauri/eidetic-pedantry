@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { inject, onMounted, ref } from 'vue'
+import { onBeforeRouteLeave } from 'vue-router'
 import { servicesKey } from './providers'
 import { addNote, defaultLanguage } from '../modules/capture'
 import type { CaptureInput } from '../modules/capture'
@@ -16,6 +17,12 @@ const busy = ref(false)
 const error = ref<string | null>(null)
 const saved = ref(false)
 const dueSummary = ref<InstanceType<typeof DueSummary> | null>(null)
+const captureForm = ref<InstanceType<typeof CaptureForm> | null>(null)
+
+onBeforeRouteLeave(() => {
+  if (busy.value) return false
+  return !captureForm.value?.dirty || window.confirm('Discard your unsaved note?')
+})
 
 async function load() {
   loading.value = true
@@ -68,6 +75,7 @@ onMounted(load)
 <template>
   <DueSummary ref="dueSummary" />
   <StartSession @reviewed="dueSummary?.refresh()" />
+  <p><RouterLink :to="{ name: 'notes' }">Notes</RouterLink></p>
   <h2>Add a note</h2>
   <p
     v-if="loading"
@@ -89,6 +97,7 @@ onMounted(load)
   </div>
   <CaptureForm
     v-else
+    ref="captureForm"
     :language-code="language"
     :busy="busy"
     :error="error"

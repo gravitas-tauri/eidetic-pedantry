@@ -1,22 +1,25 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest'
-import { createApp, nextTick, shallowRef } from 'vue'
-import HomePage from '../src/app/HomePage.vue'
+import { createApp, h, nextTick, shallowRef } from 'vue'
+import { RouterView } from 'vue-router'
+import { router } from '../src/app/router'
 import { servicesKey } from '../src/app/providers'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createMemoryStorage } from '../src/infra/storage/memory'
 
 let cleanup: (() => void) | undefined
+const routeView = { render: () => h(RouterView) }
 afterEach(() => cleanup?.())
 
 it('saves through the page, retains failed entries, and reuses the deck language', async () => {
+  await router.push('/')
   const scheduler = createFsrsScheduler()
   const storage = createMemoryStorage(scheduler)
   let id = 0
   const services = { scheduler, storage, clock: { now: () => '2026-01-01T12:00:00.000Z' }, ids: { generate: () => `id-${++id}` } }
   const container = document.createElement('div')
   document.body.append(container)
-  const app = createApp(HomePage)
+  const app = createApp(routeView).use(router)
   app.provide(servicesKey, shallowRef(services))
   app.mount(container)
   cleanup = () => { app.unmount(); container.remove() }
@@ -49,6 +52,7 @@ it('saves through the page, retains failed entries, and reuses the deck language
 })
 
 it('reports default deck loading failures without exposing the error in the UI', async () => {
+  await router.push('/')
   const scheduler = createFsrsScheduler()
   const storage = createMemoryStorage(scheduler)
   const failure = new Error('storage detail')
@@ -57,7 +61,7 @@ it('reports default deck loading failures without exposing the error in the UI',
   const services = { scheduler, storage, clock: { now: () => '2026-01-01T12:00:00.000Z' }, ids: { generate: () => 'id' } }
   const container = document.createElement('div')
   document.body.append(container)
-  const app = createApp(HomePage)
+  const app = createApp(routeView).use(router)
   app.provide(servicesKey, shallowRef(services))
   app.mount(container)
   cleanup = () => { app.unmount(); container.remove() }
