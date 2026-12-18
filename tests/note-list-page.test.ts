@@ -48,6 +48,27 @@ it('reports read failures and retries without showing an empty list', async () =
   await vi.waitFor(() => expect(container.textContent).toContain('No notes yet'))
 })
 
+it.each(['front', 'back', 'context', 'source', 'language'])('confirms before discarding a capture draft containing only %s', async (field) => {
+  const { container } = await setup('/')
+  await vi.waitFor(() => expect(container.querySelector('form')).not.toBeNull())
+  const element = field === 'language'
+    ? container.querySelector('select')!
+    : field === 'source'
+      ? container.querySelector('input')!
+      : container.querySelectorAll('textarea')[{ front: 0, back: 1, context: 2 }[field as 'front' | 'back' | 'context']]!
+  element.value = field === 'language' ? 'fr' : 'draft'
+  element.dispatchEvent(new Event(field === 'language' ? 'change' : 'input', { bubbles: true }))
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+  const link = [...container.querySelectorAll('a')].find(item => item.textContent === 'Notes')!
+  link.click()
+  await vi.waitFor(() => expect(confirm).toHaveBeenCalledTimes(1))
+  expect(router.currentRoute.value.name).toBe('home')
+  expect(element.value).toBe(field === 'language' ? 'fr' : 'draft')
+  link.click()
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('notes'))
+  expect(confirm).toHaveBeenCalledTimes(2)
+})
+
 it('navigates from home to a note and refreshes the list after deletion', async () => {
   const { container, storage } = await setup('/')
   await storage.appendEvent({ id: 'add', schemaVersion: 1, timestamp: time, type: 'noteAdded', note })
