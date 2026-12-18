@@ -2,6 +2,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { createApp, nextTick, shallowRef } from 'vue'
 import HomePage from '../src/app/HomePage.vue'
+import { router } from '../src/app/router'
 import { servicesKey } from '../src/app/providers'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createMemoryStorage } from '../src/infra/storage/memory'
@@ -16,7 +17,7 @@ it('saves through the page, retains failed entries, and reuses the deck language
   const services = { scheduler, storage, clock: { now: () => '2026-01-01T12:00:00.000Z' }, ids: { generate: () => `id-${++id}` } }
   const container = document.createElement('div')
   document.body.append(container)
-  const app = createApp(HomePage)
+  const app = createApp(HomePage).use(router)
   app.provide(servicesKey, shallowRef(services))
   app.mount(container)
   cleanup = () => { app.unmount(); container.remove() }
@@ -57,7 +58,7 @@ it('reports default deck loading failures without exposing the error in the UI',
   const services = { scheduler, storage, clock: { now: () => '2026-01-01T12:00:00.000Z' }, ids: { generate: () => 'id' } }
   const container = document.createElement('div')
   document.body.append(container)
-  const app = createApp(HomePage)
+  const app = createApp(HomePage).use(router)
   app.provide(servicesKey, shallowRef(services))
   app.mount(container)
   cleanup = () => { app.unmount(); container.remove() }

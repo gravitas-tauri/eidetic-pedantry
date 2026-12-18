@@ -1,0 +1,33 @@
+# Note management: implementation notes
+
+Companion to the [functional specification](behaviour.md). This describes current behaviour except where marked proposed; it is not a commitment to implement sync or compaction.
+
+## Boundaries and storage
+
+Capture lives in `src/modules/capture`, listing in `src/modules/note-list`, editing and deletion in `src/modules/note-edit`, and the hash routes in `src/app/router.ts`. Services inject storage, clock, IDs and, where needed, the scheduler. The browser adapter uses IndexedDB; the memory adapter is isolated and non-persistent, primarily for tests. Settings are stored separately from events. The list reads `Storage.readNotes()` on each visit and offers retry on failure.
+
+The append-only event log is the source of truth. `reduceEvents` replays it to derive current notes, cards, decks and active reviews; `readNotes()` and `readCards()` replay rather than reading a separate materialized projection. Replay validates metadata and references, deduplicates identical event IDs, rejects conflicting IDs, and orders by UTC timestamp then ID. Invalid history fails rather than silently dropping data. There is currently no event-log roll-up, compaction, snapshot or deletion of historical events; growing logs entail repeated full reads and replay. Any future roll-up needs an explicit recovery, review-history, export and sync design before changing that guarantee.
+
+## Writes and ordering
+
+Capture builds `deckChanged` if needed, `noteAdded` and `cardAdded` as one atomic batch. It reads the log first, checks the default deck language and selects a timestamp later than its observed maximum when necessary; IDs for the batch are sorted so replay puts dependencies first. The card's initial scheduler state uses the actual capture time. The adapter validates against the current log and writes the batch in one transaction; a competing change can make validation fail without partial writes. Capture's initial read and timestamp choice are outside that transaction, so concurrent capture is not a general causal-ordering guarantee.
+
+An edit sends a complete replacement note in `noteEdited`; deletion sends the note ID in `noteDeleted`. Both compare the entire loaded note snapshot with current derived state by canonical value inside the same IndexedDB readwrite transaction as validation and append. Missing or changed notes raise `StaleNoteError`; no event is appended. The memory adapter follows the same contract. Edits require matching IDs; unchanged normalized edits return without checking staleness or writing. A changed edit or deletion gets a valid unique event ID and a timestamp strictly later than the current log maximum when the supplied clock is not later; timestamp overflow fails atomically.
+
+On replay, `noteEdited` replaces note content without changing cards. `noteDeleted` removes the note and its cards from derived state, but leaves prior events and active review records in history. This does not erase content from IndexedDB or backups. The comparison detects current note values only: an intervening change later reversed is invisible, and card or review changes alone do not conflict. Local transactions do not resolve cross-device conflicts, causal ordering or merged-log conflicts. No schema migration is required for these operations.
+
+## Offline and retry mechanics
+
+`vite-plugin-pwa` builds the service worker and precaches the app shell; after an initial successful load it can serve the app offline, subject to browser caching and storage availability. IndexedDB is the local working copy; note operations make no network request and do not depend on connectivity detection. There is no sync queue, server acknowledgement, automatic retry or background upload. The app reports success after local persistence, not remote backup. Browser storage eviction or clearing site data can remove local data.
+
+An IndexedDB read or write failure rejects the operation; write validation and appends share a transaction and an abort leaves no partial batch. UI handlers report unexpected failures through `reportError`, show user-facing feedback and retain in-memory input. The person retries explicitly. A stale conflict is an expected separate condition, not an automatic retry: reloading is confirmed because it replaces the draft on success. A reload failure or missing note does not replace the draft. Drafts are not persisted across reloads or crashes. Initial load errors provide retry; a missing note is distinct from a storage error.
+
+## Verification expectations
+
+- Test capture atomicity, required fields, normalization, default-deck language races and failure retention; test the list's loading, empty, retry, navigation and refresh states.
+- Test edit/delete success, protected fields, unchanged edits, stale and missing notes, retained drafts, explicit confirmations and failures. Exercise concurrent IndexedDB connections, ordering, clock rollback and overflow, plus memory adapter parity.
+- Verify replay retains event and review history while deletion removes only the target note's cards. Exercise offline use after precaching and storage failure separately; offline availability does not imply backup or sync.
+
+## Glossary
+
+Uses existing [glossary](../../glossary.md) terms; no terms are added or changed.
