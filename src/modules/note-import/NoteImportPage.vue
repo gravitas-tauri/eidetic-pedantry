@@ -27,7 +27,7 @@ const plan = computed(() => file.value ? planImport(file.value.rows, existing.va
 onBeforeRouteLeave(() => state.value !== 'saving')
 
 async function read(delimiter?: Delimiter) {
-  if (!bytes.value || !props.services) return
+  if (!bytes.value || !props.services) return false
   state.value = 'reading'
   let notes: readonly Note[]
   let currentLanguage: string | null
@@ -37,7 +37,7 @@ async function read(delimiter?: Delimiter) {
     reportError('Load notes for import', error)
     message.value = 'Could not load notes. Please try again.'
     state.value = 'error'
-    return
+    return false
   }
   try {
     const parsed = props.readNoteFile(props.decodeNoteFile(bytes.value), delimiter)
@@ -49,15 +49,18 @@ async function read(delimiter?: Delimiter) {
     language.value = currentLanguage ?? (suggested && ['fr', 'de', 'es', 'it'].includes(suggested) ? suggested : '')
     message.value = ''
     state.value = 'preview'
+    return true
   } catch (error) {
     message.value = error instanceof Error ? error.message : 'Could not read the file.'
     state.value = 'error'
+    return false
   }
 }
 
 async function choose(event: Event) {
   const selected = (event.target as HTMLInputElement).files?.[0]
   if (!selected) return
+  bytes.value = null
   state.value = 'reading'
   try {
     bytes.value = new Uint8Array(await selected.arrayBuffer())
@@ -84,8 +87,9 @@ async function save() {
     try {
       const currentLanguage = await defaultLanguage(props.services)
       if (currentLanguage && currentLanguage !== selectedLanguage) {
-        await read(file.value?.delimiter)
-        message.value = `The default deck language is now ${currentLanguage}. Check the updated preview.`
+        if (await read(file.value?.delimiter)) {
+          message.value = `The default deck language is now ${currentLanguage}. Check the updated preview.`
+        }
         return
       }
     } catch (cause) { reportError('Reload default deck after import failure', cause) }

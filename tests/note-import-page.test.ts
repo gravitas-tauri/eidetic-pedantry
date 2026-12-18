@@ -65,6 +65,33 @@ it('retains the preview after a failed save and permits retry', async () => {
   await vi.waitFor(() => expect(container.textContent).toContain('Added 1 notes'))
 })
 
+it('does not retry a previous file when reading a new selection fails', async () => {
+  const { container, storage } = await setup()
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.spyOn(storage, 'readNotes').mockRejectedValueOnce(new Error('storage unavailable'))
+  let input = container.querySelector('input[type=file]')!
+  const bytes = new TextEncoder().encode('front,back\nold,old')
+  Object.defineProperty(input, 'files', { configurable: true, value: [{ arrayBuffer: async () => bytes.buffer }] })
+  input.dispatchEvent(new Event('change', { bubbles: true }))
+  await vi.waitFor(() => expect(container.textContent).toContain('Could not load notes'))
+  expect(container.textContent).toContain('Try again')
+
+  input = container.querySelector('input[type=file]')!
+  Object.defineProperty(input, 'files', { configurable: true, value: [{ arrayBuffer: async () => { throw new Error('read failed') } }] })
+  input.dispatchEvent(new Event('change', { bubbles: true }))
+  await vi.waitFor(() => expect(container.textContent).toContain('Could not read the file'))
+  expect(container.textContent).not.toContain('Try again')
+
+  await selectFile(container, 'front,back\nnew,new')
+  const language = container.querySelectorAll('select')[1]!
+  language.value = 'fr'
+  language.dispatchEvent(new Event('change', { bubbles: true }))
+  await vi.waitFor(() => expect(container.querySelector('button')!.disabled).toBe(false))
+  container.querySelector('button')!.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('Added 1 notes'))
+  expect((await storage.readNotes())[0]!.front).toBe('new')
+})
+
 it('recalculates the preview if another window chooses a deck language', async () => {
   const { container, storage } = await setup()
   await selectFile(container, 'front,back\na,b')
@@ -80,4 +107,23 @@ it('recalculates the preview if another window chooses a deck language', async (
   container.querySelector('button')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Added 1 notes'))
   expect((await storage.readNotes())[0]!.languageCode).toBe('de')
+})
+
+it('preserves refresh errors after a deck language conflict and allows retry', async () => {
+  const { container, storage } = await setup()
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  await selectFile(container, 'front,back\na,b')
+  const language = container.querySelectorAll('select')[1]!
+  language.value = 'fr'
+  language.dispatchEvent(new Event('change', { bubbles: true }))
+  await storage.appendEvent({ id: 'outside', schemaVersion: 1, timestamp: '2026-01-01T12:00:00.000Z', type: 'deckChanged', deck: { id: 'default', schemaVersion: 1, name: 'Default', languageCode: 'de' } })
+  vi.spyOn(storage, 'readNotes').mockRejectedValueOnce(new Error('storage unavailable'))
+  await vi.waitFor(() => expect(container.querySelector('button')!.disabled).toBe(false))
+  container.querySelector('button')!.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('Could not load notes'))
+  expect(container.textContent).not.toContain('Check the updated preview')
+  expect(container.textContent).not.toContain('notes to add')
+  const retry = [...container.querySelectorAll('button')].find(button => button.textContent?.includes('Try again'))!
+  retry.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('Deck language: de'))
 })
