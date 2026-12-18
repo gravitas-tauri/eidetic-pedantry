@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { reportError } from '../../shared/reportError'
 import { StaleNoteError } from '../../core/storage'
-import { loadNote, saveNote } from './index'
+import { deleteNote, loadNote, saveNote } from './index'
 import type { NoteEditInput, NoteEditServices, NoteSnapshot } from './index'
 
 const props = defineProps<{ services: NoteEditServices | null }>()
@@ -13,6 +13,8 @@ const baseline = ref<NoteSnapshot | null>(null)
 const draft = reactive<NoteEditInput>({ front: '', back: '', context: '', source: '' })
 const loading = ref(false)
 const busy = ref(false)
+const deleting = ref(false)
+const deleted = ref(false)
 const missing = ref(false)
 const error = ref<string | null>(null)
 const conflict = ref(false)
@@ -79,14 +81,41 @@ async function save() {
   }
 }
 
+async function remove() {
+  if (busy.value || loading.value || conflict.value || deleted.value || !baseline.value || !props.services) return
+  const warning = dirty.value ? ' Your unsaved draft will be lost.' : ''
+  if (!window.confirm(`Delete this note and its cards? The event log and review history will be retained.${warning}`)) return
+  busy.value = true
+  deleting.value = true
+  error.value = null
+  saved.value = false
+  try {
+    await deleteNote(baseline.value, props.services)
+    deleted.value = true
+  } catch (cause) {
+    if (cause instanceof StaleNoteError) {
+      conflict.value = true
+      error.value = 'This note changed or was deleted elsewhere. Your draft is still here. Reload to see the latest note.'
+    } else {
+      reportError('Delete note', cause)
+      error.value = 'Could not delete your note. Your draft is still here; please try again.'
+    }
+  } finally {
+    busy.value = false
+    deleting.value = false
+  }
+  if (deleted.value) await router.push({ name: 'home' })
+}
+
 function canLeave() {
+  if (deleted.value) return true
   if (busy.value || loading.value) return false
   return !dirty.value || window.confirm('Discard your unsaved changes?')
 }
 onBeforeRouteLeave(canLeave)
 onBeforeRouteUpdate(canLeave)
 function beforeUnload(event: BeforeUnloadEvent) {
-  if (dirty.value || busy.value) {
+  if (!deleted.value && (dirty.value || busy.value)) {
     event.preventDefault()
     event.returnValue = ''
   }
@@ -175,7 +204,14 @@ watch(() => route.params.noteId, () => {
             type="submit"
             :disabled="conflict"
           >
-            {{ busy ? 'Saving…' : 'Save' }}
+            {{ busy && !deleting ? 'Saving…' : 'Save' }}
+          </button>
+          <button
+            type="button"
+            :disabled="conflict"
+            @click="remove"
+          >
+            Delete note
           </button>
           <button
             v-if="conflict"
@@ -202,7 +238,7 @@ watch(() => route.params.noteId, () => {
         v-else-if="busy"
         role="status"
       >
-        Saving…
+        {{ deleting ? 'Deleting…' : 'Saving…' }}
       </p>
     </form>
     <button

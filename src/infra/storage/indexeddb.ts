@@ -1,7 +1,7 @@
 import { reduceEvents } from '../../core/events'
 import type { Event } from '../../core/events'
 import type { Scheduler } from '../../core/scheduler'
-import { prepareNoteEdit } from '../../core/storage'
+import { prepareNoteDeletion, prepareNoteEdit } from '../../core/storage'
 import type { Settings, Storage } from '../../core/storage'
 
 const DATABASE_VERSION = 1
@@ -78,6 +78,25 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
     })
   }
 
+  function appendNoteChange(prepare: (events: Event[]) => Event): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(EVENTS, 'readwrite')
+      const store = transaction.objectStore(EVENTS)
+      const request = store.getAll()
+      let validationError: unknown
+      request.onsuccess = () => {
+        try {
+          store.add(prepare(request.result as Event[]))
+        } catch (error) {
+          validationError = error
+          transaction.abort()
+        }
+      }
+      transaction.oncomplete = () => resolve()
+      transaction.onabort = () => reject(validationError ?? transaction.error ?? new Error('IndexedDB append aborted'))
+    })
+  }
+
   return {
     async appendEvent(event) {
       return appendEvents([event])
@@ -85,22 +104,11 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
     appendEvents,
     async appendNoteEdit(expected, edited, eventId, now) {
       const [expectedCopy, editedCopy] = structuredClone([expected, edited])
-      return new Promise((resolve, reject) => {
-        const transaction = db.transaction(EVENTS, 'readwrite')
-        const store = transaction.objectStore(EVENTS)
-        const request = store.getAll()
-        let validationError: unknown
-        request.onsuccess = () => {
-          try {
-            store.add(prepareNoteEdit(request.result as Event[], expectedCopy!, editedCopy!, eventId, now, scheduler))
-          } catch (error) {
-            validationError = error
-            transaction.abort()
-          }
-        }
-        transaction.oncomplete = () => resolve()
-        transaction.onabort = () => reject(validationError ?? transaction.error ?? new Error('IndexedDB append aborted'))
-      })
+      return appendNoteChange(events => prepareNoteEdit(events, expectedCopy!, editedCopy!, eventId, now, scheduler))
+    },
+    async appendNoteDeletion(expected, eventId, now) {
+      const copy = structuredClone(expected)
+      return appendNoteChange(events => prepareNoteDeletion(events, copy, eventId, now, scheduler))
     },
     readEvents,
     async readNotes() {

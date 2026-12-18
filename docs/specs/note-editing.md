@@ -4,7 +4,13 @@
 
 A known note can be opened at `#/notes/:id/edit`. Its front and back are required; context and source are optional. Saving trims whitespace and removes empty optional fields. An unchanged normalized note does not produce an event.
 
-Language, tags and identity remain unchanged. Editing a note does not alter its cards, scheduling state or review log. Note discovery is deferred to UC-04 and tag editing to UC-10; language remains fixed under the current deck policy. Editing during a session and deletion are outside this increment.
+Language, tags and identity remain unchanged. Editing a note does not alter its cards, scheduling state or review log. Note discovery is deferred to UC-04 and tag editing to UC-10; language remains fixed under the current deck policy. Editing during a session is outside this increment.
+
+## Note deletion
+
+The direct editor can delete a note after explicit confirmation. The confirmation explains that the note and its cards are removed from current state, while the event log and review history remain; it also warns when an unsaved draft will be lost. Deletion appends a note-deleted event rather than erasing history, so it is not secure erasure. On success the editor returns home. Browsing, deleting from a session, and undoing deletion are outside this increment.
+
+Deletion atomically compares the complete note with the loaded snapshot. A storage failure or stale conflict retains the draft; after a conflict the person can reload deliberately. In-flight operations block other editor actions and navigation. This local comparison does not detect changes subsequently reversed, changes to cards or review history alone, or concurrent changes on another device; cross-device merge conflicts remain out of scope. No migration is required.
 
 ## Safety and offline use
 
