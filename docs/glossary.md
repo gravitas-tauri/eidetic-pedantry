@@ -106,6 +106,7 @@ A lexeme's part of speech decides which features apply, what its lemma is, and w
 - **Sync**: copying the event log between devices through a sync adapter.
 - **`appDataFolder`**: a hidden Google Drive folder that only the app can see, used for sync. It needs only the narrow `drive.appdata` scope.
 - **TTS** (text to speech): the browser reading text aloud, used for audio.
+- **Backup**: a JSON file containing the complete event log and settings for recovery.
 - **Import / export**: moving data in and out of the app as CSV, JSON or (later) Anki files.
 - **Note file**: a CSV, TSV or semicolon-delimited text file of notes in a simple layout or app layout.
 - **Simple layout**: a note file layout with a header containing `front` and `back`, and optionally `context` and `source`.
