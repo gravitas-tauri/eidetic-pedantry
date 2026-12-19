@@ -39,12 +39,12 @@ The existing notes come from one `Storage.readNotes()` call when the file is rea
 2. Reject the batch if the deck exists with a different language, as `addNote` does.
 3. Choose one timestamp, later than the observed maximum if necessary. Replay orders by timestamp then event ID.
 4. Generate every event ID up front, sort them, and assign them in order: `deckChanged` if needed, then each `noteAdded` followed by its `cardAdded`. This keeps file order and puts each note before its card.
-5. Create each card's scheduler state at the actual time.
+5. Record each card without scheduling state. Append validation derives the initial schedule from the batch timestamp.
 6. Call `appendEvents` once.
 
 The note input gains optional `tags`, defaulting to none, for the app layout. Importing 5,000 notes this way replays the log twice. Calling `addNote` in a loop would replay it twice per note.
 
-The batch adds 2N events (and one for a new deck), roughly 0.6 KB each as stored. Later reads replay them; see the [scheduling spec](../scheduling.md) on replay cost.
+The batch adds 2N events (and one for a new deck). Later reads replay them; see the [scheduling spec](../scheduling/implementation.md) on replay cost.
 
 ## The page
 

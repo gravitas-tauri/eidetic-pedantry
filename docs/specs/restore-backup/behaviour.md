@@ -51,7 +51,7 @@ flowchart TD
 8. **App** moves focus to "Backup restored · 1,284 events added · 2 settings added · 131 notes on this device" and offers **Notes** and **Home**.
 9. **Person** selects **Notes**.
 
-**End.** The Notes page lists 131 notes. Cards keep the scheduling and review history from the backup, and the 3 notes added since the loss are unchanged. The backup file is unchanged.
+**End.** The Notes page lists 131 notes. The app rebuilds schedules from card addition times and active reviews, and the 3 notes added since the loss are unchanged. The backup file is unchanged.
 
 **Paths that leave this journey:** E1 (J1.3), E2–E7 (J1.4), E8 and E9 (J1.7), E10 (J1.6), E11 (J1.4–J1.5), E12 (J1.7).
 
@@ -146,6 +146,8 @@ Every path except J1 leaves stored data unchanged.
 
 ## Reference
 
+Version 1 rejects schedulingState on a card and stateBefore or stateAfter on a review. E3 identifies the event and field.
+
 ### Combining rules
 
 | Rule | Detail |
@@ -199,7 +201,7 @@ E4, E5 and E6 show which event caused the problem and where it is, so the person
 | "adds a card that already exists or whose note does not exist" |
 | "reviews a card that does not exist" |
 | "has a review time that differs from the event time" |
-| "reviews a card whose scheduling data this app cannot use" (the scheduler rejects the card's state, grade or review time) |
+| "is a review the scheduler cannot apply" |
 | "undoes a review that does not exist" |
 | "changes the default deck language from L1 to L2" |
 | "has the same ID as another event with different contents" (two events within the backup) |

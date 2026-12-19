@@ -5,7 +5,7 @@ import { BackupFormatError, expectationOf, planRestore, restoredSettings, verify
 import type { RestoreProblem } from '../src/core/restore'
 import { readJsonBackup, writeJsonBackup } from '../src/infra/importExport/json'
 import { describeFormatProblem, describeProblem, diagnoseBackupProblem } from '../src/modules/restore'
-import { at, backupEvents, badSchedulingBackup, deck, noteWithCard, review, scheduler } from './restore-fixtures'
+import { at, backupEvents, deck, noteWithCard, review, scheduler } from './restore-fixtures'
 
 const device = (events: Event[], settings = {}) => ({ events, settings })
 
@@ -93,9 +93,12 @@ describe('planRestore', () => {
   })
 
   it('locates a review the scheduler rejects in the backup (E4)', () => {
-    const found = problem([], badSchedulingBackup())
+    const rejecting = { ...scheduler, review: () => { throw new Error('Rejected') } }
+    const check = planRestore(device([]), device(backupEvents(1)), rejecting)
+    if (check.ok) throw new Error('Expected a rejected review')
+    const found = check.problem
     expect(found).toMatchObject({ kind: 'backup', reason: 'reviewRejected', backup: { index: 3, total: 4 } })
-    expect(describeProblem(found).report).toMatch(/^In the backup, event 4 of 4 \(review, .+, ID b0-r…\): reviews a card whose scheduling data this app cannot use\.$/)
+    expect(describeProblem(found).report).toMatch(/^In the backup, event 4 of 4 \(review, .+, ID b0-r…\): is a review the scheduler cannot apply\.$/)
   })
 
   it('throws when the device log itself cannot be rebuilt', () => {
@@ -146,7 +149,6 @@ describe('ReplayError', () => {
     [[...base.slice(0, 3), { ...review('e', 'b0', 5), timestamp: at(6) }], 'reviewTimeMismatch'],
     [[{ id: 'e', schemaVersion: 1, timestamp: at(1), type: 'reviewUndone', reviewEventId: 'none' }], 'undoUnknownReview'],
     [[deck('a', 1, 'fr'), deck('e', 2, 'de')], 'deckLanguageChange'],
-    [badSchedulingBackup(), 'reviewRejected'],
   ]
   it.each(cases)('reports the reason and event ID (%#)', (log, reason) => {
     try {
@@ -170,6 +172,17 @@ describe('backup format problems', () => {
     }
     throw new Error('Expected a format problem')
   }
+
+  it.each([
+    [2, 'card', 'schedulingState'],
+    [3, 'review', 'stateBefore'],
+    [3, 'review', 'stateAfter'],
+  ] as const)('locates an unknown scheduling field at %i.%s.%s', (index, record, field) => {
+    const parsed = JSON.parse(valid)
+    parsed.events[index][record][field] = scheduler.initialState(at(0))
+    expect(text(JSON.stringify(parsed))).toBe(`Event ${index + 1} of ${parsed.events.length} has an invalid ${record} ${field}.`)
+    expect(() => writeJsonBackup(parsed.events, parsed.settings)).toThrow(BackupFormatError)
+  })
 
   it('maps each fault to the text shown', () => {
     expect(text('{')).toBe('The file is not valid JSON.')

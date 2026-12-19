@@ -17,7 +17,7 @@ async function setup() {
   const services = { storage, clock: { now: vi.fn(() => '2026-01-02T12:00:00.000Z') }, ids: { generate: vi.fn(() => 'edit') } }
   await storage.appendEvents([
     { id: 'add', schemaVersion: 1, timestamp: time, type: 'noteAdded', note },
-    { id: 'card', schemaVersion: 1, timestamp: time, type: 'cardAdded', card: { id: 'c', schemaVersion: 1, noteId: 'n', deckId: 'default', type: 'recognition', schedulingState: scheduler.initialState(time) } },
+    { id: 'card', schemaVersion: 1, timestamp: time, type: 'cardAdded', card: { id: 'c', schemaVersion: 1, noteId: 'n', deckId: 'default', type: 'recognition' } },
   ])
   return { scheduler, storage, services }
 }

@@ -91,10 +91,9 @@ describe.each(['memory', 'indexeddb'] as const)('%s note deletion storage', kind
   it('orders after unrelated events and retains review history while removing only matching cards', async () => {
     const { first, close } = await setup()
     try {
-      const state = scheduler.initialState(time)
-      const card: Event = { id: 'card', schemaVersion: 1, timestamp: '2026-01-01T12:00:00.001Z', type: 'cardAdded', card: { id: 'c', schemaVersion: 1, noteId: 'n', deckId: 'default', type: 'recognition', schedulingState: state } }
+      const card: Event = { id: 'card', schemaVersion: 1, timestamp: '2026-01-01T12:00:00.001Z', type: 'cardAdded', card: { id: 'c', schemaVersion: 1, noteId: 'n', deckId: 'default', type: 'recognition' } }
       const reviewTime = '2026-01-02T12:00:00.000Z'
-      const review: Event = { id: 'review', schemaVersion: 1, timestamp: reviewTime, type: 'cardReviewed', review: { id: 'r', schemaVersion: 1, cardId: 'c', timestamp: reviewTime, grade: 'good', stateBefore: state, stateAfter: scheduler.review(state, 'good', reviewTime) } }
+      const review: Event = { id: 'review', schemaVersion: 1, timestamp: reviewTime, type: 'cardReviewed', review: { id: 'r', schemaVersion: 1, cardId: 'c', timestamp: reviewTime, grade: 'good' } }
       const unrelated: Event = { id: 'other', schemaVersion: 1, timestamp: '2026-02-01T00:00:00.000Z', type: 'noteAdded', note: { ...note, id: 'other' } }
       const otherCard: Event = { id: 'other-card', schemaVersion: 1, timestamp: '2026-02-01T00:00:00.001Z', type: 'cardAdded', card: { ...card.card, id: 'other-card', noteId: 'other' } }
       const original = [added, card, review, unrelated, otherCard]
@@ -103,7 +102,7 @@ describe.each(['memory', 'indexeddb'] as const)('%s note deletion storage', kind
       const events = await first.readEvents()
       expect(events).toEqual([...original, { id: 'delete', schemaVersion: 1, timestamp: '2026-02-01T00:00:00.002Z', type: 'noteDeleted', noteId: 'n' }])
       expect(await first.readNotes()).toEqual([unrelated.note])
-      expect(await first.readCards()).toEqual([otherCard.card])
+      expect(await first.readCards()).toEqual([{ ...otherCard.card, schedulingState: scheduler.initialState(otherCard.timestamp) }])
       expect(reduceEvents(events, scheduler).reviews).toEqual([review.review])
     } finally { close() }
   })
@@ -121,9 +120,9 @@ describe.each(['memory', 'indexeddb'] as const)('%s note deletion storage', kind
     const { first, close } = await setup()
     try {
       const state = scheduler.initialState(time)
-      const card: Event = { id: 'card', schemaVersion: 1, timestamp: '2026-01-01T12:00:00.001Z', type: 'cardAdded', card: { id: 'c', schemaVersion: 1, noteId: 'n', deckId: 'default', type: 'recognition', schedulingState: state } }
+      const card: Event = { id: 'card', schemaVersion: 1, timestamp: '2026-01-01T12:00:00.001Z', type: 'cardAdded', card: { id: 'c', schemaVersion: 1, noteId: 'n', deckId: 'default', type: 'recognition' } }
       const reviewTime = '2026-01-02T12:00:00.000Z'
-      const review: Event = { id: 'review', schemaVersion: 1, timestamp: reviewTime, type: 'cardReviewed', review: { id: 'r', schemaVersion: 1, cardId: 'c', timestamp: reviewTime, grade: 'good', stateBefore: state, stateAfter: state } }
+      const review: Event = { id: 'review', schemaVersion: 1, timestamp: reviewTime, type: 'cardReviewed', review: { id: 'r', schemaVersion: 1, cardId: 'c', timestamp: reviewTime, grade: 'good' } }
       const original = [added, card, review]
       await first.appendEvents(original)
       const spy = vi.spyOn(scheduler, 'review').mockImplementationOnce(() => state).mockImplementationOnce(() => { throw new Error('replay failed') })

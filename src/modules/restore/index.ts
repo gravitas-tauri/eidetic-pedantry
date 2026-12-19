@@ -68,7 +68,7 @@ function reasonText(reason: ReplayReason, detail?: ReplayError['detail']): strin
     case 'invalidCardAddition': return 'adds a card that already exists or whose note does not exist'
     case 'reviewMissingCard': return 'reviews a card that does not exist'
     case 'reviewTimeMismatch': return 'has a review time that differs from the event time'
-    case 'reviewRejected': return 'reviews a card whose scheduling data this app cannot use'
+    case 'reviewRejected': return 'is a review the scheduler cannot apply'
     case 'undoUnknownReview': return 'undoes a review that does not exist'
     case 'deckLanguageChange': {
       const name = (code: string) => languages[code] ?? code

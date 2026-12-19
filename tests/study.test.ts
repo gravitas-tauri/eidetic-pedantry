@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Event } from '../src/core/events'
-import type { Card, SchedulingState } from '../src/core/model'
+import type { CardRecord, SchedulingState } from '../src/core/model'
 import type { Scheduler } from '../src/core/scheduler'
 import { createMemoryStorage } from '../src/infra/storage/memory'
 import { gradeCard, startSession } from '../src/modules/study'
@@ -21,7 +21,7 @@ function setup(events: Event[], time = now) {
 }
 
 function cardEvents(id: string): Event[] {
-  const card: Card = { id, schemaVersion: 1, noteId: id, deckId: 'default', type: 'recognition', schedulingState: initial }
+  const card: CardRecord = { id, schemaVersion: 1, noteId: id, deckId: 'default', type: 'recognition' }
   return [
     { id: `a-${id}`, schemaVersion: 1, timestamp: '2025-12-01T00:00:00.000Z', type: 'noteAdded', note: { id, schemaVersion: 1, front: id, back: id, languageCode: 'fr', tags: [] } },
     { id: `b-${id}`, schemaVersion: 1, timestamp: '2025-12-01T00:00:01.000Z', type: 'cardAdded', card },
@@ -29,7 +29,7 @@ function cardEvents(id: string): Event[] {
 }
 
 function review(cardId: string, id: string, timestamp: string): Event {
-  return { id, schemaVersion: 1, timestamp, type: 'cardReviewed', review: { id, schemaVersion: 1, cardId, timestamp, grade: 'good', stateBefore: initial, stateAfter: initial } }
+  return { id, schemaVersion: 1, timestamp, type: 'cardReviewed', review: { id, schemaVersion: 1, cardId, timestamp, grade: 'good' } }
 }
 
 function undo(id: string, target: string): Event {
@@ -113,17 +113,14 @@ describe('gradeCard', () => {
     expect((await storage.readEvents()).map(event => event.type)).toEqual(['noteAdded', 'cardAdded', 'cardReviewed'])
     expect(await storage.readCards()).toHaveLength(1)
   })
-  it('appends a review with the current scheduling state and scheduler result', async () => {
+  it('appends a review without scheduling state', async () => {
     const services = setup([...cardEvents('x'), review('x', 'old', earlier)])
-    const before = { scheduler: 'test', data: 1 }
-    const after = { scheduler: 'test', data: 2 }
-    services.scheduler = { ...scheduler, review: vi.fn(state => state.data === null ? before : after) }
     services.ids.generate = vi.fn(() => 'new-review')
     services.storage.appendEvent = vi.fn(async () => {})
     await gradeCard('x', 'easy', services)
     expect(services.storage.appendEvent).toHaveBeenCalledWith({
       id: 'new-review', schemaVersion: 1, timestamp: now, type: 'cardReviewed',
-      review: { id: 'new-review', schemaVersion: 1, cardId: 'x', timestamp: now, grade: 'easy', stateBefore: before, stateAfter: after },
+      review: { id: 'new-review', schemaVersion: 1, cardId: 'x', timestamp: now, grade: 'easy' },
     })
   })
 
@@ -142,10 +139,10 @@ describe('gradeCard', () => {
   it('propagates scheduler and storage failures', async () => {
     const services = setup(cardEvents('x'))
     services.scheduler = { ...scheduler, review: () => { throw new Error('scheduler failed') } }
-    services.storage.appendEvent = vi.fn(async () => {})
+    services.storage = createMemoryStorage(services.scheduler)
+    await services.storage.appendEvents(cardEvents('x'))
     await expect(gradeCard('x', 'good', services)).rejects.toThrow('scheduler failed')
-    expect(services.storage.appendEvent).not.toHaveBeenCalled()
-    services.scheduler = scheduler
+    expect(await services.storage.readEvents()).toEqual(cardEvents('x'))
     services.storage.appendEvent = vi.fn().mockRejectedValue(new Error('disk failed'))
     await expect(gradeCard('x', 'good', services)).rejects.toThrow('disk failed')
   })

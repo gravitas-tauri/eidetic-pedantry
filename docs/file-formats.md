@@ -6,7 +6,7 @@ The codecs described here operate on local strings; they do not themselves read 
 
 [Back up data](specs/backup-data/behaviour.md) prepares and checks the file locally before handing it to the browser or device.
 
-`writeJsonBackup(events, settings)` produces a version 1 JSON object with `version`, `events` in append order, and `settings`. It includes the event log, including deleted content and undone reviews, as well as settings. Scheduling data is preserved inside events; derived notes and cards are not separate backup records.
+`writeJsonBackup(events, settings)` produces a version 1 JSON object with `version`, `events` in append order, and `settings`. It includes the event log, including deleted content and undone reviews, as well as settings. A card records its ID, schema version, note ID, deck ID and type. A review records its ID, schema version, card ID, timestamp, grade and optional elapsedTimeMs. Version 1 rejects schedulingState, stateBefore and stateAfter as unknown fields. Replay derives schedules from card addition times and active reviews.
 
 `readJsonBackup(text)` validates the format and returns its contents without changing storage. It rejects unsupported versions, unknown structural fields, duplicate JSON object keys and invalid values. Version 1 accepts version 1 event and model records. Invalid JSON throws a `SyntaxError`. Format faults throw `BackupFormatError` with the path of the first invalid value, such as `$.events[12].timestamp`, plus the event count and an unsupported version number where known. It does not check event references, replayability, or scheduler compatibility. [Restore a backup](specs/restore-backup/behaviour.md) does that and merges the log in one atomic write; parsing a backup alone is not a restore.
 

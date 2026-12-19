@@ -1,5 +1,5 @@
 import { DEFAULT_DECK_ID } from '../model'
-import type { Card, Deck, Note, Review } from '../model'
+import type { Card, CardRecord, Deck, Note, Review } from '../model'
 import type { Scheduler } from '../scheduler'
 
 interface EventBase {
@@ -13,7 +13,7 @@ export type Event = EventBase & (
   | { readonly type: 'noteAdded'; readonly note: Note }
   | { readonly type: 'noteEdited'; readonly note: Note }
   | { readonly type: 'noteDeleted'; readonly noteId: string }
-  | { readonly type: 'cardAdded'; readonly card: Card }
+  | { readonly type: 'cardAdded'; readonly card: CardRecord }
   | { readonly type: 'cardReviewed'; readonly review: Review }
   | { readonly type: 'reviewUndone'; readonly reviewEventId: string }
   | { readonly type: 'deckChanged'; readonly deck: Deck }
@@ -23,7 +23,7 @@ export interface DerivedState {
   readonly notes: readonly Note[]
   readonly cards: readonly Card[]
   readonly decks: readonly Deck[]
-  /** Original active review records; their snapshots describe the original review. */
+  /** Active reviews in replay order. */
   readonly reviews: readonly Review[]
 }
 
@@ -83,6 +83,11 @@ function normalizeEvents(log: readonly Event[]): Event[] {
     if (event.schemaVersion !== 1 || !event.id || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(event.timestamp) || !Number.isFinite(Date.parse(event.timestamp)) || new Date(event.timestamp).toISOString() !== event.timestamp) {
       throw new ReplayError('Invalid event metadata', 'invalidMetadata', typeof event.id === 'string' ? event.id : '')
     }
+    // Structural typing allows a derived card to be passed as a card record.
+    if ((event.type === 'cardAdded' && 'schedulingState' in event.card)
+      || (event.type === 'cardReviewed' && ('stateBefore' in event.review || 'stateAfter' in event.review))) {
+      throw new ReplayError('Scheduling state cannot be stored in events', 'invalidMetadata', event.id)
+    }
     const existing = unique.get(event.id)
     if (existing && canonical(existing) !== canonical(event)) throw new ReplayError(`Conflicting event ID: ${event.id}`, 'conflictingId', event.id)
     unique.set(event.id, event)
@@ -94,8 +99,7 @@ function normalizeEvents(log: readonly Event[]): Event[] {
  * Rebuild state without modifying the log. Events are ordered by UTC timestamp
  * then event ID; identical IDs must have identical contents or replay fails.
  * Undo targets a review event ID, regardless of where the undo appears in the
- * input. Reviews are recalculated from each card's initial state, not from
- * their historical snapshots. The supplied scheduler must support those states.
+ * input. Replay initializes each card at its cardAdded timestamp.
  * Invalid references fail rather than silently discarding user data.
  * Producers must ensure dependencies sort before their dependants, including
  * events created in the same millisecond; IDs are only a tie-breaker, not a
@@ -132,7 +136,7 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
         break
       case 'cardAdded':
         if (cards.has(event.card.id) || !notes.has(event.card.noteId)) throw new ReplayError('Invalid card addition', 'invalidCardAddition', event.id)
-        cards.set(event.card.id, structuredClone(event.card))
+        cards.set(event.card.id, { ...event.card, schedulingState: scheduler.initialState(event.timestamp) })
         break
       case 'cardReviewed': {
         const card = cards.get(event.review.cardId)
@@ -142,7 +146,6 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
           try {
             card.schedulingState = scheduler.review(card.schedulingState, event.review.grade, event.review.timestamp)
           } catch (error) {
-            // Locate scheduler failures, such as invalid scheduling data, like any other replay fault.
             const reason = error instanceof Error ? `: ${error.message}` : ''
             throw new ReplayError(`Scheduler rejected review${reason}`, 'reviewRejected', event.id, undefined, error)
           }

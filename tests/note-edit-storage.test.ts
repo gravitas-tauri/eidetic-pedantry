@@ -85,12 +85,12 @@ describe.each(['memory', 'indexeddb'] as const)('%s note edit storage', kind => 
   it('orders after unrelated events and preserves cards', async () => {
     const { first, close } = await setup()
     try {
-      const card: Event = { id: 'card', schemaVersion: 1, timestamp: time, type: 'cardAdded', card: { id: 'c', schemaVersion: 1, noteId: 'n', deckId: 'default', type: 'recognition', schedulingState: scheduler.initialState(time) } }
+      const card: Event = { id: 'card', schemaVersion: 1, timestamp: time, type: 'cardAdded', card: { id: 'c', schemaVersion: 1, noteId: 'n', deckId: 'default', type: 'recognition' } }
       const unrelated: Event = { id: 'other', schemaVersion: 1, timestamp: '2026-02-01T00:00:00.000Z', type: 'noteAdded', note: { ...note, id: 'other' } }
       await first.appendEvents([added, card, unrelated])
       await first.appendNoteEdit(note, { ...note, front: 'edited' }, 'edit', time)
       expect((await first.readEvents())[3]?.timestamp).toBe('2026-02-01T00:00:00.001Z')
-      expect(await first.readCards()).toEqual([card.card])
+      expect(await first.readCards()).toEqual([{ ...card.card, schedulingState: scheduler.initialState(card.timestamp) }])
     } finally { close() }
   })
 })

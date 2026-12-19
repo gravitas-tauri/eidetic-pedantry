@@ -117,7 +117,7 @@ While a session is running, the start controls are hidden.
 
 ## Failures
 
-If a grade cannot be saved, the card stays revealed with a message, and the person can retry or end the session. See [concurrent grades](concurrent-grades.md) and [clock changes](clock-changes.md).
+If a grade cannot be saved, the card stays revealed with a message, and the person can retry or end the session. See [clock changes](clock-changes.md).
 
 ## Implementation notes
 

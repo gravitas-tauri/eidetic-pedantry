@@ -1,0 +1,77 @@
+# Scheduling implementation
+
+Status: current. See [behaviour](behaviour.md).
+
+## What is stored against what
+
+| Data | Stored in | Notes |
+| --- | --- | --- |
+| Note content | `noteAdded`, `noteEdited` | Whole note each time |
+| Card record and addition time | `cardAdded` | Replay calls scheduler.initialState with the event timestamp |
+| Grade and review time | `cardReviewed` | These drive the schedule |
+| Undo | `reviewUndone` | Points at a review event ID; nothing emits it yet |
+| Current schedule and due date | Not stored | Rebuilt by replay |
+| Session queue, daily usage | Not stored | Queue is in memory; usage is recounted |
+
+The scheduling state (`fsrs-6/v1`) holds due date, stability, difficulty, elapsed and scheduled days, learning steps, repetitions, lapses, FSRS state and last review time.
+
+## When calculations happen
+
+| Moment | Full replays | What is calculated |
+| --- | --- | --- |
+| Home page load | 2 | Deck language; due count |
+| Every 60 s, and on returning to the tab | 1 | Due count |
+| Adding a note | 2, then 1 to refresh the count | Validation and initial state |
+| Starting a session | 2 | Queue; then notes for display |
+| Grading a card | 2, then 1 to refresh the count | Card lookup and validation on append |
+| Merging | None | The merge itself calculates no schedule |
+| Checking a backup to restore | 3 | The backup alone; this device's notes; the combined log |
+| Restoring a backup | 1 | The combined log again, inside the write, after merging and sorting it |
+
+Nothing is precomputed or scheduled in the background. A due date is fixed at review time, and "due" is a comparison made when something reads it.
+
+## What a review does
+
+The scheduler takes a state, a grade (Again, Hard, Good, Easy) and the actual review time, and returns a new state. It uses `ts-fsrs` 5.4.2 with default parameters and fuzz off, so the same input always gives the same result. It rejects a time earlier than the card's last review.
+
+`gradeCard` then:
+
+1. Reads and replays the log to get the card's current state.
+2. Takes the current time and rejects it if any stored event is later.
+3. Submits the review to storage. Append replays the combined log before writing (J1.4, E1).
+
+## Cost of replaying everything
+
+Each replay sorts the log and processes each event. Memory grows with log length. At 60 events a day the log grows by about 22,000 events a year.
+
+Options, cheapest first:
+
+1. Replay once per action and pass the result along.
+2. Keep the rebuilt state in memory and apply only new events, with a full replay when events arrive out of order.
+3. Persist a derived cache of cards with a log position, rebuildable at any time. The [project structure](../../PROJECT_STRUCTURE.md) document already anticipates this.
+
+## How logs are merged
+
+`mergeEvents(a, b)` combines both logs, keeps one copy of identical events, and rejects the merge if one ID has two different contents. It sorts by timestamp, then ID. It does not replay or check references.
+
+Restore validates the merged log and writes missing events atomically.
+
+A successful union can still fail to replay:
+
+| Situation | Result today |
+| --- | --- |
+| Each device created the default deck with a different language | Rejected: default deck language cannot change |
+| One device deleted a note; another reviewed its card later | Rejected: invalid card review |
+| Both deleted the same note, or one edited it after the other deleted it | Rejected: note does not exist |
+| Both reviewed the same card | Both apply in time order then ID order |
+| Both edited the same note | The later timestamp wins silently |
+
+Clock differences between devices can affect merge order.
+
+## Local development
+
+IndexedDB uses the same stores and schema version. There is no migration. Developers with incompatible test data must clear site storage before testing. Backups containing scheduling fields fail version 1 validation.
+
+## Verification
+
+Test J1 through capture, batch import, grading, due counts and selection. Compare replay with direct scheduler calls for tied additions, merged reviews and undo. Test E1 with a rejecting scheduler and verify storage is unchanged. Keep the glossary, file formats and backup and restore specs aligned.

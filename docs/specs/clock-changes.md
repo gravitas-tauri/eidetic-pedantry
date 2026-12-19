@@ -2,7 +2,7 @@
 
 Status: proposed, not implemented. Applies to `gradeCard` on `feature/47-uc-22-review-a-card` at `b9b9c35`.
 
-Parent spec: [scheduling](scheduling.md). Related: [concurrent grades](concurrent-grades.md).
+Parent spec: [scheduling](scheduling/implementation.md).
 
 ## Problem
 
@@ -26,7 +26,6 @@ Changes needed:
 1. The reducer requires `review.timestamp <= event.timestamp` instead of equality.
 2. The reducer applies each card's active reviews in order of `review.timestamp`, then ID, after checking references in event order. Without this, merged logs could apply a card's reviews out of real order and fail.
 3. `gradeCard` replaces the whole-log check with the dependency calculation.
-4. Combined with [the concurrent-grade check](concurrent-grades.md), the ordering time is chosen from the log read in `gradeCard`; a stale state is still rejected on write.
 
 Existing logs stay valid because their two times are equal. Older app versions will reject a log where they differ, so decide whether this needs a schema version change before release, including for a cached app still open in another window.
 
