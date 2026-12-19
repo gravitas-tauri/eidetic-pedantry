@@ -1,0 +1,72 @@
+# Restore a backup: implementation notes
+
+Status: planned. Design for [UC-32](behaviour.md).
+
+## Boundaries
+
+Follow the [project structure](../../PROJECT_STRUCTURE.md).
+
+| Layer | Responsibility | Unchanged |
+| --- | --- | --- |
+| `src/core/events` | Throw a typed `ReplayError` from `reduceEvents` and `mergeEvents`, carrying a reason code, the event ID and any detail the reason needs, such as both deck languages. Keep the existing messages. | Event models, ordering, the conflict rule, scheduler use |
+| `src/core/restore` | A pure `planRestore(device, backup, scheduler)` that returns the events and settings to add with the preview counts, or a located problem. Used by the page and by storage adapters inside the write. | Reducer and merge semantics |
+| `src/core/storage` | Add `restoreBackup(backup, expected)` to the `Storage` port and a `StaleRestoreError` for E9. | Existing methods and their atomicity |
+| `src/infra/storage` | Implement `restoreBackup` in the IndexedDB and memory adapters. | IndexedDB schema, stores and migrations |
+| `src/infra/importExport` | Make `readJsonBackup` throw a typed `JsonBackupError` with a path and a kind (invalid JSON, unsupported version, invalid field) instead of a message to parse. | Version 1 format and its validation rules |
+| `src/modules/restore` | The Vue page, file reading, state, text for problems and results, and **Copy details**. | Backup, note importing, capture and review |
+| `src/app` | Register `#/restore`, link **Restore backup** from Home, and inject storage, scheduler and the JSON reader. | Existing routes and offline caching |
+
+## Checking and preview
+
+1. **J1.3, E1.** Use a native file input with `accept=".json,application/json"`. A `change` event with no file returns to the idle state.
+2. **J1.4, E2–E3.** Read with `File.arrayBuffer()`. A rejection is E2. Decode with `new TextDecoder('utf-8', { fatal: true })`. A decoding failure, a `SyntaxError` and every `JsonBackupError` are E3. Map the error's path to the [format problems](behaviour.md#format-problems) table: `$.version` with a number, `$.events[i]…` gives event `i + 1` and the field name, `$.settings.KEY` gives the key, and anything else gives the top-level text.
+3. **J1.4, E4–E7.** Await `readEvents()` then `readSettings()`, then call `planRestore`:
+   1. Replay the backup's events alone. A `ReplayError` is E4, located in the backup.
+   2. Replay the device's events to count current notes. A failure here is unexpected, because every stored append was validated. Report it and show E8's text.
+   3. Call `mergeEvents(device, backup)`. A conflict is E5, located in both logs by ID.
+   4. Replay the merged log. A `ReplayError` is E6, located by looking up the event ID in the backup first, then on the device.
+   5. Select backup events whose IDs are not on the device, in backup file order, and the backup's own setting keys that the device lacks. Neither selected is E7.
+4. **J1.5.** Keep the parsed backup and the plan in page memory. Drop the file bytes, text, merged log and derived state once the plan is built.
+
+Positions come from index maps of event ID to position in each source, built once per plan. Dates use `Intl.DateTimeFormat` with the person's locale and time zone.
+
+## Writing
+
+- **J1.7, E9.** `restoreBackup(backup, expected)` opens one `readwrite` transaction over the events and settings stores. It reads both, calls `planRestore` on the stored data, and aborts with `StaleRestoreError` when the IDs to add or the setting keys to add differ from `expected`, or the plan now fails. Otherwise it adds each selected event and writes the settings with the added keys. A replay failure or a constraint error aborts the whole transaction. This keeps E12 all-or-nothing, because IndexedDB commits a transaction completely or not at all.
+- **E9.** On `StaleRestoreError` the page runs step 3 of checking again with the parsed backup and fresh reads, then shows the new preview, E5, E6 or E7.
+- **E8.** Any other rejection keeps the plan and re-enables the buttons. Report it through `reportError` from `src/shared/reportError.ts`.
+- **E10–E11.** Guard checking and writing against re-entry. Invalidate pending work on unmount, and ignore stale completions. Block in-app navigation with a route guard only while the write runs.
+- **J1.8.** Count notes from the plan's merged replay rather than reading again. Announce the result in a persistent live region and move focus to it.
+
+`appendEvents` is not reused because it rejects events that are already stored and does not touch settings.
+
+## Reporting
+
+- E3, E5, E6 and E7 are expected conditions and are not reported.
+- E4, E8 and an unexpected device replay failure are reported.
+- Diagnostics contain the path, reason code, event kind and positions only: no note text, tags, setting keys or values, or event IDs.
+- **Copy details** writes the problem report text, with full event IDs, using `navigator.clipboard.writeText`. A rejection shows "Could not copy. Select the text instead." The report text stays selectable.
+
+## Cost and limits
+
+Checking replays the log four times: the backup alone, the device alone, the merge and the merged log. The write replays the merged log once more. [Scheduling measurements](../scheduling.md) give 320 ms per replay for 20,001 events in Node, so a 21,000-event restore takes roughly 1.5–2 s before parsing, longer on a phone. Peak memory holds the file text, the parsed backup, the device log, the merged copy and derived state, roughly four to five times the 12.6 MB log size at 20,000 events. There is no fixed cutoff. Dropping the device-alone replay by counting notes from stored projections is the first saving to try if a phone cannot complete scenario 20.
+
+## Documents to update
+
+- Keep Restore, Restore preview and Problem report in the [shared glossary](../../glossary.md) aligned with the behaviour.
+- In [file formats](../../file-formats.md#json-backup), link the restore spec in place of the sentence about a future restore flow, and describe `JsonBackupError`.
+- In [scheduling](../scheduling.md), add the restore replays to the moments that replay the log.
+
+## Verification
+
+Numbers refer to the [acceptance scenarios](behaviour.md#acceptance-scenarios).
+
+| Scenarios | Checks |
+| --- | --- |
+| 1–5 | Unit-test `planRestore` with deterministic logs: no overlap, full overlap, partial overlap, a device deletion, settings only and an empty device. Compare reducer output with replaying the expected log. Run the same cases through both storage adapters. |
+| 8 | Unit-test path mapping for each row of the format problems table, including the event index offset. |
+| 9–11, 18 | Build backups with a missing card, a conflicting ID and a different deck language. Assert source, position, kind, short ID and reason, and that no note text or setting value appears. Test every `ReplayError` reason code from `reduceEvents`. |
+| 6, 7, 12, 13, 15, 16 | Mount the page with fake file inputs and storage. Inject read and write failures, double activation and unmount during pending reads. Assert text, focus, call counts and that stored data is unchanged. |
+| 14, 17 | In the IndexedDB adapter with `fake-indexeddb`, append an event between plan and write and assert `StaleRestoreError` with nothing written. Abort a transaction after the first `add` and assert nothing persisted. |
+| 19 | Check keyboard use, focus, announcements and offline use on narrow and desktop layouts. |
+| 20 | Record checking and writing time and file size for 20,000 backup events into 1,000 device events on desktop and an iPhone in the pull request. |

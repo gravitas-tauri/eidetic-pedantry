@@ -4,7 +4,7 @@ The codecs described here operate on local strings; they do not themselves read 
 
 ## JSON backup
 
-[Back up data](specs/backup-restore/behaviour.md) prepares and checks the file locally before handing it to the browser or device.
+[Back up data](specs/backup-data/behaviour.md) prepares and checks the file locally before handing it to the browser or device.
 
 `writeJsonBackup(events, settings)` produces a version 1 JSON object with `version`, `events` in append order, and `settings`. It includes the event log, including deleted content and undone reviews, as well as settings. Scheduling data is preserved inside events; derived notes and cards are not separate backup records.
 

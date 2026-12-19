@@ -4,7 +4,7 @@ Status: current. Issue: [#56 (UC-31)](https://github.com/gravitas-tauri/eidetic-
 
 ## Purpose
 
-A person wants to recover their study history and progress if their browser clears local storage. They keep a [backup](../../glossary.md) outside the app. Spreadsheet export, editing notes in bulk and [importing notes](../note-importing/behaviour.md) are separate tasks. [#57 (UC-32)](https://github.com/gravitas-tauri/eidetic-pedantry/issues/57) covers restore.
+A person wants to recover their study history and progress if their browser clears local storage. They keep a [backup](../../glossary.md) outside the app. Spreadsheet export, editing notes in bulk and [importing notes](../note-importing/behaviour.md) are separate tasks. [Restoring a backup](../restore-backup/behaviour.md) is a separate journey.
 
 ## Where it fits
 
