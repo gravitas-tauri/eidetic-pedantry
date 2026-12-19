@@ -5,7 +5,8 @@ import type { RestoreSource } from '../src/core/restore'
 import type { Storage } from '../src/core/storage'
 import { createIndexedDbStorage } from '../src/infra/storage/indexeddb'
 import { createMemoryStorage } from '../src/infra/storage/memory'
-import { backupEvents, deck, noteWithCard, scheduler } from './restore-fixtures'
+import { readJsonBackup, writeJsonBackup } from '../src/infra/importExport/json'
+import { at, backupEvents, deck, noteWithCard, scheduler } from './restore-fixtures'
 
 let close: (() => void) | undefined
 let database = 0
@@ -31,6 +32,18 @@ async function expectation(storage: Storage, backup: RestoreSource) {
 }
 
 describe.each(adapters)('%s restoreBackup', (_name, create) => {
+  it('restores active and undone reviews from a JSON backup', async () => {
+    const storage = await create()
+    const events = backupEvents(2)
+    events.push({ id: 'undo', type: 'reviewUndone', timestamp: at(4), schemaVersion: 1, reviewEventId: 'b0-rev' })
+    const backup = readJsonBackup(writeJsonBackup(events, {}))
+    await storage.restoreBackup(backup, await expectation(storage, backup))
+    expect(await storage.readEvents()).toEqual(events)
+    const initial = scheduler.initialState(at(2))
+    expect((await storage.readCards()).map(card => card.schedulingState))
+      .toEqual([initial, scheduler.review(initial, 'good', at(3))])
+  })
+
   it('adds missing events after the stored ones and only missing settings', async () => {
     const storage = await create()
     const local = [deck('d-deck', 0), ...noteWithCard('d0', 10)]

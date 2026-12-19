@@ -13,7 +13,7 @@ describe('IndexedDB storage', () => {
   it('appends dependent batches atomically and isolates their inputs', async () => {
     const storage = await createIndexedDbStorage(scheduler, 'batch-atomic')
     try {
-      const card: Event = { id: '2', schemaVersion: 1, timestamp, type: 'cardAdded', card: { id: 'c', schemaVersion: 1, noteId: 'n', deckId: 'default', type: 'recognition', schedulingState: scheduler.initialState(timestamp) } }
+      const card: Event = { id: '2', schemaVersion: 1, timestamp, type: 'cardAdded', card: { id: 'c', schemaVersion: 1, noteId: 'n', deckId: 'default', type: 'recognition' } }
       const batch = structuredClone([added, card])
       await storage.appendEvents([])
       const pending = storage.appendEvents(batch)
@@ -24,7 +24,7 @@ describe('IndexedDB storage', () => {
       const invalid: Event = { id: '4', schemaVersion: 1, timestamp, type: 'noteDeleted', noteId: 'missing' }
       await expect(storage.appendEvents([valid, invalid])).rejects.toThrow()
       expect(await storage.readEvents()).toEqual([added, card])
-      expect(await storage.readCards()).toEqual([card.card])
+      expect(await storage.readCards()).toEqual([{ ...card.card, schedulingState: scheduler.initialState(card.timestamp) }])
     } finally {
       storage.close()
     }
@@ -127,8 +127,8 @@ describe('IndexedDB storage', () => {
     const reviewTime = '2026-01-02T12:00:00.000Z'
     const after = scheduler.review(before, 'good', reviewTime)
     await storage.appendEvent(added)
-    await storage.appendEvent({ id: '2', schemaVersion: 1, timestamp, type: 'cardAdded', card: { id: 'c', schemaVersion: 1, noteId: 'n', deckId: 'default', type: 'recognition', schedulingState: before } })
-    await storage.appendEvent({ id: '3', schemaVersion: 1, timestamp: reviewTime, type: 'cardReviewed', review: { id: 'r', schemaVersion: 1, cardId: 'c', timestamp: reviewTime, grade: 'good', stateBefore: before, stateAfter: after } })
+    await storage.appendEvent({ id: '2', schemaVersion: 1, timestamp, type: 'cardAdded', card: { id: 'c', schemaVersion: 1, noteId: 'n', deckId: 'default', type: 'recognition' } })
+    await storage.appendEvent({ id: '3', schemaVersion: 1, timestamp: reviewTime, type: 'cardReviewed', review: { id: 'r', schemaVersion: 1, cardId: 'c', timestamp: reviewTime, grade: 'good' } })
     expect((await storage.readCards())[0]?.schedulingState).toEqual(after)
     await storage.appendEvent({ id: '4', schemaVersion: 1, timestamp: '2026-01-03T12:00:00.000Z', type: 'reviewUndone', reviewEventId: '3' })
     expect((await storage.readCards())[0]?.schedulingState).toEqual(before)

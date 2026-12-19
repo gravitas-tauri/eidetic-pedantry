@@ -100,7 +100,7 @@ A file error stops everything and saves nothing. It states the reason and, where
 
 - Importing saves every note and its recognition card, and the default deck if needed, as one atomic batch. A failure leaves no partial import.
 - While saving, prevent duplicate submissions and block navigation.
-- Notes keep file order. Cards are new and due at import time, so the daily new-card allowance decides how many reach sessions.
+- Notes keep file order. Cards are new and due at the recorded import time, so the daily new-card allowance decides how many reach sessions.
 - On failure, keep the file and the import preview and offer another attempt. If another window set a different deck language, show the current language, re-read the file and ask the person to check the new import preview before importing.
 - Duplicate notes are found when the file is read. A matching note added in another window afterwards is not noticed.
 

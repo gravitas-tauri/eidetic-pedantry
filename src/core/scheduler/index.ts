@@ -4,12 +4,8 @@ import type { Grade, SchedulingState } from '../model'
  * Calculates when an individual card should next be reviewed. It does not
  * select cards, read the clock, or save data.
  *
- * A caller creates a state when creating a card, then uses dueDate
- * to find cards whose due date is at or before the current time. After the
- * learner answers, it calls review with that card's current state, grade
- * and actual review time, and persists the returned state on the card. The
- * review record should also preserve the grade, time and before/after states;
- * storage and append-only history are separate responsibilities.
+ * Replay initializes each card at its addition time and applies active
+ * reviews in order. Only the derived card holds the resulting state.
  *
  * State summarizes the scheduling information accumulated across previous
  * reviews: the latest grade alone is not enough. Each implementation defines

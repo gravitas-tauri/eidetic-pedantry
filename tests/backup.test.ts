@@ -60,8 +60,8 @@ it('verifies 20,000 events', async () => {
 it('preserves independent schedules, review history and undo on replay', async () => {
   const stateBefore = scheduler.initialState(timestamp)
   const stateAfter = scheduler.review(stateBefore, 'good', timestamp)
-  const review = { timestamp, schemaVersion: 1, grade: 'good' as const, stateBefore, stateAfter }
-  const card = { schemaVersion: 1, noteId: 'n', deckId: 'default', schedulingState: stateBefore }
+  const review = { timestamp, schemaVersion: 1, grade: 'good' as const }
+  const card = { schemaVersion: 1, noteId: 'n', deckId: 'default' }
   const log: Event[] = [
     events[0]!,
     { ...base, id: '2', type: 'deckChanged', deck: { id: 'default', schemaVersion: 1, languageCode: 'fr', name: 'French' } },

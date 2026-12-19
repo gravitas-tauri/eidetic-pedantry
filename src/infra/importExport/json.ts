@@ -62,19 +62,13 @@ function json(value: unknown, path: string, ancestors = new Set<object>()): void
   ancestors.delete(value)
 }
 
-function scheduling(value: unknown, path: string): void {
-  fields(value, path, ['scheduler', 'data'])
-  text(value.scheduler, `${path}.scheduler`, true)
-  json(value.data, `${path}.data`)
-}
-
 function record(value: unknown, path: string, kind: 'note' | 'card' | 'deck' | 'review'): void {
   const common = ['id', 'schemaVersion']
   const required = {
     note: ['front', 'back', 'languageCode', 'tags'],
-    card: ['noteId', 'deckId', 'type', 'schedulingState'],
+    card: ['noteId', 'deckId', 'type'],
     deck: ['name', 'languageCode'],
-    review: ['cardId', 'timestamp', 'grade', 'stateBefore', 'stateAfter'],
+    review: ['cardId', 'timestamp', 'grade'],
   }[kind]
   fields(value, path, [...common, ...required], kind === 'note' ? ['context', 'source'] : kind === 'review' ? ['elapsedTimeMs'] : [])
   text(value.id, `${path}.id`, true)
@@ -88,7 +82,6 @@ function record(value: unknown, path: string, kind: 'note' | 'card' | 'deck' | '
     text(value.noteId, `${path}.noteId`, true)
     text(value.deckId, `${path}.deckId`, true)
     if (!['recognition', 'production', 'cloze', 'gender', 'conjugation', 'declension', 'listening'].includes(value.type as string)) fail(`${path}.type`)
-    scheduling(value.schedulingState, `${path}.schedulingState`)
   } else if (kind === 'deck') {
     text(value.name, `${path}.name`)
     text(value.languageCode, `${path}.languageCode`)
@@ -96,8 +89,6 @@ function record(value: unknown, path: string, kind: 'note' | 'card' | 'deck' | '
     text(value.cardId, `${path}.cardId`, true)
     timestamp(value.timestamp, `${path}.timestamp`)
     if (!['again', 'hard', 'good', 'easy'].includes(value.grade as string)) fail(`${path}.grade`)
-    scheduling(value.stateBefore, `${path}.stateBefore`)
-    scheduling(value.stateAfter, `${path}.stateAfter`)
     if (Object.prototype.hasOwnProperty.call(value, 'elapsedTimeMs') && (typeof value.elapsedTimeMs !== 'number' || value.elapsedTimeMs < 0)) fail(`${path}.elapsedTimeMs`)
   }
 }
@@ -178,8 +169,8 @@ export function writeJsonBackup(events: readonly Event[], settings: Settings): s
 
 /**
  * Parse a version-1 backup, rejecting duplicate keys, unknown structural fields,
- * unsupported versions and malformed values. Arbitrary settings and scheduler
- * data remain opaque. Does not modify storage or verify references or replayability;
+ * unsupported versions and malformed values. Arbitrary settings
+ * remain opaque. Does not modify storage or verify references or replayability;
  * callers must arrange safe, atomic restoration themselves. JSON numbers use
  * JavaScript number precision. Invalid JSON throws SyntaxError; format faults throw
  * BackupFormatError with the path of the first invalid value, the event count when

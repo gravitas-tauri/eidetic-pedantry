@@ -30,7 +30,7 @@ The [codec](../../file-formats.md#json-backup) validates structure. Replay of a 
 
 ## Cost and limits
 
-Counting notes replays the log once. Replay includes sorting the events. Encoding and verification take linear time and memory in the encoded data size, with the log, JSON text, bytes and parsed copy potentially live together. [Scheduling measurements](../scheduling.md) give 12.6 MB for 20,001 events and 38.7 MB for 60,001. These are size estimates for planning, not peak memory measurements. There is no fixed event cutoff. Investigate streaming if memory pressure prevents completion, preserving full verification before delivery.
+Counting notes replays the log once. Replay includes sorting the events. Encoding and verification take linear time and memory in the encoded data size, with the log, JSON text, bytes and parsed copy potentially live together. There is no fixed event cutoff. Investigate streaming if memory pressure prevents completion, preserving full verification before delivery.
 
 ## Documents to update
 

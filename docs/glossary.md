@@ -5,14 +5,14 @@ Draft v0.1. Terms used in the Rough Spec, `PROJECT_STRUCTURE.md` and the use cas
 ## 1. Notes, cards and study
 
 - **Note**: one thing you want to remember (a word or phrase), with its content: front, back, context, source, tags. Notes hold content, cards hold scheduling.
-- **Card**: one thing to test, created from a note. A card references its note, has a card type, and holds its scheduling state. One note can have several cards.
+- **Card**: one thing to test, created from a note. A card references its note and has a card type. Replay derives its scheduling state. One note can have several cards.
 - **Card type**: the kind of question a card asks. Recognition (target to English), Production (English to target), Cloze (blank in a sentence), Gender/article, Conjugation, Declension, Listening.
 - **Phrase**: a note made of several words (for example "je m'en fous"). Phrases usually have no lexicon entry and no forms.
 - **Deck**: a named group of notes with its own settings, such as a language or a topic.
 - **Tag**: a free label on a note (source, topic, grammar point) used for filtering.
 - **Review**: one card shown, answered and graded. "Doing a review" means answering and grading a single card.
 - **Session**: a sitting that works through a queue of cards, i.e. a run of reviews.
-- **Review log**: the record of each review: which card, when, the grade, and the scheduling state before and after.
+- **Review log**: the record of each review: which card, when and the grade.
 - **Grade**: the person's own rating of how well they recalled a card: **Again**, **Hard**, **Good** or **Easy**. Not the same as the app's verdict on a typed answer (see **close**).
 - **Queue**: the ordered list of cards for a session, built by `core/selection`.
 - **Due date**: the date and time a card is next scheduled to be reviewed. A card is **due** once that time has arrived.
@@ -41,7 +41,7 @@ Draft v0.1. Terms used in the Rough Spec, `PROJECT_STRUCTURE.md` and the use cas
 - **Retrievability**: the estimated chance of recalling a card right now. It falls over time since the last review.
 - **Target retention**: the recall rate the scheduler aims for when picking due dates (for example 90%). Higher means more reviews. The default is open.
 - **Interval**: the time between one review and the next due date.
-- **Scheduling state**: everything the scheduler stores for a card (stability, difficulty, due date, lapses). Derived from the review log, so it can be recomputed.
+- **Scheduling state**: everything the scheduler calculates for a card (stability, difficulty, due date, lapses). Derived from the event log and never stored in it.
 
 ## 3. Answer checking
 

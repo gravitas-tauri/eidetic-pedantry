@@ -14,22 +14,13 @@ export function noteWithCard(prefix: string, minute: number): Event[] {
   const timestamp = at(minute)
   return [
     { id: `${prefix}-a`, schemaVersion: 1, timestamp, type: 'noteAdded', note: { id: prefix, schemaVersion: 1, front: `front ${prefix}`, back: `back ${prefix}`, languageCode: 'fr', tags: [] } },
-    { id: `${prefix}-b`, schemaVersion: 1, timestamp, type: 'cardAdded', card: { id: `${prefix}-card`, schemaVersion: 1, noteId: prefix, deckId: 'default', type: 'recognition', schedulingState: scheduler.initialState(timestamp) } },
+    { id: `${prefix}-b`, schemaVersion: 1, timestamp, type: 'cardAdded', card: { id: `${prefix}-card`, schemaVersion: 1, noteId: prefix, deckId: 'default', type: 'recognition' } },
   ]
 }
 
 export function review(id: string, prefix: string, minute: number): Event {
   const timestamp = at(minute)
-  const state = scheduler.initialState(at(0))
-  return { id, schemaVersion: 1, timestamp, type: 'cardReviewed', review: { id: `${id}-r`, schemaVersion: 1, cardId: `${prefix}-card`, timestamp, grade: 'good', stateBefore: state, stateAfter: scheduler.review(state, 'good', timestamp) } }
-}
-
-/** One note whose card has scheduling data the scheduler rejects, then a review of it. */
-export function badSchedulingBackup(): Event[] {
-  const events = backupEvents(1)
-  const card = events[2]!
-  if (card.type === 'cardAdded') events[2] = { ...card, card: { ...card.card, schedulingState: { scheduler: card.card.schedulingState.scheduler, data: {} } } }
-  return events
+  return { id, schemaVersion: 1, timestamp, type: 'cardReviewed', review: { id: `${id}-r`, schemaVersion: 1, cardId: `${prefix}-card`, timestamp, grade: 'good' } }
 }
 
 /** A backup of `notes` notes, each reviewed once, after a French default deck. */

@@ -52,6 +52,10 @@ describe('capture', () => {
     const append = vi.spyOn(services.storage, 'appendEvents')
     await addNotes([{ ...input, tags: ['tag'] }, { ...input, front: 'second' }], services)
     expect(append).toHaveBeenCalledOnce()
+    for (const event of await services.storage.readEvents()) {
+      if (event.type === 'cardAdded') expect(event.card).not.toHaveProperty('schedulingState')
+    }
+    expect((await services.storage.readCards()).map(card => services.scheduler.dueDate(card.schedulingState))).toEqual([now, now])
     expect((await services.storage.readNotes()).map(note => note.front)).toEqual(['bonjour', 'second'])
     expect((await services.storage.readNotes())[0]!.tags).toEqual(['tag'])
     expect(await services.storage.readCards()).toHaveLength(2)
@@ -76,6 +80,8 @@ describe('capture', () => {
     expect((await services.storage.readEvents()).map(event => event.type)).toEqual(['deckChanged', 'noteAdded', 'cardAdded'])
     await addNote({ ...input, context: '', source: '' }, services)
     expect(await services.storage.readNotes()).toHaveLength(2)
+    const second = (await services.storage.readCards())[1]!
+    expect(services.scheduler.dueDate(second.schedulingState)).toBe('2026-01-01T12:00:00.001Z')
     expect(await services.storage.readCards()).toHaveLength(2)
   })
 

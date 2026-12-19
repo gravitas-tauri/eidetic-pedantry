@@ -62,7 +62,7 @@ export async function addNotes(inputs: readonly CaptureInput[], services: Captur
     } })
     events.push({ ...base(events.length), type: 'cardAdded', card: {
       id: cardId, schemaVersion: 1, noteId, deckId: DEFAULT_DECK_ID,
-      type: 'recognition', schedulingState: services.scheduler.initialState(now),
+      type: 'recognition',
     } })
   })
   await services.storage.appendEvents(events)

@@ -7,7 +7,7 @@ import { servicesKey } from '../src/app/providers'
 import { router } from '../src/app/router'
 import { writeJsonBackup } from '../src/infra/importExport/json'
 import { createMemoryStorage } from '../src/infra/storage/memory'
-import { backupEvents, badSchedulingBackup, deck, noteWithCard, review, scheduler } from './restore-fixtures'
+import { backupEvents, deck, noteWithCard, review, scheduler } from './restore-fixtures'
 
 let cleanup: (() => void) | undefined
 afterEach(() => {
@@ -117,11 +117,12 @@ it('locates a backup that cannot be rebuilt, reports it without content and copi
 })
 
 it('locates a review the scheduler rejects instead of offering a retry (E4)', async () => {
+  vi.spyOn(scheduler, 'review').mockImplementationOnce(() => { throw new Error('Rejected') })
   vi.spyOn(console, 'error').mockImplementation(() => {})
   const { container, storage } = await setup()
-  select(container, writeJsonBackup(badSchedulingBackup(), {}))
+  select(container, writeJsonBackup(backupEvents(1), {}))
   await vi.waitFor(() => expect(text(container)).toContain('This backup cannot be restored because its history is inconsistent.'))
-  expect(text(container)).toMatch(/In the backup, event 4 of 4 \(review, .+\): reviews a card whose scheduling data this app cannot use\./)
+  expect(text(container)).toMatch(/In the backup, event 4 of 4 \(review, .+\): is a review the scheduler cannot apply\./)
   expect(text(container)).not.toContain('Please try again')
   expect(await storage.readEvents()).toEqual([])
 })
