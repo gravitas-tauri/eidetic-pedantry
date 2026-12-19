@@ -11,6 +11,7 @@ const message = ref('Preparing backup…')
 const busy = ref(false)
 const retry = ref(false)
 const button = ref<HTMLButtonElement>()
+const status = ref<HTMLParagraphElement>()
 const lifetime = new AbortController()
 
 onUnmounted(() => {
@@ -72,7 +73,8 @@ async function act() {
     }
   }
   await nextTick()
-  button.value?.focus()
+  const target = button.value?.disabled ? status.value : button.value
+  target?.focus()
 }
 
 onMounted(prepare)
@@ -80,7 +82,11 @@ onMounted(prepare)
 
 <template>
   <h2>Back up data</h2>
-  <p role="status">
+  <p
+    ref="status"
+    role="status"
+    tabindex="-1"
+  >
     {{ message }}
   </p>
   <p v-if="backup">

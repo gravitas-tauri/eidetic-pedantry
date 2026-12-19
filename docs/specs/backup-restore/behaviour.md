@@ -42,7 +42,7 @@ flowchart TD
 4. **App** shows "Backup ready · 128 notes · 1,284 events" and "Your backup includes deleted notes, review history and settings. It is not encrypted. Keep it private." It enables **Save backup**.
 5. **Person** selects **Save backup**.
 6. **App** disables the button and hands the checked file to the [browser or device](#how-the-app-saves-the-file).
-7. **App** shows "Check that your backup is in Downloads or where you chose to save it."
+7. **App** moves keyboard focus to the message "Check that your backup is in Downloads or where you chose to save it."
 8. **Person** checks the file and selects **Home**.
 
 **End.** The person is home with a copy outside the app. Stored data is unchanged.
@@ -155,7 +155,7 @@ The person always selects **Save backup**. The app chooses the delivery method a
 | # | Path | Expected |
 | --- | --- | --- |
 | 1 | J1 | One dated JSON file preserves all 1,284 events in order and all settings. Replaying a valid fixture reproduces notes, decks, cards, schedules and review history including undo. |
-| 2 | J1 in a standalone app with file sharing | **Save backup** opens the share sheet with the checked file and starts no download. Saving leads to J1.7. |
+| 2 | J1 in a standalone app with file sharing | **Save backup** opens the share sheet with the checked file and starts no download. After delivery, **Save backup** is disabled and the message at J1.7 has focus. |
 | 3 | E1 | Empty log and empty settings disable **Save backup**. Home remains available. |
 | 4 | E2 with J1 | Zero current notes still yields all 1,412 events, including deleted content. |
 | 5 | E3 | Count, log, settings or encoding failure offers no file. Retry reads fresh counts. |
