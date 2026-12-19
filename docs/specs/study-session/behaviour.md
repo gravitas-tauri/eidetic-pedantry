@@ -4,7 +4,7 @@ Status: planned. Issues: [#77](https://github.com/gravitas-tauri/eidetic-pedantr
 
 ## Purpose
 
-A learner chooses a manageable number of due cards while continuing to learn new cards. This describes scheduled sessions; drills, filtering, configurable defaults and risk-based ordering are separate work. The proposed terminology and extra-new-card control are open questions below.
+A learner studies a manageable mix of due and new cards. This describes spaced-repetition sessions; drills, filtering and risk-based ordering are separate work.
 
 ## Where it fits
 
@@ -12,19 +12,16 @@ The learner starts on the home page after adding or importing notes. They return
 
 ```mermaid
 flowchart TD
-  J1s1[J1.1 See counts] --> J1s2[J1.2 Choose size and start]
+  J1s1[J1.1 See counts] --> J1s2[J1.2 Start session]
   J1s2 --> J1s3[J1.3 Build queue]
+  J1s2 -->|Invalid settings| E9[E9 Correct session settings]
+  E9 --> J1s2
   J1s3 --> J1s4[J1.4 Review cards]
   J1s4 --> J1s5[J1.5 See summary]
   J1s5 --> Home[Home or leave app]
   J1s1 -->|Read fails| E1[E1 Load failure]
   J1s3 -->|Read fails| E1
   J1s3 -->|No due; new available| E2[E2 New cards only]
-  J1s3 -->|Default exhausted| E3[E3 Learn more new cards]
-  E3 --> J1s3
-  J1s2 -->|Invalid extra count| E9[E9 Correct extra count]
-  E3 -->|Invalid extra count| E9
-  E9 --> J1s2
   J1s3 -->|Only future cards| E4[E4 Next due time]
   J1s3 -->|No cards| E5[E5 Add a note]
   J1s4 -->|Save fails| E6[E6 Retry or end]
@@ -42,19 +39,19 @@ flowchart TD
 
 ## Journey J1: Review a chosen queue
 
-**Who and when.** A learner has 30 due cards, 5 new cards and no new cards reviewed today. It is 14:00 local time.
+**Who and when.** A learner has 30 due cards and 5 new cards. It is 14:00 local time.
 
 **Start.** Home page.
 
 1. **App** shows “30 cards due now” and “5 new cards”.
-2. **Person** chooses “20” under “Due cards” and selects “Start session”.
-3. **App** reads the latest data and fixes a queue of the 20 most overdue cards followed by the 5 new cards. It shows “Session started with 25 cards.”
+2. **Person** selects “Start session”.
+3. **App** reads the latest data, selects the 5 most overdue cards and the 5 new cards, and shuffles them into a fixed queue. It shows “Session started with 10 cards.”
 4. **Person** reveals each answer and chooses Again, Hard, Good or Easy; **App** saves each review before advancing. Each card appears once, including cards graded Again.
-5. **App** shows “Session complete”, “You reviewed 25 of 25 cards.” and the counts for each grade. **Person** selects “Done”.
+5. **App** shows “Session complete”, “You reviewed 10 of 10 cards.” and the counts for each grade. **Person** selects “Done”.
 
-**End.** Home shows refreshed counts; the 25 saved reviews remain in history.
+**End.** Home shows refreshed counts; the 10 saved reviews remain in history.
 
-**Paths that leave this journey:** E1 (steps 1, 3), E9 (step 2), E2–E5 (step 3), E6–E8 (step 4).
+**Paths that leave this journey:** E1 (steps 1, 3), E9 (step 2), E2, E4–E5 (step 3), E6–E8 (step 4).
 
 ## Exception paths
 
@@ -66,21 +63,12 @@ flowchart TD
   2. **Person** retries.
 - **Ends:** J1.1 or J1.3. No session or review is created by the failed attempt.
 
-### E2: Only new cards are available within the default
+### E2: Only new cards are available
 
-- **Branches from:** J1.3. **When:** No reviewed card is due and at least one new card is available within today's default.
+- **Branches from:** J1.3. **When:** No reviewed card is due and at least one new card is available.
 - **Path:**
-  1. **App** starts a queue containing those new cards up to the remaining default.
+  1. **App** starts a queue containing new cards up to the session size.
 - **Ends:** J1.4. No review is saved until a grade succeeds.
-
-### E3: The new-card default is exhausted
-
-- **Branches from:** J1.3. **When:** No reviewed card is due, new cards remain and today's default is exhausted.
-- **Path:**
-  1. **App** starts no session, shows “No cards are due. You have new cards available.” and offers “Learn more new cards”.
-  2. **Person** selects “Learn more new cards” and chooses an additional number as proposed in Open questions.
-  3. **Person** selects “Start session”.
-- **Ends:** J1.3, which reads current data again and follows the applicable path. No summary or review is created by the empty attempt. Invalid input follows E9.
 
 ### E4: No due or new cards
 
@@ -119,22 +107,23 @@ flowchart TD
   1. **App** discards the in-memory session and shows no summary.
 - **Ends:** Outside the session. Successfully saved reviews remain; an ungraded card adds no review.
 
-### E9: Invalid extra count
 
-- **Branches from:** J1.2, E3.3. **When:** The proposed additional-new-card field is blank, negative, fractional or not a safe whole number, or is zero on the E3 path.
+### E9: Invalid session settings
+
+- **Branches from:** J1.2. **When:** The session size is not a positive whole number, or the minimum new-card count is not a whole number between zero and the session size.
 - **Path:**
-  1. **App** shows “Enter a whole number of additional new cards.” and keeps the entered value; it starts no session.
-  2. **Person** corrects the value and selects “Start session”.
-- **Ends:** J1.3, or E9 again for invalid input. No review is written.
+  1. **App** explains which value needs correction and does not start the session or save the invalid settings.
+  2. **Person** corrects the values.
+- **Ends:** J1.2. No review is written; the previously saved defaults remain unchanged.
 
 ## Reference
 
 | Rule | Behaviour |
 | --- | --- |
-| Due and new | A card with no active recorded review is new, not due. A reviewed card is due when its due time has arrived. Home counts due now and all new cards separately. |
-| Size | Choose all due (default), 20 or 50. Take at most that many due cards, oldest due first; ties use card ID. New cards follow and do not count towards this size. |
-| New cards | By default take up to 10 first-reviewed cards per local calendar day across sessions. Subtract first active reviews already recorded that day, including extra new cards; never reduce the allowance below zero. Order new cards by their initial scheduled time, then card ID. |
-| Extra new cards | A person may request extra new cards even while due cards are available. The proposed control and quantity are in Open questions. Only a successful first review consumes the day's count. |
+| Due and new | A card with no active recorded review is new, not due. A reviewed card is due at its due time or once that time has passed. Home counts due now and all new cards separately. |
+| Size and selection | Initially the session size is 10 cards and the minimum new-card count is 5. The person can change these on the start screen; their choices are saved as defaults for future sessions and included in backups. Restore retains an existing setting on the device. Select up to the minimum number of new cards, then fill remaining places with the most overdue cards; fill any remaining places with additional new cards. Select no more than the session size or the available cards. Due-time ties use card ID; select new cards by initial scheduled time, then card ID. |
+| New cards | There is no daily limit on new cards. Cards introduced in earlier sessions do not reduce the number of new cards available for selection. |
+| Queue order | Shuffle the selected due and new cards together after selection. The resulting order can place new cards among due cards and need not follow due time; a shuffle does not guarantee either outcome in every session. |
 | No review cap | There is no daily cap on reviews of previously reviewed cards. |
 | Snapshot | Selection uses one data snapshot and current time at start. The queue is fixed until completion or ending; cards becoming due later and Again cards wait for a later session. A later start reads data afresh. |
 | Concurrent changes | Another window can change history after selection; the queue is not rebuilt. Each grade is checked against current stored data. A rejected or failed save follows E6; saved history is never overwritten. |
@@ -143,20 +132,19 @@ flowchart TD
 
 ## Decisions
 
-An unbounded default for due cards avoids a hidden review cap; 20 and 50 provide smaller choices. The separate new-card default prevents a backlog from crowding out learning. The default is not an absolute limit: the learner may opt in to more. A fixed queue avoids repeating an Again card and changing the session size midway. Risk-based selection and drills remain outside this issue.
+The session size keeps a sitting manageable, while the minimum new-card selection prevents a due backlog from crowding out learning. There is no daily new-card cap. A fixed queue avoids repeating an Again card and changing the session size midway. Risk-based selection and drills remain outside this issue. Settings history and conflict-aware backup merging are separate work in [#91](https://github.com/gravitas-tauri/eidetic-pedantry/issues/91).
 
 ## Acceptance scenarios
 
 | # | Path | Expected |
 | --- | --- | --- |
-| 1 | J1 | 20 oldest of 30 due, then 5 new; all 25 grades persist; counts remain distinct. |
-| 2 | J1 | All is default; 50 selects at most 50 due; ties use card ID. |
-| 3 | J1 | After 100 earlier reviews, another review can be saved; new-card allowance is independent. |
+| 1 | J1 | Select the 5 oldest of 30 due and 5 new, then shuffle all 10 together; all grades persist; counts remain distinct. |
+| 2 | J1 | With 3 new and at least 7 due, select 3 new and 7 due; ties use card ID. |
+| 3 | J1 | With 3 due and at least 7 new, select 3 due and 7 new; with fewer than 10 cards total, select all. |
 | 4 | J1 | A card becomes due during the session or is graded Again: neither is appended to that queue. |
 | 5 | E1 | Read failure shows retry, creates no session and changes no data. |
-| 6 | E2 | With 0 due, 4 new and 8 already introduced today, queue contains 2 new cards. |
-| 7 | E3 | After 10 new cards today, request more; the fresh session includes the requested available new cards without a summary for the empty attempt. |
-| 8 | J1 with extra new | Due cards and requested extra new cards can be started together. |
+| 6 | E2 | With 0 due and 12 new, select 10 new cards, regardless of earlier sessions today. |
+| 7 | J1 | After 10 new cards were reviewed today, a later session can include more new cards. |
 | 9 | E4 | Earliest future due time is shown; no summary or write. |
 | 10 | E5 | Add-a-note action is available; no summary or write. |
 | 11 | E6 | Failed grade leaves the card visible and history unchanged; retry saves exactly once. |
@@ -164,9 +152,4 @@ An unbounded default for due cards avoids a hidden review cap; 20 and 50 provide
 | 13 | E8 | Leaving loses only the queue and summary, not saved reviews. |
 | 14 | J1 with concurrent changes | Queue stays fixed; stale or invalid grade is rejected without overwriting history. |
 | 15 | J1, E1–E7 | Keyboard, screen reader feedback and desktop/mobile layouts support controls and results. |
-| 16 | E9 | Invalid extra counts are explained without starting a session or changing history; a corrected value can be submitted. |
-
-## Open questions
-
-1. **Extra quantity and control:** propose a labelled non-negative safe whole-number field “Additional new cards”, default 0, on the start controls. Its value adds to the remaining default, capped by available new cards. “Learn more new cards” exposes the same field and focuses it, rather than silently starting; propose a positive value to continue from E3. Is this quantity and presentation acceptable?
-2. **Glossary:** propose defining a scheduled session as a fixed queue of due and new cards, a session size as the requested due-card count, due as reviewed and due now, and new as having no active recorded review. Replace the review-and-new-card daily limit definition with a new-card default that can be exceeded. Should these definitions be accepted? The shared glossary retains current terminology until agreed.
+| 16 | E9 | A minimum exceeding the size, or an invalid numeric value, is explained; no session starts and saved defaults and history remain unchanged. |
