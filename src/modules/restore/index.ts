@@ -1,0 +1,128 @@
+import type { Event, ReplayError, ReplayReason } from '../../core/events'
+import { BackupFormatError, planRestore } from '../../core/restore'
+import type { EventLocation, RestoreCheck, RestoreProblem, RestoreSource } from '../../core/restore'
+import type { Scheduler } from '../../core/scheduler'
+import type { Storage } from '../../core/storage'
+
+export interface RestoreServices {
+  scheduler: Scheduler
+  storage: Pick<Storage, 'readEvents' | 'readSettings' | 'restoreBackup'>
+}
+
+/** Parses backup text, throwing SyntaxError or BackupFormatError. */
+export type BackupReader = (text: string) => RestoreSource
+
+/** Decode strict UTF-8 and parse. A leading byte order mark is ignored. */
+export function decodeBackup(bytes: Uint8Array, read: BackupReader): RestoreSource {
+  return read(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
+}
+
+export function count(n: number, noun: string): string {
+  return `${n.toLocaleString('en-US')} ${noun}${n === 1 ? '' : 's'}`
+}
+
+/** E3 text for a decoding, JSON or format failure. */
+export function describeFormatProblem(error: unknown): string {
+  if (!(error instanceof BackupFormatError)) return 'The file is not valid JSON.'
+  if (error.unsupportedVersion !== undefined) {
+    return `Backup version ${error.unsupportedVersion} is not supported. It may come from a newer version of the app.`
+  }
+  if (error.path === 'duplicate key') return 'The backup repeats a field name.'
+  const event = /^\$\.events\[(\d+)](.*)$/.exec(error.path)
+  if (event) {
+    const field = event[2]!.replace(/\[\d+]/g, '').split('.').filter(Boolean).join(' ')
+    const position = `Event ${(Number(event[1]) + 1).toLocaleString('en-US')} of ${(error.eventCount ?? 0).toLocaleString('en-US')}`
+    return field ? `${position} has an invalid ${field}.` : `${position} is invalid.`
+  }
+  const setting = /^\$\.settings\.([^.[]+)/.exec(error.path)
+  if (setting) return `The setting ${setting[1]} has an invalid value.`
+  return 'The backup is missing its events or settings, or has fields this app does not know.'
+}
+
+/** Read the device's data in order, then plan. Returns null once aborted. */
+export async function checkBackup(services: RestoreServices, backup: RestoreSource, signal: AbortSignal): Promise<RestoreCheck | null> {
+  const events = await services.storage.readEvents()
+  if (signal.aborted) return null
+  const settings = await services.storage.readSettings()
+  if (signal.aborted) return null
+  return planRestore({ events, settings }, backup, services.scheduler)
+}
+
+const kinds: Record<Event['type'], string> = {
+  noteAdded: 'note added',
+  noteEdited: 'note edited',
+  noteDeleted: 'note deleted',
+  cardAdded: 'card added',
+  cardReviewed: 'review',
+  reviewUndone: 'review undone',
+  deckChanged: 'deck changed',
+}
+
+const languages: Record<string, string> = { fr: 'French', de: 'German', es: 'Spanish', it: 'Italian' }
+
+function reasonText(reason: ReplayReason, detail?: ReplayError['detail']): string {
+  switch (reason) {
+    case 'noteExists': return 'adds a note that already exists'
+    case 'editMissingNote': return 'edits a note that does not exist'
+    case 'deleteMissingNote': return 'deletes a note that does not exist'
+    case 'invalidCardAddition': return 'adds a card that already exists or whose note does not exist'
+    case 'reviewMissingCard': return 'reviews a card that does not exist'
+    case 'reviewTimeMismatch': return 'has a review time that differs from the event time'
+    case 'reviewRejected': return 'reviews a card whose scheduling data this app cannot use'
+    case 'undoUnknownReview': return 'undoes a review that does not exist'
+    case 'deckLanguageChange': {
+      const name = (code: string) => languages[code] ?? code
+      return `changes the default deck language from ${name(detail?.from ?? '')} to ${name(detail?.to ?? '')}`
+    }
+    case 'conflictingId': return 'has the same ID as another event with different contents'
+    case 'invalidMetadata':
+    case 'unknownType': return 'has an invalid ID, time or kind'
+  }
+}
+
+const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeStyle: 'short' })
+
+function position(location: EventLocation): string {
+  return `event ${(location.index + 1).toLocaleString('en-US')} of ${location.total.toLocaleString('en-US')}`
+}
+
+function describeEvent(location: EventLocation, full: boolean, withId = true): string {
+  const id = full ? location.event.id : `${location.event.id.slice(0, 4)}…`
+  return `${kinds[location.event.type]}, ${dateFormat.format(new Date(location.event.timestamp))}${withId ? `, ID ${id}` : ''}`
+}
+
+function located(where: string, location: EventLocation | undefined, full: boolean): string {
+  return location ? `${where}, ${position(location)} (${describeEvent(location, full)})` : `${where}, an event`
+}
+
+export interface ProblemText {
+  heading: string
+  /** Short IDs, for the page. */
+  report: string
+  /** Full IDs, for Copy details. */
+  details: string
+}
+
+/** E4–E6 text. Contains event kinds, times, positions and IDs, never note text or settings. */
+export function describeProblem(problem: RestoreProblem): ProblemText {
+  const write = (full: boolean) => {
+    if (problem.kind === 'conflict') {
+      const id = full ? problem.backup.event.id : `${problem.backup.event.id.slice(0, 4)}…`
+      return `Event ID ${id} is ${position(problem.backup)} in the backup (${describeEvent(problem.backup, full, false)}) and ${position(problem.device)} on this device (${describeEvent(problem.device, full, false)}). Their contents differ.`
+    }
+    const where = problem.kind === 'backup' || problem.backup ? 'In the backup' : 'On this device'
+    return `${located(where, problem.backup ?? (problem.kind === 'combined' ? problem.device : undefined), full)}: ${reasonText(problem.reason, problem.detail)}.`
+  }
+  const heading = {
+    backup: 'This backup cannot be restored because its history is inconsistent.',
+    conflict: 'This backup conflicts with data on this device.',
+    combined: 'This backup cannot be combined with the data on this device.',
+  }[problem.kind]
+  return { heading, report: write(false), details: `${heading}\n${write(true)}` }
+}
+
+/** E4 diagnostics: kinds and positions only, without IDs or content. */
+export function diagnoseBackupProblem(problem: Extract<RestoreProblem, { kind: 'backup' }>): string {
+  const where = problem.backup ? `${kinds[problem.backup.event.type]} at ${position(problem.backup)}` : 'unknown event'
+  return `Backup cannot be rebuilt: ${problem.reason}, ${where}`
+}

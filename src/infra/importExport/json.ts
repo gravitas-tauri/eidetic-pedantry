@@ -1,4 +1,5 @@
 import type { Event } from '../../core/events'
+import { BackupFormatError } from '../../core/restore'
 import type { Settings } from '../../core/storage'
 
 /** Version 1 contains the complete event log in append order and user settings. */
@@ -9,7 +10,7 @@ export interface JsonBackup {
 }
 
 function fail(path: string): never {
-  throw new Error(`Invalid or unsupported JSON backup at ${path}`)
+  throw new BackupFormatError(path)
 }
 
 function object(value: unknown, path: string): asserts value is Record<string, unknown> {
@@ -180,11 +181,22 @@ export function writeJsonBackup(events: readonly Event[], settings: Settings): s
  * unsupported versions and malformed values. Arbitrary settings and scheduler
  * data remain opaque. Does not modify storage or verify references or replayability;
  * callers must arrange safe, atomic restoration themselves. JSON numbers use
- * JavaScript number precision.
+ * JavaScript number precision. Invalid JSON throws SyntaxError; format faults throw
+ * BackupFormatError with the path of the first invalid value, the event count when
+ * `events` is an array, and the version number when only the version is unsupported.
  */
 export function readJsonBackup(source: string): JsonBackup {
   const value: unknown = JSON.parse(source)
-  rejectDuplicateKeys(source)
-  validate(value)
+  try {
+    rejectDuplicateKeys(source)
+    validate(value)
+  } catch (error) {
+    if (error instanceof BackupFormatError && value !== null && typeof value === 'object') {
+      const { events, version } = value as Record<string, unknown>
+      if (Array.isArray(events)) error.eventCount = events.length
+      if (error.path === '$.version' && typeof version === 'number') error.unsupportedVersion = version
+    }
+    throw error
+  }
   return value
 }

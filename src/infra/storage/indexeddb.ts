@@ -1,5 +1,7 @@
 import { reduceEvents } from '../../core/events'
 import type { Event } from '../../core/events'
+import { restoredSettings, StaleRestoreError, verifyRestore } from '../../core/restore'
+import type { RestoreExpectation, RestoreSource } from '../../core/restore'
 import type { Scheduler } from '../../core/scheduler'
 import { prepareNoteDeletion, prepareNoteEdit } from '../../core/storage'
 import type { Settings, Storage } from '../../core/storage'
@@ -78,6 +80,37 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
     })
   }
 
+  // One transaction over both stores: IndexedDB commits all of it or none of it (E12).
+  function restoreBackup(backup: RestoreSource, expected: RestoreExpectation): Promise<void> {
+    const copy = structuredClone(backup)
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([EVENTS, SETTINGS], 'readwrite')
+      const events = transaction.objectStore(EVENTS)
+      const settings = transaction.objectStore(SETTINGS)
+      const readEventsRequest = events.getAll()
+      const readSettingsRequest = settings.get('current')
+      let failure: unknown
+      // Requests in one transaction succeed in order, so both reads are done here.
+      readSettingsRequest.onsuccess = () => {
+        try {
+          const stored = { events: readEventsRequest.result as Event[], settings: (readSettingsRequest.result as Settings | undefined) ?? {} }
+          const additions = verifyRestore(stored, copy, expected, scheduler)
+          if (!additions) {
+            // noinspection ExceptionCaughtLocallyJS
+            throw new StaleRestoreError()
+          }
+          for (const event of additions.events) events.add(event)
+          if (additions.settingKeys.length) settings.put(restoredSettings(stored.settings, copy.settings, additions.settingKeys), 'current')
+        } catch (error) {
+          failure = error
+          transaction.abort()
+        }
+      }
+      transaction.oncomplete = () => resolve()
+      transaction.onabort = () => reject(failure ?? transaction.error ?? new Error('IndexedDB restore aborted'))
+    })
+  }
+
   function appendNoteChange(prepare: (events: Event[]) => Event): Promise<void> {
     return new Promise((resolve, reject) => {
       const transaction = db.transaction(EVENTS, 'readwrite')
@@ -110,6 +143,7 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
       const copy = structuredClone(expected)
       return appendNoteChange(events => prepareNoteDeletion(events, copy, eventId, now, scheduler))
     },
+    restoreBackup,
     readEvents,
     async readNotes() {
       return reduceEvents(await readEvents(), scheduler).notes

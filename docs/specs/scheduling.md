@@ -28,6 +28,8 @@ The scheduling state (`fsrs-6/v1`) holds due date, stability, difficulty, elapse
 | Starting a session | 2 | Queue; then notes for display |
 | Grading a card | 2, then 1 to refresh the count | New state; validation on append |
 | Merging | None | The merge itself calculates no schedule |
+| Checking a backup to restore | 3 | The backup alone; this device's notes; the combined log |
+| Restoring a backup | 1 | The combined log again, inside the write, after merging and sorting it |
 
 Nothing is precomputed or scheduled in the background. A due date is fixed at review time, and "due" is a comparison made when something reads it.
 

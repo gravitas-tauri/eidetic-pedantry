@@ -2,6 +2,7 @@ import { reduceEvents } from '../events'
 import type { Event } from '../events'
 import type { Card, JsonValue, Note } from '../model'
 import type { Scheduler } from '../scheduler'
+import type { RestoreExpectation, RestoreSource } from '../restore'
 
 /** JSON-compatible user settings; their concrete fields are defined by consumers. */
 export type Settings = { readonly [key: string]: JsonValue }
@@ -65,6 +66,12 @@ export interface Storage {
   appendNoteEdit(expected: Note, edited: Note, eventId: string, now: string): Promise<void>
   /** Atomically append a deletion if the complete current note matches expected. */
   appendNoteDeletion(expected: Note, eventId: string, now: string): Promise<void>
+  /**
+   * Atomically add the backup's missing events and setting keys. Re-plans against
+   * the stored data and throws StaleRestoreError, writing nothing, when the result
+   * differs from `expected` or the combination is no longer valid.
+   */
+  restoreBackup(backup: RestoreSource, expected: RestoreExpectation): Promise<void>
   /** Return events in append order, including events later undone. */
   readEvents(): Promise<readonly Event[]>
   readNotes(): Promise<readonly Note[]>

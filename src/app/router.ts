@@ -4,6 +4,7 @@ import BackupRoute from './BackupRoute'
 import HomePage from './HomePage.vue'
 import NoteEditPage from '../modules/note-edit/NoteEditPage.vue'
 import NoteListRoute from './NoteListRoute'
+import RestoreRoute from './RestoreRoute'
 import NoteImportPage from '../modules/note-import/NoteImportPage.vue'
 import { decodeNoteFile, readNoteFile } from '../infra/importExport/noteFile'
 import { servicesKey } from './providers'
@@ -27,6 +28,7 @@ export const router = createRouter({
   routes: [
     { path: '/', name: 'home', component: HomePage },
     { path: '/backup', name: 'backup', component: BackupRoute },
+    { path: '/restore', name: 'restore', component: RestoreRoute },
     { path: '/notes', name: 'notes', component: NoteListRoute },
     { path: '/notes/import', name: 'note-import', component: NoteImportRoute },
     { path: '/notes/:noteId/edit', name: 'note-edit', component: NoteEditRoute },

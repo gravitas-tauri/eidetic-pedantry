@@ -27,6 +27,36 @@ export interface DerivedState {
   readonly reviews: readonly Review[]
 }
 
+/** Why replay rejected an event. */
+export type ReplayReason =
+  | 'invalidMetadata'
+  | 'conflictingId'
+  | 'undoUnknownReview'
+  | 'noteExists'
+  | 'editMissingNote'
+  | 'deleteMissingNote'
+  | 'invalidCardAddition'
+  | 'reviewMissingCard'
+  | 'reviewTimeMismatch'
+  | 'reviewRejected'
+  | 'deckLanguageChange'
+  | 'unknownType'
+
+/** Replay rejected an event. Carries no note content, only the event ID and reason. */
+export class ReplayError extends Error {
+  constructor(
+    message: string,
+    readonly reason: ReplayReason,
+    readonly eventId: string,
+    readonly detail?: { readonly from: string; readonly to: string },
+    /** The underlying failure, such as a scheduler exception. */
+    readonly cause?: unknown,
+  ) {
+    super(message)
+    this.name = 'ReplayError'
+  }
+}
+
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`
   if (value !== null && typeof value === 'object') {
@@ -51,10 +81,10 @@ function normalizeEvents(log: readonly Event[]): Event[] {
   const unique = new Map<string, Event>()
   for (const event of log) {
     if (event.schemaVersion !== 1 || !event.id || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(event.timestamp) || !Number.isFinite(Date.parse(event.timestamp)) || new Date(event.timestamp).toISOString() !== event.timestamp) {
-      throw new Error('Invalid event metadata')
+      throw new ReplayError('Invalid event metadata', 'invalidMetadata', typeof event.id === 'string' ? event.id : '')
     }
     const existing = unique.get(event.id)
-    if (existing && canonical(existing) !== canonical(event)) throw new Error(`Conflicting event ID: ${event.id}`)
+    if (existing && canonical(existing) !== canonical(event)) throw new ReplayError(`Conflicting event ID: ${event.id}`, 'conflictingId', event.id)
     unique.set(event.id, event)
   }
   return [...unique.values()].sort((a, b) => a.timestamp < b.timestamp ? -1 : a.timestamp > b.timestamp ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
@@ -77,7 +107,7 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
   const undone = new Set<string>()
   for (const event of events) {
     if (event.type === 'reviewUndone') {
-      if (unique.get(event.reviewEventId)?.type !== 'cardReviewed') throw new Error('Undo references unknown review event')
+      if (unique.get(event.reviewEventId)?.type !== 'cardReviewed') throw new ReplayError('Undo references unknown review event', 'undoUnknownReview', event.id)
       undone.add(event.reviewEventId)
     }
   }
@@ -89,26 +119,33 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
   for (const event of events) {
     switch (event.type) {
       case 'noteAdded':
-        if (notes.has(event.note.id)) throw new Error('Note already exists')
+        if (notes.has(event.note.id)) throw new ReplayError('Note already exists', 'noteExists', event.id)
         notes.set(event.note.id, structuredClone(event.note))
         break
       case 'noteEdited':
-        if (!notes.has(event.note.id)) throw new Error('Note does not exist')
+        if (!notes.has(event.note.id)) throw new ReplayError('Note does not exist', 'editMissingNote', event.id)
         notes.set(event.note.id, structuredClone(event.note))
         break
       case 'noteDeleted':
-        if (!notes.delete(event.noteId)) throw new Error('Note does not exist')
+        if (!notes.delete(event.noteId)) throw new ReplayError('Note does not exist', 'deleteMissingNote', event.id)
         for (const [id, card] of cards) if (card.noteId === event.noteId) cards.delete(id)
         break
       case 'cardAdded':
-        if (cards.has(event.card.id) || !notes.has(event.card.noteId)) throw new Error('Invalid card addition')
+        if (cards.has(event.card.id) || !notes.has(event.card.noteId)) throw new ReplayError('Invalid card addition', 'invalidCardAddition', event.id)
         cards.set(event.card.id, structuredClone(event.card))
         break
       case 'cardReviewed': {
         const card = cards.get(event.review.cardId)
-        if (!card || event.review.timestamp !== event.timestamp) throw new Error('Invalid card review')
+        if (!card) throw new ReplayError('Invalid card review', 'reviewMissingCard', event.id)
+        if (event.review.timestamp !== event.timestamp) throw new ReplayError('Invalid card review', 'reviewTimeMismatch', event.id)
         if (!undone.has(event.id)) {
-          card.schedulingState = scheduler.review(card.schedulingState, event.review.grade, event.review.timestamp)
+          try {
+            card.schedulingState = scheduler.review(card.schedulingState, event.review.grade, event.review.timestamp)
+          } catch (error) {
+            // Locate scheduler failures, such as invalid scheduling data, like any other replay fault.
+            const reason = error instanceof Error ? `: ${error.message}` : ''
+            throw new ReplayError(`Scheduler rejected review${reason}`, 'reviewRejected', event.id, undefined, error)
+          }
           reviews.push(structuredClone(event.review))
         }
         break
@@ -117,12 +154,13 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
         break
       case 'deckChanged':
         if (event.deck.id === DEFAULT_DECK_ID && decks.has(DEFAULT_DECK_ID) && decks.get(DEFAULT_DECK_ID)!.languageCode !== event.deck.languageCode) {
-          throw new Error('Default deck language cannot be changed')
+          const from = decks.get(DEFAULT_DECK_ID)!.languageCode
+          throw new ReplayError('Default deck language cannot be changed', 'deckLanguageChange', event.id, { from, to: event.deck.languageCode })
         }
         decks.set(event.deck.id, structuredClone(event.deck))
         break
       default:
-        throw new Error('Unknown event type')
+        throw new ReplayError('Unknown event type', 'unknownType', (event as Event).id)
     }
   }
   return { notes: [...notes.values()], cards: [...cards.values()], decks: [...decks.values()], reviews }

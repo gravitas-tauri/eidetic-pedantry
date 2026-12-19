@@ -1,0 +1,95 @@
+import 'fake-indexeddb/auto'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { expectationOf, planRestore, StaleRestoreError } from '../src/core/restore'
+import type { RestoreSource } from '../src/core/restore'
+import type { Storage } from '../src/core/storage'
+import { createIndexedDbStorage } from '../src/infra/storage/indexeddb'
+import { createMemoryStorage } from '../src/infra/storage/memory'
+import { backupEvents, deck, noteWithCard, scheduler } from './restore-fixtures'
+
+let close: (() => void) | undefined
+let database = 0
+afterEach(() => {
+  close?.()
+  close = undefined
+  vi.restoreAllMocks()
+})
+
+const adapters: [string, () => Promise<Storage>][] = [
+  ['memory', async () => createMemoryStorage(scheduler)],
+  ['IndexedDB', async () => {
+    const storage = await createIndexedDbStorage(scheduler, `restore-${++database}`)
+    close = () => storage.close()
+    return storage
+  }],
+]
+
+async function expectation(storage: Storage, backup: RestoreSource) {
+  const check = planRestore({ events: await storage.readEvents(), settings: await storage.readSettings() }, backup, scheduler)
+  if (!check.ok) throw new Error('Unexpected problem')
+  return expectationOf(check.plan)
+}
+
+describe.each(adapters)('%s restoreBackup', (_name, create) => {
+  it('adds missing events after the stored ones and only missing settings', async () => {
+    const storage = await create()
+    const local = [deck('d-deck', 0), ...noteWithCard('d0', 10)]
+    await storage.appendEvents(local)
+    await storage.writeSettings({ theme: 'dark' })
+    const events = backupEvents(3)
+    const backup = { events, settings: { theme: 'light', goal: 20 } }
+    await storage.restoreBackup(backup, await expectation(storage, backup))
+    expect(await storage.readEvents()).toEqual([...local, ...events])
+    expect(await storage.readSettings()).toEqual({ theme: 'dark', goal: 20 })
+    expect(await storage.readNotes()).toHaveLength(4)
+    expect(await storage.readCards()).toHaveLength(4)
+  })
+
+  it('writes nothing when another write happened since the plan', async () => {
+    const storage = await create()
+    const backup = { events: backupEvents(2), settings: { goal: 1 } }
+    const expected = await expectation(storage, backup)
+    await storage.appendEvent(deck('other', 0))
+    await expect(storage.restoreBackup(backup, expected)).rejects.toBeInstanceOf(StaleRestoreError)
+    expect(await storage.readEvents()).toEqual([deck('other', 0)])
+    expect(await storage.readSettings()).toEqual({})
+  })
+
+  it('writes nothing when the combination became invalid', async () => {
+    const storage = await create()
+    const backup = { events: [deck('b-deck', 1, 'de')], settings: {} }
+    const expected = await expectation(storage, backup)
+    await storage.appendEvent(deck('d-deck', 0, 'fr'))
+    await expect(storage.restoreBackup(backup, expected)).rejects.toBeInstanceOf(StaleRestoreError)
+    expect(await storage.readEvents()).toHaveLength(1)
+  })
+
+  it('isolates stored data from the caller and finds nothing new the second time', async () => {
+    const storage = await create()
+    const events = backupEvents(1)
+    const backup = { events, settings: { goal: 1 } }
+    await storage.restoreBackup(backup, await expectation(storage, backup))
+    if (events[1]!.type === 'noteAdded') events[1]!.note.tags.push('changed')
+    expect((await storage.readNotes())[0]!.tags).toEqual([])
+    expect(await expectation(storage, { events: backupEvents(1), settings: { goal: 1 } })).toEqual({ eventIds: [], settingKeys: [], deviceEvents: 4 })
+  })
+})
+
+describe('IndexedDB restoreBackup atomicity', () => {
+  it('rolls back events and settings when a later write fails', async () => {
+    const storage = await createIndexedDbStorage(scheduler, `restore-${++database}`)
+    close = () => storage.close()
+    const backup = { events: backupEvents(2), settings: { goal: 1 } }
+    const expected = await expectation(storage, backup)
+    const original = IDBObjectStore.prototype.add
+    let calls = 0
+    vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementation(function (this: IDBObjectStore, ...args) {
+      if (++calls === 3) throw new Error('write failed')
+      return original.apply(this, args)
+    })
+    await expect(storage.restoreBackup(backup, expected)).rejects.toThrow('write failed')
+    vi.restoreAllMocks()
+    expect(await storage.readEvents()).toEqual([])
+    expect(await storage.readSettings()).toEqual({})
+  })
+})
