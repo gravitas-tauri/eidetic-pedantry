@@ -207,7 +207,7 @@ Takes the current card states, user settings and a `SelectionPolicy`, and return
 Responsibilities:
 
 - Pull cards that are due, most overdue first (or by policy).
-- Introduce new cards up to the daily limit, optionally spread across decks and languages.
+- Introduce new cards within the session size, optionally spread across decks and languages.
 - **Sibling burying:** don't show cards from the same note back to back, or in the same session if configured.
 - **Interleaving:** mix card types and categories rather than blocking them, configurable.
 - **Catch-up mode:** if the backlog is large after time away, cap the session size and prioritise by risk of forgetting.

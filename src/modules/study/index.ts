@@ -3,7 +3,8 @@ import type { Card, Grade } from '../../core/model'
 import type { Clock } from '../../core/ports/Clock'
 import type { IdGenerator } from '../../core/ports/IdGenerator'
 import type { Scheduler } from '../../core/scheduler'
-import { buildQueue } from '../../core/selection'
+import { selectSession } from '../../core/selection'
+import type { SelectionCard, SessionSelection } from '../../core/selection'
 import type { Storage } from '../../core/storage'
 
 export interface StudyServices {
@@ -13,26 +14,66 @@ export interface StudyServices {
   storage: Storage
 }
 
-/** Prepare a queue from one event snapshot and the current local calendar day. */
-export async function startSession(services: StudyServices): Promise<readonly Card[]> {
+export const DEFAULT_SESSION_SETTINGS: SessionSelection = { size: 10, minimumNew: 5 }
+
+function validateSettings(settings: SessionSelection): void {
+  if (!Number.isSafeInteger(settings.size) || settings.size < 1
+    || !Number.isSafeInteger(settings.minimumNew) || settings.minimumNew < 0 || settings.minimumNew > settings.size) {
+    throw new Error('Invalid session settings')
+  }
+}
+
+export async function loadSessionSettings(services: StudyServices): Promise<SessionSelection> {
+  const stored = (await services.storage.readSettings()).studySession
+  if (stored === undefined) return { ...DEFAULT_SESSION_SETTINGS }
+  if (stored === null || typeof stored !== 'object' || Array.isArray(stored)) throw new Error('Invalid session settings')
+  const object = stored as { readonly [key: string]: unknown }
+  const settings = { size: object.size, minimumNew: object.minimumNew }
+  validateSettings(settings as SessionSelection)
+  return settings as SessionSelection
+}
+
+export async function saveSessionSettings(settings: SessionSelection, services: StudyServices): Promise<void> {
+  validateSettings(settings)
+  const existing = await services.storage.readSettings()
+  await services.storage.writeSettings({ ...existing, studySession: { size: settings.size, minimumNew: settings.minimumNew } })
+}
+
+export interface StudySnapshot {
+  readonly cards: readonly SelectionCard[]
+  readonly now: string
+  readonly dueNow: number
+  readonly newCards: number
+  readonly nextDue: string | null
+}
+
+/** Load a fresh event snapshot and classify active cards at one instant. */
+export async function loadStudySnapshot(services: StudyServices): Promise<StudySnapshot> {
   const events = mergeEvents(await services.storage.readEvents(), [])
   const state = reduceEvents(events, services.scheduler)
   const now = services.clock.now()
-  const today = new Date(now)
-  const reviewed = new Set<string>()
-  const usage = { newCards: 0, reviews: 0 }
-
-  for (const review of state.reviews) {
-    if (review.timestamp > now) continue
-    const date = new Date(review.timestamp)
-    if (date.getFullYear() === today.getFullYear() && date.getMonth() === today.getMonth() && date.getDate() === today.getDate()) {
-      if (reviewed.has(review.cardId)) usage.reviews++
-      else usage.newCards++
-    }
-    reviewed.add(review.cardId)
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(now) || !Number.isFinite(Date.parse(now)) || new Date(now).toISOString() !== now) throw new Error('Invalid current timestamp')
+  const reviewed = new Set(state.reviews.map(review => review.cardId))
+  const cards = state.cards.map(card => ({ card, isNew: !reviewed.has(card.id) }))
+  let dueNow = 0
+  let newCards = 0
+  let nextDue: string | null = null
+  for (const { card, isNew } of cards) {
+    const date = services.scheduler.dueDate(card.schedulingState)
+    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(date) || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString() !== date) throw new Error('Invalid due timestamp')
+    if (isNew) newCards++
+    else if (date <= now) dueNow++
+    else if (nextDue === null || date < nextDue) nextDue = date
   }
+  return { cards, now, dueNow, newCards, nextDue }
+}
 
-  return buildQueue(state.cards.map(card => ({ card, isNew: !reviewed.has(card.id) })), services.scheduler, now, usage)
+/** Prepare a fixed queue from a fresh snapshot. */
+export async function startSession(services: StudyServices, settings?: SessionSelection, random: () => number = Math.random): Promise<readonly Card[]> {
+  const selectedSettings = settings ?? await loadSessionSettings(services)
+  validateSettings(selectedSettings)
+  const snapshot = await loadStudySnapshot(services)
+  return selectSession(snapshot.cards, services.scheduler, snapshot.now, selectedSettings, random)
 }
 
 /** Record a grade using the current event projection and actual review time. */

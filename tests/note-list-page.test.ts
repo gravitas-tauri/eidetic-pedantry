@@ -54,7 +54,7 @@ it.each(['front', 'back', 'context', 'source', 'language'])('confirms before dis
   const element = field === 'language'
     ? container.querySelector('select')!
     : field === 'source'
-      ? container.querySelector('input')!
+      ? container.querySelector<HTMLInputElement>('form input')!
       : container.querySelectorAll('textarea')[{ front: 0, back: 1, context: 2 }[field as 'front' | 'back' | 'context']]!
   element.value = field === 'language' ? 'fr' : 'draft'
   element.dispatchEvent(new Event(field === 'language' ? 'change' : 'input', { bubbles: true }))

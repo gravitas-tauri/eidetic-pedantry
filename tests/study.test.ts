@@ -3,7 +3,7 @@ import type { Event } from '../src/core/events'
 import type { CardRecord, SchedulingState } from '../src/core/model'
 import type { Scheduler } from '../src/core/scheduler'
 import { createMemoryStorage } from '../src/infra/storage/memory'
-import { gradeCard, startSession } from '../src/modules/study'
+import { gradeCard, loadSessionSettings, loadStudySnapshot, saveSessionSettings, startSession } from '../src/modules/study'
 
 const now = '2026-01-02T12:00:00.000Z'
 const earlier = '2026-01-01T12:00:00.000Z'
@@ -37,57 +37,66 @@ function undo(id: string, target: string): Event {
 }
 
 describe('startSession', () => {
-  it('uses one snapshot, sorts and deduplicates events, and orders previously reviewed cards first', async () => {
+  it('uses one fresh snapshot, sorts and deduplicates events', async () => {
     const r = review('z', 'review', earlier)
     const services = setup([...cardEvents('a'), ...cardEvents('z'), r, r].reverse())
-    expect((await startSession(services)).map(card => card.id)).toEqual(['z', 'a'])
+    expect((await startSession(services, undefined, () => 0)).map(card => card.id).sort()).toEqual(['a', 'z'])
     expect(services.storage.readEvents).toHaveBeenCalledOnce()
     expect(services.clock.now).toHaveBeenCalledOnce()
   })
 
-  it('counts first and repeated reviews separately, including deleted cards and prior days', async () => {
+  it('does not impose daily caps on new or reviewed cards', async () => {
     const events = [...cardEvents('deleted'), review('deleted', 'old', earlier)]
-    for (let i = 0; i < 99; i++) events.push(review('deleted', `r${i}`, '2026-01-02T10:00:00.000Z'))
+    for (let i = 0; i < 101; i++) events.push(review('deleted', `r${i}`, '2026-01-02T10:00:00.000Z'))
     events.push({ id: 'delete', schemaVersion: 1, timestamp: '2026-01-02T11:00:00.000Z', type: 'noteDeleted', noteId: 'deleted' })
     for (let i = 0; i < 12; i++) events.push(...cardEvents(`new${i}`))
     events.push(...cardEvents('reviewed'), review('reviewed', 'prior', earlier))
-    const queue = await startSession(setup(events))
+    const queue = await startSession(setup(events), { size: 20, minimumNew: 5 }, () => 0)
     expect(queue.filter(card => card.id === 'reviewed')).toHaveLength(1)
-    expect(queue.filter(card => card.id.startsWith('new'))).toHaveLength(10)
-    events.push(review('reviewed', 'today', '2026-01-02T10:00:00.000Z'))
-    expect((await startSession(setup(events))).some(card => card.id === 'reviewed')).toBe(false)
+    expect(queue.filter(card => card.id.startsWith('new'))).toHaveLength(12)
   })
 
-  it('reclassifies after undo and ignores future reviews for usage', async () => {
-    const events = [...cardEvents('x'), review('x', 'first', earlier), review('x', 'second', '2026-01-02T10:00:00.000Z'), undo('undo', 'first')]
-    for (let i = 0; i < 10; i++) events.push(...cardEvents(`n${i}`))
-    expect((await startSession(setup(events))).filter(card => card.id.startsWith('n'))).toHaveLength(9)
-    events.push(undo('undo2', 'second'), review('x', 'future', '2026-01-02T13:00:00.000Z'))
-    expect((await startSession(setup(events))).map(card => card.id)).toHaveLength(10)
+  it('reloads data and reclassifies cards after undo', async () => {
+    const storage = createMemoryStorage(scheduler)
+    await storage.appendEvents([...cardEvents('x'), review('x', 'first', earlier)])
+    const services = { storage, scheduler, clock: { now: () => now }, ids: { generate: () => 'unused' } }
+    expect(await loadStudySnapshot(services)).toMatchObject({ dueNow: 1, newCards: 0, nextDue: null })
+    await storage.appendEvent(undo('undo', 'first'))
+    expect(await loadStudySnapshot(services)).toMatchObject({ dueNow: 0, newCards: 1, nextDue: null })
+    expect(await startSession(services)).toHaveLength(1)
   })
 
-  it('counts first reviews of deleted cards against the new-card limit', async () => {
-    const events = [...cardEvents('deleted'), review('deleted', 'first', '2026-01-02T10:00:00.000Z'),
-      { id: 'delete', schemaVersion: 1 as const, timestamp: '2026-01-02T11:00:00.000Z', type: 'noteDeleted' as const, noteId: 'deleted' }]
-    for (let i = 0; i < 10; i++) events.push(...cardEvents(`n${i}`))
-    expect(await startSession(setup(events))).toHaveLength(9)
+  it('reports empty and future-only snapshots separately', async () => {
+    expect(await loadStudySnapshot(setup([]))).toMatchObject({ cards: [], dueNow: 0, newCards: 0, nextDue: null })
+    const services = setup([...cardEvents('x'), review('x', 'r', earlier)])
+    services.scheduler = { ...scheduler, dueDate: () => '2026-01-03T12:00:00.000Z' }
+    expect(await loadStudySnapshot(services)).toMatchObject({ dueNow: 0, newCards: 0, nextDue: '2026-01-03T12:00:00.000Z' })
+    expect(await startSession(services)).toEqual([])
   })
 
-  it('uses local calendar boundaries rather than UTC dates', async () => {
-    const previousTZ = process.env.TZ
-    process.env.TZ = 'America/Los_Angeles'
-    try {
-      const events = [...cardEvents('x'), review('x', 'r', '2026-01-02T07:59:59.999Z')]
-      for (let i = 0; i < 10; i++) events.push(...cardEvents(`n${i}`))
-      expect((await startSession(setup(events, '2026-01-02T08:00:00.000Z'))).filter(card => card.id.startsWith('n'))).toHaveLength(10)
-      events.push(review('x', 'r2', '2026-01-02T08:00:00.000Z'))
-      expect((await startSession(setup(events, '2026-01-02T08:00:00.000Z'))).filter(card => card.id.startsWith('n'))).toHaveLength(10)
-      events.push(...cardEvents('y'), review('y', 'r3', '2026-01-02T08:00:00.000Z'))
-      expect((await startSession(setup(events, '2026-01-02T08:00:00.000Z'))).filter(card => card.id.startsWith('n'))).toHaveLength(9)
-    } finally {
-      if (previousTZ === undefined) delete process.env.TZ
-      else process.env.TZ = previousTZ
-    }
+  it('persists validated settings as one pair without removing unrelated settings', async () => {
+    const services = setup(cardEvents('x'))
+    await services.storage.writeSettings({ other: 'keep' })
+    expect(await loadSessionSettings(services)).toEqual({ size: 10, minimumNew: 5 })
+    await saveSessionSettings({ size: 2, minimumNew: 1 }, services)
+    expect(await services.storage.readSettings()).toEqual({ other: 'keep', studySession: { size: 2, minimumNew: 1 } })
+    expect(await loadSessionSettings(services)).toEqual({ size: 2, minimumNew: 1 })
+    await expect(saveSessionSettings({ size: 1, minimumNew: 2 }, services)).rejects.toThrow('Invalid session settings')
+    await expect(startSession(services, { size: 0, minimumNew: 0 })).rejects.toThrow('Invalid session settings')
+    expect(await loadSessionSettings(services)).toEqual({ size: 2, minimumNew: 1 })
+  })
+
+  it('uses saved defaults for later starts and propagates invalid settings and write failures', async () => {
+    const events = Array.from({ length: 12 }, (_, i) => cardEvents(`n${i}`)).flat()
+    const services = setup(events)
+    expect(await startSession(services, undefined, () => 0)).toHaveLength(10)
+    await saveSessionSettings({ size: 3, minimumNew: 0 }, services)
+    expect(await startSession(services, undefined, () => 0)).toHaveLength(3)
+    services.storage.writeSettings = vi.fn().mockRejectedValue(new Error('settings failed'))
+    await expect(saveSessionSettings({ size: 4, minimumNew: 1 }, services)).rejects.toThrow('settings failed')
+    expect(await loadSessionSettings(services)).toEqual({ size: 3, minimumNew: 0 })
+    services.storage.readSettings = vi.fn().mockResolvedValue({ studySession: { size: 3, minimumNew: 4 } })
+    await expect(startSession(services)).rejects.toThrow('Invalid session settings')
   })
 
   it('propagates clock, storage, event and scheduler failures', async () => {
