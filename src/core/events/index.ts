@@ -38,6 +38,7 @@ export type ReplayReason =
   | 'invalidCardAddition'
   | 'reviewMissingCard'
   | 'reviewTimeMismatch'
+  | 'reviewRejected'
   | 'deckLanguageChange'
   | 'unknownType'
 
@@ -48,6 +49,8 @@ export class ReplayError extends Error {
     readonly reason: ReplayReason,
     readonly eventId: string,
     readonly detail?: { readonly from: string; readonly to: string },
+    /** The underlying failure, such as a scheduler exception. */
+    readonly cause?: unknown,
   ) {
     super(message)
     this.name = 'ReplayError'
@@ -136,7 +139,13 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
         if (!card) throw new ReplayError('Invalid card review', 'reviewMissingCard', event.id)
         if (event.review.timestamp !== event.timestamp) throw new ReplayError('Invalid card review', 'reviewTimeMismatch', event.id)
         if (!undone.has(event.id)) {
-          card.schedulingState = scheduler.review(card.schedulingState, event.review.grade, event.review.timestamp)
+          try {
+            card.schedulingState = scheduler.review(card.schedulingState, event.review.grade, event.review.timestamp)
+          } catch (error) {
+            // Locate scheduler failures, such as invalid scheduling data, like any other replay fault.
+            const reason = error instanceof Error ? `: ${error.message}` : ''
+            throw new ReplayError(`Scheduler rejected review${reason}`, 'reviewRejected', event.id, undefined, error)
+          }
           reviews.push(structuredClone(event.review))
         }
         break

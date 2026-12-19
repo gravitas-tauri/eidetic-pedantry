@@ -94,23 +94,14 @@ export function planRestore(device: RestoreSource, backup: RestoreSource, schedu
     return { ok: false, problem: { kind: 'combined', reason: error.reason, detail: error.detail, backup: inBackup(error.eventId), device: inBackup(error.eventId) ? undefined : onDevice(error.eventId) } }
   }
 
-  const present = new Set(device.events.map(event => event.id))
-  const added = new Set<string>()
-  const events = backup.events.filter(event => {
-    if (present.has(event.id) || added.has(event.id)) return false
-    added.add(event.id)
-    return true
-  })
-  const has = (settings: Settings, key: string) => Object.prototype.hasOwnProperty.call(settings, key)
-  const backupKeys = Object.keys(backup.settings)
-  const settingKeys = backupKeys.filter(key => !has(device.settings, key))
+  const additions = selectAdditions(device, backup)
   return {
     ok: true,
     plan: {
-      events,
-      settingKeys,
-      keptSettings: backupKeys.length - settingKeys.length,
-      alreadyPresent: backup.events.length - events.length,
+      events: additions.events,
+      settingKeys: additions.settingKeys,
+      keptSettings: Object.keys(backup.settings).length - additions.settingKeys.length,
+      alreadyPresent: backup.events.length - additions.events.length,
       notesBefore,
       notesAfter,
       deviceEvents: device.events.length,
@@ -118,15 +109,42 @@ export function planRestore(device: RestoreSource, backup: RestoreSource, schedu
   }
 }
 
+/** Backup events whose IDs are not on the device, in backup order, and backup setting keys the device lacks. */
+function selectAdditions(device: RestoreSource, backup: RestoreSource) {
+  const present = new Set(device.events.map(event => event.id))
+  const added = new Set<string>()
+  const events = backup.events.filter(event => {
+    if (present.has(event.id) || added.has(event.id)) return false
+    added.add(event.id)
+    return true
+  })
+  const settingKeys = Object.keys(backup.settings).filter(key => !Object.prototype.hasOwnProperty.call(device.settings, key))
+  return { events, settingKeys }
+}
+
 /** The parts of a plan to compare again inside the write. */
 export function expectationOf(plan: RestorePlan): RestoreExpectation {
   return { eventIds: plan.events.map(event => event.id), settingKeys: plan.settingKeys, deviceEvents: plan.deviceEvents }
 }
 
-/** True when the confirmed expectation still describes the plan. */
-export function matchesExpectation(plan: RestorePlan, expected: RestoreExpectation): boolean {
+/**
+ * Check a confirmed restore against the stored data inside the write, with one replay.
+ * Returns what to write, or null when the stored data changed or the combination is no
+ * longer valid. Relies on planRestore having checked the same backup alone, and on the
+ * stored log being valid, so neither is replayed again here.
+ */
+export function verifyRestore(device: RestoreSource, backup: RestoreSource, expected: RestoreExpectation, scheduler: Scheduler): { events: readonly Event[]; settingKeys: readonly string[] } | null {
+  if (device.events.length !== expected.deviceEvents) return null
+  const additions = selectAdditions(device, backup)
   const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((value, i) => value === b[i])
-  return plan.deviceEvents === expected.deviceEvents && same(plan.events.map(event => event.id), expected.eventIds) && same(plan.settingKeys, expected.settingKeys)
+  if (!same(additions.events.map(event => event.id), expected.eventIds) || !same(additions.settingKeys, expected.settingKeys)) return null
+  try {
+    reduceEvents(mergeEvents(device.events, backup.events), scheduler)
+  } catch (error) {
+    if (error instanceof ReplayError) return null
+    throw error
+  }
+  return additions
 }
 
 /** The settings after restoring: stored values win, missing backup keys are added. */

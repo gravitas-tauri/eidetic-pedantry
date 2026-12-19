@@ -17,6 +17,8 @@ const plan = shallowRef<RestorePlan | null>(null)
 const problem = shallowRef<ProblemText | null>(null)
 const message = ref('')
 const copyMessage = ref('')
+const showDetails = ref(false)
+const detailsBox = ref<HTMLTextAreaElement>()
 const focusTarget = ref<HTMLElement>()
 const fileInput = ref<HTMLInputElement>()
 const lifetime = new AbortController()
@@ -37,6 +39,7 @@ async function focus(target: 'status' | 'input' = 'status') {
 function show(next: State, text = '') {
   message.value = text
   copyMessage.value = ''
+  showDetails.value = false
   state.value = next
   void focus()
 }
@@ -127,7 +130,12 @@ async function copyDetails() {
     await navigator.clipboard.writeText(problem.value.details)
     copyMessage.value = 'Details copied.'
   } catch {
-    copyMessage.value = 'Could not copy. Select the text instead.'
+    // Show the full IDs, which the report shortens, ready to copy by hand.
+    copyMessage.value = 'Could not copy. Select the full details below and copy them.'
+    showDetails.value = true
+    await nextTick()
+    detailsBox.value?.focus()
+    detailsBox.value?.select()
   }
 }
 </script>
@@ -222,6 +230,16 @@ async function copyDetails() {
     <p v-if="copyMessage">
       {{ copyMessage }}
     </p>
+    <p v-if="showDetails">
+      <label>Problem details
+        <textarea
+          ref="detailsBox"
+          readonly
+          rows="4"
+          :value="problem.details"
+        />
+      </label>
+    </p>
   </div>
   <p v-if="state === 'idle' || state === 'nothing' || state === 'problem' || state === 'failed'">
     <label>{{ state === 'idle' ? 'Choose backup file' : 'Choose another file' }}
@@ -235,3 +253,7 @@ async function copyDetails() {
   </p>
   <p><RouterLink :to="{ name: 'home' }">Home</RouterLink></p>
 </template>
+
+<style scoped>
+textarea { display: block; width: 100%; box-sizing: border-box; }
+</style>

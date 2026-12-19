@@ -1,6 +1,6 @@
 import { reduceEvents } from '../../core/events'
 import type { Event } from '../../core/events'
-import { matchesExpectation, planRestore, restoredSettings, StaleRestoreError } from '../../core/restore'
+import { restoredSettings, StaleRestoreError, verifyRestore } from '../../core/restore'
 import type { Scheduler } from '../../core/scheduler'
 import { prepareNoteDeletion, prepareNoteEdit } from '../../core/storage'
 import type { Settings, Storage } from '../../core/storage'
@@ -30,10 +30,13 @@ export function createMemoryStorage(scheduler: Scheduler): Storage {
     },
     async restoreBackup(backup, expected) {
       const copy = structuredClone(backup)
-      const check = planRestore({ events, settings }, copy, scheduler)
-      if (!check.ok || !matchesExpectation(check.plan, expected)) throw new StaleRestoreError()
-      if (check.plan.settingKeys.length) settings = restoredSettings(settings, copy.settings, check.plan.settingKeys)
-      events.push(...check.plan.events)
+      const additions = verifyRestore({ events, settings }, copy, expected, scheduler)
+      if (!additions) throw new StaleRestoreError()
+      // Build everything that can fail first, then apply with steps that cannot throw.
+      // A loop, not push(...events), so large backups stay under the argument limit.
+      const nextSettings = additions.settingKeys.length ? restoredSettings(settings, copy.settings, additions.settingKeys) : settings
+      for (const event of additions.events) events.push(event)
+      settings = nextSettings
     },
     async readEvents() {
       return structuredClone(events)

@@ -24,6 +24,14 @@ export function review(id: string, prefix: string, minute: number): Event {
   return { id, schemaVersion: 1, timestamp, type: 'cardReviewed', review: { id: `${id}-r`, schemaVersion: 1, cardId: `${prefix}-card`, timestamp, grade: 'good', stateBefore: state, stateAfter: scheduler.review(state, 'good', timestamp) } }
 }
 
+/** One note whose card has scheduling data the scheduler rejects, then a review of it. */
+export function badSchedulingBackup(): Event[] {
+  const events = backupEvents(1)
+  const card = events[2]!
+  if (card.type === 'cardAdded') events[2] = { ...card, card: { ...card.card, schedulingState: { scheduler: card.card.schedulingState.scheduler, data: {} } } }
+  return events
+}
+
 /** A backup of `notes` notes, each reviewed once, after a French default deck. */
 export function backupEvents(notes: number, prefix = 'b'): Event[] {
   const events: Event[] = [deck(`${prefix}-deck`, 1)]

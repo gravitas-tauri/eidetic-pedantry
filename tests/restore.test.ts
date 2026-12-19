@@ -1,11 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Event } from '../src/core/events'
 import { reduceEvents, ReplayError } from '../src/core/events'
-import { BackupFormatError, expectationOf, matchesExpectation, planRestore, restoredSettings } from '../src/core/restore'
+import { BackupFormatError, expectationOf, planRestore, restoredSettings, verifyRestore } from '../src/core/restore'
 import type { RestoreProblem } from '../src/core/restore'
 import { readJsonBackup, writeJsonBackup } from '../src/infra/importExport/json'
 import { describeFormatProblem, describeProblem, diagnoseBackupProblem } from '../src/modules/restore'
-import { at, backupEvents, deck, noteWithCard, review, scheduler } from './restore-fixtures'
+import { at, backupEvents, badSchedulingBackup, deck, noteWithCard, review, scheduler } from './restore-fixtures'
 
 const device = (events: Event[], settings = {}) => ({ events, settings })
 
@@ -92,16 +92,39 @@ describe('planRestore', () => {
     expect(describeProblem(found).report).toMatch(/^On this device, event 1 of 1 .*from French to German\.$/)
   })
 
+  it('locates a review the scheduler rejects in the backup (E4)', () => {
+    const found = problem([], badSchedulingBackup())
+    expect(found).toMatchObject({ kind: 'backup', reason: 'reviewRejected', backup: { index: 3, total: 4 } })
+    expect(describeProblem(found).report).toMatch(/^In the backup, event 4 of 4 \(review, .+, ID b0-r…\): reviews a card whose scheduling data this app cannot use\.$/)
+  })
+
   it('throws when the device log itself cannot be rebuilt', () => {
     expect(() => planRestore(device([review('x', 'missing', 1)]), device([]), scheduler)).toThrow(ReplayError)
   })
 
-  it('compares the confirmed expectation, including the stored event count', () => {
-    const backup = backupEvents(1)
-    const before = plan([], backup)
-    expect(matchesExpectation(before, expectationOf(before))).toBe(true)
-    const after = plan([deck('other', 0)], backup)
-    expect(matchesExpectation(after, expectationOf(before))).toBe(false)
+  it('verifies a confirmed plan inside the write with one replay', () => {
+    const backup = { events: backupEvents(3), settings: { goal: 1 } }
+    const expected = expectationOf(plan([], backup.events, {}, backup.settings))
+    const review = vi.spyOn(scheduler, 'review')
+    try {
+      expect(verifyRestore({ events: [], settings: {} }, backup, expected, scheduler)).toEqual({ events: backup.events, settingKeys: ['goal'] })
+      expect(review).toHaveBeenCalledTimes(3)
+    } finally {
+      review.mockRestore()
+    }
+  })
+
+  it('rejects a confirmed plan when the stored data changed or no longer combines', () => {
+    const backup = { events: backupEvents(1), settings: { goal: 1 } }
+    const expected = expectationOf(plan([], backup.events, {}, backup.settings))
+    const verify = (events: Event[], settings = {}) => verifyRestore({ events, settings }, backup, expected, scheduler)
+    expect(verify([], { goal: 2 })).toBeNull()
+    expect(verify([deck('other', 0)])).toBeNull()
+    const sameCount = { ...expected, deviceEvents: 1 }
+    expect(verifyRestore({ events: [deck('other', 0, 'de')], settings: {} }, backup, sameCount, scheduler)).toBeNull()
+    const conflicting = structuredClone(backup.events[0]!)
+    if (conflicting.type === 'deckChanged') conflicting.deck.name = 'Other'
+    expect(verifyRestore({ events: [conflicting], settings: {} }, backup, { ...expected, eventIds: expected.eventIds.slice(1), deviceEvents: 1 }, scheduler)).toBeNull()
   })
 
   it('keeps a "__proto__" setting as an ordinary key', () => {
@@ -123,6 +146,7 @@ describe('ReplayError', () => {
     [[...base.slice(0, 3), { ...review('e', 'b0', 5), timestamp: at(6) }], 'reviewTimeMismatch'],
     [[{ id: 'e', schemaVersion: 1, timestamp: at(1), type: 'reviewUndone', reviewEventId: 'none' }], 'undoUnknownReview'],
     [[deck('a', 1, 'fr'), deck('e', 2, 'de')], 'deckLanguageChange'],
+    [badSchedulingBackup(), 'reviewRejected'],
   ]
   it.each(cases)('reports the reason and event ID (%#)', (log, reason) => {
     try {

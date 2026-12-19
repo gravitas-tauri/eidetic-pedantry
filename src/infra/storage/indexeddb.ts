@@ -1,6 +1,6 @@
 import { reduceEvents } from '../../core/events'
 import type { Event } from '../../core/events'
-import { matchesExpectation, planRestore, restoredSettings, StaleRestoreError } from '../../core/restore'
+import { restoredSettings, StaleRestoreError, verifyRestore } from '../../core/restore'
 import type { RestoreExpectation, RestoreSource } from '../../core/restore'
 import type { Scheduler } from '../../core/scheduler'
 import { prepareNoteDeletion, prepareNoteEdit } from '../../core/storage'
@@ -94,13 +94,13 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
       readSettingsRequest.onsuccess = () => {
         try {
           const stored = { events: readEventsRequest.result as Event[], settings: (readSettingsRequest.result as Settings | undefined) ?? {} }
-          const check = planRestore(stored, copy, scheduler)
-          if (!check.ok || !matchesExpectation(check.plan, expected)) {
+          const additions = verifyRestore(stored, copy, expected, scheduler)
+          if (!additions) {
             // noinspection ExceptionCaughtLocallyJS
             throw new StaleRestoreError()
           }
-          for (const event of check.plan.events) events.add(event)
-          if (check.plan.settingKeys.length) settings.put(restoredSettings(stored.settings, copy.settings, check.plan.settingKeys), 'current')
+          for (const event of additions.events) events.add(event)
+          if (additions.settingKeys.length) settings.put(restoredSettings(stored.settings, copy.settings, additions.settingKeys), 'current')
         } catch (error) {
           failure = error
           transaction.abort()

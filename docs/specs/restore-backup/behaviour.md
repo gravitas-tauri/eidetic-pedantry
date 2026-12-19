@@ -199,12 +199,13 @@ E4, E5 and E6 show which event caused the problem and where it is, so the person
 | "adds a card that already exists or whose note does not exist" |
 | "reviews a card that does not exist" |
 | "has a review time that differs from the event time" |
+| "reviews a card whose scheduling data this app cannot use" (the scheduler rejects the card's state, grade or review time) |
 | "undoes a review that does not exist" |
 | "changes the default deck language from L1 to L2" |
 | "has the same ID as another event with different contents" (two events within the backup) |
 | "has an invalid ID, time or kind" |
 
-The report never shows note text, tags or setting values. **Copy details** copies the report, including full event IDs, so the person can keep it or share it when asking for help.
+The report never shows note text, tags or setting values. **Copy details** copies the report, including full event IDs, so the person can keep it or share it when asking for help. When the device does not allow copying, the app shows "Could not copy. Select the full details below and copy them." and a read-only **Problem details** box holding the same text with full event IDs, focused and selected.
 
 ### Access and limits
 
@@ -248,6 +249,6 @@ The report never shows note text, tags or setting values. **Copy details** copie
 | 15 | E10 | Two rapid selections of **Restore** produce one write. |
 | 16 | E11 | Leaving during the check or at the preview writes nothing and shows no late announcement. |
 | 17 | E12 | A write interrupted by closing the page leaves either all of the new events and settings or none. |
-| 18 | E4–E6 | Problem reports contain no note text, tags or setting values. **Copy details** copies full event IDs. |
+| 18 | E4–E6 | Problem reports contain no note text, tags or setting values. **Copy details** copies full event IDs. A refused copy shows the same full details, focused and selected. |
 | 19 | J1 and E1–E12 | Works offline and by keyboard on narrow and desktop layouts. Progress, the preview, results and problems are announced. |
 | 20 | J1 | A 20,000-event backup restores into a 1,000-event device on desktop and phone. |

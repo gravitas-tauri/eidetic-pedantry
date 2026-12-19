@@ -7,7 +7,7 @@ import { servicesKey } from '../src/app/providers'
 import { router } from '../src/app/router'
 import { writeJsonBackup } from '../src/infra/importExport/json'
 import { createMemoryStorage } from '../src/infra/storage/memory'
-import { backupEvents, deck, noteWithCard, review, scheduler } from './restore-fixtures'
+import { backupEvents, badSchedulingBackup, deck, noteWithCard, review, scheduler } from './restore-fixtures'
 
 let cleanup: (() => void) | undefined
 afterEach(() => {
@@ -116,6 +116,16 @@ it('locates a backup that cannot be rebuilt, reports it without content and copi
   expect(await storage.readEvents()).toEqual([])
 })
 
+it('locates a review the scheduler rejects instead of offering a retry (E4)', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const { container, storage } = await setup()
+  select(container, writeJsonBackup(badSchedulingBackup(), {}))
+  await vi.waitFor(() => expect(text(container)).toContain('This backup cannot be restored because its history is inconsistent.'))
+  expect(text(container)).toMatch(/In the backup, event 4 of 4 \(review, .+\): reviews a card whose scheduling data this app cannot use\./)
+  expect(text(container)).not.toContain('Please try again')
+  expect(await storage.readEvents()).toEqual([])
+})
+
 it('shows a copy failure without losing the report', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) } })
@@ -123,8 +133,25 @@ it('shows a copy failure without losing the report', async () => {
   select(container, writeJsonBackup([review('orphan-review', 'missing', 40)], {}))
   await vi.waitFor(() => expect(button(container, 'Copy details')).toBeDefined())
   button(container, 'Copy details')!.click()
-  await vi.waitFor(() => expect(text(container)).toContain('Could not copy. Select the text instead.'))
+  await vi.waitFor(() => expect(text(container)).toContain('Could not copy. Select the full details below and copy them.'))
   expect(text(container)).toContain('reviews a card that does not exist')
+  const details = container.querySelector('textarea')!
+  expect(details.readOnly).toBe(true)
+  expect(details.value).toContain('ID orphan-review')
+  expect(details.value).toContain('This backup cannot be restored because its history is inconsistent.')
+  expect(document.activeElement).toBe(details)
+  expect([details.selectionStart, details.selectionEnd]).toEqual([0, details.value.length])
+})
+
+it('shows the full details when there is no clipboard API', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.stubGlobal('navigator', {})
+  const { container } = await setup()
+  select(container, writeJsonBackup([review('orphan-review', 'missing', 40)], {}))
+  await vi.waitFor(() => expect(button(container, 'Copy details')).toBeDefined())
+  button(container, 'Copy details')!.click()
+  await vi.waitFor(() => expect(document.activeElement).toBe(container.querySelector('textarea')))
+  expect(container.querySelector('textarea')!.value).toContain('ID orphan-review')
 })
 
 it('refuses a conflicting backup and writes none of its events (E5)', async () => {
