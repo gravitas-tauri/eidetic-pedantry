@@ -77,6 +77,7 @@ onMounted(load)
   <StartSession @reviewed="dueSummary?.refresh()" />
   <p><RouterLink :to="{ name: 'notes' }">Notes</RouterLink></p>
   <p><RouterLink :to="{ name: 'note-import' }">Import notes</RouterLink></p>
+  <p><RouterLink :to="{ name: 'backup' }">Back up data</RouterLink></p>
   <h2>Add a note</h2>
   <p
     v-if="loading"

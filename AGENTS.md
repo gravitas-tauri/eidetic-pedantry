@@ -18,11 +18,13 @@ These are initial defaults for review, not final architectural decisions. Use [t
 - Handle loading, empty, offline, and error states explicitly. Do not risk silent loss of user data; consider migration and backup implications when changing persisted data.
 - Report unexpected UI failures with `reportError` from `src/shared/reportError.ts` and show appropriate user-facing feedback. When deliberately throwing an exception caught in the same scope, place `// noinspection ExceptionCaughtLocallyJS` immediately before the throw; handle expected conditions such as conflicts separately.
 - Follow established project conventions as the codebase develops. Avoid unrelated refactors and document non-obvious decisions or setup requirements.
-- Use the terms in the [glossary](docs/glossary.md) consistently in code, interface text and specifications: one word per concept, one concept per word. Check the glossary before naming anything, and list any new or changed terms in the spec that needs them.
+- Follow the [spec-writing guidance](docs/specs/AGENTS.md) when writing or updating specifications. Check its spec-first rules before implementing a feature or fixing a bug.
+- Check the [glossary](docs/glossary.md) before naming anything. Use its terms consistently in code, interface text and specifications. Keep one word per concept and one concept per word.
 - Follow the [GitHub branching guide](docs/branching.md).
 
 ## Quality and verification
 
+- Before completing an implementation or bug fix, review the [coding checklist](docs/coding-checklist.md) and verify all applicable items.
 - Add focused tests for domain logic, scheduling, persistence and data import/export, including failure and edge cases. Keep tests deterministic and independent of network access where practical.
 - Verify changed behaviour with the smallest meaningful test set, then run broader checks when warranted. Report commands run and any checks not performed; do not invent commands before tooling exists.
 - Support keyboard use, semantic HTML, accessible labels and responsive layouts. Check that primary capture and review flows work on both desktop and mobile.
