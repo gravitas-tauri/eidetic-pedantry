@@ -1,6 +1,6 @@
 # Back up data: functional specification
 
-Status: planned. Issue: [#56 (UC-31)](https://github.com/gravitas-tauri/eidetic-pedantry/issues/56). Design: [implementation](implementation.md).
+Status: current. Issue: [#56 (UC-31)](https://github.com/gravitas-tauri/eidetic-pedantry/issues/56). Design: [implementation](implementation.md).
 
 ## Purpose
 

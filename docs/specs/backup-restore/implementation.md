@@ -1,6 +1,6 @@
 # Back up data: implementation notes
 
-Status: planned. Design for [UC-31](behaviour.md).
+Status: current. Design for [UC-31](behaviour.md).
 
 ## Boundaries
 
@@ -10,7 +10,7 @@ Follow the [project structure](../../PROJECT_STRUCTURE.md).
 | --- | --- | --- |
 | `src/core/ports` | Define a `FileSink` port for preparing a delivery and invoking it. Keep browser types and the delivery choice inside the adapter. | Event models, reducer, scheduler, Clock and Storage contracts |
 | `src/infra` | Implement the port in `platform`. Reuse the version 1 JSON codec in `importExport`. | IndexedDB schema, migrations and note file codecs |
-| `src/modules/backup` | Own the Vue page, preparation, comparison, delivery state and route through the module's public API. | Note importing, capture and review |
+| `src/modules/backup` | Own the Vue page, preparation, comparison, delivery state and public preparation API. | Note importing, capture and review |
 | `src/app` | Register `#/backup`, link from Home and inject storage, clock, scheduler and delivery adapter. | Offline caching strategy and existing routes |
 
 ## Preparation
@@ -30,12 +30,11 @@ The [codec](../../file-formats.md#json-backup) validates structure. Replay of a 
 
 ## Cost and limits
 
-Counting notes replays the log once. Preparation takes linear time and memory in the encoded data size, with the log, JSON text, bytes and parsed copy potentially live together. [Scheduling measurements](../scheduling.md) give 12.6 MB for 20,001 events and 38.7 MB for 60,001. These are size estimates for planning, not peak memory measurements. There is no fixed event cutoff. Investigate streaming if memory pressure prevents completion, preserving full verification before delivery.
+Counting notes replays the log once. Replay includes sorting the events. Encoding and verification take linear time and memory in the encoded data size, with the log, JSON text, bytes and parsed copy potentially live together. [Scheduling measurements](../scheduling.md) give 12.6 MB for 20,001 events and 38.7 MB for 60,001. These are size estimates for planning, not peak memory measurements. There is no fixed event cutoff. Investigate streaming if memory pressure prevents completion, preserving full verification before delivery.
 
 ## Documents to update
 
-- Keep [Backup in the glossary](../../glossary.md) and the [JSON format](../../file-formats.md#json-backup) aligned with the data contract. Link the format guide to the backup journey at implementation.
-- Mark both topic documents current once implementation and verification agree with the scenarios.
+- Keep [Backup in the glossary](../../glossary.md) and the [JSON format](../../file-formats.md#json-backup) aligned with the data contract.
 
 ## Verification
 
