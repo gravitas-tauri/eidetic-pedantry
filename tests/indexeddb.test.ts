@@ -111,7 +111,7 @@ describe('IndexedDB storage', () => {
       expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1)
       expect(results.filter(result => result.status === 'rejected')).toHaveLength(1)
       const rejected = results.find(result => result.status === 'rejected')
-      expect(rejected?.reason).toEqual(new Error('Note already exists'))
+      expect(rejected?.reason).toMatchObject({ name: 'ReplayError', message: 'Note already exists', reason: 'noteExists' })
       const winner = events[results.findIndex(result => result.status === 'fulfilled')]
       expect(await first.readEvents()).toEqual([winner])
       expect(await second.readEvents()).toEqual([winner])

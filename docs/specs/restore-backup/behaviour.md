@@ -1,6 +1,6 @@
 # Restore a backup: functional specification
 
-Status: planned. Issues: [#57 (UC-32)](https://github.com/gravitas-tauri/eidetic-pedantry/issues/57). Design: [implementation](implementation.md).
+Status: current. Issues: [#57 (UC-32)](https://github.com/gravitas-tauri/eidetic-pedantry/issues/57). Design: [implementation](implementation.md).
 
 ## Purpose
 
@@ -175,6 +175,7 @@ E3 names the first problem found and where it is, counting events from 1 in file
 | --- | --- |
 | Not valid UTF-8 or JSON | "The file is not valid JSON." |
 | `version` is a number other than 1 | "Backup version N is not supported. It may come from a newer version of the app." |
+| Repeated field name | "The backup repeats a field name." |
 | Missing or invalid top-level field | "The backup is missing its events or settings, or has fields this app does not know." |
 | Invalid event | "Event N of T has an invalid FIELD." |
 | Invalid setting | "The setting KEY has an invalid value." |
@@ -200,6 +201,8 @@ E4, E5 and E6 show which event caused the problem and where it is, so the person
 | "has a review time that differs from the event time" |
 | "undoes a review that does not exist" |
 | "changes the default deck language from L1 to L2" |
+| "has the same ID as another event with different contents" (two events within the backup) |
+| "has an invalid ID, time or kind" |
 
 The report never shows note text, tags or setting values. **Copy details** copies the report, including full event IDs, so the person can keep it or share it when asking for help.
 

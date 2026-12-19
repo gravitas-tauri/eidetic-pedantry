@@ -1,5 +1,6 @@
 import { reduceEvents } from '../../core/events'
 import type { Event } from '../../core/events'
+import { matchesExpectation, planRestore, restoredSettings, StaleRestoreError } from '../../core/restore'
 import type { Scheduler } from '../../core/scheduler'
 import { prepareNoteDeletion, prepareNoteEdit } from '../../core/storage'
 import type { Settings, Storage } from '../../core/storage'
@@ -26,6 +27,13 @@ export function createMemoryStorage(scheduler: Scheduler): Storage {
     },
     async appendNoteDeletion(expected, eventId, now) {
       events.push(prepareNoteDeletion(events, structuredClone(expected), eventId, now, scheduler))
+    },
+    async restoreBackup(backup, expected) {
+      const copy = structuredClone(backup)
+      const check = planRestore({ events, settings }, copy, scheduler)
+      if (!check.ok || !matchesExpectation(check.plan, expected)) throw new StaleRestoreError()
+      if (check.plan.settingKeys.length) settings = restoredSettings(settings, copy.settings, check.plan.settingKeys)
+      events.push(...check.plan.events)
     },
     async readEvents() {
       return structuredClone(events)

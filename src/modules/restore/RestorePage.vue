@@ -1,0 +1,237 @@
+<script setup lang="ts">
+import { nextTick, onUnmounted, ref, shallowRef } from 'vue'
+import { onBeforeRouteLeave } from 'vue-router'
+import { checkBackup, count, decodeBackup, describeFormatProblem, describeProblem, diagnoseBackupProblem } from './index'
+import type { BackupReader, ProblemText, RestoreServices } from './index'
+import { expectationOf, StaleRestoreError } from '../../core/restore'
+import type { RestorePlan, RestoreProblem, RestoreSource } from '../../core/restore'
+import { reportError } from '../../shared/reportError'
+
+const props = defineProps<{ services: RestoreServices; read: BackupReader }>()
+
+type State = 'idle' | 'checking' | 'preview' | 'nothing' | 'problem' | 'failed' | 'writing' | 'restored'
+const state = ref<State>('idle')
+const fileName = ref('')
+const backup = shallowRef<RestoreSource | null>(null)
+const plan = shallowRef<RestorePlan | null>(null)
+const problem = shallowRef<ProblemText | null>(null)
+const message = ref('')
+const copyMessage = ref('')
+const focusTarget = ref<HTMLElement>()
+const fileInput = ref<HTMLInputElement>()
+const lifetime = new AbortController()
+const failedText = 'Could not restore the backup. Nothing was changed. Please try again.'
+
+onBeforeRouteLeave(() => state.value !== 'writing')
+onUnmounted(() => {
+  lifetime.abort()
+  backup.value = null
+  plan.value = null
+})
+
+async function focus(target: 'status' | 'input' = 'status') {
+  await nextTick()
+  ;(target === 'input' ? fileInput.value : focusTarget.value)?.focus()
+}
+
+function show(next: State, text = '') {
+  message.value = text
+  copyMessage.value = ''
+  state.value = next
+  void focus()
+}
+
+function showProblem(found: RestoreProblem) {
+  if (found.kind === 'backup') reportError('Check backup', diagnoseBackupProblem(found))
+  problem.value = describeProblem(found)
+  backup.value = null
+  show('problem')
+}
+
+async function check(notice = '') {
+  if (!backup.value) return
+  state.value = 'checking'
+  message.value = ''
+  try {
+    const result = await checkBackup(props.services, backup.value, lifetime.signal)
+    if (!result) return
+    if (!result.ok) return showProblem(result.problem)
+    plan.value = result.plan
+    if (!result.plan.events.length && !result.plan.settingKeys.length) {
+      backup.value = null
+      return show('nothing')
+    }
+    show('preview', notice)
+  } catch (error) {
+    if (lifetime.signal.aborted) return
+    reportError('Check backup', error instanceof Error ? error.name : 'Unknown failure')
+    backup.value = null
+    show('failed', failedText)
+  }
+}
+
+async function choose(event: Event) {
+  const input = event.target as HTMLInputElement
+  const selected = input.files?.[0]
+  if (!selected || state.value === 'checking' || state.value === 'writing') return
+  state.value = 'checking'
+  message.value = ''
+  let bytes: Uint8Array
+  try {
+    bytes = new Uint8Array(await selected.arrayBuffer())
+  } catch {
+    if (!lifetime.signal.aborted) show('failed', 'Could not read this file. Choose it again or choose another file.')
+    return
+  }
+  if (lifetime.signal.aborted) return
+  try {
+    backup.value = decodeBackup(bytes, props.read)
+  } catch (error) {
+    problem.value = { heading: 'This file is not a backup this app can restore.', report: describeFormatProblem(error), details: '' }
+    return show('problem')
+  }
+  fileName.value = selected.name
+  await check()
+}
+
+async function restore() {
+  if (state.value !== 'preview' || !plan.value || !backup.value) return
+  state.value = 'writing'
+  message.value = ''
+  try {
+    await props.services.storage.restoreBackup(backup.value, expectationOf(plan.value))
+    backup.value = null
+    show('restored')
+  } catch (error) {
+    if (error instanceof StaleRestoreError) {
+      await check('Data on this device changed while you were deciding. Check the new numbers and restore again.')
+      return
+    }
+    reportError('Restore backup', error instanceof Error ? error.name : 'Unknown failure')
+    show('preview', failedText)
+  }
+}
+
+function chooseAnother() {
+  backup.value = null
+  plan.value = null
+  problem.value = null
+  message.value = ''
+  state.value = 'idle'
+  void focus('input')
+}
+
+async function copyDetails() {
+  if (!problem.value?.details) return
+  try {
+    await navigator.clipboard.writeText(problem.value.details)
+    copyMessage.value = 'Details copied.'
+  } catch {
+    copyMessage.value = 'Could not copy. Select the text instead.'
+  }
+}
+</script>
+
+<template>
+  <h2>Restore backup</h2>
+  <p>Restoring adds what is in the backup to this device. It never removes or changes anything already here.</p>
+  <div aria-live="polite">
+    <p
+      v-if="state === 'checking'"
+      role="status"
+    >
+      Checking backup…
+    </p>
+    <p
+      v-if="state === 'writing'"
+      role="status"
+    >
+      Restoring…
+    </p>
+    <div
+      v-if="(state === 'preview' || state === 'writing') && plan"
+      ref="focusTarget"
+      tabindex="-1"
+    >
+      <p v-if="message">
+        {{ message }}
+      </p>
+      <p>
+        {{ fileName }} · {{ count(plan.events.length + plan.alreadyPresent, 'event') }} · {{ plan.events.length.toLocaleString('en-US') }} to add · {{ plan.alreadyPresent.toLocaleString('en-US') }} already on this device
+      </p>
+      <p>Notes on this device: {{ plan.notesBefore.toLocaleString('en-US') }} now, {{ plan.notesAfter.toLocaleString('en-US') }} after restoring</p>
+      <p>Settings: {{ plan.settingKeys.length.toLocaleString('en-US') }} to add · {{ plan.keptSettings.toLocaleString('en-US') }} kept as set on this device</p>
+      <button
+        type="button"
+        :disabled="state === 'writing'"
+        @click="restore"
+      >
+        Restore {{ plan.events.length ? count(plan.events.length, 'event') : count(plan.settingKeys.length, 'setting') }}
+      </button>
+      <button
+        type="button"
+        :disabled="state === 'writing'"
+        @click="chooseAnother"
+      >
+        Choose another file
+      </button>
+    </div>
+    <template v-if="state === 'restored' && plan">
+      <p
+        ref="focusTarget"
+        tabindex="-1"
+      >
+        Backup restored · {{ count(plan.events.length, 'event') }} added · {{ count(plan.settingKeys.length, 'setting') }} added · {{ count(plan.notesAfter, 'note') }} on this device
+      </p>
+      <p><RouterLink :to="{ name: 'notes' }">Notes</RouterLink></p>
+    </template>
+    <p
+      v-if="state === 'nothing'"
+      ref="focusTarget"
+      tabindex="-1"
+    >
+      Everything in this backup is already on this device. Nothing needs restoring.
+    </p>
+  </div>
+  <p
+    v-if="state === 'failed'"
+    ref="focusTarget"
+    role="alert"
+    tabindex="-1"
+  >
+    {{ message }}
+  </p>
+  <div
+    v-if="state === 'problem' && problem"
+    role="alert"
+  >
+    <p
+      ref="focusTarget"
+      tabindex="-1"
+    >
+      {{ problem.heading }}
+    </p>
+    <p>{{ problem.report }}</p>
+    <button
+      v-if="problem.details"
+      type="button"
+      @click="copyDetails"
+    >
+      Copy details
+    </button>
+    <p v-if="copyMessage">
+      {{ copyMessage }}
+    </p>
+  </div>
+  <p v-if="state === 'idle' || state === 'nothing' || state === 'problem' || state === 'failed'">
+    <label>{{ state === 'idle' ? 'Choose backup file' : 'Choose another file' }}
+      <input
+        ref="fileInput"
+        type="file"
+        accept=".json,application/json"
+        @change="choose"
+      >
+    </label>
+  </p>
+  <p><RouterLink :to="{ name: 'home' }">Home</RouterLink></p>
+</template>
