@@ -1,6 +1,6 @@
 # Specs
 
-A spec says how the app behaves. It always describes one state: the intended behaviour while work is planned or under way, the actual behaviour once merged. Read the repository [AGENTS.md](../../AGENTS.md) too, and use [glossary](../glossary.md) terms: one word per concept, one concept per word.
+A spec says how the app behaves. It always describes one state: the intended behaviour while work is planned or under way, the actual behaviour once merged. Read the repository [AGENTS.md](../../AGENTS.md) too.
 
 ## Keeping specs true
 
@@ -38,7 +38,7 @@ Sections, in order:
 6. **Reference.** Facts that are not steps: formats, data rules, limits, things always true.
 7. **Decisions.** Reasoning and deferrals not already beside a rule.
 8. **Acceptance scenarios.** One table row per path.
-9. **Glossary.** Terms the spec needs that are not yet in `docs/glossary.md`. Add them there in the same pull request, then remove them here.
+9. **Glossary.** While drafting, list new terms and proposed changes to existing definitions here. Update the [shared glossary](../glossary.md) in the same pull request, then remove those entries from the spec. Omit this section when empty.
 10. **Open questions.** Only while `planned`, each with a proposed answer. Remove once settled.
 
 ## Journeys
@@ -92,11 +92,11 @@ Follow the layers in [PROJECT_STRUCTURE.md](../PROJECT_STRUCTURE.md). Include bo
 - Is every condition in an exception path, and none in a journey?
 - Does every path start from a named step and end somewhere definite?
 - Does every scenario point to a path, and the diagram match the text?
-- Is each reason still true, and each new term defined once?
+- Is each reason still true? Are new and revised terms defined only in the shared glossary before merge?
 
 ## Template
 
-```markdown
+```text
 # <Topic>: functional specification
 
 Status: planned. Issues: [#N](https://github.com/gravitas-tauri/eidetic-pedantry/issues/N). Design: [implementation](implementation.md).
