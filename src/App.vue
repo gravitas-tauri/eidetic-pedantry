@@ -73,6 +73,7 @@ async function purge() {
   if (storageError.value) {
     removedButCannotOpen.value = true
     purgeState.value = 'confirm'
+    await focusMessage()
     return
   }
   purgeState.value = 'complete'
@@ -170,7 +171,10 @@ async function retry() {
       v-else-if="storageError"
       role="alert"
     >
-      <p>{{ removedButCannotOpen ? 'Local data was removed, but storage could not be opened. Check your browser settings and reload.' : 'Local storage could not be opened. Check your browser settings and reload to try again.' }}</p>
+      <p
+        ref="message"
+        tabindex="-1"
+      >{{ removedButCannotOpen ? 'Local data was removed, but storage could not be opened. Check your browser settings and reload.' : 'Local storage could not be opened. Check your browser settings and reload to try again.' }}</p>
       <RouterLink
         v-if="!removedButCannotOpen"
         :to="{ name: 'purge' }"

@@ -92,10 +92,15 @@ it('requires a new confirmation after deletion fails', async () => {
 
 it('distinguishes a reopening failure from a deletion failure', async () => {
   const { element } = await mount(Promise.resolve({} as Services))
-  vi.mocked(purgeIndexedDbStorage).mockResolvedValue()
+  let finish!: () => void
+  vi.mocked(purgeIndexedDbStorage).mockImplementation(() => new Promise<void>(resolve => { finish = resolve }))
   vi.mocked(createServices).mockRejectedValue(new Error('reopen failed'))
   button(element, 'Purge local data').click()
   await flush()
+  expect(document.activeElement?.textContent).toContain('Removing local data')
+  finish()
+  await flush()
   expect(element.textContent).toContain('Local data was removed, but storage could not be opened')
   expect(element.textContent).not.toContain('Nothing was removed')
+  expect(document.activeElement).toBe(element.querySelector('[role="alert"] p'))
 })

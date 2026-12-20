@@ -1,6 +1,6 @@
 # Purge local data: implementation notes
 
-Status: planned. Design for [#93](behaviour.md).
+Status: current. Design for [#93](behaviour.md).
 
 ## Boundaries
 
