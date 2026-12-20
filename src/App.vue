@@ -193,12 +193,13 @@ async function retry() {
       class="notice"
       role="status"
     >
-      <p>A new version is available.</p>
+      <p>A new version is available. Save your work before reloading.</p>
       <button
         type="button"
+        :aria-disabled="pwaState.updating"
         @click="reloadForUpdate"
       >
-        Reload to update
+        {{ pwaState.updating ? 'Updating…' : 'Reload to update' }}
       </button>
     </div>
     <p
@@ -207,6 +208,20 @@ async function retry() {
     >
       {{ pwaState.error }}
     </p>
+    <p
+      v-if="storageError"
+      role="alert"
+    >
+      Local storage could not be opened. Check your browser settings and reload to try again.
+    </p>
+    <p
+      v-else-if="!services"
+      role="status"
+    >
+      Opening local storage…
+    </p>
+    <RouterView v-else />
+    <p>Build: <time :datetime="buildTimestamp">{{ buildTimestamp }}</time></p>
   </main>
 </template>
 

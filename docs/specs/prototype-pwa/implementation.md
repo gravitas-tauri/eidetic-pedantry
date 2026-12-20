@@ -1,0 +1,19 @@
+# Installing and updating the PWA
+
+[Behaviour](behaviour.md) · [Project structure](../../PROJECT_STRUCTURE.md)
+
+## Hosting and build (J1)
+
+GitHub Actions deploys the static production build from main to GitHub Pages. Keep Vite base, manifest scope and start URL at /eidetic-pedantry/ with hash routing. HTTPS or localhost is required. The standalone manifest uses Eidetic Pedantry (Eidetic), teal #006B63 and off-white #FAF8F3. Serve 192 and 512 px PNGs, a maskable 512 px PNG and the 180 px Apple touch icon linked in index.html. Keep the Bootstrap Icons licence with the artwork.
+
+vite-plugin-pwa generates a precache of the shell, route chunks, styles, manifest and icons. Cache cost scales with build size. Keep deployment instructions in the [README](../../../README.md).
+
+## App shell (J2, E1–E4)
+
+main.ts registers once for the page lifetime. app/pwa.ts owns prompt mode, visibility checks and activation. Skip overlapping checks and checks while an update is offered. A successful activation request alone cannot confirm takeover. Wait for a controller change and bound the wait to 15 seconds. App.vue renders the status and retry action. No domain, storage or schema changes.
+
+## Verification
+
+- J1 and E1 — inspect the production manifest and precache, install in Safari on iPhone, close and reopen in airplane mode. Simulate registration failure in tests/pwa.test.ts.
+- J2 and E3 — serve two successive builds on the same origin. Return to the first, check keyboard focus and the notice at mobile and desktop widths, accept in one window and compare build timestamps. Verify another window retains its draft.
+- E2 and E4 — simulate failed checks, rejected updates and activation timeout with deterministic tests.
