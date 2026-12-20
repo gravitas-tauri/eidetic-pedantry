@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Library · Eidetic Pedantry</title>
+  <link rel="stylesheet" href="prototype.css">
+  <script type="module" src="frame.js"></script>
+</head>
+<body data-area="library">
+  <header class="app-header">
+    <span class="header-icon" aria-hidden="true"><svg><use href="icons.svg#book"/></svg></span>
+    <h1 class="header-title" tabindex="-1">Library</h1>
+    <div class="header-action"><a class="btn primary small" href="note-add.html"><svg aria-hidden="true"><use href="icons.svg#plus"/></svg> Add</a></div>
+  </header>
+  <main class="page">
+
+    <p class="context">42 notes</p>
+    <ul class="note-list" aria-label="Notes">
+      <li class="note-row">
+        <div class="text"><p class="front" lang="de">der Lehrer</p><p class="meta">teacher · 1 card</p></div>
+        <a class="link-btn" href="note-edit.html" aria-label="Edit der Lehrer">Edit</a>
+        <button class="link-btn danger" type="button" data-delete="der Lehrer|teacher|1" aria-label="Delete der Lehrer">Delete</button>
+      </li>
+      <li class="note-row">
+        <div class="text"><p class="front" lang="de">die Brille</p><p class="meta">glasses · 1 card</p></div>
+        <a class="link-btn" href="note-edit.html" aria-label="Edit die Brille">Edit</a>
+        <button class="link-btn danger" type="button" data-delete="die Brille|glasses|1" aria-label="Delete die Brille">Delete</button>
+      </li>
+      <li class="note-row">
+        <div class="text"><p class="front" lang="de">sich freuen auf</p><p class="meta">to look forward to · 1 card</p></div>
+        <a class="link-btn" href="note-edit.html" aria-label="Edit sich freuen auf">Edit</a>
+        <button class="link-btn danger" type="button" data-delete="sich freuen auf|to look forward to|1" aria-label="Delete sich freuen auf">Delete</button>
+      </li>
+      <li class="note-row">
+        <div class="text"><p class="front" lang="de">das Brötchen</p><p class="meta">bread roll · 1 card</p></div>
+        <a class="link-btn" href="note-edit.html" aria-label="Edit das Brötchen">Edit</a>
+        <button class="link-btn danger" type="button" data-delete="das Brötchen|bread roll|1" aria-label="Delete das Brötchen">Delete</button>
+      </li>
+      <li class="note-row">
+        <div class="text"><p class="front" lang="de">gemütlich</p><p class="meta">cosy, comfortable · 1 card</p></div>
+        <a class="link-btn" href="note-edit.html" aria-label="Edit gemütlich">Edit</a>
+        <button class="link-btn danger" type="button" data-delete="gemütlich|cosy, comfortable|1" aria-label="Delete gemütlich">Delete</button>
+      </li>
+      <li class="note-row">
+        <div class="text"><p class="front" lang="de">der Feierabend</p><p class="meta">end of the working day · 1 card</p></div>
+        <a class="link-btn" href="note-edit.html" aria-label="Edit der Feierabend">Edit</a>
+        <button class="link-btn danger" type="button" data-delete="der Feierabend|end of the working day|1" aria-label="Delete der Feierabend">Delete</button>
+      </li>
+      <li class="note-row">
+        <div class="text"><p class="front" lang="de">eigentlich</p><p class="meta">actually · 1 card</p></div>
+        <a class="link-btn" href="note-edit.html" aria-label="Edit eigentlich">Edit</a>
+        <button class="link-btn danger" type="button" data-delete="eigentlich|actually|1" aria-label="Delete eigentlich">Delete</button>
+      </li>
+      <li class="note-row">
+        <div class="text"><p class="front" lang="de">die Rechnung</p><p class="meta">the bill · 1 card</p></div>
+        <a class="link-btn" href="note-edit.html" aria-label="Edit die Rechnung">Edit</a>
+        <button class="link-btn danger" type="button" data-delete="die Rechnung|the bill|1" aria-label="Delete die Rechnung">Delete</button>
+      </li>
+      <li class="note-row">
+        <div class="text"><p class="front" lang="de">Das ist mir Wurst.</p><p class="meta">I don’t care. · 1 card</p></div>
+        <a class="link-btn" href="note-edit.html" aria-label="Edit Das ist mir Wurst.">Edit</a>
+        <button class="link-btn danger" type="button" data-delete="Das ist mir Wurst.|I don’t care.|1" aria-label="Delete Das ist mir Wurst.">Delete</button>
+      </li>
+    </ul>
+    <dialog id="delete-dialog" aria-labelledby="delete-title">
+      <form method="dialog">
+        <h2 id="delete-title">Delete note?</h2>
+        <div class="panel muted-panel">
+          <p class="front" style="font-size: var(--text-lg)" lang="de" data-front></p>
+          <p class="muted" data-back></p>
+        </div>
+        <p class="notice"><svg aria-hidden="true"><use href="icons.svg#alert"/></svg><span>This deletes the note and its <span data-cards></span>. Review history is kept in the event log.</span></p>
+        <div class="btn-row">
+          <button class="btn" value="cancel" autofocus>Cancel</button>
+          <button class="btn danger" value="delete">Delete note</button>
+        </div>
+      </form>
+    </dialog>
+
+  </main>
+</body>
+</html>

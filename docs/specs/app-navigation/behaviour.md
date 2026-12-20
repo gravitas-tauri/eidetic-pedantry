@@ -35,7 +35,7 @@ flowchart TD
 
 1. **App** shows the [header](#frame) with the app icon and "Study", the session setup below it, and the tabs **Study**, **Library** and **Data** at the bottom with **Study** marked as current.
 2. **Person** selects the **Library** tab.
-3. **App** shows "Library" in the header and **+ Add** at its right. The body starts with "42 notes" and the search field, followed by the list. Each row shows the note's front, its back and its number of cards, such as "der Lehrer · teacher · 1 card". Focus moves to the page title.
+3. **App** shows "Library" in the header and **+ Add** at its right. The body starts with "42 notes", followed by the list. Each row shows the note's front, its back and its number of cards, such as "der Lehrer · teacher · 1 card". Focus moves to the page title.
 4. **Person** selects **Edit** on "der Lehrer".
 5. **App** shows "Edit note" in the header, with a back button labelled "Back to Library" where the icon was. **Library** stays marked as the current tab.
 6. **Person** corrects the back, selects **Save**, then selects the back button.
@@ -186,10 +186,10 @@ The app name never appears in the frame. It remains the installed app's name and
 - **A back button on every sub-page.** The design mixes Cancel buttons, a "Back to data tools" link and pages with no way back. One back button in the same place on every sub-page is predictable. It goes to a fixed parent, not to browser history, so it behaves the same when a page is opened directly (E7). Forms still keep **Cancel**.
 - **Deleting a note uses a dialog.** A dialog keeps the person's place in the list. The design's full delete page loses it. The design's text "removes the card and its study history" is not used, because review history is kept.
 - **No tabs during a session.** **End session** is the only way out, which keeps the session calm and avoids leaving by accident. Progress moves into the header, which removes the design's "Study session" row. The card label is "Front" or "Back", without the design's number, which could be mistaken for the card's position.
-- **Purge is in Data.** It sits with the other data operations and uses the danger style, as restore does in the design.
+- **Purge is in Data.** It sits with the other data operations and is the only Data panel in the danger style. Restore is not styled as dangerous, unlike in the design, because restoring only adds data and never removes or changes anything.
 - **Backup keeps its page.** The design downloads the backup directly from Data. The [backup spec](../backup-data/behaviour.md) needs a page to explain saving through the share sheet and checking the file, so **Back up data** opens a sub-page.
 - **"Library" for the list of notes, "note" everywhere else.** The design's "Cards" tab would be wrong once one note has several cards, and "Notes" reads like jottings. Interface text keeps the glossary's "note" (Add note, Edit note, 42 notes, Import notes), so one concept has one word. Each row shows its card count, because studying counts cards while the Library counts notes.
-- **Deferred:** settings, a home screen with a summary, and and search beyond the existing note list (search and filtering are [#36](https://github.com/gravitas-tauri/eidetic-pedantry/issues/36)).
+- **Deferred:** settings, a home screen with a summary, and searching and filtering the Library ([#36](https://github.com/gravitas-tauri/eidetic-pedantry/issues/36)). The design's search field and paging are left out until then.
 
 ## Acceptance scenarios
 

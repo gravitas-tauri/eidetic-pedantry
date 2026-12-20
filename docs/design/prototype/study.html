@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Study · Eidetic Pedantry</title>
+  <link rel="stylesheet" href="prototype.css">
+  <script type="module" src="frame.js"></script>
+</head>
+<body data-area="study">
+  <header class="app-header">
+    <span class="header-icon" aria-hidden="true"><svg><use href="icons.svg#book"/></svg></span>
+    <h1 class="header-title" tabindex="-1">Study</h1>
+    
+  </header>
+  <main class="page">
+
+    <p class="context">24 cards due now · 18 new cards</p>
+    <div class="wide-2">
+      <section class="panel" aria-labelledby="size-label">
+        <p class="label" id="size-label">Session settings</p>
+        <div class="setting">
+          <div><b id="size">Session size</b><span class="muted">Due and new cards</span></div>
+          <div class="stepper" role="group" aria-labelledby="size">
+            <button type="button" aria-label="Decrease session size"><svg aria-hidden="true"><use href="icons.svg#minus"/></svg></button>
+            <output aria-live="polite">20</output>
+            <button type="button" aria-label="Increase session size"><svg aria-hidden="true"><use href="icons.svg#plus"/></svg></button>
+          </div>
+        </div>
+        <hr class="divider">
+        <div class="setting">
+          <div><b id="min-new">Minimum new cards</b><span class="muted">Included in the size</span></div>
+          <div class="stepper" role="group" aria-labelledby="min-new">
+            <button type="button" aria-label="Decrease minimum new cards"><svg aria-hidden="true"><use href="icons.svg#minus"/></svg></button>
+            <output aria-live="polite">5</output>
+            <button type="button" aria-label="Increase minimum new cards"><svg aria-hidden="true"><use href="icons.svg#plus"/></svg></button>
+          </div>
+        </div>
+      </section>
+      <section class="panel dark" aria-labelledby="mix-label">
+        <p class="label" id="mix-label">In this session</p>
+        <p class="mix">15 due <span class="muted">+</span> <span class="new">5 new</span></p>
+      </section>
+    </div>
+    <a class="btn primary block" href="session-front.html">Start session <svg aria-hidden="true"><use href="icons.svg#arrow"/></svg></a>
+
+  </main>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Purge local data · Eidetic Pedantry</title>
+  <link rel="stylesheet" href="prototype.css">
+  <script type="module" src="frame.js"></script>
+</head>
+<body data-area="data">
+  <header class="app-header">
+    <a class="header-back" href="data.html" aria-label="Back to Data"><svg aria-hidden="true"><use href="icons.svg#back"/></svg></a>
+    <h1 class="header-title" tabindex="-1">Purge local data</h1>
+    
+  </header>
+  <main class="page">
+
+    <section class="panel danger" aria-labelledby="purge-label">
+      <p class="label" id="purge-label">This device</p>
+      <p class="notice"><svg aria-hidden="true"><use href="icons.svg#alert"/></svg><span>This permanently removes all notes, cards, review history and settings on this device. This cannot be undone in the app. Saved backup and note files are not removed.</span></p>
+      <a class="btn block" href="backup.html"><svg aria-hidden="true"><use href="icons.svg#download"/></svg> Back up data first</a>
+    </section>
+    <div class="btn-row">
+      <a class="btn" href="data.html">Cancel</a>
+      <button class="btn danger" type="button">Purge local data</button>
+    </div>
+
+  </main>
+</body>
+</html>
