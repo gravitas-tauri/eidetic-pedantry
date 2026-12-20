@@ -3,7 +3,8 @@ import type { Event } from '../../core/events'
 import { restoredSettings, StaleRestoreError, verifyRestore } from '../../core/restore'
 import type { RestoreExpectation, RestoreSource } from '../../core/restore'
 import type { Scheduler } from '../../core/scheduler'
-import { prepareNoteDeletion, prepareNoteEdit, prepareSettingsRecovery } from '../../core/storage'
+import type { LanguagePair } from '../../core/model'
+import { prepareAppend, prepareNoteDeletion, prepareNoteEdit, prepareSettingsRecovery } from '../../core/storage'
 import type { Settings, SettingsRecoveryEntry, Storage } from '../../core/storage'
 
 const DATABASE_VERSION = 1
@@ -73,8 +74,9 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
     })
   }
 
-  async function appendEvents(events: readonly Event[]): Promise<void> {
+  async function appendEvents(events: readonly Event[], pair?: LanguagePair): Promise<void> {
     const copy = structuredClone(events)
+    const expected = pair && { ...pair }
     return new Promise((resolve, reject) => {
       const transaction = db.transaction(EVENTS, 'readwrite')
       const store = transaction.objectStore(EVENTS)
@@ -82,8 +84,7 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
       let validationError: unknown
       request.onsuccess = () => {
         try {
-          reduceEvents([...(request.result as Event[]), ...copy], scheduler)
-          for (const event of copy) store.add(event)
+          for (const event of prepareAppend(request.result as Event[], copy, scheduler, expected)) store.add(event)
         } catch (error) {
           validationError = error
           transaction.abort()
@@ -159,6 +160,10 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
     },
     restoreBackup,
     readEvents,
+    async readLibrary() {
+      const { notes, decks, cards } = reduceEvents(await readEvents(), scheduler)
+      return { notes, decks, cards }
+    },
     async readNotes() {
       return reduceEvents(await readEvents(), scheduler).notes
     },

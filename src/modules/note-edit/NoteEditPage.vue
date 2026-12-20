@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
+import { languageName, type Deck } from '../../core/model'
 import { reportError } from '../../shared/reportError'
 import { StaleNoteError } from '../../core/storage'
-import { countCards, loadNote, saveNote } from './index'
+import { loadNote, saveNote } from './index'
 import DeleteNoteDialog from './DeleteNoteDialog.vue'
 import type { NoteEditInput, NoteEditServices, NoteSnapshot } from './index'
 
 const props = defineProps<{ services: NoteEditServices | null }>()
 const route = useRoute()
 const router = useRouter()
+const deck = ref<Deck>()
 const baseline = ref<NoteSnapshot | null>(null)
-const draft = reactive<NoteEditInput>({ front: '', back: '', context: '', source: '' })
+const draft = reactive<NoteEditInput>({ targetText: '', meaning: '', context: '', source: '' })
 const loading = ref(false)
 const busy = ref(false)
 const deleting = ref(false)
@@ -24,13 +26,13 @@ const error = ref<string | null>(null)
 const conflict = ref(false)
 const attempted = ref(false)
 const saved = ref(false)
-const dirty = computed(() => !!baseline.value && (draft.front !== baseline.value.front || draft.back !== baseline.value.back || draft.context !== (baseline.value.context ?? '') || draft.source !== (baseline.value.source ?? '')))
-const frontInvalid = computed(() => attempted.value && !draft.front.trim())
-const backInvalid = computed(() => attempted.value && !draft.back.trim())
+const dirty = computed(() => !!baseline.value && (draft.targetText !== baseline.value.targetText || draft.meaning !== baseline.value.meaning || draft.context !== (baseline.value.context ?? '') || draft.source !== (baseline.value.source ?? '')))
+const targetInvalid = computed(() => attempted.value && !draft.targetText.trim())
+const meaningInvalid = computed(() => attempted.value && !draft.meaning.trim())
 
 function setBaseline(note: NoteSnapshot) {
   baseline.value = note
-  Object.assign(draft, { front: note.front, back: note.back, context: note.context ?? '', source: note.source ?? '' })
+  Object.assign(draft, { targetText: note.targetText, meaning: note.meaning, context: note.context ?? '', source: note.source ?? '' })
 }
 
 async function load(reload = false) {
@@ -44,14 +46,15 @@ async function load(reload = false) {
       throw new Error('Services unavailable')
     }
     const noteId = String(route.params.noteId)
-    const [note, cards] = await Promise.all([loadNote(noteId, props.services), countCards(noteId, props.services)])
-    cardCount.value = cards
-    if (!note) {
+    const result = await loadNote(noteId, props.services)
+    if (!result) {
       if (baseline.value) error.value = 'This note no longer exists. Your draft is still here.'
       else missing.value = true
       return
     }
-    setBaseline(note)
+    deck.value = result.deck
+    cardCount.value = result.cardCount
+    setBaseline(result.note)
     missing.value = false
     conflict.value = false
     attempted.value = false
@@ -67,7 +70,7 @@ async function load(reload = false) {
 async function save() {
   if (busy.value || loading.value || conflict.value || !baseline.value || !props.services) return
   attempted.value = true
-  if (frontInvalid.value || backInvalid.value) return
+  if (targetInvalid.value || meaningInvalid.value) return
   busy.value = true
   error.value = null
   saved.value = false
@@ -180,37 +183,39 @@ watch(() => route.params.noteId, () => {
         <legend class="visually-hidden">
           Note content
         </legend>
-        <label>Front (target language)
+        <label>Target text{{ deck ? ' (' + languageName(deck.targetLanguageCode) + ')' : '' }}
           <textarea
-            v-model="draft.front"
+            v-model="draft.targetText"
+            :lang="deck?.targetLanguageCode"
             required
-            :aria-invalid="frontInvalid ? 'true' : undefined"
-            :aria-describedby="frontInvalid ? 'edit-front-error' : undefined"
+            :aria-invalid="targetInvalid ? 'true' : undefined"
+            :aria-describedby="targetInvalid ? 'edit-targetText-error' : undefined"
           />
         </label>
         <p
-          v-if="frontInvalid"
-          id="edit-front-error"
+          v-if="targetInvalid"
+          id="edit-targetText-error"
           role="alert"
           class="field-error"
         >
-          Enter text for the front.
+          Enter target text.
         </p>
-        <label>Back (English meaning)
+        <label>Meaning{{ deck ? ' (' + languageName(deck.baseLanguageCode) + ')' : '' }}
           <textarea
-            v-model="draft.back"
+            v-model="draft.meaning"
+            :lang="deck?.baseLanguageCode"
             required
-            :aria-invalid="backInvalid ? 'true' : undefined"
-            :aria-describedby="backInvalid ? 'edit-back-error' : undefined"
+            :aria-invalid="meaningInvalid ? 'true' : undefined"
+            :aria-describedby="meaningInvalid ? 'edit-meaning-error' : undefined"
           />
         </label>
         <p
-          v-if="backInvalid"
-          id="edit-back-error"
+          v-if="meaningInvalid"
+          id="edit-meaning-error"
           role="alert"
           class="field-error"
         >
-          Enter text for the back.
+          Enter a meaning.
         </p>
         <label>Context (optional) <textarea v-model="draft.context" /></label>
         <label>Source (optional) <input
@@ -270,6 +275,7 @@ watch(() => route.params.noteId, () => {
       Back to Library
     </button>
     <DeleteNoteDialog
+      :deck="deck"
       :note="confirmingDelete ? baseline : null"
       :card-count="cardCount"
       :services="services"

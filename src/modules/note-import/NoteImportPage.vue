@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
-import { addNotes, defaultLanguage } from '../capture'
+import { addNotes } from '../capture'
 import type { CaptureServices } from '../capture'
 import { planImport } from './index'
 import type { ImportRow } from './index'
-import type { Note } from '../../core/model'
+import LanguageChoices from '../../shared/LanguageChoices.vue'
+import { DeckConflict } from '../../core/storage'
+import { languages, languageName, validPair, DEFAULT_DECK_ID, type LanguagePair, type Note } from '../../core/model'
 import { reportError } from '../../shared/reportError'
 
 type Delimiter = ',' | '\t' | ';'
@@ -18,21 +20,23 @@ const props = defineProps<{
 const bytes = ref<Uint8Array | null>(null)
 const file = ref<FileData | null>(null)
 const existing = ref<readonly Note[]>([])
-const deckLanguage = ref<string | null>(null)
-const language = ref('')
+const deckLanguage = ref<LanguagePair | null>(null)
+const language = ref<LanguagePair>({ targetLanguageCode: '', baseLanguageCode: '' })
 const state = ref<'idle' | 'reading' | 'preview' | 'saving' | 'saved' | 'error'>('idle')
 const message = ref('')
 const result = ref({ added: 0, duplicates: 0, problems: 0 })
-const plan = computed(() => file.value ? planImport(file.value.rows, existing.value, language.value || null) : null)
+const plan = computed(() => file.value ? planImport(file.value.rows, existing.value, validPair(language.value) ? language.value : null) : null)
 onBeforeRouteLeave(() => state.value !== 'saving')
 
 async function read(delimiter?: Delimiter) {
   if (!bytes.value || !props.services) return false
   state.value = 'reading'
   let notes: readonly Note[]
-  let currentLanguage: string | null
+  let currentLanguage: LanguagePair | null
   try {
-    ;[notes, currentLanguage] = await Promise.all([props.services.storage.readNotes(), defaultLanguage(props.services)])
+    const library = await props.services.storage.readLibrary()
+    notes = library.notes
+    currentLanguage = library.decks.find(deck => deck.id === DEFAULT_DECK_ID) ?? null
   } catch (error) {
     reportError('Load notes for import', error)
     message.value = 'Could not load notes. Please try again.'
@@ -41,12 +45,10 @@ async function read(delimiter?: Delimiter) {
   }
   try {
     const parsed = props.readNoteFile(props.decodeNoteFile(bytes.value), delimiter)
-    existing.value = notes
+    existing.value = notes.filter(note => note.deckId === DEFAULT_DECK_ID)
     deckLanguage.value = currentLanguage
     file.value = parsed
-    const languages = new Set(parsed.rows.map(row => row.languageCode).filter((value): value is string => value !== undefined))
-    const suggested = languages.size === 1 ? [...languages][0] : undefined
-    language.value = currentLanguage ?? (suggested && ['fr', 'de', 'es', 'it'].includes(suggested) ? suggested : '')
+    language.value = currentLanguage ? { targetLanguageCode: currentLanguage.targetLanguageCode, baseLanguageCode: currentLanguage.baseLanguageCode } : { targetLanguageCode: '', baseLanguageCode: '' }
     message.value = ''
     state.value = 'preview'
     return true
@@ -73,26 +75,21 @@ async function choose(event: Event) {
 }
 
 async function save() {
-  if (!props.services || !plan.value || !language.value || !plan.value.notes.length || state.value !== 'preview') return
+  if (!props.services || !plan.value || !validPair(language.value) || !plan.value.notes.length || state.value !== 'preview') return
   const current = plan.value
   const selectedLanguage = language.value
   message.value = ''
   state.value = 'saving'
   try {
-    await addNotes(current.notes.map(row => ({ front: row.front, back: row.back, context: row.context ?? '', source: row.source ?? '', tags: row.tags, languageCode: selectedLanguage })), props.services)
+    await addNotes(current.notes.map(row => ({ targetText: row.targetText, meaning: row.meaning, context: row.context ?? '', source: row.source ?? '', tags: row.tags, ...selectedLanguage })), props.services)
     result.value = { added: current.notes.length, duplicates: current.duplicates, problems: current.problems.length }
     state.value = 'saved'
   } catch (error) {
     message.value = ''
-    try {
-      const currentLanguage = await defaultLanguage(props.services)
-      if (currentLanguage && currentLanguage !== selectedLanguage) {
-        if (await read(file.value?.delimiter)) {
-          message.value = `The default deck language is now ${currentLanguage}. Check the updated preview.`
-        }
-        return
-      }
-    } catch (cause) { reportError('Reload default deck after import failure', cause) }
+    if (error instanceof DeckConflict) {
+      if (await read(file.value?.delimiter)) message.value = 'Deck languages were chosen in another window. Check the updated preview.'
+      return
+    }
     reportError('Import notes', error)
     message.value = 'Could not import notes. Your preview is still here; try again.'
     state.value = 'preview'
@@ -109,7 +106,7 @@ function reset() {
 
 <template>
   <p class="muted">
-    Choose a UTF-8 or Unicode text file with front and back columns, or an app note file. Files stay on this device.
+    Choose a UTF-8 or Unicode text file with front (target text) and back (meaning) columns, or an app note file. Files stay on this device.
   </p>
   <div aria-live="polite">
     <p v-if="state === 'reading'">
@@ -148,13 +145,20 @@ function reset() {
         </select>
       </label>
       <p v-if="deckLanguage">
-        Deck language: {{ deckLanguage }}
+        Target language: {{ languageName(deckLanguage.targetLanguageCode) }} · Base language: {{ languageName(deckLanguage.baseLanguageCode) }}
       </p>
-      <label v-else>Language
-        <select v-model="language">
-          <option value="">Choose a language</option><option value="fr">French</option><option value="de">German</option><option value="es">Spanish</option><option value="it">Italian</option>
-        </select>
-      </label>
+      <template v-else>
+        <LanguageChoices
+          v-model="language"
+          :languages="languages"
+        />
+        <p
+          v-if="language.targetLanguageCode && language.targetLanguageCode === language.baseLanguageCode"
+          role="alert"
+        >
+          Choose two different languages.
+        </p>
+      </template>
       <p>{{ plan.notes.length }} notes to add; {{ plan.duplicates }} duplicate notes and {{ plan.problems.length }} problem rows skipped.</p>
       <ul v-if="plan.problems.length">
         <li
@@ -180,7 +184,7 @@ function reset() {
         v-if="plan.notes.length"
         type="button"
         class="button-primary"
-        :disabled="!language"
+        :disabled="!validPair(language)"
         @click="save"
       >
         Import {{ plan.notes.length }} notes<span v-if="plan.problems.length">, skip {{ plan.problems.length }} rows</span>

@@ -76,14 +76,14 @@ describe('planRestore', () => {
   it('locates an event ID with different contents in both logs (E5)', () => {
     const backup = backupEvents(1)
     const changed = structuredClone(backup)
-    if (changed[1]!.type === 'noteAdded') changed[1]!.note.front = 'changed'
+    if (changed[1]!.type === 'noteAdded') changed[1]!.note.targetText = 'changed'
     expect(problem(changed.slice(0, 2), backup)).toMatchObject({ kind: 'conflict', backup: { index: 1, total: 4 }, device: { index: 1, total: 2 } })
   })
 
   it('locates a combination that cannot be rebuilt (E6)', () => {
     const found = problem([deck('d-deck', 0, 'fr')], [deck('b-deck', 1, 'de')])
     expect(found).toMatchObject({ kind: 'combined', reason: 'deckLanguageChange', detail: { from: 'fr', to: 'de' }, backup: { index: 0, total: 1 } })
-    expect(describeProblem(found).report).toMatch(/^In the backup, event 1 of 1 \(deck changed, .+, ID b-de…\): changes the default deck language from French to German\.$/)
+    expect(describeProblem(found).report).toMatch(/^In the backup, event 1 of 1 \(deck changed, .+, ID b-de…\): changes a deck language from French to German\.$/)
   })
 
   it('attributes a combination fault to the device when the event is only there', () => {
@@ -142,13 +142,13 @@ describe('ReplayError', () => {
   const base = backupEvents(1)
   const cases: [Event[], string][] = [
     [[...base, base[1]!].map((event, i) => i === 4 ? { ...event, id: 'dup' } : event), 'noteExists'],
-    [[{ id: 'e', schemaVersion: 1, timestamp: at(1), type: 'noteEdited', note: { id: 'none', schemaVersion: 1, front: 'a', back: 'b', languageCode: 'fr', tags: [] } }], 'editMissingNote'],
+    [[{ id: 'e', schemaVersion: 1, timestamp: at(1), type: 'noteEdited', note: { id: 'none', schemaVersion: 2, targetText: 'a', meaning: 'b', deckId: 'default', tags: [] } }], 'editMissingNote'],
     [[{ id: 'e', schemaVersion: 1, timestamp: at(1), type: 'noteDeleted', noteId: 'none' }], 'deleteMissingNote'],
     [[noteWithCard('x', 1)[1]!], 'invalidCardAddition'],
     [[review('e', 'none', 1)], 'reviewMissingCard'],
     [[...base.slice(0, 3), { ...review('e', 'b0', 5), timestamp: at(6) }], 'reviewTimeMismatch'],
     [[{ id: 'e', schemaVersion: 1, timestamp: at(1), type: 'reviewUndone', reviewEventId: 'none' }], 'undoUnknownReview'],
-    [[deck('a', 1, 'fr'), deck('e', 2, 'de')], 'deckLanguageChange'],
+    [[deck('a', 1, 'fr'), ...noteWithCard('n', 2), deck('e', 3, 'de')], 'deckLanguageChange'],
   ]
   it.each(cases)('reports the reason and event ID (%#)', (log, reason) => {
     try {
@@ -210,7 +210,7 @@ describe('problem reports', () => {
   it('never contain note text or setting values, and copy full IDs', () => {
     const backup = backupEvents(1)
     const changed = structuredClone(backup)
-    if (changed[1]!.type === 'noteAdded') changed[1]!.note.front = 'secret words'
+    if (changed[1]!.type === 'noteAdded') changed[1]!.note.targetText = 'secret words'
     const conflict = describeProblem(problem(changed.slice(0, 2), backup))
     expect(conflict.report).toMatch(/^Event ID b0-a… is event 2 of 4 in the backup \(note added, .+\) and event 2 of 2 on this device \(note added, .+\)\. Their contents differ\.$/)
     expect(conflict.details).toContain('Event ID b0-a is')
@@ -219,4 +219,15 @@ describe('problem reports', () => {
       expect(text).not.toContain('front b0')
     }
   })
+})
+
+it('detects an interleaved base language conflict before either first note', () => {
+  const other = deck('other', 1)
+  if (other.type !== 'deckChanged') throw new Error('Expected deck fixture')
+  other.deck.baseLanguageCode = 'de'
+  const result = planRestore(
+    { events: [deck('local', 0), ...noteWithCard('a', 2)], settings: {} },
+    { events: [other, ...noteWithCard('b', 3)], settings: {} }, scheduler,
+  )
+  expect(result).toMatchObject({ ok: false, problem: { kind: 'combined', reason: 'deckLanguageChange', detail: { from: 'en', to: 'de' } } })
 })

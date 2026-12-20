@@ -2,13 +2,15 @@
 import { inject, onMounted, ref } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { servicesKey } from './providers'
-import { addNote, defaultLanguage } from '../modules/capture'
+import { addNote, defaultDeck } from '../modules/capture'
 import type { CaptureInput } from '../modules/capture'
 import CaptureForm from '../modules/capture/CaptureForm.vue'
+import { DeckConflict } from '../core/storage'
+import { languageName, type LanguagePair } from '../core/model'
 import { reportError } from '../shared/reportError'
 
 const services = inject(servicesKey)
-const language = ref<string | null>(null)
+const pair = ref<LanguagePair | null>(null)
 const loading = ref(true)
 const loadError = ref(false)
 const busy = ref(false)
@@ -29,7 +31,7 @@ async function load() {
       // noinspection ExceptionCaughtLocallyJS
       throw new Error('Services unavailable')
     }
-    language.value = await defaultLanguage(services.value)
+    pair.value = await defaultDeck(services.value)
   } catch (cause) {
     reportError('Load default deck', cause)
     loadError.value = true
@@ -45,20 +47,15 @@ async function save(input: CaptureInput) {
   error.value = null
   try {
     await addNote(input, services.value)
-    language.value = input.languageCode
+    pair.value = { targetLanguageCode: input.targetLanguageCode, baseLanguageCode: input.baseLanguageCode }
     saved.value = true
   } catch (cause) {
-    reportError('Save note', cause)
-    error.value = 'Could not save your note. Your entries are still here; please try again.'
-    try {
-      const currentLanguage = await defaultLanguage(services.value)
-      if (currentLanguage && currentLanguage !== input.languageCode) {
-        language.value = currentLanguage
-        error.value = 'The default deck language was chosen in another window. Check your entries before saving again.'
-      }
-    } catch (cause) {
-      reportError('Reload default deck after save failure', cause)
-      // Keep the original error and the user's entries when storage is unavailable.
+    if (cause instanceof DeckConflict) {
+      pair.value = cause.deck
+      error.value = `This deck uses ${languageName(cause.deck.targetLanguageCode)} and ${languageName(cause.deck.baseLanguageCode)}. Check your entries before saving.`
+    } else {
+      reportError('Save note', cause)
+      error.value = 'Could not save note. Try again.'
     }
   } finally {
     busy.value = false
@@ -70,7 +67,7 @@ onMounted(load)
 
 <template>
   <p class="muted">
-    Front and back are required.
+    Target text and meaning are required.
   </p>
   <p
     v-if="loading"
@@ -82,18 +79,18 @@ onMounted(load)
     v-else-if="loadError"
     role="alert"
   >
-    <p>Could not load your default deck.</p>
+    <p>Could not load deck.</p>
     <button
       type="button"
       @click="load"
     >
-      Try again
+      Retry
     </button>
   </div>
   <CaptureForm
     v-else
     ref="captureForm"
-    :language-code="language"
+    :pair="pair"
     :busy="busy"
     :error="error"
     :saved="saved"

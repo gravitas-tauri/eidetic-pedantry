@@ -1,13 +1,13 @@
-import type { Note } from '../../core/model'
+import { samePair, type Note, type LanguagePair } from '../../core/model'
 
 export interface ImportRow {
   number: number
-  front: string
-  back: string
+  targetText: string
+  meaning: string
   context?: string
   source?: string
   tags: string[]
-  languageCode?: string
+  pair?: LanguagePair
   problem?: string
 }
 
@@ -17,17 +17,17 @@ export interface ImportPlan {
   problems: { number: number; reason: string }[]
 }
 
-export function planImport(rows: readonly ImportRow[], existingNotes: readonly Note[], language: string | null): ImportPlan {
-  const key = (front: string, back: string) => JSON.stringify([front.trim().normalize('NFC'), back.trim().normalize('NFC')])
-  const seen = new Set(existingNotes.map((note) => key(note.front, note.back)))
+export function planImport(rows: readonly ImportRow[], existingNotes: readonly Note[], pair: LanguagePair | null): ImportPlan {
+  const key = (targetText: string, meaning: string) => JSON.stringify([targetText.trim().normalize('NFC'), meaning.trim().normalize('NFC')])
+  const seen = new Set(existingNotes.map((note) => key(note.targetText, note.meaning)))
   const result: ImportPlan = { notes: [], duplicates: 0, problems: [] }
   for (const row of rows) {
-    const reason = row.problem || (!row.front.trim() || !row.back.trim() ? 'Front and back are required' : '') || (language && row.languageCode !== undefined && row.languageCode !== language ? 'Language does not match the deck' : '')
+    const reason = row.problem || (!row.targetText.trim() || !row.meaning.trim() ? 'Target text and meaning are required' : '') || (pair && row.pair && !samePair(row.pair, pair) ? 'Language pair does not match the deck' : '')
     if (reason) { result.problems.push({ number: row.number, reason }); continue }
-    const value = key(row.front, row.back)
+    const value = key(row.targetText, row.meaning)
     if (seen.has(value)) { result.duplicates++; continue }
     seen.add(value)
-    result.notes.push({ ...row, front: row.front.trim(), back: row.back.trim(), context: row.context?.trim() || undefined, source: row.source?.trim() || undefined })
+    result.notes.push({ ...row, targetText: row.targetText.trim(), meaning: row.meaning.trim(), context: row.context?.trim() || undefined, source: row.source?.trim() || undefined })
   }
   return result
 }

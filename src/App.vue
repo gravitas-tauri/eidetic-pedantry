@@ -5,12 +5,13 @@ import AppHeader from './app/AppHeader.vue'
 import { pageHeaderKey } from './app/pageHeader'
 import type { PageHeader } from './app/pageHeader'
 import { pwaState, reloadForUpdate } from './app/pwa'
-import { createServices, servicesKey } from './app/providers'
+import { createServices, servicesKey, IncompatibleData } from './app/providers'
 import type { Services } from './app/providers'
 import { purgeIndexedDbStorage } from './infra/storage/indexeddb'
 import { reportError } from './shared/reportError'
 
 const services = shallowRef<Services | null>(null)
+const incompatible = ref(false)
 const storageError = shallowRef(false)
 const opening = ref(true)
 const removedButCannotOpen = ref(false)
@@ -41,9 +42,11 @@ function invalidate() {
 async function openStorage() {
   try {
     services.value = await createServices(invalidate)
+    incompatible.value = false
     storageError.value = false
   } catch (cause) {
-    reportError('Open local storage', cause)
+    incompatible.value = cause instanceof IncompatibleData
+    if (!incompatible.value) reportError('Open local storage', cause)
     storageError.value = true
   }
 }
@@ -228,9 +231,20 @@ async function retry() {
       role="alert"
     >
       <p
+        v-if="incompatible"
         ref="message"
         tabindex="-1"
-      >{{ removedButCannotOpen ? 'Local data was removed, but storage could not be opened. Check your browser settings and reload.' : 'Local storage could not be opened. Check your browser settings and reload to try again.' }}</p>
+      >
+        This app cannot read the stored deck, note or card format. Your data is unchanged.
+        Open a compatible version to make a backup before removing any local data.
+      </p>
+      <p
+        v-else
+        ref="message"
+        tabindex="-1"
+      >
+        {{ removedButCannotOpen ? 'Local data was removed, but storage could not be opened. Check your browser settings and reload.' : 'Local storage could not be opened. Check your browser settings and reload to try again.' }}
+      </p>
       <RouterLink
         v-if="!removedButCannotOpen"
         :to="{ name: 'purge' }"

@@ -1,13 +1,12 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, it, vi } from 'vitest'
-import { addNote, addNotes, defaultLanguage } from '../src/modules/capture'
-import { DEFAULT_DECK_ID } from '../src/core/model'
+import { addNote, addNotes, defaultDeck } from '../src/modules/capture'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createMemoryStorage } from '../src/infra/storage/memory'
 import { createIndexedDbStorage } from '../src/infra/storage/indexeddb'
 
 const now = '2026-01-01T12:00:00.000Z'
-const input = { front: ' bonjour ', back: ' hello ', languageCode: 'fr', context: ' greeting ', source: ' book ' }
+const input = { targetText: ' bonjour ', meaning: ' hello ', baseLanguageCode: 'en', targetLanguageCode: 'fr', context: ' greeting ', source: ' book ' }
 
 function setup() {
   const scheduler = createFsrsScheduler()
@@ -20,7 +19,7 @@ describe('capture', () => {
     const services = setup()
     const storage = await createIndexedDbStorage(services.scheduler, 'batch-capture-5000')
     try {
-      const inputs = Array.from({ length: 5000 }, (_, index) => ({ ...input, front: `note ${index}` }))
+      const inputs = Array.from({ length: 5000 }, (_, index) => ({ ...input, targetText: `note ${index}` }))
       const started = performance.now()
       await addNotes(inputs, { ...services, storage })
       const elapsed = performance.now() - started
@@ -35,8 +34,8 @@ describe('capture', () => {
     const second = await createIndexedDbStorage(services.scheduler, 'batch-capture-concurrency')
     try {
       const results = await Promise.allSettled([
-        addNotes([input, { ...input, front: 'first' }], { ...services, storage: first }),
-        addNotes([{ ...input, languageCode: 'de' }, { ...input, front: 'second', languageCode: 'de' }], { ...services, storage: second }),
+        addNotes([input, { ...input, targetText: 'first' }], { ...services, storage: first }),
+        addNotes([{ ...input, baseLanguageCode: 'en', targetLanguageCode: 'de' }, { ...input, targetText: 'second', baseLanguageCode: 'en', targetLanguageCode: 'de' }], { ...services, storage: second }),
       ])
       expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1)
       expect(await first.readNotes()).toHaveLength(2)
@@ -50,13 +49,13 @@ describe('capture', () => {
   it('saves a batch in file order with tags in one append', async () => {
     const services = setup()
     const append = vi.spyOn(services.storage, 'appendEvents')
-    await addNotes([{ ...input, tags: ['tag'] }, { ...input, front: 'second' }], services)
+    await addNotes([{ ...input, tags: ['tag'] }, { ...input, targetText: 'second' }], services)
     expect(append).toHaveBeenCalledOnce()
     for (const event of await services.storage.readEvents()) {
       if (event.type === 'cardAdded') expect(event.card).not.toHaveProperty('schedulingState')
     }
     expect((await services.storage.readCards()).map(card => services.scheduler.dueDate(card.schedulingState))).toEqual([now, now])
-    expect((await services.storage.readNotes()).map(note => note.front)).toEqual(['bonjour', 'second'])
+    expect((await services.storage.readNotes()).map(note => note.targetText)).toEqual(['bonjour', 'second'])
     expect((await services.storage.readNotes())[0]!.tags).toEqual(['tag'])
     expect(await services.storage.readCards()).toHaveLength(2)
     expect((await services.storage.readEvents()).map(event => event.type)).toEqual(['deckChanged', 'noteAdded', 'cardAdded', 'noteAdded', 'cardAdded'])
@@ -64,18 +63,18 @@ describe('capture', () => {
 
   it('rejects a batch with invalid content without appending', async () => {
     const services = setup()
-    await expect(addNotes([input, { ...input, back: ' ' }], services)).rejects.toThrow('required')
+    await expect(addNotes([input, { ...input, meaning: ' ' }], services)).rejects.toThrow('required')
     expect(await services.storage.readEvents()).toEqual([])
   })
   it('creates a default deck, a note and one initially due recognition card', async () => {
     const services = setup()
-    expect(await defaultLanguage(services)).toBeNull()
+    expect(await defaultDeck(services)).toBeNull()
     await addNote(input, services)
-    expect(await defaultLanguage(services)).toBe('fr')
+    expect(await defaultDeck(services)).toMatchObject({ targetLanguageCode: 'fr', baseLanguageCode: 'en' })
     const [note] = await services.storage.readNotes()
     const [card] = await services.storage.readCards()
-    expect(note).toMatchObject({ front: 'bonjour', back: 'hello', languageCode: 'fr', context: 'greeting', source: 'book', tags: [] })
-    expect(card).toMatchObject({ noteId: note!.id, deckId: DEFAULT_DECK_ID, type: 'recognition' })
+    expect(note).toMatchObject({ targetText: 'bonjour', meaning: 'hello', deckId: 'default', context: 'greeting', source: 'book', tags: [] })
+    expect(card).toMatchObject({ noteId: note!.id, type: 'recognition' })
     expect(services.scheduler.dueDate(card!.schedulingState)).toBe(now)
     expect((await services.storage.readEvents()).map(event => event.type)).toEqual(['deckChanged', 'noteAdded', 'cardAdded'])
     await addNote({ ...input, context: '', source: '' }, services)
@@ -87,11 +86,11 @@ describe('capture', () => {
 
   it('rejects invalid input and a different language without writing', async () => {
     const services = setup()
-    await expect(addNote({ ...input, front: ' ' }, services)).rejects.toThrow('required')
+    await expect(addNote({ ...input, targetText: ' ' }, services)).rejects.toThrow('required')
     expect(await services.storage.readEvents()).toEqual([])
     await addNote(input, services)
     const before = await services.storage.readEvents()
-    await expect(addNote({ ...input, languageCode: 'de' }, services)).rejects.toThrow('Language')
+    await expect(addNote({ ...input, baseLanguageCode: 'en', targetLanguageCode: 'de' }, services)).rejects.toThrow('Language')
     expect(await services.storage.readEvents()).toEqual(before)
   })
 
@@ -126,9 +125,26 @@ describe('capture', () => {
 
   it('rejects a conflicting first language even when captures race', async () => {
     const services = setup()
-    const results = await Promise.allSettled([addNote(input, services), addNote({ ...input, languageCode: 'de' }, services)])
+    const results = await Promise.allSettled([addNote(input, services), addNote({ ...input, baseLanguageCode: 'en', targetLanguageCode: 'de' }, services)])
     expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1)
     expect(await services.storage.readNotes()).toHaveLength(1)
     expect(await services.storage.readCards()).toHaveLength(1)
   })
+})
+it('reuses a matching deck across connections and rejects a different base without writing', async () => {
+  const services = setup()
+  const first = await createIndexedDbStorage(services.scheduler, 'pair-race')
+  const second = await createIndexedDbStorage(services.scheduler, 'pair-race')
+  try {
+    await Promise.all([addNote(input, { ...services, storage: first }), addNote({ ...input, targetText: 'salut' }, { ...services, storage: second })])
+    const events = await first.readEvents()
+    expect(events.map(event => event.type)).toEqual(['deckChanged', 'noteAdded', 'cardAdded', 'noteAdded', 'cardAdded'])
+    await expect(addNote({ ...input, baseLanguageCode: 'de' }, { ...services, storage: second })).rejects.toMatchObject({
+      deck: { targetLanguageCode: 'fr', baseLanguageCode: 'en' },
+    })
+    expect(await first.readEvents()).toEqual(events)
+  } finally {
+    first.close()
+    second.close()
+  }
 })

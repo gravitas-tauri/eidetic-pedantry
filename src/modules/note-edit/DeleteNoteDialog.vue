@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import type { Deck } from '../../core/model'
 import { StaleNoteError } from '../../core/storage'
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.vue'
 import { reportError } from '../../shared/reportError'
@@ -8,6 +9,7 @@ import type { NoteEditServices, NoteSnapshot } from './index'
 
 /** Confirms and deletes one note against its baseline. The parent closes it by clearing `note`. */
 const props = defineProps<{
+  deck?: Deck
   note: NoteSnapshot | null
   cardCount: number
   services: NoteEditServices | null
@@ -65,13 +67,13 @@ async function confirm() {
       class="note"
     >
       <p
-        class="front"
-        :lang="note.languageCode"
+        class="target-text"
+        :lang="deck?.targetLanguageCode"
       >
-        {{ note.front }}
+        {{ note.targetText }}
       </p>
       <p class="muted">
-        {{ note.back }}
+        <span :lang="deck?.baseLanguageCode">{{ note.meaning }}</span>
       </p>
     </div>
     <p class="warning">
@@ -90,7 +92,7 @@ async function confirm() {
 
 <style scoped>
 .note { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-muted); }
-.front { font-size: var(--text-lg); }
+.target-text { font-size: var(--text-lg); }
 .warning, [role='alert'] {
   padding: var(--space-3); border-radius: var(--radius-md);
   background: var(--color-danger-soft); color: var(--color-danger); font-size: var(--text-sm);

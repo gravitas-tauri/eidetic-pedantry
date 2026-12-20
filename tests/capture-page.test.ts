@@ -27,6 +27,10 @@ it('saves through the page, retains failed entries, and reuses the deck language
   const select = container.querySelector('select')!
   select.value = 'fr'
   select.dispatchEvent(new Event('change', { bubbles: true }))
+  await nextTick()
+  const baseLanguage = container.querySelectorAll('select')[1]!
+  baseLanguage.value = 'en'
+  baseLanguage.dispatchEvent(new Event('change', { bubbles: true }))
   const [front, back] = container.querySelectorAll('textarea')
   front!.value = 'bonjour'; front!.dispatchEvent(new Event('input', { bubbles: true }))
   back!.value = 'hello'; back!.dispatchEvent(new Event('input', { bubbles: true }))
@@ -43,7 +47,7 @@ it('saves through the page, retains failed entries, and reuses the deck language
   await vi.waitFor(() => expect(container.textContent).toContain('Saved.'))
   expect(await storage.readNotes()).toHaveLength(1)
   expect(await storage.readCards()).toHaveLength(1)
-  expect(container.textContent).toContain('Language: French')
+  expect(container.textContent).toContain('Target text (French)')
   expect(front!.value).toBe('')
   expect(append).toHaveBeenCalledTimes(2)
   report.mockRestore()
@@ -63,7 +67,7 @@ it('reports default deck loading failures without exposing the error in the UI',
   app.provide(servicesKey, shallowRef(services))
   app.mount(container)
   cleanup = () => { app.unmount(); container.remove() }
-  await vi.waitFor(() => expect(container.textContent).toContain('Could not load your default deck'))
+  await vi.waitFor(() => expect(container.textContent).toContain('Could not load deck'))
   expect(report).toHaveBeenCalledWith('[Load default deck]', failure)
   expect(container.textContent).not.toContain('storage detail')
   report.mockRestore()

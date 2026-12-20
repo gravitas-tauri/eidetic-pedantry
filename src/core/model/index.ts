@@ -11,9 +11,9 @@ export interface SchedulingState {
 export interface Note {
   id: string
   schemaVersion: number
-  front: string
-  back: string
-  languageCode: string
+  targetText: string
+  meaning: string
+  deckId: string
   context?: string
   source?: string
   tags: string[]
@@ -25,7 +25,6 @@ export interface CardRecord {
   id: string
   schemaVersion: number
   noteId: string
-  deckId: string
   type: CardType
 }
 
@@ -33,11 +32,10 @@ export interface Card extends CardRecord {
   schedulingState: SchedulingState
 }
 
-export interface Deck {
+export interface Deck extends LanguagePair {
   id: string
   schemaVersion: number
   name: string
-  languageCode: string
 }
 
 export interface Language {
@@ -54,4 +52,38 @@ export interface Review {
   readonly timestamp: string
   readonly grade: Grade
   readonly elapsedTimeMs?: number
+}
+export interface LanguagePair {
+  targetLanguageCode: string
+  baseLanguageCode: string
+}
+
+export const languages: readonly Language[] = [
+  { code: 'en', name: 'English' },
+  { code: 'fr', name: 'French' },
+  { code: 'de', name: 'German' },
+  { code: 'it', name: 'Italian' },
+  { code: 'es', name: 'Spanish' },
+]
+
+export function languageName(code: string) {
+  return languages.find(language => language.code === code)?.name
+}
+
+export function validPair(pair: LanguagePair): boolean {
+  return pair.targetLanguageCode !== pair.baseLanguageCode &&
+    !!languageName(pair.targetLanguageCode) && !!languageName(pair.baseLanguageCode)
+}
+
+export function samePair(a: LanguagePair, b: LanguagePair): boolean {
+  return a.targetLanguageCode === b.targetLanguageCode && a.baseLanguageCode === b.baseLanguageCode
+}
+
+export function cardSides(card: CardRecord, note?: Note, deck?: Deck) {
+  if (!note || !deck || card.noteId !== note.id || note.deckId !== deck.id || !validPair(deck)) return null
+  const target = { text: note.targetText, code: deck.targetLanguageCode }
+  const base = { text: note.meaning, code: deck.baseLanguageCode }
+  if (card.type === 'recognition') return { prompt: target, answer: base }
+  if (card.type === 'production') return { prompt: base, answer: target }
+  return null
 }

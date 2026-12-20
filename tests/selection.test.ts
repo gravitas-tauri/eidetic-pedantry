@@ -8,7 +8,7 @@ const scheduler = createFsrsScheduler()
 const time = (day: number) => `2026-01-${String(day).padStart(2, '0')}T12:00:00.000Z`
 const usage = { newCards: 0, reviews: 0 }
 function item(id: string, isNew: boolean, day = 1): SelectionCard {
-  const card: Card = { id, schemaVersion: 1, noteId: id, deckId: 'default', type: 'recognition', schedulingState: scheduler.initialState(time(day)) }
+  const card: Card = { id, schemaVersion: 2, noteId: id, type: 'recognition', schedulingState: scheduler.initialState(time(day)) }
   if (!isNew) card.schedulingState = scheduler.review(card.schedulingState, 'easy', time(day))
   return { card, isNew }
 }

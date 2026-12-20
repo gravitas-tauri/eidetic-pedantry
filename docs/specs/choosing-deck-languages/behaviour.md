@@ -1,6 +1,6 @@
 # Choosing deck languages
 
-Status: planned. Issue [FD-23 #97](https://github.com/gravitas-tauri/eidetic-pedantry/issues/97). See the [implementation](implementation.md).
+Status: current. Issue [FD-23 #97](https://github.com/gravitas-tauri/eidetic-pedantry/issues/97). See the [implementation](implementation.md).
 
 ## Purpose
 
@@ -148,6 +148,8 @@ flowchart TD
 
 The note’s deck gives each answer a stable interpretation. A filtered session can combine different pairs without copying notes or changing the question. Reversing a question swaps the displayed sides and leaves grammar tied to the language being learned.
 
+Both roles offer the same five languages so English can also be studied. The permanent lock protects the interpretation of deleted notes in history. “Target text” covers single words as well as phrases.
+
 ## Acceptance scenarios
 
 | # | Path | Expected |
@@ -165,10 +167,3 @@ The note’s deck gives each answer a stable interpretation. A filtered session 
 | 11 | E8 | Close before or after reveal. Both schedules stay unchanged. |
 | 12 | J1 with J1 | Two windows save different notes with the same pair. One deck owns both. Deleting both keeps the pair fixed. |
 | 13 | J2 with J3 | In one queue, German–French recognition followed by German–English production prompts in German then English. Both use German grammar. |
-
-## Open questions
-
-1. Which languages are selectable? Proposed answer is the four capture languages plus English in either role. This permits French meanings without assuming English or requiring packs.
-2. Can a pair change? Proposed answer is free selection before the first note and a permanent lock thereafter. Deletion leaves history referring to the original pair. Editing an empty deck belongs to #34.
-3. Can [generated cards](https://github.com/gravitas-tauri/eidetic-pedantry/issues/41) belong elsewhere? Proposed answer is one owning deck per note, inherited by every card. Use tags or [filtered sessions](https://github.com/gravitas-tauri/eidetic-pedantry/issues/53) for other groupings.
-4. What names distinguish note content from card sides? Proposed answer is “Target text” and “Meaning”. “Phrase” already means several words in the [glossary](../../glossary.md).

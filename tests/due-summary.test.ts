@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { initialDeck } from './deck-fixture'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, ref } from 'vue'
 import type { Event } from '../src/core/events'
@@ -13,8 +14,9 @@ const now = '2026-03-08T12:00:00.000Z'
 const base = { schemaVersion: 1 as const, timestamp: '2026-03-01T00:00:00.000Z' }
 function cardEvents(id: string): Event[] {
   return [
-    { ...base, id: `a-${id}`, type: 'noteAdded', note: { id, schemaVersion: 1, front: 'front', back: 'back', languageCode: 'fr', tags: [] } },
-    { ...base, id: `b-${id}`, type: 'cardAdded', card: { id, schemaVersion: 1, noteId: id, deckId: 'd', type: 'recognition' } },
+    initialDeck,
+    { ...base, id: `a-${id}`, type: 'noteAdded', note: { id, schemaVersion: 2, targetText: 'front', meaning: 'back', deckId: 'default', tags: [] } },
+    { ...base, id: `b-${id}`, type: 'cardAdded', card: { id, schemaVersion: 2, noteId: id, type: 'recognition' } },
   ]
 }
 function review(id: string, cardId: string): Event {

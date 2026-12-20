@@ -25,7 +25,7 @@ async function mount(notes: number) {
   let id = 0
   let tick = 0
   const services = { scheduler, storage, clock: { now: () => new Date(Date.UTC(2026, 0, 1, 12) + ++tick * 1000).toISOString() }, ids: { generate: () => `id-${String(++id).padStart(4, '0')}` } }
-  for (let i = 0; i < notes; i++) await addNote({ front: `mot ${i}`, back: `word ${i}`, languageCode: 'fr', context: '', source: '' }, services)
+  for (let i = 0; i < notes; i++) await addNote({ targetText: `mot ${i}`, meaning: `word ${i}`, baseLanguageCode: 'en', targetLanguageCode: 'fr', context: '', source: '' }, services)
   vi.mocked(createServices).mockResolvedValueOnce(services as unknown as Services)
   const router = createRouter({ history: createMemoryHistory(), routes })
   await router.push('/')

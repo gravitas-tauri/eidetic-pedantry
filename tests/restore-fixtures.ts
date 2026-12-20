@@ -6,15 +6,15 @@ export const scheduler = createFsrsScheduler()
 export const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 12, minute)).toISOString()
 
 export function deck(id: string, minute: number, languageCode = 'fr'): Event {
-  return { id, schemaVersion: 1, timestamp: at(minute), type: 'deckChanged', deck: { id: 'default', schemaVersion: 1, name: 'Default', languageCode } }
+  return { id, schemaVersion: 1, timestamp: at(minute), type: 'deckChanged', deck: { id: 'default', schemaVersion: 2, name: 'Default', baseLanguageCode: 'en', targetLanguageCode: languageCode } }
 }
 
 /** A note with one recognition card, as events `${prefix}-a` and `${prefix}-b`. */
 export function noteWithCard(prefix: string, minute: number): Event[] {
   const timestamp = at(minute)
   return [
-    { id: `${prefix}-a`, schemaVersion: 1, timestamp, type: 'noteAdded', note: { id: prefix, schemaVersion: 1, front: `front ${prefix}`, back: `back ${prefix}`, languageCode: 'fr', tags: [] } },
-    { id: `${prefix}-b`, schemaVersion: 1, timestamp, type: 'cardAdded', card: { id: `${prefix}-card`, schemaVersion: 1, noteId: prefix, deckId: 'default', type: 'recognition' } },
+    { id: `${prefix}-a`, schemaVersion: 1, timestamp, type: 'noteAdded', note: { id: prefix, schemaVersion: 2, targetText: `front ${prefix}`, meaning: `back ${prefix}`, deckId: 'default', tags: [] } },
+    { id: `${prefix}-b`, schemaVersion: 1, timestamp, type: 'cardAdded', card: { id: `${prefix}-card`, schemaVersion: 2, noteId: prefix, type: 'recognition' } },
   ]
 }
 

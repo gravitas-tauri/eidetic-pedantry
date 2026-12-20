@@ -24,3 +24,30 @@ describe('browser services', () => {
     await expect(createServices()).rejects.toThrow()
   })
 })
+it('leaves incompatible local events untouched and releases the connection', async () => {
+  const { IDBFactory } = await import('fake-indexeddb')
+  vi.stubGlobal('indexedDB', new IDBFactory())
+  const services = await createServices()
+  services.closeStorage?.()
+  function open() {
+    return new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('eidetic-pedantry')
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+  }
+  const db = await open()
+  const legacy = { type: 'deckChanged', deck: { schemaVersion: 1, languageCode: 'fr' } }
+  const store = db.transaction('events', 'readwrite').objectStore('events')
+  store.add(legacy)
+  db.close()
+  await expect(createServices()).rejects.toThrow('Unsupported local')
+  const reopened = await open()
+  const events = await new Promise<unknown[]>((resolve, reject) => {
+    const read = reopened.transaction('events').objectStore('events').getAll()
+    read.onsuccess = () => resolve(read.result)
+    read.onerror = () => reject(read.error)
+  })
+  reopened.close()
+  expect(events).toEqual([legacy])
+})

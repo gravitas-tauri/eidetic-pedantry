@@ -1,15 +1,16 @@
+import type { LanguagePair } from '../../core/model'
 import { parseRows, readNotes } from './csv'
 import type { NoteDelimiter } from './csv'
 
 export type ImportDelimiter = NoteDelimiter | ';'
 export interface ImportRow {
   number: number
-  front: string
-  back: string
+  targetText: string
+  meaning: string
   context?: string
   source?: string
   tags: string[]
-  languageCode?: string
+  pair?: LanguagePair
   problem?: string
 }
 export interface NoteFile {
@@ -46,7 +47,8 @@ export function readNoteFile(text: string, selected?: ImportDelimiter): NoteFile
     try { parsed = parseRows(text, candidate) } catch (error) { syntaxError ??= error; continue }
     fallback ??= parsed
     const names = parsed[0]!.map((cell) => cell.trim().toLowerCase())
-    if ((parsed[0]![0] === 'eidetic-notes-v1' && candidate !== ';') || (names.includes('front') && names.includes('back'))) {
+    const appFile = names[0]?.startsWith('eidetic-notes-')
+    if (appFile ? parsed[0]![0] === 'eidetic-notes-v2' && candidate !== ';' : names.includes('front') && names.includes('back')) {
       rows = parsed
       delimiter = candidate
       break
@@ -55,9 +57,9 @@ export function readNoteFile(text: string, selected?: ImportDelimiter): NoteFile
   if (!rows && syntaxError) throw syntaxError
   if (!rows) throw new Error(`Unrecognised header: ${(fallback?.[0] ?? []).join(', ')}. Expected front and back.`)
   if (rows.length === 1) throw new Error('The file has a header but no rows.')
-  if (rows[0]![0] === 'eidetic-notes-v1') {
+  if (rows[0]![0] === 'eidetic-notes-v2') {
     const notes = readNotes(text, delimiter as NoteDelimiter)
-    return { layout: 'app', delimiter, ignoredColumns: ['id', 'schemaVersion'], rows: notes.map((note, i) => ({ number: i + 2, front: note.front, back: note.back, languageCode: note.languageCode, context: note.context, source: note.source, tags: note.tags })) }
+    return { layout: 'app', delimiter, ignoredColumns: ['id', 'schemaVersion'], rows: notes.map((note, i) => ({ number: i + 2, targetText: note.targetText, meaning: note.meaning, pair: { targetLanguageCode: note.targetLanguageCode, baseLanguageCode: note.baseLanguageCode }, context: note.context, source: note.source, tags: note.tags })) }
   }
   const names = rows[0]!.map((cell) => cell.trim().toLowerCase())
   if (new Set(names).size !== names.length) throw new Error('Repeated column name in header.')
@@ -66,6 +68,6 @@ export function readNoteFile(text: string, selected?: ImportDelimiter): NoteFile
   return {
     layout: 'simple', delimiter,
     ignoredColumns: rows[0]!.filter((_, i) => !known.includes(names[i]!)),
-    rows: rows.slice(1).map((row, i) => ({ number: i + 2, front: column(row, 'front'), back: column(row, 'back'), context: column(row, 'context'), source: column(row, 'source'), tags: [], ...(row.length > names.length ? { problem: 'Too many cells' } : {}) })).filter((row, i) => rows![i + 1]!.some((cell) => cell.trim())),
+    rows: rows.slice(1).map((row, i) => ({ number: i + 2, targetText: column(row, 'front'), meaning: column(row, 'back'), context: column(row, 'context'), source: column(row, 'source'), tags: [], ...(row.length > names.length ? { problem: 'Too many cells' } : {}) })).filter((row, i) => rows![i + 1]!.some((cell) => cell.trim())),
   }
 }

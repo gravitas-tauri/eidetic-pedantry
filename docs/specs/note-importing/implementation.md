@@ -23,11 +23,11 @@ Status: implemented. This is a companion to the [functional specification](behav
 
 ## Planning an import
 
-`planImport(rows, existingNotes, language)` is pure, with no storage or clock:
+`planImport(rows, existingNotes, pair)` is pure, with no storage or clock:
 
 - It marks problem rows, then duplicate notes, using a `Set` keyed on the NFC-normalised, trimmed front and back, seeded from the existing notes.
 - It returns the notes to add, the duplicate count and the problem list.
-- It is recalculated when the person changes language, without re-reading the file.
+- It is recalculated when the person changes either language, without re-reading the file.
 
 The existing notes come from one `Storage.readNotes()` call when the file is read.
 
@@ -35,14 +35,9 @@ The existing notes come from one `Storage.readNotes()` call when the file is rea
 
 `addNotes(inputs, services)` in `capture` saves a batch; `addNote` calls it with one input so that there is one event-building path:
 
-1. Read the log once and replay it once, to find the default deck and the latest timestamp.
-2. Reject the batch if the deck exists with a different language, as `addNote` does.
-3. Choose one timestamp, later than the observed maximum if necessary. Replay orders by timestamp then event ID.
-4. Generate every event ID up front, sort them, and assign them in order: `deckChanged` if needed, then each `noteAdded` followed by its `cardAdded`. This keeps file order and puts each note before its card.
-5. Record each card without scheduling state. Append validation derives the initial schedule from the batch timestamp.
-6. Call `appendEvents` once.
-
-The note input gains optional `tags`, defaulting to none, for the app layout. Importing 5,000 notes this way replays the log twice. Calling `addNote` in a loop would replay it twice per note.
+1. Build the provisional deck and each note and recognition card in file order. Assign sorted event IDs and copy tags from app rows.
+2. Call `appendEvents` once with the expected pair. The adapter replays the stored log under its write lock, reuses a matching deck and rejects a conflict.
+3. Set a common timestamp later than the log maximum as needed. Validate by replaying the combined log before committing. Replay derives initial schedules.
 
 The batch adds 2N events (and one for a new deck). Later reads replay them; see the [scheduling spec](../scheduling/implementation.md) on replay cost.
 

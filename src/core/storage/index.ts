@@ -1,6 +1,7 @@
 import { reduceEvents } from '../events'
 import type { Event } from '../events'
-import type { Card, JsonValue, Note } from '../model'
+import { DEFAULT_DECK_ID, samePair } from '../model'
+import type { Card, Deck, JsonValue, LanguagePair, Note } from '../model'
 import type { Scheduler } from '../scheduler'
 import type { RestoreExpectation, RestoreSource } from '../restore'
 
@@ -77,8 +78,9 @@ export function prepareNoteDeletion(log: readonly Event[], expected: Note, event
 export interface Storage {
   /** Append an event atomically; reject invalid logs without changing storage. */
   appendEvent(event: Event): Promise<void>
-  /** Append events in order atomically; reject invalid logs without changing storage. */
-  appendEvents(events: readonly Event[]): Promise<void>
+  /** Append atomically. Capture supplies its expected pair and a provisional
+   * deck creation as the first event, omitted when a matching deck exists. */
+  appendEvents(events: readonly Event[], capturePair?: LanguagePair): Promise<void>
   /** Atomically append an edit if the complete current note matches expected. */
   appendNoteEdit(expected: Note, edited: Note, eventId: string, now: string): Promise<void>
   /** Atomically append a deletion if the complete current note matches expected. */
@@ -91,6 +93,8 @@ export interface Storage {
   restoreBackup(backup: RestoreSource, expected: RestoreExpectation): Promise<void>
   /** Return events in append order, including events later undone. */
   readEvents(): Promise<readonly Event[]>
+  /** Return coherent content, language and card projections from one replay. */
+  readLibrary(): Promise<{ notes: readonly Note[], decks: readonly Deck[], cards: readonly Card[] }>
   readNotes(): Promise<readonly Note[]>
   readCards(): Promise<readonly Card[]>
   /** Return empty settings until explicitly saved. */
@@ -112,4 +116,32 @@ export interface Storage {
 /** An isolated storage instance that can remove all of its data. */
 export interface PurgeableStorage extends Storage {
   purge(): Promise<void>
+}
+
+export class DeckConflict extends Error {
+  constructor(readonly deck: Deck) {
+    super('Languages must match the default deck')
+  }
+}
+
+/** Recheck the capture snapshot under the adapter's exclusive write lock. */
+export function prepareAppend(log: readonly Event[], batch: readonly Event[], scheduler: Scheduler, pair?: LanguagePair) {
+  let pending = batch
+  if (pair) {
+    const deck = reduceEvents(log, scheduler).decks.find(item => item.id === DEFAULT_DECK_ID)
+    if (deck && !samePair(deck, pair)) throw new DeckConflict(deck)
+    const creation = batch[0]
+    if (creation?.type !== 'deckChanged' || creation.deck.id !== DEFAULT_DECK_ID || !samePair(creation.deck, pair)) {
+      throw new Error('Expected a matching default deck')
+    }
+    if (deck) pending = batch.slice(1)
+    const latest = log.reduce((max, event) => event.timestamp > max ? event.timestamp : max, '')
+    if (pending.length && latest >= pending[0]!.timestamp) {
+      if (latest === '9999-12-31T23:59:59.999Z') throw new Error('Cannot advance event timestamp')
+      const timestamp = new Date(Date.parse(latest) + 1).toISOString()
+      pending = pending.map(event => ({ ...event, timestamp }))
+    }
+  }
+  reduceEvents([...log, ...pending], scheduler)
+  return pending
 }

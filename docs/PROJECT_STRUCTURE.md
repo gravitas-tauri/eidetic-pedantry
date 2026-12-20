@@ -167,7 +167,7 @@ Modules reach storage, sync, audio etc. via injected ports (provided in `app/pro
 
 | Component | Responsibility |
 |---|---|
-| **model** | Types for `Note`, `Card`, `Deck`, `Language`, `ReviewEvent`. Cards reference notes; notes hold content, cards hold scheduling. |
+| **model** | Types for `Note`, `Card`, `Deck`, `Language`, `ReviewEvent`. Cards reference notes. Each note references a deck for its target and base languages. Notes hold content and cards hold scheduling. |
 | **events** | Append-only event definitions (`NoteAdded`, `NoteEdited`, `CardReviewed`, `DeckChanged`, ...). `reduce` rebuilds state. `merge` unions logs from multiple devices and dedupes by event ID. |
 | **scheduler** | `Scheduler` interface: given a card state, a grade and a time, return the next state and due date. FSRS adapter first. Others (SM-2) can be added without touching callers. |
 | **selection** | Decides what to test next. See 5.4. |
@@ -191,7 +191,7 @@ Modules reach storage, sync, audio etc. via injected ports (provided in `app/pro
 
 | Module | Responsibility | Phase |
 |---|---|---|
-| **capture** | Fast add form (front, back, context, source, tags), edit and delete, optional suggestion hooks later. Emits note and card events. | 0 |
+| **capture** | Fast add form (target text, meaning, context, source, tags), edit and delete, optional suggestion hooks later. Emits note and card events. | 0 |
 | **review** | The study session: show prompt, reveal or type answer, grade, undo, end-of-session summary. Calls `selection` for the queue and `scheduler` for updates. | 0 |
 | **decks** | Create decks, assign tags, browse and search notes, bulk actions, per-deck settings. | 1 |
 | **settings** | Active languages, daily limits, enabled card types, typed-answer strictness, theme. Per-user from day one. | 1 |

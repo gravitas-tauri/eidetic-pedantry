@@ -1,3 +1,4 @@
+import { initialDeck } from './deck-fixture'
 import { describe, expect, it, vi } from 'vitest'
 import type { Event } from '../src/core/events'
 import type { CardRecord, SchedulingState } from '../src/core/model'
@@ -21,9 +22,10 @@ function setup(events: Event[], time = now) {
 }
 
 function cardEvents(id: string): Event[] {
-  const card: CardRecord = { id, schemaVersion: 1, noteId: id, deckId: 'default', type: 'recognition' }
+  const card: CardRecord = { id, schemaVersion: 2, noteId: id, type: 'recognition' }
   return [
-    { id: `a-${id}`, schemaVersion: 1, timestamp: '2025-12-01T00:00:00.000Z', type: 'noteAdded', note: { id, schemaVersion: 1, front: id, back: id, languageCode: 'fr', tags: [] } },
+    initialDeck,
+    { id: `a-${id}`, schemaVersion: 1, timestamp: '2025-12-01T00:00:00.000Z', type: 'noteAdded', note: { id, schemaVersion: 2, targetText: id, meaning: id, deckId: 'default', tags: [] } },
     { id: `b-${id}`, schemaVersion: 1, timestamp: '2025-12-01T00:00:01.000Z', type: 'cardAdded', card },
   ]
 }
@@ -142,7 +144,7 @@ describe('gradeCard', () => {
     await storage.appendEvents(cardEvents('x'))
     const services = { storage, scheduler, clock: { now: () => now }, ids: { generate: () => 'review-id' } }
     await gradeCard('x', 'hard', services)
-    expect((await storage.readEvents()).map(event => event.type)).toEqual(['noteAdded', 'cardAdded', 'cardReviewed'])
+    expect((await storage.readEvents()).map(event => event.type)).toEqual(['deckChanged', 'noteAdded', 'cardAdded', 'cardReviewed'])
     expect(await storage.readCards()).toHaveLength(1)
   })
   it('appends a review without scheduling state', async () => {

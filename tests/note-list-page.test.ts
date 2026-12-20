@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { initialDeck } from './deck-fixture'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createApp, h, shallowRef } from 'vue'
 import { RouterView } from 'vue-router'
@@ -8,7 +9,7 @@ import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createMemoryStorage } from '../src/infra/storage/memory'
 import type { Note } from '../src/core/model'
 
-const note: Note = { id: 'n', schemaVersion: 1, front: 'bonjour', back: 'hello', languageCode: 'fr', tags: [] }
+const note: Note = { id: 'n', schemaVersion: 2, targetText: 'bonjour', meaning: 'hello', deckId: 'default', tags: [] }
 const time = '2026-01-01T12:00:00.000Z'
 let cleanup: (() => void) | undefined
 afterEach(() => { cleanup?.(); cleanup = undefined; vi.restoreAllMocks() })
@@ -37,7 +38,7 @@ it('shows loading and empty states', async () => {
 it('reports read failures and retries without showing an empty list', async () => {
   const { container, storage } = await setup('/')
   const failure = new Error('private storage detail')
-  vi.spyOn(storage, 'readNotes').mockRejectedValueOnce(failure)
+  vi.spyOn(storage, 'readLibrary').mockRejectedValueOnce(failure)
   const report = vi.spyOn(console, 'error').mockImplementation(() => {})
   await router.push('/library')
   await vi.waitFor(() => expect(container.querySelector('[role="alert"]')?.textContent).toContain('Could not load'))
@@ -69,10 +70,10 @@ it.each(['front', 'back', 'context', 'source', 'language'])('confirms before dis
   expect(confirm).toHaveBeenCalledTimes(2)
 })
 
-const second: Note = { ...note, id: 'm', front: 'merci', back: 'thank you' }
-const card = (id: string, noteId: string) => ({ id: `card-${id}`, schemaVersion: 1 as const, timestamp: time, type: 'cardAdded' as const, card: { id, schemaVersion: 1, noteId, deckId: 'default', type: 'recognition' as const } })
+const second: Note = { ...note, id: 'm', targetText: 'merci', meaning: 'thank you' }
+const card = (id: string, noteId: string) => ({ id: `card-${id}`, schemaVersion: 1 as const, timestamp: time, type: 'cardAdded' as const, card: { id, schemaVersion: 2, noteId, type: 'recognition' as const } })
 async function seed(storage: Awaited<ReturnType<typeof setup>>['storage']) {
-  await storage.appendEvent({ id: 'add', schemaVersion: 1, timestamp: time, type: 'noteAdded', note })
+  await storage.appendEvents([initialDeck, { id: 'add', schemaVersion: 1, timestamp: time, type: 'noteAdded', note }])
   await storage.appendEvent(card('c1', 'n'))
   await storage.appendEvent({ id: 'add-m', schemaVersion: 1, timestamp: time, type: 'noteAdded', note: second })
   await storage.appendEvent(card('c2', 'm'))
@@ -133,7 +134,7 @@ it('reports a stale delete in the dialog and reloads the list on cancel (E6)', a
   await vi.waitFor(() => expect(container.textContent).toContain('2 notes'))
   container.querySelector<HTMLButtonElement>('button[aria-label="Delete merci"]')!.click()
   await vi.waitFor(() => expect(dialog(container).open).toBe(true))
-  await storage.appendNoteEdit(second, { ...second, back: 'thanks' }, 'other', time)
+  await storage.appendNoteEdit(second, { ...second, meaning: 'thanks' }, 'other', time)
   buttonIn(dialog(container), 'Delete note').click()
   await vi.waitFor(() => expect(dialog(container).textContent).toContain('changed or was deleted elsewhere. Nothing was deleted.'))
   expect(buttonIn(dialog(container), 'Delete note').disabled).toBe(true)

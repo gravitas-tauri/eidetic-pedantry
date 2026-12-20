@@ -2,7 +2,8 @@ import { reduceEvents } from '../../core/events'
 import type { Event } from '../../core/events'
 import { restoredSettings, StaleRestoreError, verifyRestore } from '../../core/restore'
 import type { Scheduler } from '../../core/scheduler'
-import { prepareNoteDeletion, prepareNoteEdit, prepareSettingsRecovery } from '../../core/storage'
+import type { LanguagePair } from '../../core/model'
+import { prepareAppend, prepareNoteDeletion, prepareNoteEdit, prepareSettingsRecovery } from '../../core/storage'
 import type { PurgeableStorage, Settings, SettingsRecoveryEntry } from '../../core/storage'
 
 /** Create isolated, non-persistent storage, primarily for tests. */
@@ -11,10 +12,9 @@ export function createMemoryStorage(scheduler: Scheduler): PurgeableStorage {
   let settings: Settings = {}
   const recoveryLog: SettingsRecoveryEntry[] = []
 
-  async function appendEvents(batch: readonly Event[]): Promise<void> {
+  async function appendEvents(batch: readonly Event[], pair?: LanguagePair): Promise<void> {
     const copy = structuredClone(batch)
-    reduceEvents([...events, ...copy], scheduler)
-    for (const event of copy) events.push(event)
+    for (const event of prepareAppend(events, copy, scheduler, pair)) events.push(event)
   }
 
   return {
@@ -46,6 +46,10 @@ export function createMemoryStorage(scheduler: Scheduler): PurgeableStorage {
     },
     async readEvents() {
       return structuredClone(events)
+    },
+    async readLibrary() {
+      const { notes, decks, cards } = reduceEvents(events, scheduler)
+      return { notes, decks, cards }
     },
     async readNotes() {
       return reduceEvents(events, scheduler).notes

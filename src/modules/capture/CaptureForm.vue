@@ -1,41 +1,42 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import { languages, languageName, validPair, type LanguagePair } from '../../core/model'
+import LanguageChoices from '../../shared/LanguageChoices.vue'
+import type { CaptureInput } from './index'
 
 const props = defineProps<{
-  languageCode: string | null
+  pair: LanguagePair | null
   busy: boolean
   error: string | null
   saved: boolean
 }>()
 
-const emit = defineEmits<{
-  submit: [payload: { front: string; back: string; languageCode: string; context: string; source: string }]
-}>()
-
-const languages = [
-  { code: 'fr', name: 'French' },
-  { code: 'de', name: 'German' },
-  { code: 'es', name: 'Spanish' },
-  { code: 'it', name: 'Italian' },
-]
-const selectedLanguage = ref('')
-const front = ref('')
-const back = ref('')
+const emit = defineEmits<{ submit: [payload: CaptureInput] }>()
+const choices = ref({ targetLanguageCode: '', baseLanguageCode: '' })
+const selected = computed(() => props.pair ?? choices.value)
+const target = ref<HTMLTextAreaElement>()
+const targetText = ref('')
+const meaning = ref('')
 const context = ref('')
 const source = ref('')
 const validationAttempted = ref(false)
-const frontInvalid = computed(() => validationAttempted.value && !front.value.trim())
-const backInvalid = computed(() => validationAttempted.value && !back.value.trim())
-const fixedLanguage = computed(() => languages.find((language) => language.code === props.languageCode)?.name ?? props.languageCode)
-const dirty = computed(() => Boolean(front.value || back.value || context.value || source.value || (props.languageCode === null && selectedLanguage.value)))
+const targetInvalid = computed(() => validationAttempted.value && !targetText.value.trim())
+const meaningInvalid = computed(() => validationAttempted.value && !meaning.value.trim())
+const dirty = computed(() => Boolean(targetText.value || meaning.value || context.value || source.value ||
+  (!props.pair && (choices.value.targetLanguageCode || choices.value.baseLanguageCode))))
+
+watch(() => props.busy, busy => {
+  if (!busy && props.error) void nextTick(() => target.value?.focus())
+})
 
 defineExpose({ dirty })
 
 watch(() => props.saved, (saved, wasSaved) => {
   if (saved && !wasSaved) {
+    void nextTick(() => target.value?.focus())
     validationAttempted.value = false
-    front.value = ''
-    back.value = ''
+    targetText.value = ''
+    meaning.value = ''
     context.value = ''
     source.value = ''
   }
@@ -43,17 +44,26 @@ watch(() => props.saved, (saved, wasSaved) => {
 
 function submit(event: Event) {
   const form = event.currentTarget as HTMLFormElement
-  if (props.busy || !form.reportValidity()) return
+  if (props.busy) return
   validationAttempted.value = true
-  if (!front.value.trim() || !back.value.trim()) return
-  const languageCode = props.languageCode ?? selectedLanguage.value
-  if (!languageCode) return
-  emit('submit', { front: front.value, back: back.value, languageCode, context: context.value, source: source.value })
+  const { targetLanguageCode, baseLanguageCode } = selected.value
+  if (!validPair(selected.value)) {
+    form.querySelectorAll('select')[targetLanguageCode ? 1 : 0]?.focus()
+    return
+  }
+  if (!targetText.value.trim() || !meaning.value.trim()) {
+    form.querySelectorAll('textarea')[targetText.value.trim() ? 1 : 0]?.focus()
+    return
+  }
+  emit('submit', { targetText: targetText.value, meaning: meaning.value, targetLanguageCode, baseLanguageCode, context: context.value, source: source.value })
 }
 </script>
 
 <template>
-  <form @submit.prevent="submit">
+  <form
+    novalidate
+    @submit.prevent="submit"
+  >
     <fieldset
       class="form-panel"
       :disabled="busy"
@@ -61,59 +71,49 @@ function submit(event: Event) {
       <legend class="visually-hidden">
         Quick add
       </legend>
-      <p v-if="languageCode === null">
-        Choose the language for your default deck. It cannot be changed here later.
-      </p>
-      <label v-if="languageCode === null">
-        Language
-        <select
-          v-model="selectedLanguage"
-          required
+      <template v-if="!pair">
+        <p>Choose two different languages. They stay fixed after the first save.</p>
+        <LanguageChoices
+          v-model="choices"
+          :languages="languages"
+        />
+        <p
+          v-if="validationAttempted && !validPair(selected)"
+          role="alert"
         >
-          <option
-            value=""
-            disabled
-          >Choose a language</option>
-          <option
-            v-for="language in languages"
-            :key="language.code"
-            :value="language.code"
-          >{{ language.name }}</option>
-        </select>
-      </label>
-      <p
-        v-else
-        class="muted"
-      >
-        Language: {{ fixedLanguage }}
-      </p>
-      <label>Front (target language) <textarea
-        v-model="front"
+          Choose two different languages.
+        </p>
+      </template>
+      <label>Target text{{ selected.targetLanguageCode ? ' (' + languageName(selected.targetLanguageCode) + ')' : '' }} <textarea
+        ref="target"
+        v-model="targetText"
+        :lang="selected.targetLanguageCode || undefined"
         required
-        :aria-invalid="frontInvalid ? 'true' : undefined"
-        :aria-describedby="frontInvalid ? 'front-error' : undefined"
+        :aria-invalid="targetInvalid ? 'true' : undefined"
+        :aria-describedby="targetInvalid ? 'targetText-error' : undefined"
       /></label>
       <p
-        v-if="frontInvalid"
-        id="front-error"
+        v-if="targetInvalid"
+        id="targetText-error"
         role="alert"
         class="field-error"
       >
-        Enter text for the front.
+        Enter target text.
       </p>
-      <label>Back (English meaning) <textarea
-        v-model="back"
+      <label>Meaning{{ selected.baseLanguageCode ? ' (' + languageName(selected.baseLanguageCode) + ')' : '' }} <textarea
+        v-model="meaning"
+        :lang="selected.baseLanguageCode || undefined"
         required
-        :aria-invalid="backInvalid ? 'true' : undefined"
-        :aria-describedby="backInvalid ? 'back-error' : undefined"
+        :aria-invalid="meaningInvalid ? 'true' : undefined"
+        :aria-describedby="meaningInvalid ? 'meaning-error' : undefined"
       /></label>
       <p
-        v-if="backInvalid"
-        id="back-error"
+        v-if="meaningInvalid"
+        id="meaning-error"
         role="alert"
         class="field-error"
       >
-        Enter text for the back.
+        Enter a meaning.
       </p>
       <label>Context (optional) <textarea v-model="context" /></label>
       <label>Source (optional) <input

@@ -158,7 +158,7 @@ it('shows the full details when there is no clipboard API', async () => {
 it('refuses a conflicting backup and writes none of its events (E5)', async () => {
   const backup = backupEvents(2)
   const changed = structuredClone(backup.slice(0, 2))
-  if (changed[1]!.type === 'noteAdded') changed[1]!.note.front = 'changed'
+  if (changed[1]!.type === 'noteAdded') changed[1]!.note.targetText = 'changed'
   const { container, storage } = await setup(changed)
   const error = vi.spyOn(console, 'error')
   select(container, writeJsonBackup(backup, { goal: 1 }))
@@ -173,7 +173,7 @@ it('refuses a backup that cannot be combined (E6)', async () => {
   const { container, storage } = await setup([deck('d-deck', 0, 'fr')])
   select(container, writeJsonBackup([deck('b-deck', 1, 'de')], {}))
   await vi.waitFor(() => expect(text(container)).toContain('This backup cannot be combined with the data on this device.'))
-  expect(text(container)).toContain('changes the default deck language from French to German.')
+  expect(text(container)).toContain('changes a deck language from French to German.')
   expect(await storage.readEvents()).toHaveLength(1)
 })
 

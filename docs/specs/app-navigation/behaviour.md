@@ -35,7 +35,7 @@ flowchart TD
 
 1. **App** shows the [header](#frame) with the app icon and "Study", the session setup below it, and the tabs **Study**, **Library** and **Data** at the bottom with **Study** marked as current.
 2. **Person** selects the **Library** tab.
-3. **App** shows "Library" in the header and **+ Add** at its right. The body starts with "42 notes", followed by the list. Each row shows the note's front, its back and its number of cards, such as "der Lehrer · teacher · 1 card". Focus moves to the page title.
+3. **App** shows "Library" in the header and **+ Add** at its right. The body starts with "42 notes", followed by the list. Each row shows the note's target text, its meaning and its number of cards, such as "der Lehrer · teacher · 1 card". Focus moves to the page title.
 4. **Person** selects **Edit** on "der Lehrer".
 5. **App** shows "Edit note" in the header, with a back button labelled "Back to Library" where the icon was. **Library** stays marked as the current tab.
 6. **Person** corrects the back, selects **Save**, then selects the back button.
@@ -70,7 +70,7 @@ flowchart TD
 **Start.** Library.
 
 1. **Person** selects **Delete** on "die Brille".
-2. **App** opens a dialog over the list, titled "Delete note?". It shows the note's front and back and "This deletes the note and its 1 card. Review history is kept in the event log." The card count matches the note: "its 3 cards" for a note with 3 cards. It offers **Cancel** and **Delete note**, and moves focus to **Cancel**.
+2. **App** opens a dialog over the list, titled "Delete note?". It shows the note's target text and meaning and "This deletes the note and its 1 card. Review history is kept in the event log." The card count matches the note: "its 3 cards" for a note with 3 cards. It offers **Cancel** and **Delete note**, and moves focus to **Cancel**.
 3. **Person** selects **Delete note**.
 4. **App** closes the dialog, removes "die Brille" from the list, shows "41 notes" and announces "Note deleted". Focus moves to the next row's **Edit**, or to "No notes yet." when the list is empty.
 
@@ -143,7 +143,7 @@ Every page has three parts, in this order.
 | Part | Contents | Notes |
 | --- | --- | --- |
 | Header | One row. On the left, the app icon on area pages, or a back button on sub-pages. Then the page title. On the right, at most one page action, such as **+ Add** or **End session**. | The page title is the page's main heading. It is small (about 20 px), so the header stays one row. |
-| Body | The page content. It may start with one line of context, such as "42 notes" or "Front and back are required.", when that tells the person something. | No section label, large title or app name. |
+| Body | The page content. It may start with one line of context, such as "42 notes" or "Target text and meaning are required.", when that tells the person something. | No section label, large title or app name. |
 | Tabs | **Study**, **Library**, **Data**, with the current area marked. | Hidden during a session, during a purge and on the storage error. |
 
 The app name never appears in the frame. It remains the installed app's name and part of the browser tab title, such as "Library · Eidetic Pedantry".
@@ -214,7 +214,7 @@ Any other address opens Study.
 
 | # | Path | Expected |
 | --- | --- | --- |
-| 1 | J1 | Each area page shows the icon, its title and the tabs with the right tab current. Library rows show front, back and card count. Edit note shows "Back to Library" and **Library** current. Back returns to the Library with the saved change. Data shows four panels, with purge in the danger style. |
+| 1 | J1 | Each area page shows the icon, its title and the tabs with the right tab current. Library rows show target text, meaning and card count. Edit note shows "Back to Library" and **Library** current. Back returns to the Library with the saved change. Data shows four panels, with purge in the danger style. |
 | 2 | J1 at 390 px and 1024 px | Under 768 px the tabs are at the bottom. At 1024 px they are in the header and the body is at most 880 px wide. No horizontal scrolling. |
 | 3 | J1 by keyboard | Every tab, back button and header action can be reached and activated by keyboard. Focus moves to the page title after each navigation. |
 | 4 | J2 | During the session there are no tabs and the header shows "Card *n* of *m*", **End session** and progress. The summary shows the tabs with **Study** current. |

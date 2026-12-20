@@ -1,6 +1,6 @@
 # Choosing deck languages
 
-Status: planned. [FD-23 #97](https://github.com/gravitas-tauri/eidetic-pedantry/issues/97) · [Behaviour](behaviour.md) · [Project structure](../../PROJECT_STRUCTURE.md)
+Status: current. [FD-23 #97](https://github.com/gravitas-tauri/eidetic-pedantry/issues/97) · [Behaviour](behaviour.md) · [Project structure](../../PROJECT_STRUCTURE.md)
 
 ## Boundaries and design
 
@@ -17,15 +17,11 @@ Modules consume core types and ports through their public interfaces. App compos
 
 ## Persistence and limits
 
-Version the affected event payloads and validate the same shapes at write, replay and restore boundaries. Use a fresh store for testing. The issue assumes an explicit purge before rollout. Never silently clear a store, infer a base language or rewrite the append-only log. Detect incompatible versions before accepting writes or merging a backup. Coordinate the incompatibility message and recovery route with restore before rollout. No legacy converter is included.
+The [file formats](../../file-formats.md) use version 2 deck, note and card records. Startup checks the log before exposing services. Incompatible records block opening and leave the database intact. A compatible build is needed for backup before any deliberate purge. There is no conversion or automatic deletion.
 
-Replay takes one pass over the events and one extra set entry per deck ever used. Each card needs two map lookups after loading the card. The local catalogue needs no network request or pack download. The pair validator checks codes only.
+[Restore](../restore-backup/behaviour.md) compares each shared deck’s final pair in the two histories at preview and commit. Two creations can sort before either first note, so replaying the merged history alone could silently reinterpret one source. [Import](../note-importing/behaviour.md) checks both codes against the selected pair. Simple rows use the selected pair.
 
-## Documents to coordinate
-
-- [Glossary](../../glossary.md) defines the terms. Align the [rough spec](../../Language%20Flashcard%20App%20Rough%20Spec.md) and project structure model sketches with the agreed fields and directions.
-- Align [note editing](../note-editing/behaviour.md), [navigation](../app-navigation/behaviour.md) and [study](../study-session/behaviour.md) with J1–J3 during implementation.
-- Resolve the versioned file layout and first-deck choice in [note importing](../note-importing/behaviour.md) before enabling writes from files. A single languageCode cannot encode a pair. Coordinate event versions and diagnostics across [backup](../backup-data/behaviour.md), [restore](../restore-backup/behaviour.md) and [repair](../repair-local-data/behaviour.md).
+[Replay](../scheduling/implementation.md) sorts the log and tracks one additional set entry per deck ever used. [Library and editing](../note-editing/implementation.md) read notes, cards and decks in one snapshot. [Study](../study-session/behaviour.md) indexes its snapshot by ID for two lookups per card. The catalogue needs no network request or pack download.
 
 ## Verification
 
