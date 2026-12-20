@@ -15,7 +15,10 @@ afterEach(() => { cleanup?.(); cleanup = undefined; vi.restoreAllMocks() })
 async function setup(path = '/library/n/edit', seed = true) {
   const scheduler = createFsrsScheduler()
   const storage = createMemoryStorage(scheduler)
-  if (seed) await storage.appendEvent({ id: 'add', schemaVersion: 1, timestamp: time, type: 'noteAdded', note })
+  if (seed) {
+    await storage.appendEvent({ id: 'add', schemaVersion: 1, timestamp: time, type: 'noteAdded', note })
+    await storage.appendEvent({ id: 'card', schemaVersion: 1, timestamp: time, type: 'cardAdded', card: { id: 'c', schemaVersion: 1, noteId: 'n', deckId: 'default', type: 'recognition' } })
+  }
   const services = { scheduler, storage, clock: { now: () => time }, ids: { generate: () => 'edit' } }
   await router.push(path)
   await router.isReady()
@@ -38,6 +41,8 @@ function submit(container: HTMLElement) {
 function button(container: HTMLElement, text: string) {
   return [...container.querySelectorAll('button')].find(item => item.textContent?.includes(text))!
 }
+const dialog = (container: HTMLElement) => container.querySelector('dialog')!
+const dialogButton = (container: HTMLElement, text: string) => button(dialog(container), text)
 
 it('opens a direct route, validates, retains failed entries and saves', async () => {
   const { container, storage } = await setup()
@@ -127,39 +132,62 @@ it('retains the draft when the note was deleted and reload cannot find it', asyn
   expect(event.defaultPrevented).toBe(true)
 })
 
-it('confirms deletion, warns about a draft, and navigates without a second guard prompt', async () => {
+it('confirms deletion in a dialog, warns about a draft, and navigates without a second guard prompt (J3, E5)', async () => {
   const { container, storage } = await setup()
   await vi.waitFor(() => expect(container.querySelector('form')).not.toBeNull())
   const front = container.querySelector('textarea')!
   input(front, 'draft')
   await nextTick()
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
-  button(container, 'Delete note').click()
-  expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/note and its cards.*event log and review history.*unsaved draft/i))
+  const confirm = vi.spyOn(window, 'confirm')
+  const open = button(container, 'Delete note')
+  open.focus()
+  open.click()
+  await vi.waitFor(() => expect(dialog(container).open).toBe(true))
+  expect(dialog(container).textContent).toContain('This deletes the note and its 1 card. Review history is kept in the event log.')
+  expect(dialog(container).textContent).toContain('Your unsaved changes will be lost.')
+  expect(document.activeElement).toBe(dialogButton(container, 'Cancel'))
+
+  dialogButton(container, 'Cancel').click()
+  await vi.waitFor(() => expect(dialog(container).open).toBe(false))
+  expect(document.activeElement).toBe(open)
   expect(await storage.readNotes()).toEqual([note])
   expect(front.value).toBe('draft')
-  button(container, 'Delete note').click()
+
+  open.click()
+  await vi.waitFor(() => expect(dialog(container).open).toBe(true))
+  dialogButton(container, 'Delete note').click()
   await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'))
-  expect(confirm).toHaveBeenCalledTimes(2)
+  expect(router.options.history.state?.notice).toBe('Note deleted')
+  expect(confirm).not.toHaveBeenCalled()
   expect(await storage.readNotes()).toEqual([])
 })
 
-it('retains the draft on deletion errors and stale conflicts, allowing reload', async () => {
+it('keeps the dialog open on deletion errors and stale conflicts, retaining the draft (E6)', async () => {
   const { container, storage } = await setup()
   await vi.waitFor(() => expect(container.querySelector('form')).not.toBeNull())
   const front = container.querySelector('textarea')!
   input(front, 'draft')
-  vi.spyOn(window, 'confirm').mockReturnValue(true)
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.spyOn(storage, 'appendNoteDeletion').mockRejectedValueOnce(new Error('disk'))
   button(container, 'Delete note').click()
-  await vi.waitFor(() => expect(container.textContent).toContain('Could not delete'))
+  await vi.waitFor(() => expect(dialog(container).open).toBe(true))
+  dialogButton(container, 'Delete note').click()
+  await vi.waitFor(() => expect(dialog(container).textContent).toContain('Could not delete your note. Nothing was deleted.'))
+  expect(dialog(container).open).toBe(true)
+  expect(dialogButton(container, 'Delete note').disabled).toBe(false)
   expect(front.value).toBe('draft')
+
   await storage.appendNoteEdit(note, { ...note, back: 'changed' }, 'other', time)
-  button(container, 'Delete note').click()
-  await vi.waitFor(() => expect(container.textContent).toContain('changed or was deleted'))
+  dialogButton(container, 'Delete note').click()
+  await vi.waitFor(() => expect(dialog(container).textContent).toContain('changed or was deleted elsewhere'))
+  expect(dialogButton(container, 'Delete note').disabled).toBe(true)
+  dialogButton(container, 'Cancel').click()
+  await vi.waitFor(() => expect(dialog(container).open).toBe(false))
+  expect(container.textContent).toContain('Reload to see the latest note')
   expect(front.value).toBe('draft')
   expect(button(container, 'Delete note').disabled).toBe(true)
+  expect((await storage.readNotes())[0]?.back).toBe('changed')
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
   button(container, 'Reload note').click()
   await vi.waitFor(() => expect(container.querySelectorAll('textarea')[1]!.value).toBe('changed'))
 })
@@ -167,16 +195,18 @@ it('retains the draft on deletion errors and stale conflicts, allowing reload', 
 it('blocks duplicate actions and navigation while deletion is in flight', async () => {
   const { container, storage } = await setup()
   await vi.waitFor(() => expect(container.querySelector('form')).not.toBeNull())
-  vi.spyOn(window, 'confirm').mockReturnValue(true)
   let finish!: () => void
   const pending = new Promise<void>(resolve => { finish = resolve })
   const append = vi.spyOn(storage, 'appendNoteDeletion').mockReturnValue(pending)
   button(container, 'Delete note').click()
-  button(container, 'Delete note').click()
+  await vi.waitFor(() => expect(dialog(container).open).toBe(true))
+  dialogButton(container, 'Delete note').click()
+  dialogButton(container, 'Delet').click()
   submit(container)
   await nextTick()
   expect(append).toHaveBeenCalledTimes(1)
-  expect(container.textContent).toContain('Deleting…')
+  expect(dialog(container).textContent).toContain('Deleting…')
+  expect(dialogButton(container, 'Cancel').disabled).toBe(true)
   await router.push('/')
   expect(router.currentRoute.value.path).toBe('/library/n/edit')
   finish()

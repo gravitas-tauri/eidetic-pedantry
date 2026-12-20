@@ -30,7 +30,7 @@ async function setup(path = '/library') {
 
 it('shows loading and empty states', async () => {
   const { container } = await setup()
-  expect(container.querySelector('[role="status"]')?.textContent).toContain('Loading notes')
+  expect(container.querySelector('[role="status"]:not(.visually-hidden)')?.textContent).toContain('Loading notes')
   await vi.waitFor(() => expect(container.textContent).toContain('No notes yet'))
 })
 
@@ -68,19 +68,88 @@ it.each(['front', 'back', 'context', 'source', 'language'])('confirms before dis
   expect(confirm).toHaveBeenCalledTimes(2)
 })
 
-it('navigates from the Library to a note and refreshes the list after deletion', async () => {
-  const { container, storage } = await setup('/')
+const second: Note = { ...note, id: 'm', front: 'merci', back: 'thank you' }
+const card = (id: string, noteId: string) => ({ id: `card-${id}`, schemaVersion: 1 as const, timestamp: time, type: 'cardAdded' as const, card: { id, schemaVersion: 1, noteId, deckId: 'default', type: 'recognition' as const } })
+async function seed(storage: Awaited<ReturnType<typeof setup>>['storage']) {
   await storage.appendEvent({ id: 'add', schemaVersion: 1, timestamp: time, type: 'noteAdded', note })
+  await storage.appendEvent(card('c1', 'n'))
+  await storage.appendEvent({ id: 'add-m', schemaVersion: 1, timestamp: time, type: 'noteAdded', note: second })
+  await storage.appendEvent(card('c2', 'm'))
+  await storage.appendEvent(card('c3', 'm'))
+}
+const dialog = (container: HTMLElement) => container.querySelector('dialog')!
+const buttonIn = (element: Element, label: string) => [...element.querySelectorAll('button')].find(item => item.textContent?.trim() === label)!
+
+it('lists each note with its back and card count, and links to its edit page (J1.3)', async () => {
+  const { container, storage } = await setup('/')
+  await seed(storage)
   await router.push({ name: 'library' })
-  await vi.waitFor(() => expect(container.textContent).toContain('bonjour — hello'))
-  const noteLink = [...container.querySelectorAll('a')].find(link => link.textContent?.includes('bonjour'))!
-  expect(noteLink.getAttribute('href')).toBe('#/library/n/edit')
-  noteLink.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('2 notes'))
+  const rows = [...container.querySelectorAll('li')].map(row => row.textContent?.replace(/\s+/g, ' ').trim())
+  expect(rows).toEqual(['bonjourhello · 1 card Edit Delete', 'mercithank you · 2 cards Edit Delete'])
+  const edit = container.querySelector<HTMLAnchorElement>('a[aria-label="Edit bonjour"]')!
+  expect(edit.getAttribute('href')).toBe('#/library/n/edit')
+  edit.click()
   await vi.waitFor(() => expect(container.querySelector('form')).not.toBeNull())
-  vi.spyOn(window, 'confirm').mockReturnValue(true)
-  const deleteButton = [...container.querySelectorAll('button')].find(button => button.textContent?.includes('Delete note'))!
-  deleteButton.click()
-  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'))
-  await vi.waitFor(() => expect(container.textContent).toContain('No notes yet'))
+})
+
+it('deletes from the list in a dialog, keeping the place and announcing it (J3, E5)', async () => {
+  const { container, storage } = await setup('/')
+  await seed(storage)
+  await router.push({ name: 'library' })
+  await vi.waitFor(() => expect(container.textContent).toContain('2 notes'))
+  const remove = container.querySelector<HTMLButtonElement>('button[aria-label="Delete bonjour"]')!
+  remove.focus()
+  remove.click()
+  await vi.waitFor(() => expect(dialog(container).open).toBe(true))
+  expect(dialog(container).textContent).toContain('bonjour')
+  expect(dialog(container).textContent).toContain('This deletes the note and its 1 card.')
+  expect(document.activeElement).toBe(buttonIn(dialog(container), 'Cancel'))
+
+  dialog(container).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  await vi.waitFor(() => expect(dialog(container).open).toBe(false))
+  expect(document.activeElement).toBe(remove)
+  expect(await storage.readNotes()).toHaveLength(2)
+
+  remove.click()
+  await vi.waitFor(() => expect(dialog(container).open).toBe(true))
+  buttonIn(dialog(container), 'Delete note').click()
+  await vi.waitFor(() => expect(container.textContent).toContain('1 note'))
+  expect(dialog(container).open).toBe(false)
   expect(container.textContent).not.toContain('bonjour')
+  expect(container.querySelector('.visually-hidden[role="status"]')?.textContent?.trim()).toBe('Note deleted')
+  expect(document.activeElement).toBe(container.querySelector('a[aria-label="Edit merci"]'))
+  expect((await storage.readNotes()).map(item => item.id)).toEqual(['m'])
+  const events = await storage.readEvents()
+  expect(events).toContainEqual(card('c1', 'n'))
+  expect(events[events.length - 1]).toMatchObject({ type: 'noteDeleted', noteId: 'n' })
+})
+
+it('reports a stale delete in the dialog and reloads the list on cancel (E6)', async () => {
+  const { container, storage } = await setup('/')
+  await seed(storage)
+  await router.push({ name: 'library' })
+  await vi.waitFor(() => expect(container.textContent).toContain('2 notes'))
+  container.querySelector<HTMLButtonElement>('button[aria-label="Delete merci"]')!.click()
+  await vi.waitFor(() => expect(dialog(container).open).toBe(true))
+  await storage.appendNoteEdit(second, { ...second, back: 'thanks' }, 'other', time)
+  buttonIn(dialog(container), 'Delete note').click()
+  await vi.waitFor(() => expect(dialog(container).textContent).toContain('changed or was deleted elsewhere. Nothing was deleted.'))
+  expect(buttonIn(dialog(container), 'Delete note').disabled).toBe(true)
+  buttonIn(dialog(container), 'Cancel').click()
+  await vi.waitFor(() => expect(container.textContent).toContain('thanks · 2 cards'))
+  expect(await storage.readNotes()).toHaveLength(2)
+})
+
+it('announces a deletion made on the edit page when returning to the list', async () => {
+  const { container, storage } = await setup('/')
+  await seed(storage)
+  await router.push('/library/n/edit')
+  await vi.waitFor(() => expect(container.querySelector('form')).not.toBeNull())
+  buttonIn(container, 'Delete note').click()
+  await vi.waitFor(() => expect(dialog(container).open).toBe(true))
+  buttonIn(dialog(container), 'Delete note').click()
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'))
+  await vi.waitFor(() => expect(container.textContent).toContain('1 note'))
+  expect(container.querySelector('.visually-hidden[role="status"]')?.textContent?.trim()).toBe('Note deleted')
 })

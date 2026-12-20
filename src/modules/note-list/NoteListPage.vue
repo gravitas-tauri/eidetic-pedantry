@@ -1,23 +1,37 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, shallowRef } from 'vue'
+import { useRouter } from 'vue-router'
 import type { Note } from '../../core/model'
-import type { Storage } from '../../core/storage'
 import { reportError } from '../../shared/reportError'
+import { DeleteNoteDialog } from '../note-edit'
+import type { NoteEditServices } from '../note-edit'
 
-const props = defineProps<{ storage: Storage | null }>()
-const notes = ref<readonly Note[]>([])
+const props = defineProps<{ services: NoteEditServices | null }>()
+const router = useRouter()
+const notes = shallowRef<readonly Note[]>([])
+const cardCounts = shallowRef<ReadonlyMap<string, number>>(new Map())
 const loading = ref(true)
 const error = ref(false)
+const announcement = ref('')
+const deleting = shallowRef<Note | null>(null)
+const staleAfterConflict = ref(false)
+const countLine = ref<HTMLElement | null>(null)
+const list = ref<HTMLElement | null>(null)
+const countText = computed(() => `${notes.value.length} ${notes.value.length === 1 ? 'note' : 'notes'}`)
 
 async function load() {
   loading.value = true
   error.value = false
   try {
-    if (!props.storage) {
+    if (!props.services) {
       // noinspection ExceptionCaughtLocallyJS
       throw new Error('Services unavailable')
     }
-    notes.value = await props.storage.readNotes()
+    const [savedNotes, cards] = await Promise.all([props.services.storage.readNotes(), props.services.storage.readCards()])
+    const counts = new Map<string, number>()
+    for (const card of cards) counts.set(card.noteId, (counts.get(card.noteId) ?? 0) + 1)
+    notes.value = savedNotes
+    cardCounts.value = counts
   } catch (cause) {
     reportError('Load notes', cause)
     error.value = true
@@ -26,10 +40,48 @@ async function load() {
   }
 }
 
-onMounted(load)
+function cardsFor(note: Note) {
+  const count = cardCounts.value.get(note.id) ?? 0
+  return count === 1 ? '1 card' : `${count} cards`
+}
+
+async function deleted() {
+  const removed = deleting.value
+  if (!removed) return
+  const index = notes.value.findIndex(note => note.id === removed.id)
+  deleting.value = null
+  notes.value = notes.value.filter(note => note.id !== removed.id)
+  announcement.value = 'Note deleted'
+  await nextTick()
+  const edits = list.value?.querySelectorAll<HTMLElement>('[data-edit]') ?? []
+  const next = edits[Math.min(index, edits.length - 1)]
+  if (next) next.focus()
+  else countLine.value?.focus()
+}
+
+async function closeDialog() {
+  deleting.value = null
+  if (staleAfterConflict.value) {
+    staleAfterConflict.value = false
+    await load()
+  }
+}
+
+onMounted(async () => {
+  // The edit page reports a deletion it made before returning here.
+  const notice = router.options.history.state?.notice
+  await load()
+  if (notice === 'Note deleted') announcement.value = notice
+})
 </script>
 
 <template>
+  <p
+    class="visually-hidden"
+    role="status"
+  >
+    {{ announcement }}
+  </p>
   <p
     v-if="loading"
     role="status"
@@ -48,17 +100,81 @@ onMounted(load)
       Try again
     </button>
   </div>
-  <p v-else-if="notes.length === 0">
-    No notes yet.
-  </p>
-  <ul v-else>
-    <li
-      v-for="note in notes"
-      :key="note.id"
+  <template v-else>
+    <p
+      ref="countLine"
+      class="muted"
+      tabindex="-1"
     >
-      <RouterLink :to="{ name: 'note-edit', params: { noteId: note.id } }">
-        {{ note.front }} — {{ note.back }}
-      </RouterLink>
-    </li>
-  </ul>
+      {{ notes.length === 0 ? 'No notes yet.' : countText }}
+    </p>
+    <ul
+      v-if="notes.length"
+      ref="list"
+      class="note-list"
+      aria-label="Notes"
+    >
+      <li
+        v-for="note in notes"
+        :key="note.id"
+        class="note-row"
+      >
+        <div class="note-text">
+          <p
+            class="note-front"
+            :lang="note.languageCode"
+          >
+            {{ note.front }}
+          </p>
+          <p class="muted note-meta">
+            {{ note.back }} · {{ cardsFor(note) }}
+          </p>
+        </div>
+        <RouterLink
+          class="row-action"
+          data-edit
+          :to="{ name: 'note-edit', params: { noteId: note.id } }"
+          :aria-label="`Edit ${note.front}`"
+        >
+          Edit
+        </RouterLink>
+        <button
+          type="button"
+          class="row-action danger"
+          :aria-label="`Delete ${note.front}`"
+          @click="deleting = note"
+        >
+          Delete
+        </button>
+      </li>
+    </ul>
+  </template>
+  <DeleteNoteDialog
+    :note="deleting"
+    :card-count="deleting ? (cardCounts.get(deleting.id) ?? 0) : 0"
+    :services="services"
+    @deleted="deleted"
+    @conflict="staleAfterConflict = true"
+    @cancel="closeDialog"
+  />
 </template>
+
+<style scoped>
+.note-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.note-list > li { margin: 0; }
+.note-row {
+  display: flex; align-items: center; gap: var(--space-1);
+  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4);
+  background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-md);
+}
+.note-text { flex: 1; min-width: 0; }
+.note-text > p + p { margin: 0; }
+.note-front { font-size: var(--text-lg); line-height: 1.25; overflow-wrap: anywhere; }
+.note-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-action {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-2);
+  border: 0; background: none; color: var(--color-ink); font-size: var(--text-sm); font-weight: 600; text-decoration: none;
+}
+.row-action.danger { color: var(--color-danger); }
+.muted:focus { outline: none; }
+</style>
