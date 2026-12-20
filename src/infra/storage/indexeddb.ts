@@ -16,12 +16,22 @@ export interface IndexedDbStorage extends Storage {
   close(): void
 }
 
+/** Delete the entire database without opening or reading it. A blocked request remains pending. */
+export function purgeIndexedDbStorage(onBlocked: () => void, name = 'eidetic-pedantry'): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.deleteDatabase(name)
+    request.onblocked = () => onBlocked()
+    request.onerror = () => reject(request.error ?? new Error('IndexedDB deletion failed'))
+    request.onsuccess = () => resolve()
+  })
+}
+
 /**
  * Open local storage. Schema upgrades are applied in the IndexedDB upgrade
  * transaction; a database from a newer app version is never downgraded.
  * Projections and append validation use the supplied scheduler, as in memory storage.
  */
-export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidetic-pedantry'): Promise<IndexedDbStorage> {
+export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidetic-pedantry', onInvalidated?: () => void): Promise<IndexedDbStorage> {
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(name, DATABASE_VERSION)
     let blocked = false
@@ -46,7 +56,10 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
         database.close()
         return
       }
-      database.onversionchange = () => database.close()
+      database.onversionchange = () => {
+        database.close()
+        onInvalidated?.()
+      }
       resolve(database)
     }
   })

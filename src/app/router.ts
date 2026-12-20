@@ -27,6 +27,7 @@ export const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/', name: 'home', component: HomePage },
+    { path: '/purge', name: 'purge', component: { template: '<div />' } },
     { path: '/backup', name: 'backup', component: BackupRoute },
     { path: '/restore', name: 'restore', component: RestoreRoute },
     { path: '/notes', name: 'notes', component: NoteListRoute },

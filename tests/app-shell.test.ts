@@ -29,7 +29,7 @@ async function mountShell(startup: Promise<Services>) {
   })
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: '/', component: page }],
+    routes: [{ path: '/', component: page }, { path: '/purge', name: 'purge', component: page }],
   })
   await router.push('/')
   await router.isReady()

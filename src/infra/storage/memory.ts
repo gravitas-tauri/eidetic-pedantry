@@ -3,10 +3,10 @@ import type { Event } from '../../core/events'
 import { restoredSettings, StaleRestoreError, verifyRestore } from '../../core/restore'
 import type { Scheduler } from '../../core/scheduler'
 import { prepareNoteDeletion, prepareNoteEdit, prepareSettingsRecovery } from '../../core/storage'
-import type { Settings, SettingsRecoveryEntry, Storage } from '../../core/storage'
+import type { PurgeableStorage, Settings, SettingsRecoveryEntry } from '../../core/storage'
 
 /** Create isolated, non-persistent storage, primarily for tests. */
-export function createMemoryStorage(scheduler: Scheduler): Storage {
+export function createMemoryStorage(scheduler: Scheduler): PurgeableStorage {
   const events: Event[] = []
   let settings: Settings = {}
   const recoveryLog: SettingsRecoveryEntry[] = []
@@ -18,6 +18,11 @@ export function createMemoryStorage(scheduler: Scheduler): Storage {
   }
 
   return {
+    async purge() {
+      events.length = 0
+      settings = {}
+      recoveryLog.length = 0
+    },
     async appendEvent(event) {
       return appendEvents([event])
     },

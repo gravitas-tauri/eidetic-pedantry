@@ -1,6 +1,6 @@
 # Purge local data: functional specification
 
-Status: planned. Issue: [#93](https://github.com/gravitas-tauri/eidetic-pedantry/issues/93). Design: [implementation](implementation.md).
+Status: implemented. Issue: [#93](https://github.com/gravitas-tauri/eidetic-pedantry/issues/93). Design: [implementation](implementation.md).
 
 ## Purpose
 
