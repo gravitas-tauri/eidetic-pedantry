@@ -94,7 +94,7 @@ The edit page's **Delete** opens the same dialog. After deleting from there, the
 
 - **Branches from:** J1.6, J1.8, and any navigation. **When:** a save, deletion, import, restore or purge is in progress.
 - **Path:**
-  1. **App** stays on the page when the back button or a tab is selected. During a purge it hides the tabs.
+  1. **App** stays on the page when the back button, a tab or the browser's Back is selected, and the browser asks before closing or reloading the tab during a save or deletion. During a purge it hides the tabs.
 - **Ends:** The step that was blocked, once the operation finishes. The operation completes or fails as described in its own spec.
 
 ### E3: Storage cannot open
@@ -221,7 +221,7 @@ Any other address opens Study.
 | 5 | J3 | The dialog opens with focus on **Cancel**. Deleting removes one note, keeps its review history, keeps the list position and announces "Note deleted". |
 | 6 | J3 from the edit page | The same dialog opens. After deleting, the app is in the Library and announces "Note deleted". |
 | 7 | E1 | With a draft, the back button and each tab ask "Discard your unsaved note?". Staying keeps the draft and the page. |
-| 8 | E2 | During a pending deletion, selecting the back button or a tab leaves the page unchanged. During a purge there are no tabs. |
+| 8 | E2 | During a pending deletion, from the Library or the edit page, selecting the back button, a tab or browser Back leaves the page unchanged, and a failure is shown in the dialog with **Delete note** available. During a purge there are no tabs. |
 | 9 | E3 | The storage error shows no tabs and offers **Purge local data**. |
 | 10 | E4 | **End session** after grading 5 cards shows "Session ended" with the tabs. With no cards graded it returns to Study. |
 | 11 | E5 | Cancel, Escape and selecting outside all close the dialog, delete nothing and return focus to the opening **Delete**. |

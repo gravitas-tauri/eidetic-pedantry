@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, shallowRef } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import type { Note } from '../../core/model'
 import { reportError } from '../../shared/reportError'
 import { DeleteNoteDialog } from '../note-edit'
@@ -15,6 +15,18 @@ const error = ref(false)
 const announcement = ref('')
 const deleting = shallowRef<Note | null>(null)
 const staleAfterConflict = ref(false)
+const deletionPending = ref(false)
+
+// Stay until a deletion finishes, so its result, or an error with a retry, is seen.
+onBeforeRouteLeave(() => !deletionPending.value)
+function beforeUnload(event: BeforeUnloadEvent) {
+  if (deletionPending.value) {
+    event.preventDefault()
+    event.returnValue = ''
+  }
+}
+onMounted(() => window.addEventListener('beforeunload', beforeUnload))
+onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
 const countLine = ref<HTMLElement | null>(null)
 const list = ref<HTMLElement | null>(null)
 const countText = computed(() => `${notes.value.length} ${notes.value.length === 1 ? 'note' : 'notes'}`)
@@ -171,6 +183,7 @@ onMounted(async () => {
     :card-count="deleting ? (cardCounts.get(deleting.id) ?? 0) : 0"
     :services="services"
     @deleted="deleted"
+    @deleting="deletionPending = $event"
     @conflict="staleAfterConflict = true"
     @cancel="closeDialog"
   />

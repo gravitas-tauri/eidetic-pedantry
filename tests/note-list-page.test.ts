@@ -170,3 +170,31 @@ it('announces a deletion made on the edit page when returning to the list', asyn
   await vi.waitFor(() => expect(container.textContent).toContain('1 note'))
   expect(container.querySelector('.visually-hidden[role="status"]')?.textContent?.trim()).toBe('Note deleted')
 })
+
+it('stays on the Library while a deletion is pending, so a failure can be seen and retried (E2, E6)', async () => {
+  const { container, storage } = await setup('/')
+  await seed(storage)
+  await router.push({ name: 'library' })
+  await vi.waitFor(() => expect(container.textContent).toContain('2 notes'))
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  let fail!: (reason: Error) => void
+  vi.spyOn(storage, 'appendNoteDeletion').mockReturnValueOnce(new Promise<void>((_resolve, reject) => { fail = reject }))
+  container.querySelector<HTMLButtonElement>('button[aria-label="Delete bonjour"]')!.click()
+  await vi.waitFor(() => expect(dialog(container).open).toBe(true))
+  buttonIn(dialog(container), 'Delete note').click()
+  await vi.waitFor(() => expect(dialog(container).textContent).toContain('Deleting…'))
+
+  await router.push('/')
+  expect(router.currentRoute.value.name).toBe('library')
+  const unload = new Event('beforeunload', { cancelable: true })
+  window.dispatchEvent(unload)
+  expect(unload.defaultPrevented).toBe(true)
+
+  fail(new Error('disk'))
+  await vi.waitFor(() => expect(dialog(container).textContent).toContain('Could not delete your note. Nothing was deleted.'))
+  expect(dialog(container).open).toBe(true)
+  buttonIn(dialog(container), 'Delete note').click()
+  await vi.waitFor(() => expect(container.textContent).toContain('1 note'))
+  await router.push('/')
+  expect(router.currentRoute.value.name).toBe('study')
+})
