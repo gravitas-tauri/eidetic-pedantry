@@ -81,7 +81,6 @@ onMounted(prepare)
 </script>
 
 <template>
-  <h2>Back up data</h2>
   <p
     ref="status"
     role="status"
@@ -100,7 +99,6 @@ onMounted(prepare)
   >
     {{ retry ? 'Try again' : 'Save backup' }}
   </button>
-  <p><RouterLink :to="{ name: 'home' }">Home</RouterLink></p>
 </template>
 
 <style scoped>

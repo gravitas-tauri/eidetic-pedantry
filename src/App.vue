@@ -1,14 +1,15 @@
 <script setup lang="ts">
-/* global __BUILD_TIMESTAMP__ */
-import { nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import AppHeader from './app/AppHeader.vue'
+import { pageHeaderKey } from './app/pageHeader'
+import type { PageHeader } from './app/pageHeader'
 import { pwaState, reloadForUpdate } from './app/pwa'
 import { createServices, servicesKey } from './app/providers'
 import type { Services } from './app/providers'
 import { purgeIndexedDbStorage } from './infra/storage/indexeddb'
 import { reportError } from './shared/reportError'
 
-const buildTimestamp = __BUILD_TIMESTAMP__
 const services = shallowRef<Services | null>(null)
 const storageError = shallowRef(false)
 const opening = ref(true)
@@ -19,8 +20,18 @@ const router = useRouter()
 const purgeState = ref<'confirm' | 'pending' | 'blocked' | 'failed' | 'complete'>('confirm')
 const backupUnavailable = ref(false)
 const message = ref<HTMLElement | null>(null)
-const heading = ref<HTMLElement | null>(null)
+const header = ref<InstanceType<typeof AppHeader> | null>(null)
+const pageHeader = reactive<PageHeader>({ title: null, session: null })
 provide(servicesKey, services)
+provide(pageHeaderKey, pageHeader)
+
+const purging = computed(() => purgeState.value === 'pending' || purgeState.value === 'blocked')
+const showTabs = computed(() => !storageError.value && !invalidated.value && !purging.value)
+const title = computed(() => {
+  if (storageError.value && route.name !== 'purge') return 'Storage unavailable'
+  if (pageHeader.session) return `Card ${pageHeader.session.position} of ${pageHeader.session.total}`
+  return pageHeader.title ?? route.meta.title ?? ''
+})
 
 function invalidate() {
   services.value = null
@@ -40,13 +51,14 @@ async function openStorage() {
 onMounted(async () => { await openStorage(); opening.value = false })
 const removeGuard = router.beforeEach(() => purgeState.value !== 'pending' && purgeState.value !== 'blocked')
 onBeforeUnmount(() => { removeGuard(); services.value?.closeStorage?.() })
-watch(() => route.name, async (name) => {
+watch(() => route.name, () => {
   purgeState.value = 'confirm'
   backupUnavailable.value = false
-  if (name === 'purge') {
-    await nextTick()
-    heading.value?.focus()
-  }
+})
+// After navigating, focus moves to the page title. Pages that focus something later, such as a result, take precedence.
+watch(() => route.fullPath, async () => {
+  await nextTick()
+  header.value?.focusTitle()
 })
 
 async function focusMessage() {
@@ -83,13 +95,46 @@ async function purge() {
 async function retry() {
   purgeState.value = 'confirm'
   await nextTick()
-  heading.value?.focus()
+  header.value?.focusTitle()
 }
 </script>
 
 <template>
-  <main>
-    <h1>Eidetic Pedantry</h1>
+  <AppHeader
+    ref="header"
+    :title="title"
+    :area="route.meta.area"
+    :back="route.meta.back"
+    :action="services ? route.meta.action : undefined"
+    :session="pageHeader.session"
+    :show-tabs="showTabs"
+  />
+  <div
+    v-if="pwaState.updateAvailable && !purging"
+    class="update-notice"
+    role="status"
+  >
+    <p>A new version is available. Save your work before reloading.</p>
+    <button
+      type="button"
+      class="button-small"
+      :aria-disabled="pwaState.updating"
+      @click="reloadForUpdate"
+    >
+      {{ pwaState.updating ? 'Updating…' : 'Reload to update' }}
+    </button>
+  </div>
+  <p
+    v-if="pwaState.error"
+    class="update-notice"
+    role="alert"
+  >
+    {{ pwaState.error }}
+  </p>
+  <main
+    class="page"
+    :class="{ 'has-tabs': showTabs && !pageHeader.session }"
+  >
     <p
       v-if="invalidated"
       role="alert"
@@ -97,12 +142,6 @@ async function retry() {
       Local data changed in another window. Reload this window before continuing.
     </p>
     <section v-else-if="route.name === 'purge' && !opening && !removedButCannotOpen">
-      <h2
-        ref="heading"
-        tabindex="-1"
-      >
-        Purge local data
-      </h2>
       <template v-if="purgeState === 'confirm'">
         <p>This permanently removes all notes, cards, review history and settings on this device. This cannot be undone in the app. Saved backup and note files are not removed.</p>
         <RouterLink
@@ -122,16 +161,17 @@ async function retry() {
         >
           Local storage must open before a backup can be made.
         </p>
-        <RouterLink :to="{ name: 'home' }">Cancel</RouterLink>
+        <RouterLink :to="{ name: 'data' }">Cancel</RouterLink>
         <button
           type="button"
+          class="button-danger"
           @click="purge"
         >
           Purge local data
         </button>
       </template>
       <p
-        v-else-if="purgeState === 'pending' || purgeState === 'blocked'"
+        v-else-if="purging"
         ref="message"
         tabindex="-1"
         role="status"
@@ -152,7 +192,7 @@ async function retry() {
         >
           Try again
         </button>
-        <RouterLink :to="{ name: 'home' }">Cancel</RouterLink>
+        <RouterLink :to="{ name: 'data' }">Cancel</RouterLink>
       </template>
       <template v-else>
         <p
@@ -162,7 +202,7 @@ async function retry() {
         >
           Local data removed from this device.
         </p>
-        <RouterLink :to="{ name: 'home' }">Home</RouterLink>
+        <RouterLink :to="{ name: 'study' }">Study</RouterLink>
         <RouterLink :to="{ name: 'note-import' }">Import notes</RouterLink>
         <RouterLink :to="{ name: 'restore' }">Restore backup</RouterLink>
       </template>
@@ -187,48 +227,24 @@ async function retry() {
       Opening local storage…
     </p>
     <RouterView v-else />
-    <p>Build: <time :datetime="buildTimestamp">{{ buildTimestamp }}</time></p>
-    <div
-      v-if="pwaState.updateAvailable && purgeState !== 'pending' && purgeState !== 'blocked'"
-      class="notice"
-      role="status"
-    >
-      <p>A new version is available. Save your work before reloading.</p>
-      <button
-        type="button"
-        :aria-disabled="pwaState.updating"
-        @click="reloadForUpdate"
-      >
-        {{ pwaState.updating ? 'Updating…' : 'Reload to update' }}
-      </button>
-    </div>
-    <p
-      v-if="pwaState.error"
-      role="alert"
-    >
-      {{ pwaState.error }}
-    </p>
-    <p
-      v-if="storageError"
-      role="alert"
-    >
-      Local storage could not be opened. Check your browser settings and reload to try again.
-    </p>
-    <p
-      v-else-if="!services"
-      role="status"
-    >
-      Opening local storage…
-    </p>
-    <RouterView v-else />
-    <p>Build: <time :datetime="buildTimestamp">{{ buildTimestamp }}</time></p>
   </main>
 </template>
 
 <style>
-body { margin: 0; background: #faf8f3; color: #243330; font-family: system-ui, sans-serif; }
-main { max-width: 42rem; margin: 0 auto; padding: 2rem 1rem; }
-.notice { background: #fff; padding: 1rem; border: 1px solid #006b63; }
-button { background: #006b63; color: #fff; border: 0; padding: .75rem 1rem; font: inherit; cursor: pointer; }
-button:focus-visible { outline: 3px solid #243330; outline-offset: 3px; }
+@import './shared/ui/tokens.css';
+@import './shared/ui/base.css';
+
+.page {
+  width: 100%; max-width: var(--content-max); margin: 0 auto;
+  padding: var(--space-4) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
+}
+.page.has-tabs { padding-bottom: calc(var(--tabs-height) + var(--space-6) + env(safe-area-inset-bottom)); }
+.update-notice {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3);
+  width: min(calc(100% - 2 * var(--space-4)), calc(var(--content-max) - 2 * var(--space-6))); margin: var(--space-3) auto 0; padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-muted); border-radius: var(--radius-md);
+}
+@media (min-width: 768px) {
+  .page, .page.has-tabs { padding: var(--space-6); }
+}
 </style>

@@ -13,7 +13,7 @@ const time = '2026-01-01T12:00:00.000Z'
 let cleanup: (() => void) | undefined
 afterEach(() => { cleanup?.(); cleanup = undefined; vi.restoreAllMocks() })
 
-async function setup(path = '/notes') {
+async function setup(path = '/library') {
   const scheduler = createFsrsScheduler()
   const storage = createMemoryStorage(scheduler)
   const services = { scheduler, storage, clock: { now: () => time }, ids: { generate: () => 'delete' } }
@@ -39,7 +39,7 @@ it('reports read failures and retries without showing an empty list', async () =
   const failure = new Error('private storage detail')
   vi.spyOn(storage, 'readNotes').mockRejectedValueOnce(failure)
   const report = vi.spyOn(console, 'error').mockImplementation(() => {})
-  await router.push('/notes')
+  await router.push('/library')
   await vi.waitFor(() => expect(container.querySelector('[role="alert"]')?.textContent).toContain('Could not load'))
   expect(container.textContent).not.toContain('No notes yet')
   expect(container.textContent).not.toContain('private storage detail')
@@ -49,7 +49,7 @@ it('reports read failures and retries without showing an empty list', async () =
 })
 
 it.each(['front', 'back', 'context', 'source', 'language'])('confirms before discarding a capture draft containing only %s', async (field) => {
-  const { container } = await setup('/')
+  const { container } = await setup('/library/add')
   await vi.waitFor(() => expect(container.querySelector('form')).not.toBeNull())
   const element = field === 'language'
     ? container.querySelector('select')!
@@ -59,31 +59,28 @@ it.each(['front', 'back', 'context', 'source', 'language'])('confirms before dis
   element.value = field === 'language' ? 'fr' : 'draft'
   element.dispatchEvent(new Event(field === 'language' ? 'change' : 'input', { bubbles: true }))
   const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
-  const link = [...container.querySelectorAll('a')].find(item => item.textContent === 'Notes')!
-  link.click()
+  await router.push({ name: 'library' })
   await vi.waitFor(() => expect(confirm).toHaveBeenCalledTimes(1))
-  expect(router.currentRoute.value.name).toBe('home')
+  expect(router.currentRoute.value.name).toBe('note-add')
   expect(element.value).toBe(field === 'language' ? 'fr' : 'draft')
-  link.click()
-  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('notes'))
+  await router.push({ name: 'library' })
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'))
   expect(confirm).toHaveBeenCalledTimes(2)
 })
 
-it('navigates from home to a note and refreshes the list after deletion', async () => {
+it('navigates from the Library to a note and refreshes the list after deletion', async () => {
   const { container, storage } = await setup('/')
   await storage.appendEvent({ id: 'add', schemaVersion: 1, timestamp: time, type: 'noteAdded', note })
-  const notesLink = [...container.querySelectorAll('a')].find(link => link.textContent === 'Notes')!
-  notesLink.click()
+  await router.push({ name: 'library' })
   await vi.waitFor(() => expect(container.textContent).toContain('bonjour — hello'))
   const noteLink = [...container.querySelectorAll('a')].find(link => link.textContent?.includes('bonjour'))!
-  expect(noteLink.getAttribute('href')).toBe('#/notes/n/edit')
+  expect(noteLink.getAttribute('href')).toBe('#/library/n/edit')
   noteLink.click()
   await vi.waitFor(() => expect(container.querySelector('form')).not.toBeNull())
   vi.spyOn(window, 'confirm').mockReturnValue(true)
   const deleteButton = [...container.querySelectorAll('button')].find(button => button.textContent?.includes('Delete note'))!
   deleteButton.click()
-  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('home'))
-  await router.push('/notes')
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'))
   await vi.waitFor(() => expect(container.textContent).toContain('No notes yet'))
   expect(container.textContent).not.toContain('bonjour')
 })

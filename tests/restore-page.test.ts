@@ -22,7 +22,7 @@ async function setup(local: Event[] = [], settings = {}) {
   if (local.length) await storage.appendEvents(local)
   if (Object.keys(settings).length) await storage.writeSettings(settings)
   const services = { scheduler, storage, clock: { now: () => '2026-01-02T12:00:00.000Z' }, ids: { generate: () => 'id' } }
-  await router.push('/restore')
+  await router.push('/data/restore')
   const container = document.createElement('div')
   document.body.append(container)
   const app = createApp({ render: () => h(RouterView) }).use(router)
@@ -62,7 +62,7 @@ it('previews, restores once and reports the result (J1, E10)', async () => {
   await vi.waitFor(() => expect(text(container)).toContain('Backup restored · 16 events added · 2 settings added · 8 notes on this device'))
   expect(restore).toHaveBeenCalledTimes(1)
   expect(document.activeElement!.textContent).toContain('Backup restored')
-  expect(container.querySelector('a[href$="/notes"]')).not.toBeNull()
+  expect(container.querySelector('a[href$="/library"]')).not.toBeNull()
   expect(await storage.readNotes()).toHaveLength(8)
   expect(await storage.readSettings()).toEqual({ theme: 'dark', goal: 20, language: 'fr' })
 })
@@ -184,13 +184,13 @@ it('finds nothing to restore the second time (E7)', async () => {
   button(container, 'Restore')!.click()
   await vi.waitFor(() => expect(text(container)).toContain('Backup restored'))
   await router.push('/')
-  await router.push('/restore')
+  await router.push('/data/restore')
   await vi.waitFor(() => expect(container.querySelector('input[type=file]')).not.toBeNull())
   const restore = vi.spyOn(storage, 'restoreBackup')
   select(container, backupFile)
   await vi.waitFor(() => expect(text(container)).toContain('Everything in this backup is already on this device. Nothing needs restoring.'))
   expect(restore).not.toHaveBeenCalled()
-  expect(container.querySelector('a[href="#/"]')).not.toBeNull()
+  expect(text(container)).toContain('Choose another file')
 })
 
 it('offers settings alone', async () => {
@@ -262,7 +262,7 @@ it('blocks in-app navigation only while writing', async () => {
   finish()
   await vi.waitFor(() => expect(text(container)).toContain('Backup restored'))
   await router.push('/')
-  expect(router.currentRoute.value.name).toBe('home')
+  expect(router.currentRoute.value.name).toBe('study')
 })
 
 it('ignores a check that completes after leaving (E11)', async () => {

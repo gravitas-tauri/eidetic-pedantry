@@ -104,7 +104,7 @@ async function remove() {
     busy.value = false
     deleting.value = false
   }
-  if (deleted.value) await router.push({ name: 'home' })
+  if (deleted.value) await router.push({ name: 'library' })
 }
 
 function canLeave() {
@@ -131,7 +131,6 @@ watch(() => route.params.noteId, () => {
 
 <template>
   <section>
-    <h2>Edit note</h2>
     <p
       v-if="loading"
       role="status"
@@ -222,7 +221,7 @@ watch(() => route.params.noteId, () => {
           </button>
           <button
             type="button"
-            @click="router.push({ name: 'home' })"
+            @click="router.push({ name: 'library' })"
           >
             Cancel
           </button>
@@ -244,9 +243,9 @@ watch(() => route.params.noteId, () => {
     <button
       v-if="!baseline && !loading"
       type="button"
-      @click="router.push({ name: 'home' })"
+      @click="router.push({ name: 'library' })"
     >
-      Back to home
+      Back to Library
     </button>
   </section>
 </template>

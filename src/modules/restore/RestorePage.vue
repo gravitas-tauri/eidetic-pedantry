@@ -141,7 +141,6 @@ async function copyDetails() {
 </script>
 
 <template>
-  <h2>Restore backup</h2>
   <p>Restoring adds what is in the backup to this device. It never removes or changes anything already here.</p>
   <div aria-live="polite">
     <p
@@ -191,7 +190,7 @@ async function copyDetails() {
       >
         Backup restored · {{ count(plan.events.length, 'event') }} added · {{ count(plan.settingKeys.length, 'setting') }} added · {{ count(plan.notesAfter, 'note') }} on this device
       </p>
-      <p><RouterLink :to="{ name: 'notes' }">Notes</RouterLink></p>
+      <p><RouterLink :to="{ name: 'library' }">Library</RouterLink></p>
     </template>
     <p
       v-if="state === 'nothing'"
@@ -251,7 +250,6 @@ async function copyDetails() {
       >
     </label>
   </p>
-  <p><RouterLink :to="{ name: 'home' }">Home</RouterLink></p>
 </template>
 
 <style scoped>

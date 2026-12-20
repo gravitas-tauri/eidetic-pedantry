@@ -15,7 +15,7 @@ async function setup() {
   const storage = createMemoryStorage(scheduler)
   let id = 0
   const services = { scheduler, storage, clock: { now: () => '2026-01-01T12:00:00.000Z' }, ids: { generate: () => `id-${String(++id).padStart(4, '0')}` } }
-  await router.push('/notes/import')
+  await router.push('/data/import')
   const container = document.createElement('div')
   document.body.append(container)
   const app = createApp({ render: () => h(RouterView) }).use(router)

@@ -6,6 +6,7 @@ import App from '../src/App.vue'
 import { createServices } from '../src/app/providers'
 import { purgeIndexedDbStorage } from '../src/infra/storage/indexeddb'
 import type { Services } from '../src/app/providers'
+import { stubRoutes } from './app-routes'
 
 vi.mock('../src/app/providers', async (original) => ({
   ...await original<typeof import('../src/app/providers')>(),
@@ -21,14 +22,8 @@ const flush = async () => { for (let i = 0; i < 6; i++) { await Promise.resolve(
 async function mount(startup: Promise<Services>) {
   vi.mocked(createServices).mockReturnValueOnce(startup)
   const page = defineComponent(() => () => h('p', 'Home'))
-  const router = createRouter({ history: createMemoryHistory(), routes: [
-    { path: '/', name: 'home', component: page },
-    { path: '/purge', name: 'purge', component: page },
-    { path: '/backup', name: 'backup', component: page },
-    { path: '/import', name: 'note-import', component: page },
-    { path: '/restore', name: 'restore', component: page },
-  ] })
-  await router.push('/purge')
+  const router = createRouter({ history: createMemoryHistory(), routes: stubRoutes(page) })
+  await router.push('/data/purge')
   await router.isReady()
   const element = document.createElement('div')
   document.body.append(element)

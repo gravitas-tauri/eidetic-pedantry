@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, inject, nextTick, onMounted, ref, shallowRef } from 'vue'
+import { computed, inject, nextTick, onMounted, onUnmounted, ref, shallowRef, watchEffect } from 'vue'
 import type { Card, Grade, Note } from '../core/model'
 import { selectSession } from '../core/selection'
 import { gradeCard, loadSessionSettings, loadStudySnapshot, saveSessionSettings } from '../modules/study'
 import { servicesKey } from './providers'
+import { headerActionTarget, pageHeaderKey } from './pageHeader'
 import { reportError } from '../shared/reportError'
 
 const services = inject(servicesKey)
@@ -35,6 +36,21 @@ const emit = defineEmits<{ reviewed: [], addNote: [] }>()
 const current = computed(() => queue.value?.[index.value])
 const note = computed(() => notes.value.find(item => item.id === current.value?.noteId))
 const showingSummary = computed(() => !!queue.value?.length && (ended.value || !current.value))
+const pageHeader = inject(pageHeaderKey, null)
+
+// In the app, the header shows the session's progress and End session, and the summary's title.
+watchEffect(() => {
+  if (!pageHeader) return
+  pageHeader.session = current.value && note.value && !ended.value && queue.value
+    ? { position: index.value + 1, total: queue.value.length }
+    : null
+  pageHeader.title = showingSummary.value ? (ended.value ? 'Session ended' : 'Session complete') : null
+})
+onUnmounted(() => {
+  if (!pageHeader) return
+  pageHeader.session = null
+  pageHeader.title = null
+})
 
 async function loadSettings() {
   settingsLoading.value = true
@@ -314,7 +330,9 @@ async function end() {
       role="status"
       tabindex="-1"
     >
-      <h3>{{ ended ? 'Session ended' : 'Session complete' }}</h3>
+      <h3 :class="{ 'visually-hidden': pageHeader }">
+        {{ ended ? 'Session ended' : 'Session complete' }}
+      </h3>
       <p>You reviewed {{ index }} of {{ queue.length }} cards.</p>
       <p>Again {{ counts.again }} · Hard {{ counts.hard }} · Good {{ counts.good }} · Easy {{ counts.easy }}</p>
       <p v-if="ended">
@@ -330,15 +348,24 @@ async function end() {
     <div v-else-if="queue">
       <p>Session started with {{ queue.length }} {{ queue.length === 1 ? 'card' : 'cards' }}.</p>
       <template v-if="current && note && !ended">
-        <p>Card {{ index + 1 }} of {{ queue.length }}</p>
+        <p v-if="!pageHeader">
+          Card {{ index + 1 }} of {{ queue.length }}
+        </p>
         <p>{{ note.front }}</p>
-        <button
-          type="button"
-          :disabled="saving"
-          @click="end"
+        <Teleport
+          defer
+          :to="headerActionTarget"
+          :disabled="!pageHeader"
         >
-          End session
-        </button>
+          <button
+            type="button"
+            class="button-small"
+            :disabled="saving"
+            @click="end"
+          >
+            End session
+          </button>
+        </Teleport>
         <button
           v-if="!revealed"
           ref="revealButton"

@@ -108,8 +108,6 @@ function reset() {
 </script>
 
 <template>
-  <h2>Import notes</h2>
-  <p><RouterLink :to="{ name: 'notes' }">Notes</RouterLink></p>
   <p>Choose a UTF-8 or Unicode text file with front and back columns, or an app note file. Files stay on this device.</p>
   <div aria-live="polite">
     <p v-if="state === 'reading'">
@@ -123,7 +121,7 @@ function reset() {
     </p>
     <template v-if="state === 'saved'">
       <p>Added {{ result.added }} notes; skipped {{ result.duplicates }} duplicate notes and {{ result.problems }} problem rows.</p>
-      <p><RouterLink :to="{ name: 'notes' }">View notes</RouterLink></p>
+      <p><RouterLink :to="{ name: 'library' }">View notes</RouterLink></p>
       <button
         type="button"
         @click="reset"

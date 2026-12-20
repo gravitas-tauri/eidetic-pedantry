@@ -1,0 +1,54 @@
+<script setup lang="ts">
+/* global __BUILD_TIMESTAMP__ */
+import AppIcon from '../shared/ui/AppIcon.vue'
+import type { IconName } from '../shared/ui/AppIcon.vue'
+
+const buildTimestamp = __BUILD_TIMESTAMP__
+
+const tools: readonly { to: string, icon: IconName, title: string, description: string, danger?: true }[] = [
+  { to: 'note-import', icon: 'upload', title: 'Import notes', description: 'Add notes from a CSV, TSV or app note file.' },
+  { to: 'backup', icon: 'download', title: 'Back up data', description: 'Save notes, review history and settings to a file.' },
+  { to: 'restore', icon: 'restore', title: 'Restore backup', description: 'Add a backup’s data to this device. Nothing here is removed.' },
+  { to: 'purge', icon: 'trash', title: 'Purge local data', description: 'Remove all notes, cards, review history and settings from this device.', danger: true },
+]
+</script>
+
+<template>
+  <p class="muted">
+    Your notes and review history stay on this device.
+  </p>
+  <ul class="tools">
+    <li
+      v-for="tool in tools"
+      :key="tool.to"
+      class="panel"
+      :class="{ 'panel-danger': tool.danger }"
+    >
+      <h2 class="panel-heading">
+        <AppIcon :name="tool.icon" />{{ tool.title }}
+      </h2>
+      <p class="muted">
+        {{ tool.description }}
+      </p>
+      <RouterLink
+        class="button"
+        :class="{ danger: tool.danger }"
+        :to="{ name: tool.to }"
+      >
+        {{ tool.title }} <AppIcon name="arrow" />
+      </RouterLink>
+    </li>
+  </ul>
+  <p class="muted build">
+    Build: <time :datetime="buildTimestamp">{{ buildTimestamp }}</time>
+  </p>
+</template>
+
+<style scoped>
+.tools { list-style: none; padding: 0; display: grid; gap: var(--space-3); }
+.tools li { display: flex; flex-direction: column; gap: var(--space-3); }
+.tools p { flex: 1; }
+.tools .button.danger { color: var(--color-danger); }
+.build { text-align: center; }
+@media (min-width: 768px) { .tools { grid-template-columns: 1fr 1fr; } }
+</style>
