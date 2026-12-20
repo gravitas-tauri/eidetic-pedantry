@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Back up data · Eidetic Pedantry</title>
+  <link rel="stylesheet" href="prototype.css">
+  <script type="module" src="frame.js"></script>
+</head>
+<body data-area="data">
+  <header class="app-header">
+    <a class="header-back" href="data.html" aria-label="Back to Data"><svg aria-hidden="true"><use href="icons.svg#back"/></svg></a>
+    <h1 class="header-title" tabindex="-1">Back up data</h1>
+    
+  </header>
+  <main class="page">
+
+    <section class="panel" aria-labelledby="backup-label">
+      <p class="label" id="backup-label">Backup</p>
+      <p role="status" style="font-weight:600">Backup ready · 42 notes · 1,284 events</p>
+      <p class="notice info"><svg aria-hidden="true"><use href="icons.svg#alert"/></svg><span>Your backup includes deleted notes, review history and settings. It is not encrypted. Keep it private.</span></p>
+    </section>
+    <button class="btn primary block" type="button"><svg aria-hidden="true"><use href="icons.svg#download"/></svg> Save backup</button>
+
+  </main>
+</body>
+</html>

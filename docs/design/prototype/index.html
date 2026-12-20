@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prototype gallery · Eidetic Pedantry</title>
+  <link rel="stylesheet" href="tokens.css">
+  <style>
+    body { margin: 0; padding: 24px; background: #dfe5dc; font: 14px/1.4 var(--font-sans); color: var(--color-ink); }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    h2 { font-size: 16px; margin: 32px 0 12px; }
+    p { margin: 0; color: var(--color-ink-muted); }
+    .row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+    figure { margin: 0; }
+    figcaption { margin-top: 8px; font-weight: 600; }
+    figcaption a { color: inherit; }
+    iframe { display: block; border: 0; border-radius: 28px; background: var(--color-bg); box-shadow: 0 4px 24px rgb(0 0 0 / 0.12); }
+    .phone iframe { width: 390px; height: 844px; }
+    .tablet { width: 614px; height: 461px; overflow: hidden; border-radius: 16px; }
+    .tablet iframe { width: 1024px; height: 768px; border-radius: 0; transform: scale(0.6); transform-origin: 0 0; }
+  </style>
+</head>
+<body>
+  <h1>App navigation prototype (#96)</h1>
+  <p>Static screens for <a href="../../specs/app-navigation/behaviour.md">the app navigation spec</a>. Every screen is live: tabs, back buttons and the delete dialog work. Open a screen on its own to try it at any width.</p>
+
+  <h2>Study</h2>
+  <div class="row">
+    <figure class="phone"><iframe src="study.html" title="Study"></iframe><figcaption><a href="study.html">Study</a></figcaption></figure>
+    <figure class="phone"><iframe src="session-front.html" title="Session, front"></iframe><figcaption><a href="session-front.html">Session: front</a></figcaption></figure>
+    <figure class="phone"><iframe src="session-back.html" title="Session, back"></iframe><figcaption><a href="session-back.html">Session: back</a></figcaption></figure>
+    <figure class="phone"><iframe src="session-complete.html" title="Session complete"></iframe><figcaption><a href="session-complete.html">Session complete</a></figcaption></figure>
+  </div>
+
+  <h2>Library</h2>
+  <div class="row">
+    <figure class="phone"><iframe src="library.html" title="Library"></iframe><figcaption><a href="library.html">Library</a></figcaption></figure>
+    <figure class="phone"><iframe src="library.html?delete" title="Delete note dialog"></iframe><figcaption><a href="library.html?delete">Delete note dialog</a></figcaption></figure>
+    <figure class="phone"><iframe src="note-add.html" title="Add note"></iframe><figcaption><a href="note-add.html">Add note</a></figcaption></figure>
+    <figure class="phone"><iframe src="note-edit.html" title="Edit note"></iframe><figcaption><a href="note-edit.html">Edit note</a></figcaption></figure>
+  </div>
+
+  <h2>Data</h2>
+  <div class="row">
+    <figure class="phone"><iframe src="data.html" title="Data"></iframe><figcaption><a href="data.html">Data</a></figcaption></figure>
+    <figure class="phone"><iframe src="import.html" title="Import notes"></iframe><figcaption><a href="import.html">Import notes</a></figcaption></figure>
+    <figure class="phone"><iframe src="import-review.html" title="Import preview"></iframe><figcaption><a href="import-review.html">Import preview</a></figcaption></figure>
+    <figure class="phone"><iframe src="backup.html" title="Back up data"></iframe><figcaption><a href="backup.html">Back up data</a></figcaption></figure>
+    <figure class="phone"><iframe src="restore.html" title="Restore backup"></iframe><figcaption><a href="restore.html">Restore backup</a></figcaption></figure>
+    <figure class="phone"><iframe src="purge.html" title="Purge local data"></iframe><figcaption><a href="purge.html">Purge local data</a></figcaption></figure>
+    <figure class="phone"><iframe src="storage-error.html" title="Storage error"></iframe><figcaption><a href="storage-error.html">Storage error</a></figcaption></figure>
+  </div>
+
+  <h2>iPad (1024 × 768, shown at 60%)</h2>
+  <div class="row">
+    <figure><div class="tablet"><iframe src="study.html" title="Study, iPad"></iframe></div><figcaption>Study</figcaption></figure>
+    <figure><div class="tablet"><iframe src="session-back.html" title="Session, iPad"></iframe></div><figcaption>Session: back</figcaption></figure>
+    <figure><div class="tablet"><iframe src="library.html" title="Library, iPad"></iframe></div><figcaption>Library</figcaption></figure>
+    <figure><div class="tablet"><iframe src="data.html" title="Data, iPad"></iframe></div><figcaption>Data</figcaption></figure>
+  </div>
+</body>
+</html>

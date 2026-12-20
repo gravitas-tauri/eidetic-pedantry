@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Storage unavailable · Eidetic Pedantry</title>
+  <link rel="stylesheet" href="prototype.css">
+  <script type="module" src="frame.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <span class="header-icon" aria-hidden="true"><svg><use href="icons.svg#book"/></svg></span>
+    <h1 class="header-title" tabindex="-1">Storage unavailable</h1>
+    
+  </header>
+  <main class="page">
+
+    <section class="panel" role="alert">
+      <p>Local storage could not be opened. Check your browser settings and reload to try again.</p>
+      <button class="btn primary block" type="button" onclick="location.reload()">Reload</button>
+    </section>
+    <a class="btn block" href="purge.html" style="color: var(--color-danger)"><svg aria-hidden="true"><use href="icons.svg#trash"/></svg> Purge local data</a>
+
+  </main>
+</body>
+</html>

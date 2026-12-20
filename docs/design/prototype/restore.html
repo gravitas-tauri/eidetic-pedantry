@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Restore backup · Eidetic Pedantry</title>
+  <link rel="stylesheet" href="prototype.css">
+  <script type="module" src="frame.js"></script>
+</head>
+<body data-area="data">
+  <header class="app-header">
+    <a class="header-back" href="data.html" aria-label="Back to Data"><svg aria-hidden="true"><use href="icons.svg#back"/></svg></a>
+    <h1 class="header-title" tabindex="-1">Restore backup</h1>
+    
+  </header>
+  <main class="page">
+
+    <p class="context">Restoring adds what is in the backup to this device. It never removes or changes anything already here.</p>
+    <section class="panel" aria-labelledby="restore-label">
+      <p class="label" id="restore-label">Restore preview</p>
+      <div class="file-chip"><svg aria-hidden="true"><use href="icons.svg#file"/></svg><div><strong>eidetic-pedantry-backup-2026-12-01.json</strong><span class="muted">1,284 events · 1,284 to add · 0 already on this device</span></div></div>
+      <div class="grid-2">
+        <div class="stat"><b>3</b><span>Notes now</span></div>
+        <div class="stat"><b>131</b><span>After restoring</span></div>
+      </div>
+      <p class="muted">Settings: 2 to add · 1 kept as set on this device</p>
+    </section>
+    <button class="btn primary block" type="button"><svg aria-hidden="true"><use href="icons.svg#restore"/></svg> Restore 1,284 events</button>
+    <button class="btn block" type="button">Choose another file</button>
+
+  </main>
+</body>
+</html>

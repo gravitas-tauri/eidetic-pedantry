@@ -8,7 +8,7 @@ A learner studies a manageable mix of due and new cards. This describes spaced-r
 
 ## Where it fits
 
-The learner starts on the home page after adding or importing notes. They return there after a session or an empty result. Reviews remain available to scheduling and backup.
+The learner starts on Study, the first page of the app, after adding or importing notes. They return there after a session or an empty result. The [app navigation](../app-navigation/behaviour.md) spec describes the page frame during a session. Reviews remain available to scheduling and backup.
 
 ```mermaid
 flowchart TD
@@ -22,7 +22,7 @@ flowchart TD
   E11 --> J1s1
   J1s3 --> J1s4[J1.4 Review cards]
   J1s4 --> J1s5[J1.5 See summary]
-  J1s5 --> Home[Home or leave app]
+  J1s5 --> Study[Study or leave app]
   J1s1 -->|Read fails| E1[E1 Load failure]
   J1s3 -->|Read fails| E1
   J1s3 -->|No due; new available| E2[E2 New cards only]
@@ -32,12 +32,12 @@ flowchart TD
   E6 --> J1s4
   J1s4 -->|End early| E7[E7 End session]
   J1s4 -->|Leave or reload| E8[E8 Leave]
-  E1 --> Home
+  E1 --> Study
   E2 --> J1s4
-  E4 --> Home
-  E5 --> Home
+  E4 --> Study
+  E5 --> Study
   E6 --> E7
-  E7 --> Home
+  E7 --> Study
   E8 --> Leave[Leave app]
 ```
 
@@ -45,15 +45,15 @@ flowchart TD
 
 **Who and when.** A learner has 30 due cards and 5 new cards. It is 14:00 local time.
 
-**Start.** Home page.
+**Start.** Study.
 
 1. **App** shows “30 cards due now” and “5 new cards”.
 2. **Person** selects “Start session”.
 3. **App** reads the latest data, selects the 5 most overdue cards and the 5 new cards, and shuffles them into a fixed queue. It shows “Session started with 10 cards.”
-4. **Person** reveals each answer and chooses Again, Hard, Good or Easy; **App** saves each review before advancing. Each card appears once, including cards graded Again.
+4. **Person** reveals each answer and chooses Again, Hard, Good or Easy; **App** saves each review before advancing and moves focus to the next card's “Reveal answer”. Each card appears once, including cards graded Again.
 5. **App** shows “Session complete”, “You reviewed 10 of 10 cards.” and the counts for each grade. **Person** selects “Done”.
 
-**End.** Home shows refreshed counts; the 10 saved reviews remain in history.
+**End.** Study shows refreshed counts; the 10 saved reviews remain in history.
 
 **Paths that leave this journey:** E1 (steps 1, 3), E9 (step 2), E2, E4–E5 (step 3), E6–E8 (step 4).
 
@@ -79,14 +79,14 @@ flowchart TD
 - **Branches from:** J1.3. **When:** Cards exist, none are due and none are new.
 - **Path:**
   1. **App** starts no session and shows “No cards are due. Next card due: [local date and time].” using the earliest next due time.
-- **Ends:** Home; no summary or review is created.
+- **Ends:** Study; no summary or review is created.
 
 ### E5: No cards
 
 - **Branches from:** J1.3. **When:** No cards exist.
 - **Path:**
-  1. **App** starts no session, shows “Add a note to start studying.” and provides a link to the add-a-note form.
-- **Ends:** Home or the add-a-note form; no summary or review is created.
+  1. **App** starts no session, shows “Add a note to start studying.” and **Add a note**, which opens Add note in the Library.
+- **Ends:** Study or Add note; no summary or review is created.
 
 ### E6: Review cannot be saved
 
@@ -100,9 +100,9 @@ flowchart TD
 
 - **Branches from:** J1.4. **When:** The person selects “End session” while no grade is being saved.
 - **Path:**
-  1. **App** returns home without a summary if no card was graded; otherwise it shows “Session ended”, the reviewed and grade counts, and the number not reviewed.
+  1. **App** returns to Study without a summary if no card was graded; otherwise it shows “Session ended”, the reviewed and grade counts, and the number not reviewed.
   2. **Person** selects “Done” when a summary is shown.
-- **Ends:** Home. Saved grades remain; a revealed but ungraded card adds no review.
+- **Ends:** Study. Saved grades remain; a revealed but ungraded card adds no review.
 
 ### E8: Leave or reload
 
@@ -140,7 +140,7 @@ flowchart TD
 
 | Rule | Behaviour |
 | --- | --- |
-| Due and new | A card with no active recorded review is new, not due. A reviewed card is due at its due time or once that time has passed. Home counts due now and all new cards separately. |
+| Due and new | A card with no active recorded review is new, not due. A reviewed card is due at its due time or once that time has passed. Study counts due now and all new cards separately. |
 | Size and selection | Initially the session size is 10 cards and the minimum new-card count is 5. The person can change these on the start screen; their choices are saved as defaults for future sessions and included in backups. Restore retains an existing setting on the device. Select up to the minimum number of new cards, then fill remaining places with the most overdue cards; fill any remaining places with additional new cards. Select no more than the session size or the available cards. Due-time ties use card ID; select new cards by initial scheduled time, then card ID. |
 | New cards | There is no daily limit on new cards. Cards introduced in earlier sessions do not reduce the number of new cards available for selection. |
 | Queue order | Shuffle the selected due and new cards together after selection. The resulting order can place new cards among due cards and need not follow due time; a shuffle does not guarantee either outcome in every session. |

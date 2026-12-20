@@ -1,0 +1,44 @@
+/* Design tokens sampled from the Figma exports in ../figma. */
+:root {
+  /* Colour */
+  --color-bg: #f3f5ef;
+  --color-surface: #ffffff;
+  --color-surface-muted: #e1ede3;
+  --color-line: #d5dfd6;
+  --color-ink: #172b25;
+  --color-ink-muted: #50665d;
+  --color-brand: #173b32;
+  --color-on-brand: #ffffff;
+  --color-accent: #ddf59c;
+  --color-danger: #91372f;
+  --color-danger-soft: #fae9e4;
+  --color-caution: #73501f;
+  --color-caution-soft: #f7eedb;
+  --color-focus: #173b32;
+
+  /* Type */
+  --font-sans: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --text-xs: 0.75rem;   /* 12: labels inside panels */
+  --text-sm: 0.875rem;  /* 14: secondary text */
+  --text-md: 1rem;      /* 16: body */
+  --text-lg: 1.25rem;   /* 20: header title, list fronts */
+  --text-xl: 1.75rem;   /* 28: summary figures */
+  --text-card: clamp(2rem, 9vw, 3rem); /* card face */
+
+  /* Space and shape */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --control-height: 48px;
+
+  /* Frame */
+  --header-height: 56px;
+  --tabs-height: 64px;
+  --content-max: 880px;
+}

@@ -81,28 +81,33 @@ onMounted(prepare)
 </script>
 
 <template>
-  <h2>Back up data</h2>
   <p
     ref="status"
     role="status"
+    class="backup-status"
     tabindex="-1"
   >
     {{ message }}
   </p>
-  <p v-if="backup">
+  <p
+    v-if="backup"
+    class="notice-info"
+  >
     Your backup includes deleted notes, review history and settings. It is not encrypted. Keep it private.
   </p>
   <button
     ref="button"
     type="button"
+    class="button-primary"
     :disabled="busy || (!backup && !retry)"
     @click="act"
   >
     {{ retry ? 'Try again' : 'Save backup' }}
   </button>
-  <p><RouterLink :to="{ name: 'home' }">Home</RouterLink></p>
 </template>
 
 <style scoped>
-button:disabled { background: #586661; cursor: default; }
+.backup-status { font-weight: 600; }
+.backup-status:focus { outline: none; }
+.button-primary { width: 100%; }
 </style>

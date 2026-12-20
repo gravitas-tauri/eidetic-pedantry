@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Edit note · Eidetic Pedantry</title>
+  <link rel="stylesheet" href="prototype.css">
+  <script type="module" src="frame.js"></script>
+</head>
+<body data-area="library">
+  <header class="app-header">
+    <a class="header-back" href="library.html" aria-label="Back to Library"><svg aria-hidden="true"><use href="icons.svg#back"/></svg></a>
+    <h1 class="header-title" tabindex="-1">Edit note</h1>
+    
+  </header>
+  <main class="page">
+
+    <p class="context">Front and back are required.</p>
+    <form class="panel" onsubmit="event.preventDefault(); location.href='library.html'">
+      <div class="field"><label for="front">Front <small>· German</small></label><input id="front" lang="de" value="der Lehrer" placeholder="der Lehrer" required></div>
+      <div class="field"><label for="back">Back</label><textarea id="back" placeholder="teacher" required>teacher</textarea></div>
+      <div class="field"><label for="context">Context <small>· optional</small></label><textarea id="context" placeholder="An example sentence or hint">Unser Lehrer kommt aus Wien.</textarea></div>
+      <div class="field"><label for="source">Source <small>· optional</small></label><input id="source" value="Deutsch im Alltag, chapter 3" placeholder="A title or link"></div>
+      <div class="btn-row">
+        <a class="btn" href="library.html">Cancel</a>
+        <button class="btn primary"><svg aria-hidden="true"><use href="icons.svg#check"/></svg> Save changes</button>
+      </div>
+    </form>
+    <button class="btn block" type="button" data-delete="der Lehrer|teacher|1" style="color: var(--color-danger)">Delete note</button>
+    <dialog id="delete-dialog" aria-labelledby="delete-title">
+      <form method="dialog">
+        <h2 id="delete-title">Delete note?</h2>
+        <div class="panel muted-panel"><p style="font-size: var(--text-lg)" lang="de" data-front></p><p class="muted" data-back></p></div>
+        <p class="notice"><svg aria-hidden="true"><use href="icons.svg#alert"/></svg><span>This deletes the note and its <span data-cards></span>. Review history is kept in the event log.</span></p>
+        <div class="btn-row"><button class="btn" value="cancel" autofocus>Cancel</button><button class="btn danger" value="delete">Delete note</button></div>
+      </form>
+    </dialog>
+
+  </main>
+</body>
+</html>

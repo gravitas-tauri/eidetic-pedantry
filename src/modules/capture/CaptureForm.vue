@@ -54,8 +54,13 @@ function submit(event: Event) {
 
 <template>
   <form @submit.prevent="submit">
-    <fieldset :disabled="busy">
-      <legend>Quick add</legend>
+    <fieldset
+      class="form-panel"
+      :disabled="busy"
+    >
+      <legend class="visually-hidden">
+        Quick add
+      </legend>
       <p v-if="languageCode === null">
         Choose the language for your default deck. It cannot be changed here later.
       </p>
@@ -76,7 +81,10 @@ function submit(event: Event) {
           >{{ language.name }}</option>
         </select>
       </label>
-      <p v-else>
+      <p
+        v-else
+        class="muted"
+      >
         Language: {{ fixedLanguage }}
       </p>
       <label>Front (target language) <textarea
@@ -89,6 +97,7 @@ function submit(event: Event) {
         v-if="frontInvalid"
         id="front-error"
         role="alert"
+        class="field-error"
       >
         Enter text for the front.
       </p>
@@ -102,6 +111,7 @@ function submit(event: Event) {
         v-if="backInvalid"
         id="back-error"
         role="alert"
+        class="field-error"
       >
         Enter text for the back.
       </p>
@@ -110,13 +120,19 @@ function submit(event: Event) {
         v-model="source"
         type="text"
       ></label>
-      <button type="submit">
-        {{ busy ? 'Saving…' : 'Save' }}
-      </button>
+      <div class="form-actions">
+        <button
+          type="submit"
+          class="button-primary"
+        >
+          {{ busy ? 'Saving…' : 'Save' }}
+        </button>
+      </div>
     </fieldset>
     <p
       v-if="error"
       role="alert"
+      class="error-text"
     >
       {{ error }}
     </p>
@@ -136,23 +152,5 @@ function submit(event: Event) {
 </template>
 
 <style scoped>
-fieldset {
-  display: grid;
-  gap: 1rem;
-  min-width: 0;
-}
-label {
-  display: grid;
-  gap: 0.25rem;
-}
-input, select, textarea {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 100%;
-  font: inherit;
-}
-button {
-  justify-self: start;
-  font: inherit;
-}
+form > * + * { margin-top: var(--space-3); }
 </style>

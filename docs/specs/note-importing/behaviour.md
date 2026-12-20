@@ -10,7 +10,7 @@ Import only adds notes. It never changes or deletes existing notes, cards, sched
 
 ## The Import notes page
 
-- Open it at `#/notes/import` from links on the Notes page and the home page.
+- Open it at `#/data/import` from **Import notes** on Data. The back button returns to Data.
 - The steps are: choose a file, read it, show the import preview, confirm, show the result. Each step has loading and error states.
 - The file control accepts any file; the picker suggests `.csv`, `.tsv` and `.txt`. The file extension has no other effect.
 
@@ -106,7 +106,7 @@ A file error stops everything and saves nothing. It states the reason and, where
 
 ## Result
 
-Report the notes added, duplicate notes skipped and problem rows skipped. Link to the Notes page, and offer **Import another file**. Announce the result. The imported notes can be edited and deleted like any other.
+Report the notes added, duplicate notes skipped and problem rows skipped. Link to the Library with **View notes**, and offer **Import another file**. Announce the result. The imported notes can be edited and deleted like any other.
 
 ## Offline, durability and recovery
 

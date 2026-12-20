@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { reportError } from '../../shared/reportError'
 import { StaleNoteError } from '../../core/storage'
-import { deleteNote, loadNote, saveNote } from './index'
+import { countCards, loadNote, saveNote } from './index'
+import DeleteNoteDialog from './DeleteNoteDialog.vue'
 import type { NoteEditInput, NoteEditServices, NoteSnapshot } from './index'
 
 const props = defineProps<{ services: NoteEditServices | null }>()
@@ -15,6 +16,9 @@ const loading = ref(false)
 const busy = ref(false)
 const deleting = ref(false)
 const deleted = ref(false)
+const confirmingDelete = ref(false)
+const cardCount = ref(0)
+const reloadButton = ref<HTMLButtonElement | null>(null)
 const missing = ref(false)
 const error = ref<string | null>(null)
 const conflict = ref(false)
@@ -39,7 +43,9 @@ async function load(reload = false) {
       // noinspection ExceptionCaughtLocallyJS
       throw new Error('Services unavailable')
     }
-    const note = await loadNote(String(route.params.noteId), props.services)
+    const noteId = String(route.params.noteId)
+    const [note, cards] = await Promise.all([loadNote(noteId, props.services), countCards(noteId, props.services)])
+    cardCount.value = cards
     if (!note) {
       if (baseline.value) error.value = 'This note no longer exists. Your draft is still here.'
       else missing.value = true
@@ -81,30 +87,35 @@ async function save() {
   }
 }
 
-async function remove() {
+function remove() {
   if (busy.value || loading.value || conflict.value || deleted.value || !baseline.value || !props.services) return
-  const warning = dirty.value ? ' Your unsaved draft will be lost.' : ''
-  if (!window.confirm(`Delete this note and its cards? The event log and review history will be retained.${warning}`)) return
-  busy.value = true
-  deleting.value = true
-  error.value = null
   saved.value = false
-  try {
-    await deleteNote(baseline.value, props.services)
-    deleted.value = true
-  } catch (cause) {
-    if (cause instanceof StaleNoteError) {
-      conflict.value = true
-      error.value = 'This note changed or was deleted elsewhere. Your draft is still here. Reload to see the latest note.'
-    } else {
-      reportError('Delete note', cause)
-      error.value = 'Could not delete your note. Your draft is still here; please try again.'
-    }
-  } finally {
-    busy.value = false
-    deleting.value = false
+  confirmingDelete.value = true
+}
+
+function onDeleting(pending: boolean) {
+  busy.value = pending
+  deleting.value = pending
+}
+
+async function onDeleted() {
+  deleted.value = true
+  confirmingDelete.value = false
+  await router.push({ name: 'library', state: { notice: 'Note deleted' } })
+}
+
+async function closeDeleteDialog() {
+  confirmingDelete.value = false
+  // After a conflict the Delete that opened the dialog is disabled, so focus goes to Reload note.
+  if (conflict.value) {
+    await nextTick()
+    reloadButton.value?.focus()
   }
-  if (deleted.value) await router.push({ name: 'home' })
+}
+
+function onDeleteConflict() {
+  conflict.value = true
+  error.value = 'This note changed or was deleted elsewhere. Your draft is still here. Reload to see the latest note.'
 }
 
 function canLeave() {
@@ -131,7 +142,6 @@ watch(() => route.params.noteId, () => {
 
 <template>
   <section>
-    <h2>Edit note</h2>
     <p
       v-if="loading"
       role="status"
@@ -147,6 +157,7 @@ watch(() => route.params.noteId, () => {
     <p
       v-if="error"
       role="alert"
+      class="error-text"
     >
       {{ error }}
     </p>
@@ -162,8 +173,13 @@ watch(() => route.params.noteId, () => {
       novalidate
       @submit.prevent="save"
     >
-      <fieldset :disabled="busy || loading">
-        <legend>Note content</legend>
+      <fieldset
+        class="form-panel"
+        :disabled="busy || loading"
+      >
+        <legend class="visually-hidden">
+          Note content
+        </legend>
         <label>Front (target language)
           <textarea
             v-model="draft.front"
@@ -176,6 +192,7 @@ watch(() => route.params.noteId, () => {
           v-if="frontInvalid"
           id="edit-front-error"
           role="alert"
+          class="field-error"
         >
           Enter text for the front.
         </p>
@@ -191,6 +208,7 @@ watch(() => route.params.noteId, () => {
           v-if="backInvalid"
           id="edit-back-error"
           role="alert"
+          class="field-error"
         >
           Enter text for the back.
         </p>
@@ -199,22 +217,17 @@ watch(() => route.params.noteId, () => {
           v-model="draft.source"
           type="text"
         ></label>
-        <div class="actions">
+        <div class="form-actions">
           <button
             type="submit"
+            class="button-primary"
             :disabled="conflict"
           >
             {{ busy && !deleting ? 'Saving…' : 'Save' }}
           </button>
           <button
-            type="button"
-            :disabled="conflict"
-            @click="remove"
-          >
-            Delete note
-          </button>
-          <button
             v-if="conflict"
+            ref="reloadButton"
             type="button"
             @click="load(true)"
           >
@@ -222,11 +235,19 @@ watch(() => route.params.noteId, () => {
           </button>
           <button
             type="button"
-            @click="router.push({ name: 'home' })"
+            @click="router.push({ name: 'library' })"
           >
             Cancel
           </button>
         </div>
+        <button
+          type="button"
+          class="button-danger-quiet"
+          :disabled="conflict"
+          @click="remove"
+        >
+          Delete note
+        </button>
       </fieldset>
       <p
         v-if="saved && !dirty"
@@ -244,17 +265,23 @@ watch(() => route.params.noteId, () => {
     <button
       v-if="!baseline && !loading"
       type="button"
-      @click="router.push({ name: 'home' })"
+      @click="router.push({ name: 'library' })"
     >
-      Back to home
+      Back to Library
     </button>
+    <DeleteNoteDialog
+      :note="confirmingDelete ? baseline : null"
+      :card-count="cardCount"
+      :services="services"
+      :draft-warning="dirty"
+      @deleting="onDeleting"
+      @deleted="onDeleted"
+      @conflict="onDeleteConflict"
+      @cancel="closeDeleteDialog"
+    />
   </section>
 </template>
 
 <style scoped>
-fieldset { display: grid; gap: 1rem; min-width: 0; }
-label { display: grid; gap: 0.25rem; }
-input, textarea { box-sizing: border-box; width: 100%; max-width: 100%; font: inherit; }
-.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-button { font: inherit; }
+section > * + * { margin-top: var(--space-3); }
 </style>

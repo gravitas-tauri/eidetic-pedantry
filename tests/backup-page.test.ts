@@ -35,7 +35,7 @@ async function setup(empty = false, fail = false, pending?: Promise<[]>) {
   const write = vi.spyOn(storage, 'writeSettings')
   const append = vi.spyOn(storage, 'appendEvents')
   const services = { scheduler, storage, clock: { now: () => '2026-01-02T12:00:00.000Z' }, ids: { generate: () => 'id' } }
-  await router.push('/backup')
+  await router.push('/data/backup')
   const container = document.createElement('div')
   document.body.append(container)
   const app = createApp({ render: () => h(RouterView) }).use(router)

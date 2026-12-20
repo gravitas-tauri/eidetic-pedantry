@@ -12,7 +12,7 @@ const routeView = { render: () => h(RouterView) }
 afterEach(() => cleanup?.())
 
 it('saves through the page, retains failed entries, and reuses the deck language', async () => {
-  await router.push('/')
+  await router.push('/library/add')
   const scheduler = createFsrsScheduler()
   const storage = createMemoryStorage(scheduler)
   let id = 0
@@ -24,7 +24,6 @@ it('saves through the page, retains failed entries, and reuses the deck language
   app.mount(container)
   cleanup = () => { app.unmount(); container.remove() }
   await vi.waitFor(() => expect(container.querySelector('form')).not.toBeNull())
-  await vi.waitFor(() => expect(container.textContent).toContain('0 cards due'))
   const select = container.querySelector('select')!
   select.value = 'fr'
   select.dispatchEvent(new Event('change', { bubbles: true }))
@@ -42,8 +41,6 @@ it('saves through the page, retains failed entries, and reuses the deck language
   expect(await storage.readEvents()).toHaveLength(0)
   container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
   await vi.waitFor(() => expect(container.textContent).toContain('Saved.'))
-  await vi.waitFor(() => expect(container.textContent).toContain('1 new card'))
-  expect(container.textContent).toContain('0 cards due now')
   expect(await storage.readNotes()).toHaveLength(1)
   expect(await storage.readCards()).toHaveLength(1)
   expect(container.textContent).toContain('Language: French')
@@ -53,7 +50,7 @@ it('saves through the page, retains failed entries, and reuses the deck language
 })
 
 it('reports default deck loading failures without exposing the error in the UI', async () => {
-  await router.push('/')
+  await router.push('/library/add')
   const scheduler = createFsrsScheduler()
   const storage = createMemoryStorage(scheduler)
   const failure = new Error('storage detail')

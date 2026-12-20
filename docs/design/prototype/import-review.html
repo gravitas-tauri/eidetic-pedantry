@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Import notes · Eidetic Pedantry</title>
+  <link rel="stylesheet" href="prototype.css">
+  <script type="module" src="frame.js"></script>
+</head>
+<body data-area="data">
+  <header class="app-header">
+    <a class="header-back" href="data.html" aria-label="Back to Data"><svg aria-hidden="true"><use href="icons.svg#back"/></svg></a>
+    <h1 class="header-title" tabindex="-1">Import notes</h1>
+    
+  </header>
+  <main class="page">
+
+    <section class="panel" aria-labelledby="preview-label">
+      <p class="label" id="preview-label">Import preview</p>
+      <div class="file-chip"><svg aria-hidden="true"><use href="icons.svg#file"/></svg><div><strong>german-words.csv</strong><span class="muted">Simple layout · comma · German</span></div></div>
+      <div class="grid-2">
+        <div class="stat"><b>12</b><span>Notes to add</span></div>
+        <div class="stat"><b>2</b><span>Rows skipped</span></div>
+      </div>
+      <p class="muted">1 duplicate note · 1 problem row</p>
+      <p class="notice"><svg aria-hidden="true"><use href="icons.svg#alert"/></svg><span>Row 7: the back is empty.</span></p>
+    </section>
+    <a class="btn primary block" href="data.html"><svg aria-hidden="true"><use href="icons.svg#check"/></svg> Import 12 notes, skip 2 rows</a>
+    <a class="btn block" href="import.html">Choose another file</a>
+
+  </main>
+</body>
+</html>

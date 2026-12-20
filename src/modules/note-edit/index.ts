@@ -62,3 +62,9 @@ export async function saveNote(original: NoteSnapshot, input: NoteEditInput, ser
 export async function deleteNote(original: NoteSnapshot, services: NoteEditServices): Promise<void> {
   await services.storage.appendNoteDeletion(structuredClone(original) as Note, services.ids.generate(), services.clock.now())
 }
+/** Count the cards made from a note, for the delete confirmation. */
+export async function countCards(noteId: string, services: Pick<NoteEditServices, 'storage'>): Promise<number> {
+  return (await services.storage.readCards()).filter(card => card.noteId === noteId).length
+}
+
+export { default as DeleteNoteDialog } from './DeleteNoteDialog.vue'

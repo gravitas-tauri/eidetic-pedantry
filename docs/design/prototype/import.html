@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Import notes · Eidetic Pedantry</title>
+  <link rel="stylesheet" href="prototype.css">
+  <script type="module" src="frame.js"></script>
+</head>
+<body data-area="data">
+  <header class="app-header">
+    <a class="header-back" href="data.html" aria-label="Back to Data"><svg aria-hidden="true"><use href="icons.svg#back"/></svg></a>
+    <h1 class="header-title" tabindex="-1">Import notes</h1>
+    
+  </header>
+  <main class="page">
+
+    <p class="context">Files stay on this device.</p>
+    <section class="panel" aria-labelledby="format-label">
+      <p class="label" id="format-label">Note file</p>
+      <p style="font-weight:600">One row per note.</p>
+      <p class="muted">A UTF-8 text file with <code>front</code> and <code>back</code> columns, and optionally <code>context</code> and <code>source</code>. Comma, tab or semicolon separated. App note files also work.</p>
+    </section>
+    <a class="btn primary block" href="import-review.html"><svg aria-hidden="true"><use href="icons.svg#upload"/></svg> Choose note file</a>
+
+  </main>
+</body>
+</html>

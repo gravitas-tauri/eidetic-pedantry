@@ -14,7 +14,7 @@ Follow the [project structure](../../PROJECT_STRUCTURE.md).
 | `src/infra/storage` | Implement `restoreBackup` in the IndexedDB and memory adapters. | IndexedDB schema, stores and migrations |
 | `src/infra/importExport` | Make `readJsonBackup` throw `BackupFormatError` with the path of the first invalid value, the event count when `events` is an array, and the version number when only the version is unsupported. Invalid JSON stays a `SyntaxError`. | Version 1 format and its validation rules |
 | `src/modules/restore` | The Vue page, file reading, state, text for problems and results, and **Copy details**. | Backup, note importing, capture and review |
-| `src/app` | Register `#/restore`, link **Restore backup** from Home, and inject storage, scheduler and the JSON reader. | Existing routes and offline caching |
+| `src/app` | Register `#/data/restore`, link **Restore backup** from Data, and inject storage, scheduler and the JSON reader. | Existing routes and offline caching |
 
 ## Checking and preview
 

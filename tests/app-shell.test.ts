@@ -5,6 +5,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import App from '../src/App.vue'
 import { createServices, servicesKey } from '../src/app/providers'
 import type { Services } from '../src/app/providers'
+import { stubRoutes } from './app-routes'
 
 vi.mock('../src/app/providers', async (importOriginal) => ({
   ...await importOriginal<typeof import('../src/app/providers')>(),
@@ -29,7 +30,7 @@ async function mountShell(startup: Promise<Services>) {
   })
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: '/', component: page }, { path: '/purge', name: 'purge', component: page }],
+    routes: stubRoutes(page),
   })
   await router.push('/')
   await router.isReady()

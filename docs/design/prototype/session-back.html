@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Card 3 of 20 · Eidetic Pedantry</title>
+  <link rel="stylesheet" href="prototype.css">
+  <script type="module" src="frame.js"></script>
+</head>
+<body class="in-session">
+  <header class="app-header session">
+    <span class="header-icon" aria-hidden="true"><svg><use href="icons.svg#book"/></svg></span>
+    <h1 class="header-title" tabindex="-1">Card 3 of 20</h1>
+    <div class="header-action"><a class="btn small" href="session-complete.html?ended">End session</a></div>
+    <div class="progress" role="progressbar" aria-label="Session progress" aria-valuemin="0" aria-valuemax="20" aria-valuenow="2"><span style="width: 10%"></span></div>
+  </header>
+  <main class="page">
+    <section class="flashcard back" aria-label="Back of card">
+      <div class="top"><span class="label">Back</span><span class="chip">New card</span></div>
+      <div class="face">
+        <p class="muted">German</p>
+        <p class="prompt">teacher</p>
+        <p lang="de">der Lehrer</p>
+      </div>
+      <div class="foot">
+        <p>Context: <span lang="de">Unser Lehrer kommt aus Wien.</span></p>
+        <p class="muted">Source: Deutsch im Alltag, chapter 3</p>
+      </div>
+    </section>
+    <section aria-labelledby="grade-q">
+      <p id="grade-q" style="font-weight:600; margin-bottom: var(--space-2)">How well did you remember?</p>
+      <div class="grades">
+        <a class="btn grade-again" href="session-front.html">Again</a>
+        <a class="btn grade-hard" href="session-front.html">Hard</a>
+        <a class="btn grade-good" href="session-front.html">Good</a>
+        <a class="btn grade-easy" href="session-complete.html">Easy</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

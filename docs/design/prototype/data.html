@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Data · Eidetic Pedantry</title>
+  <link rel="stylesheet" href="prototype.css">
+  <script type="module" src="frame.js"></script>
+</head>
+<body data-area="data">
+  <header class="app-header">
+    <span class="header-icon" aria-hidden="true"><svg><use href="icons.svg#book"/></svg></span>
+    <h1 class="header-title" tabindex="-1">Data</h1>
+    
+  </header>
+  <main class="page">
+    <p class="context">Your notes and review history stay on this device.</p>
+    <div class="wide-2" style="gap: var(--space-3); display: grid">
+    <section class="panel">
+      <h2><svg aria-hidden="true"><use href="icons.svg#upload"/></svg> Import notes</h2>
+      <p class="muted">Add notes from a CSV, TSV or app note file.</p>
+      <a class="btn block" href="import.html">Import notes <svg aria-hidden="true"><use href="icons.svg#arrow"/></svg></a>
+    </section>
+    <section class="panel">
+      <h2><svg aria-hidden="true"><use href="icons.svg#download"/></svg> Back up data</h2>
+      <p class="muted">Save notes, review history and settings to a file.</p>
+      <a class="btn block" href="backup.html">Back up data <svg aria-hidden="true"><use href="icons.svg#arrow"/></svg></a>
+    </section>
+    <section class="panel">
+      <h2><svg aria-hidden="true"><use href="icons.svg#restore"/></svg> Restore backup</h2>
+      <p class="muted">Add a backup’s data to this device. Nothing here is removed.</p>
+      <a class="btn block" href="restore.html">Restore backup <svg aria-hidden="true"><use href="icons.svg#arrow"/></svg></a>
+    </section>
+    <section class="panel danger">
+      <h2 style="color: var(--color-danger)"><svg aria-hidden="true"><use href="icons.svg#trash"/></svg> Purge local data</h2>
+      <p class="muted">Remove all notes, cards, review history and settings from this device.</p>
+      <a class="btn block" href="purge.html" style="color: var(--color-danger)">Purge local data <svg aria-hidden="true"><use href="icons.svg#arrow"/></svg></a>
+    </section>
+    </div>
+    <p class="muted" style="text-align:center">Build: <time datetime="2026-12-20T10:00:00Z">2026-12-20T10:00:00Z</time></p>
+  </main>
+</body>
+</html>

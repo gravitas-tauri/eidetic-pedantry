@@ -75,12 +75,16 @@ defineExpose({ refresh })
 
 <template>
   <section aria-labelledby="due-heading">
-    <h2 id="due-heading">
+    <h2
+      id="due-heading"
+      class="visually-hidden"
+    >
       Card counts
     </h2>
     <p
       v-if="loading"
       role="status"
+      class="muted"
     >
       Loading card counts…
     </p>
@@ -96,9 +100,11 @@ defineExpose({ refresh })
         Try again
       </button>
     </div>
-    <div v-else>
-      <p>{{ dueCount }} {{ dueCount === 1 ? 'card' : 'cards' }} due now</p>
-      <p>{{ newCount }} new {{ newCount === 1 ? 'card' : 'cards' }}</p>
-    </div>
+    <p
+      v-else
+      class="muted"
+    >
+      <span>{{ dueCount }} {{ dueCount === 1 ? 'card' : 'cards' }} due now</span> · <span>{{ newCount }} new {{ newCount === 1 ? 'card' : 'cards' }}</span>
+    </p>
   </section>
 </template>
