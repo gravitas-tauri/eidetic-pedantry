@@ -23,7 +23,6 @@ flowchart TD
   J1s4 -->|Page closes| E5["E5 Close during removal"]
   J1s4 --> J1s5["J1.5 Purge complete"] --> J1s6(["J1.6 Home, import or restore"])
   J1s4 -->|Storage cannot reopen| E6["E6 Purged but cannot reopen"]
-  J1s4 -->|Newer database version| E7["E7 Newer data protected"] --> J1s2
 ```
 
 ## Journey J1: Start again on this device
@@ -41,7 +40,7 @@ flowchart TD
 
 **End.** The import page opens with no notes, cards, history or saved settings on this device. The previously saved files are unchanged.
 
-**Paths that leave this journey:** E1 (J1.2), E2 (J1.3), E3–E7 (J1.4).
+**Paths that leave this journey:** E1 (J1.2), E2 (J1.3), E3–E6 (J1.4).
 
 ## Exception paths
 
@@ -90,27 +89,21 @@ flowchart TD
   1. **App** shows "Local data was removed, but storage could not be opened. Check your browser settings and reload." It does not offer import or restore until storage opens.
 - **Ends:** The local-storage startup error. The local data is removed; saved files are unchanged.
 
-### E7: Newer data protected
-
-- **Branches from:** J1.4. **When:** the local database was created by a newer app version.
-- **Path:**
-  1. **App** shows "This data belongs to a newer version of the app. Open that version to manage it." It does not remove data.
-- **Ends:** J1.2. Local data is unchanged.
-
 ## Reference
 
 ### Scope
 
 The operation removes the complete local event log, including deleted notes and undone reviews; all local settings; the local settings recovery log; and any local event repair recovery copies. Notes, cards, decks and schedules derived from those events disappear with them. It also discards in-memory session and page state that could otherwise write old data back. It does not remove the app, its offline assets, browser data belonging to other sites, saved backup or note files, or data on another device. It works offline and without an account. An already empty data set can be purged with the same confirmation and result.
 
-The confirmation applies to the whole local data set at the instant of removal, including data saved by another window after the warning appeared. Other open app windows must stop using their old data and reload before further work. Unsaved work in those windows is not saved by the purge.
+The confirmation applies to the whole local data set at the instant of removal, including data saved by another window after the warning appeared. Other current app windows stop using their old data and require a reload before further work. Unsaved work in those windows is not saved by the purge. An older window may fail or lose its work; no special coordination with older app versions is required.
 
 ## Decisions
 
 - The warning does not depend on reading or replaying the data: corrupted content must not prevent recovery. Browser-level storage failures can still prevent removal.
-- Purging settings and recovery records as well as events gives a genuinely fresh device, including recovery from corrupted settings. The confirmation states this explicitly; whether settings should instead be retained is an open product decision.
+- Purging settings and recovery records as well as events gives a genuinely fresh device, including recovery from corrupted settings.
 - Backup is offered but not required: damaged data may be impossible to export. The app cannot guarantee a backup was saved or is restorable.
-- A future sync feature must treat this as local removal, not as deletion of remote events. When off-device storage exists, it must copy the remotely stored data back to the device; it must not upload an empty log as a deletion. How and when that happens, and how to handle offline or corrupt remote data, belongs in the sync specification. Until then there is no remote copy or automatic repopulation.
+- Purge is local only and does not delete remote data. Future sync behaviour is deferred: options include resyncing an existing catalogue or starting a fresh one, using distinct catalogue identities, allowing other clients to switch, and removing orphaned catalogues. These are possibilities for the sync design, not current behaviour.
+- Cross-version coordination for the brief transition from older app versions is not warranted for this private app's two users; an older open window may error or lose work.
 
 ## Acceptance scenarios
 
@@ -125,13 +118,6 @@ The confirmation applies to the whole local data set at the instant of removal, 
 | 7 | E4 | A rejected removal leaves all data intact; retry requires a new confirmation. |
 | 8 | E5 | Closing during removal leaves either all or none of the local data, never a partial set. |
 | 9 | E6 | Removal succeeds but reopening fails: report removal separately from the opening failure. |
-| 10 | E7 | A newer database is not removed. |
-| 11 | J1 with empty storage | The same warning and confirmation lead to an empty usable app. |
-| 12 | J1 with another window | Data committed before removal is included; the other window cannot write its stale in-memory state back afterward. |
-| 13 | J1 and E1–E7 | Keyboard operation, focus and announcements work offline on phone and desktop. |
-
-## Open questions
-
-- **Scope:** should settings and settings recovery records be purged with the event log? Proposed: yes, as above, to recover from corrupted settings and ensure a fresh start.
-- **Future sync:** should remote data return automatically or only after an explicit sync? Proposed: automatic restoration once sync is available, without propagating the local purge; specify its offline and conflict behaviour with sync.
-- **Concurrent versions:** how can an older or suspended app window be prevented from upgrading or writing stale state during removal? Proposed: agree a cross-version coordination protocol before implementation; do not ship until its guarantees can be demonstrated or the behaviour is revised.
+| 10 | J1 with empty storage | The same warning and confirmation lead to an empty usable app. |
+| 11 | J1 with another current window | Data committed before removal is included; the other window must reload before further work. |
+| 12 | J1 and E1–E6 | Keyboard operation, focus and announcements work offline on phone and desktop. |
