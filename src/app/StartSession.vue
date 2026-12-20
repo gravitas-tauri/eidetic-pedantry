@@ -218,11 +218,20 @@ async function end() {
 </script>
 
 <template>
-  <section aria-labelledby="session-heading">
-    <h2 id="session-heading">
+  <section
+    class="study"
+    aria-labelledby="session-heading"
+  >
+    <h2
+      id="session-heading"
+      class="visually-hidden"
+    >
       Study session
     </h2>
-    <div v-if="!current && !showingSummary">
+    <div
+      v-if="!current && !showingSummary"
+      class="panel settings"
+    >
       <p
         v-if="settingsLoading"
         role="status"
@@ -248,51 +257,62 @@ async function end() {
         >
           Saved session defaults were invalid and have been reset to 10 and 5.
         </p>
-        <label for="session-size">Session size</label>
-        <input
-          id="session-size"
-          v-model="size"
-          type="number"
-          min="1"
-          step="1"
-          :disabled="loading"
-          @input="settingsSaved = false"
-        >
-        <label for="minimum-new">Minimum new cards</label>
-        <input
-          id="minimum-new"
-          v-model="minimumNew"
-          type="number"
-          min="0"
-          step="1"
-          :disabled="loading"
-          @input="settingsSaved = false"
-        >
+        <div class="setting">
+          <label for="session-size">Session size <span class="muted">Due and new cards</span></label>
+          <input
+            id="session-size"
+            v-model="size"
+            type="number"
+            inputmode="numeric"
+            min="1"
+            step="1"
+            :disabled="loading"
+            @input="settingsSaved = false"
+          >
+        </div>
+        <div class="setting">
+          <label for="minimum-new">Minimum new cards <span class="muted">Included in the size</span></label>
+          <input
+            id="minimum-new"
+            v-model="minimumNew"
+            type="number"
+            inputmode="numeric"
+            min="0"
+            step="1"
+            :disabled="loading"
+            @input="settingsSaved = false"
+          >
+        </div>
         <p
           v-if="validationError"
           role="alert"
+          class="error"
         >
           {{ validationError }}
         </p>
       </template>
     </div>
-    <button
+    <div
       v-if="!current && !showingSummary && !settingsError"
-      ref="startButton"
-      type="button"
-      :disabled="loading || saving || settingsLoading"
-      @click="start"
+      class="actions"
     >
-      {{ queue ? 'Start a new session' : 'Start session' }}
-    </button>
-    <button
-      v-if="!current && !showingSummary && !settingsError"
-      type="button"
-      :disabled="loading || settingsLoading"
-      @click="saveDefaults"
-    >
-      Save session defaults
-    </button>
+      <button
+        ref="startButton"
+        type="button"
+        class="button-primary"
+        :disabled="loading || saving || settingsLoading"
+        @click="start"
+      >
+        {{ queue ? 'Start a new session' : 'Start session' }}
+      </button>
+      <button
+        type="button"
+        :disabled="loading || settingsLoading"
+        @click="saveDefaults"
+      >
+        Save session defaults
+      </button>
+    </div>
     <p
       v-if="settingsSaved"
       role="status"
@@ -308,50 +328,77 @@ async function end() {
     <p
       v-else-if="error"
       role="alert"
+      class="error"
     >
       {{ errorMessage }}
     </p>
-    <p
+    <div
       v-else-if="queue && queue.length === 0"
       role="status"
+      class="panel"
     >
-      {{ emptyMessage }}
+      <p>{{ emptyMessage }}</p>
       <button
         v-if="noCards"
         type="button"
+        class="button-primary"
         @click="emit('addNote')"
       >
         Add a note
       </button>
-    </p>
+    </div>
     <div
       v-else-if="showingSummary && queue"
       ref="summary"
       role="status"
       tabindex="-1"
+      class="summary"
     >
       <h3 :class="{ 'visually-hidden': pageHeader }">
         {{ ended ? 'Session ended' : 'Session complete' }}
       </h3>
-      <p>You reviewed {{ index }} of {{ queue.length }} cards.</p>
-      <p>Again {{ counts.again }} · Hard {{ counts.hard }} · Good {{ counts.good }} · Easy {{ counts.easy }}</p>
-      <p v-if="ended">
-        {{ queue.length - index }} {{ queue.length - index === 1 ? 'card was' : 'cards were' }} not reviewed.
+      <div class="panel summary-panel">
+        <p class="summary-result">
+          You reviewed {{ index }} of {{ queue.length }} cards.
+        </p>
+        <p v-if="ended">
+          {{ queue.length - index }} {{ queue.length - index === 1 ? 'card was' : 'cards were' }} not reviewed.
+        </p>
+      </div>
+      <p class="visually-hidden">
+        Again {{ counts.again }} · Hard {{ counts.hard }} · Good {{ counts.good }} · Easy {{ counts.easy }}
       </p>
+      <dl
+        class="grade-counts"
+        aria-hidden="true"
+      >
+        <div
+          v-for="value in (['again', 'hard', 'good', 'easy'] as const)"
+          :key="value"
+        >
+          <dt>{{ value.charAt(0).toUpperCase() + value.slice(1) }}</dt>
+          <dd>{{ counts[value] }}</dd>
+        </div>
+      </dl>
       <button
         type="button"
+        class="button-primary"
         @click="reset"
       >
         Done
       </button>
     </div>
-    <div v-else-if="queue">
-      <p>Session started with {{ queue.length }} {{ queue.length === 1 ? 'card' : 'cards' }}.</p>
+    <div
+      v-else-if="queue"
+      class="session"
+    >
+      <p class="muted">
+        Session started with {{ queue.length }} {{ queue.length === 1 ? 'card' : 'cards' }}.
+      </p>
       <template v-if="current && note && !ended">
         <p v-if="!pageHeader">
           Card {{ index + 1 }} of {{ queue.length }}
         </p>
-        <p>{{ note.front }}</p>
         <Teleport
           defer
           :to="headerActionTarget"
@@ -366,29 +413,66 @@ async function end() {
             End session
           </button>
         </Teleport>
+        <article
+          class="flashcard"
+          :class="{ back: revealed }"
+          :aria-label="revealed ? 'Back of card' : 'Front of card'"
+        >
+          <p class="face-label">
+            {{ revealed ? 'Back' : 'Front' }}
+          </p>
+          <div class="face">
+            <p
+              class="prompt"
+              :lang="note.languageCode"
+            >
+              {{ note.front }}
+            </p>
+            <template v-if="revealed">
+              <p class="answer">
+                {{ note.back }}
+              </p>
+            </template>
+          </div>
+          <p
+            v-if="revealed && note.context"
+            class="context"
+          >
+            {{ note.context }}
+          </p>
+        </article>
         <button
           v-if="!revealed"
           ref="revealButton"
           type="button"
+          class="button-primary"
           @click="revealed = true"
         >
           Reveal answer
         </button>
-        <div v-else>
-          <p>{{ note.back }}</p>
-          <p v-if="note.context">
-            {{ note.context }}
+        <div
+          v-else
+          class="grading"
+        >
+          <p id="grade-question">
+            How well did you remember?
           </p>
-          <p>How well did you remember?</p>
-          <button
-            v-for="value in (['again', 'hard', 'good', 'easy'] as const)"
-            :key="value"
-            type="button"
-            :disabled="saving"
-            @click="grade(value)"
+          <div
+            class="grades"
+            role="group"
+            aria-labelledby="grade-question"
           >
-            {{ value.charAt(0).toUpperCase() + value.slice(1) }}
-          </button>
+            <button
+              v-for="value in (['again', 'hard', 'good', 'easy'] as const)"
+              :key="value"
+              type="button"
+              :class="`grade-${value}`"
+              :disabled="saving"
+              @click="grade(value)"
+            >
+              {{ value.charAt(0).toUpperCase() + value.slice(1) }}
+            </button>
+          </div>
           <p
             v-if="saving"
             role="status"
@@ -398,6 +482,7 @@ async function end() {
           <p
             v-if="saveError"
             role="alert"
+            class="error"
           >
             Could not save your review. Please try again.
           </p>
@@ -406,3 +491,53 @@ async function end() {
     </div>
   </section>
 </template>
+
+<style scoped>
+.study { display: flex; flex-direction: column; gap: var(--space-3); }
+.study > * { margin: 0; }
+.settings { display: flex; flex-direction: column; gap: var(--space-3); }
+.settings > * { margin: 0; }
+.setting { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.setting + .setting { padding-top: var(--space-3); border-top: 1px solid var(--color-line); }
+.setting label { font-size: var(--text-md); }
+.setting label .muted { display: block; font-weight: 400; }
+.setting input { width: 6rem; text-align: center; font-size: var(--text-lg); font-weight: 600; }
+.actions { display: grid; gap: var(--space-2); }
+.actions .button-primary { width: 100%; }
+.error { color: var(--color-danger); font-weight: 600; }
+.session { display: flex; flex-direction: column; gap: var(--space-3); }
+.session > * { margin: 0; }
+.flashcard {
+  display: flex; flex-direction: column; min-height: min(56dvh, 460px);
+  padding: var(--space-5);
+  background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-lg);
+}
+.flashcard.back { background: var(--color-surface-muted); }
+.face-label {
+  color: var(--color-ink-muted); font-size: var(--text-xs); font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase;
+}
+.face { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: var(--space-2); text-align: center; }
+.face > * { margin: 0; }
+.prompt { font-size: var(--text-card); line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.flashcard.back .prompt { font-size: var(--text-lg); }
+.answer { font-size: var(--text-card); line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.context { padding-top: var(--space-3); border-top: 1px solid var(--color-line); font-size: var(--text-sm); }
+.grading { display: flex; flex-direction: column; gap: var(--space-2); }
+.grading > * { margin: 0; }
+.grading > p:first-child { font-weight: 600; }
+.grades { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); }
+.grades button { padding: 0; }
+.grade-again { background: var(--color-danger-soft); border-color: var(--color-danger-soft); color: var(--color-danger); }
+.grade-hard { background: var(--color-caution-soft); border-color: var(--color-caution-soft); color: var(--color-caution); }
+.grade-good { background: var(--color-brand); border-color: var(--color-brand); color: var(--color-on-brand); }
+.grade-easy { background: var(--color-accent); border-color: var(--color-accent); }
+.summary { display: flex; flex-direction: column; gap: var(--space-3); outline: none; }
+.summary > * { margin: 0; }
+.summary-panel { background: var(--color-brand); border-color: var(--color-brand); color: var(--color-on-brand); }
+.summary-result { font-size: var(--text-xl); line-height: 1.2; }
+.grade-counts { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); margin: 0; }
+.grade-counts div { display: flex; flex-direction: column-reverse; padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-surface-muted); }
+.grade-counts dd { margin: 0; font-size: var(--text-xl); line-height: 1.2; }
+.grade-counts dt { color: var(--color-ink-muted); font-size: var(--text-sm); }
+</style>

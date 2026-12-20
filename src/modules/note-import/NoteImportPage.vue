@@ -108,7 +108,9 @@ function reset() {
 </script>
 
 <template>
-  <p>Choose a UTF-8 or Unicode text file with front and back columns, or an app note file. Files stay on this device.</p>
+  <p class="muted">
+    Choose a UTF-8 or Unicode text file with front and back columns, or an app note file. Files stay on this device.
+  </p>
   <div aria-live="polite">
     <p v-if="state === 'reading'">
       Reading file…
@@ -119,7 +121,10 @@ function reset() {
     <p v-if="message">
       {{ message }}
     </p>
-    <template v-if="state === 'saved'">
+    <div
+      v-if="state === 'saved'"
+      class="panel"
+    >
       <p>Added {{ result.added }} notes; skipped {{ result.duplicates }} duplicate notes and {{ result.problems }} problem rows.</p>
       <p><RouterLink :to="{ name: 'library' }">View notes</RouterLink></p>
       <button
@@ -128,8 +133,11 @@ function reset() {
       >
         Import another file
       </button>
-    </template>
-    <template v-if="state === 'preview' && file && plan">
+    </div>
+    <div
+      v-if="state === 'preview' && file && plan"
+      class="panel form-panel"
+    >
       <p>Layout: {{ file.layout }}. Ignored columns: {{ file.ignoredColumns.join(', ') || 'none' }}.</p>
       <label>Delimiter
         <select
@@ -171,6 +179,7 @@ function reset() {
       <button
         v-if="plan.notes.length"
         type="button"
+        class="button-primary"
         :disabled="!language"
         @click="save"
       >
@@ -182,9 +191,12 @@ function reset() {
       >
         Choose another file
       </button>
-    </template>
+    </div>
   </div>
-  <label v-if="state === 'idle' || state === 'error'">Note file
+  <label
+    v-if="state === 'idle' || state === 'error'"
+    class="file-picker"
+  >Note file
     <input
       type="file"
       accept=".csv,.tsv,.txt"

@@ -141,7 +141,9 @@ async function copyDetails() {
 </script>
 
 <template>
-  <p>Restoring adds what is in the backup to this device. It never removes or changes anything already here.</p>
+  <p class="muted">
+    Restoring adds what is in the backup to this device. It never removes or changes anything already here.
+  </p>
   <div aria-live="polite">
     <p
       v-if="state === 'checking'"
@@ -158,6 +160,7 @@ async function copyDetails() {
     <div
       v-if="(state === 'preview' || state === 'writing') && plan"
       ref="focusTarget"
+      class="panel form-panel"
       tabindex="-1"
     >
       <p v-if="message">
@@ -170,6 +173,7 @@ async function copyDetails() {
       <p>Settings: {{ plan.settingKeys.length.toLocaleString('en-US') }} to add · {{ plan.keptSettings.toLocaleString('en-US') }} kept as set on this device</p>
       <button
         type="button"
+        class="button-primary"
         :disabled="state === 'writing'"
         @click="restore"
       >
@@ -183,7 +187,10 @@ async function copyDetails() {
         Choose another file
       </button>
     </div>
-    <template v-if="state === 'restored' && plan">
+    <div
+      v-if="state === 'restored' && plan"
+      class="panel"
+    >
       <p
         ref="focusTarget"
         tabindex="-1"
@@ -191,7 +198,7 @@ async function copyDetails() {
         Backup restored · {{ count(plan.events.length, 'event') }} added · {{ count(plan.settingKeys.length, 'setting') }} added · {{ count(plan.notesAfter, 'note') }} on this device
       </p>
       <p><RouterLink :to="{ name: 'library' }">Library</RouterLink></p>
-    </template>
+    </div>
     <p
       v-if="state === 'nothing'"
       ref="focusTarget"
@@ -204,6 +211,7 @@ async function copyDetails() {
     v-if="state === 'failed'"
     ref="focusTarget"
     role="alert"
+    class="error-text"
     tabindex="-1"
   >
     {{ message }}
@@ -211,6 +219,7 @@ async function copyDetails() {
   <div
     v-if="state === 'problem' && problem"
     role="alert"
+    class="panel panel-danger"
   >
     <p
       ref="focusTarget"
@@ -241,7 +250,7 @@ async function copyDetails() {
     </p>
   </div>
   <p v-if="state === 'idle' || state === 'nothing' || state === 'problem' || state === 'failed'">
-    <label>{{ state === 'idle' ? 'Choose backup file' : 'Choose another file' }}
+    <label class="file-picker">{{ state === 'idle' ? 'Choose backup file' : 'Choose another file' }}
       <input
         ref="fileInput"
         type="file"

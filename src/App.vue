@@ -143,9 +143,12 @@ async function retry() {
     </p>
     <section v-else-if="route.name === 'purge' && !opening && !removedButCannotOpen">
       <template v-if="purgeState === 'confirm'">
-        <p>This permanently removes all notes, cards, review history and settings on this device. This cannot be undone in the app. Saved backup and note files are not removed.</p>
+        <p class="purge-warning">
+          This permanently removes all notes, cards, review history and settings on this device. This cannot be undone in the app. Saved backup and note files are not removed.
+        </p>
         <RouterLink
           v-if="services"
+          class="button purge-backup"
           :to="{ name: 'backup' }"
         >Back up data</RouterLink>
         <button
@@ -161,14 +164,19 @@ async function retry() {
         >
           Local storage must open before a backup can be made.
         </p>
-        <RouterLink :to="{ name: 'data' }">Cancel</RouterLink>
-        <button
-          type="button"
-          class="button-danger"
-          @click="purge"
-        >
-          Purge local data
-        </button>
+        <div class="form-actions">
+          <RouterLink
+            class="button"
+            :to="{ name: 'data' }"
+          >Cancel</RouterLink>
+          <button
+            type="button"
+            class="button-danger"
+            @click="purge"
+          >
+            Purge local data
+          </button>
+        </div>
       </template>
       <p
         v-else-if="purging"
@@ -186,13 +194,19 @@ async function retry() {
         >
           Could not remove local data. Nothing was removed. Please try again.
         </p>
-        <button
-          type="button"
-          @click="retry"
-        >
-          Try again
-        </button>
-        <RouterLink :to="{ name: 'data' }">Cancel</RouterLink>
+        <div class="form-actions">
+          <RouterLink
+            class="button"
+            :to="{ name: 'data' }"
+          >Cancel</RouterLink>
+          <button
+            type="button"
+            class="button-primary"
+            @click="retry"
+          >
+            Try again
+          </button>
+        </div>
       </template>
       <template v-else>
         <p
@@ -239,6 +253,11 @@ async function retry() {
   padding: var(--space-4) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
 }
 .page.has-tabs { padding-bottom: calc(var(--tabs-height) + var(--space-6) + env(safe-area-inset-bottom)); }
+.purge-backup { width: 100%; }
+.purge-warning {
+  padding: var(--space-3); border-radius: var(--radius-md);
+  background: var(--color-danger-soft); color: var(--color-danger);
+}
 .update-notice {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3);
   width: min(calc(100% - 2 * var(--space-4)), calc(var(--content-max) - 2 * var(--space-6))); margin: var(--space-3) auto 0; padding: var(--space-3) var(--space-4);

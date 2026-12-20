@@ -147,6 +147,7 @@ watch(() => route.params.noteId, () => {
     <p
       v-if="error"
       role="alert"
+      class="error-text"
     >
       {{ error }}
     </p>
@@ -162,8 +163,13 @@ watch(() => route.params.noteId, () => {
       novalidate
       @submit.prevent="save"
     >
-      <fieldset :disabled="busy || loading">
-        <legend>Note content</legend>
+      <fieldset
+        class="form-panel"
+        :disabled="busy || loading"
+      >
+        <legend class="visually-hidden">
+          Note content
+        </legend>
         <label>Front (target language)
           <textarea
             v-model="draft.front"
@@ -176,6 +182,7 @@ watch(() => route.params.noteId, () => {
           v-if="frontInvalid"
           id="edit-front-error"
           role="alert"
+          class="field-error"
         >
           Enter text for the front.
         </p>
@@ -191,6 +198,7 @@ watch(() => route.params.noteId, () => {
           v-if="backInvalid"
           id="edit-back-error"
           role="alert"
+          class="field-error"
         >
           Enter text for the back.
         </p>
@@ -199,19 +207,13 @@ watch(() => route.params.noteId, () => {
           v-model="draft.source"
           type="text"
         ></label>
-        <div class="actions">
+        <div class="form-actions">
           <button
             type="submit"
+            class="button-primary"
             :disabled="conflict"
           >
             {{ busy && !deleting ? 'Saving…' : 'Save' }}
-          </button>
-          <button
-            type="button"
-            :disabled="conflict"
-            @click="remove"
-          >
-            Delete note
           </button>
           <button
             v-if="conflict"
@@ -227,6 +229,14 @@ watch(() => route.params.noteId, () => {
             Cancel
           </button>
         </div>
+        <button
+          type="button"
+          class="button-danger-quiet"
+          :disabled="conflict"
+          @click="remove"
+        >
+          Delete note
+        </button>
       </fieldset>
       <p
         v-if="saved && !dirty"
@@ -262,9 +272,5 @@ watch(() => route.params.noteId, () => {
 </template>
 
 <style scoped>
-fieldset { display: grid; gap: 1rem; min-width: 0; }
-label { display: grid; gap: 0.25rem; }
-input, textarea { box-sizing: border-box; width: 100%; max-width: 100%; font: inherit; }
-.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-button { font: inherit; }
+section > * + * { margin-top: var(--space-3); }
 </style>

@@ -1,0 +1,88 @@
+// @vitest-environment jsdom
+import { afterEach, expect, it, vi } from 'vitest'
+import { createApp, nextTick } from 'vue'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import App from '../src/App.vue'
+import { createServices } from '../src/app/providers'
+import type { Services } from '../src/app/providers'
+import { routes } from '../src/app/router'
+import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
+import { createMemoryStorage } from '../src/infra/storage/memory'
+import { addNote } from '../src/modules/capture'
+
+vi.mock('../src/app/providers', async (original) => ({
+  ...await original<typeof import('../src/app/providers')>(),
+  createServices: vi.fn(),
+}))
+
+let cleanup = () => {}
+afterEach(() => { cleanup(); vi.resetAllMocks() })
+const flush = async () => { for (let i = 0; i < 6; i++) { await Promise.resolve(); await nextTick() } }
+
+async function mount(notes: number) {
+  const scheduler = createFsrsScheduler()
+  const storage = createMemoryStorage(scheduler)
+  let id = 0
+  let tick = 0
+  const services = { scheduler, storage, clock: { now: () => new Date(Date.UTC(2026, 0, 1, 12) + ++tick * 1000).toISOString() }, ids: { generate: () => `id-${String(++id).padStart(4, '0')}` } }
+  for (let i = 0; i < notes; i++) await addNote({ front: `mot ${i}`, back: `word ${i}`, languageCode: 'fr', context: '', source: '' }, services)
+  vi.mocked(createServices).mockResolvedValueOnce(services as unknown as Services)
+  const router = createRouter({ history: createMemoryHistory(), routes })
+  await router.push('/')
+  await router.isReady()
+  const element = document.createElement('div')
+  document.body.append(element)
+  const app = createApp(App).use(router)
+  app.mount(element)
+  cleanup = () => { app.unmount(); element.remove() }
+  await flush()
+  return { element }
+}
+
+const header = (element: HTMLElement) => element.querySelector('header')!
+const title = (element: HTMLElement) => element.querySelector('h1')?.textContent?.trim()
+const tabs = (element: HTMLElement) => element.querySelector('nav[aria-label="Main"]')
+const button = (scope: Element, label: string) => [...scope.querySelectorAll('button')].find(item => item.textContent?.trim() === label)
+
+it('shows session progress and End session in the header, then the summary with tabs (J2)', async () => {
+  const { element } = await mount(2)
+  await vi.waitFor(() => expect(button(element, 'Start session')?.disabled).toBe(false))
+  expect(element.textContent).toContain('2 new cards')
+  button(element, 'Start session')!.click()
+  await vi.waitFor(() => expect(title(element)).toBe('Card 1 of 2'))
+  await flush()
+  expect(tabs(element)).toBeNull()
+  expect(button(header(element), 'End session')).toBeDefined()
+  expect(element.querySelector('main')!.textContent).not.toContain('End session')
+  const counts = () => element.querySelector<HTMLElement>('section[aria-labelledby="due-heading"]')!
+  expect(counts().style.display).toBe('none')
+
+  button(element, 'Reveal answer')!.click()
+  await flush()
+  button(element, 'Good')!.click()
+  await vi.waitFor(() => expect(title(element)).toBe('Card 2 of 2'))
+  expect(header(element).querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('1')
+
+  button(header(element), 'End session')!.click()
+  await vi.waitFor(() => expect(title(element)).toBe('Session ended'))
+  expect(tabs(element)?.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe('Study')
+  expect(button(header(element), 'End session')).toBeUndefined()
+  expect(element.textContent).toContain('You reviewed 1 of 2 cards.')
+
+  button(element, 'Done')!.click()
+  await vi.waitFor(() => expect(title(element)).toBe('Study'))
+  expect(counts().style.display).toBe('')
+  expect(counts().textContent).toContain('1 new card')
+})
+
+it('returns to Study with no summary when a session ends before any grade (E4)', async () => {
+  const { element } = await mount(1)
+  await vi.waitFor(() => expect(button(element, 'Start session')?.disabled).toBe(false))
+  button(element, 'Start session')!.click()
+  await vi.waitFor(() => expect(title(element)).toBe('Card 1 of 1'))
+  await flush()
+  button(header(element), 'End session')!.click()
+  await vi.waitFor(() => expect(title(element)).toBe('Study'))
+  expect(tabs(element)).not.toBeNull()
+  expect(button(element, 'Start session')).toBeDefined()
+})

@@ -84,16 +84,21 @@ onMounted(prepare)
   <p
     ref="status"
     role="status"
+    class="backup-status"
     tabindex="-1"
   >
     {{ message }}
   </p>
-  <p v-if="backup">
+  <p
+    v-if="backup"
+    class="notice-info"
+  >
     Your backup includes deleted notes, review history and settings. It is not encrypted. Keep it private.
   </p>
   <button
     ref="button"
     type="button"
+    class="button-primary"
     :disabled="busy || (!backup && !retry)"
     @click="act"
   >
@@ -102,5 +107,7 @@ onMounted(prepare)
 </template>
 
 <style scoped>
-button:disabled { background: #586661; cursor: default; }
+.backup-status { font-weight: 600; }
+.backup-status:focus { outline: none; }
+.button-primary { width: 100%; }
 </style>
