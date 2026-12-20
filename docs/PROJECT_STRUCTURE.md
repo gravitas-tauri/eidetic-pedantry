@@ -280,7 +280,7 @@ Exact shapes will change as the data model settles; the principle is that featur
 ## 6. PWA specifics
 
 - **`vite-plugin-pwa`** generates the manifest and service worker.
-- **Update strategy:** `registerType: 'prompt'`, with a "new version available, reload" toast, so users don't sit on a stale copy. Implemented in `app/pwa.ts`.
+- **Update strategy:** `registerType: 'prompt'`, with an inline "Reload to update" notice, so users don't sit on a stale copy. Implemented in `app/pwa.ts`.
 - **Precache** the built app shell. Language lexicon files are cached at runtime on first use per language, so the initial download stays small.
 - **GitHub Pages subpath:** if hosted at `https://<user>.github.io/<repo>/`, set Vite's `base` to `/<repo>/`, and set the manifest's `start_url` and `scope` to match. Using a `<user>.github.io` repo name or a custom domain avoids this.
 - **Router mode:** history mode on GitHub Pages needs a 404 fallback trick; hash mode avoids it. Prefer hash mode for v1.
