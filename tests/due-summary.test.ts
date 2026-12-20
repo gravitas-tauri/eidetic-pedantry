@@ -1,24 +1,39 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, ref } from 'vue'
-import type { Card } from '../src/core/model'
+import type { Event } from '../src/core/events'
 import type { Services } from '../src/app/providers'
 import { servicesKey } from '../src/app/providers'
 import DueSummary from '../src/app/DueSummary.vue'
 
 let cleanup: (() => void) | undefined
-afterEach(() => { cleanup?.(); cleanup = undefined; vi.useRealTimers() })
+afterEach(() => { cleanup?.(); cleanup = undefined; vi.useRealTimers(); vi.restoreAllMocks() })
 
-function card(due: Date): Card {
-  return { id: due.toISOString(), schemaVersion: 1, noteId: 'n', deckId: 'd', type: 'recognition', schedulingState: { scheduler: 'test', data: due.toISOString() } }
+const now = '2026-03-08T12:00:00.000Z'
+const base = { schemaVersion: 1 as const, timestamp: '2026-03-01T00:00:00.000Z' }
+function cardEvents(id: string): Event[] {
+  return [
+    { ...base, id: `a-${id}`, type: 'noteAdded', note: { id, schemaVersion: 1, front: 'front', back: 'back', languageCode: 'fr', tags: [] } },
+    { ...base, id: `b-${id}`, type: 'cardAdded', card: { id, schemaVersion: 1, noteId: id, deckId: 'd', type: 'recognition' } },
+  ]
+}
+function review(id: string, cardId: string): Event {
+  return { ...base, id, type: 'cardReviewed', review: { id, schemaVersion: 1, cardId, timestamp: base.timestamp, grade: 'good' } }
+}
+function undo(id: string, reviewEventId: string): Event {
+  return { ...base, id, type: 'reviewUndone', reviewEventId }
 }
 
-function mount(readCards: () => Promise<readonly Card[]>, now: Date) {
+function mount(readEvents: () => Promise<readonly Event[]>, currentTime = () => now) {
   const services = {
-    storage: { readCards },
-    scheduler: { dueDate: (state: Card['schedulingState']) => state.data as string },
-    clock: { now: () => now.toISOString() },
-  } as Services
+    storage: { readEvents },
+    scheduler: {
+      initialState: () => ({ scheduler: 'test', data: '2099-01-01T00:00:00.000Z' }),
+      review: () => ({ scheduler: 'test', data: now }),
+      dueDate: (state: { data: string }) => state.data,
+    },
+    clock: { now: currentTime },
+  } as unknown as Services
   const container = document.createElement('div')
   document.body.append(container)
   const app = createApp({ render: () => h(DueSummary) })
@@ -31,44 +46,66 @@ function mount(readCards: () => Promise<readonly Card[]>, now: Date) {
 async function settle() { await Promise.resolve(); await nextTick() }
 
 describe('due summary', () => {
-  it('counts overdue and today, including later today, without a session cap', async () => {
-    const now = new Date(2026, 2, 8, 12)
-    const end = new Date(2026, 2, 8, 23, 59, 59, 999)
-    const tomorrow = new Date(2026, 2, 9)
-    const cards = [...Array.from({ length: 110 }, (_, i) => card(new Date(now.getTime() - i * 1000))), card(end), card(tomorrow)]
-    const view = mount(async () => cards, now)
-    expect(view.textContent).toContain('Loading due cards')
+  it('counts reviewed cards due now separately from all new cards, accounting for undo', async () => {
+    const events = [
+      ...cardEvents('due'), ...cardEvents('new'), ...cardEvents('undone'), ...cardEvents('partial'),
+      review('c-due', 'due'), review('c-undone', 'undone'), undo('d-undone', 'c-undone'),
+      review('c-partial', 'partial'), review('d-partial', 'partial'), undo('e-partial', 'd-partial'),
+    ]
+    const view = mount(async () => events)
+    expect(view.textContent).toContain('Loading')
     await settle()
-    expect(view.textContent).toContain('111 cards due by the end of today')
+    expect(view.textContent).toContain('2 cards due now')
+    expect(view.textContent).toContain('2 new cards')
+  })
+
+  it('does not count future reviewed cards as due, even later today', async () => {
+    const events = [...cardEvents('future'), review('c-future', 'future')]
+    const view = mount(async () => events, () => '2026-03-08T11:59:59.999Z')
+    await settle()
+    expect(view.textContent).toContain('0 cards due now')
+    expect(view.textContent).toContain('0 new cards')
   })
 
   it('shows empty state, handles failures, and retries', async () => {
     const failure = new Error('offline')
     const report = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const readCards = vi.fn<() => Promise<readonly Card[]>>().mockRejectedValueOnce(failure).mockResolvedValue([])
-    const view = mount(readCards, new Date(2026, 0, 1, 12))
+    const readEvents = vi.fn<() => Promise<readonly Event[]>>().mockRejectedValueOnce(failure).mockResolvedValue([])
+    const view = mount(readEvents)
     await settle()
-    expect(view.querySelector('[role="alert"]')?.textContent).toContain('Could not load due cards')
+    expect(view.querySelector('[role="alert"]')?.textContent).toContain('Could not load card counts')
     expect(report).toHaveBeenCalledWith('[Load due cards]', failure)
     view.querySelector('button')!.click()
     await settle()
-    expect(view.textContent).toContain('0 cards due')
-    report.mockRestore()
+    expect(view.textContent).toContain('0 cards due now')
+    expect(view.textContent).toContain('0 new cards')
   })
 
   it('refreshes after time passes and ignores older pending reads', async () => {
     vi.useFakeTimers()
-    let resolveOld!: (cards: readonly Card[]) => void
-    const now = new Date(2026, 0, 1, 12)
-    const readCards = vi.fn<() => Promise<readonly Card[]>>()
+    let resolveOld!: (events: readonly Event[]) => void
+    const readEvents = vi.fn<() => Promise<readonly Event[]>>()
       .mockImplementationOnce(() => new Promise(resolve => { resolveOld = resolve }))
-      .mockResolvedValue([card(now)])
-    const view = mount(readCards, now)
+      .mockResolvedValue([...cardEvents('due'), review('c-due', 'due')])
+    const view = mount(readEvents)
     await vi.advanceTimersByTimeAsync(60_000)
     await settle()
-    expect(view.textContent).toContain('1 card due')
+    expect(view.textContent).toContain('1 card due now')
     resolveOld([])
     await settle()
-    expect(view.textContent).toContain('1 card due')
+    expect(view.textContent).toContain('1 card due now')
+  })
+
+  it('refreshes when the page becomes visible', async () => {
+    const readEvents = vi.fn<() => Promise<readonly Event[]>>()
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([...cardEvents('new')])
+    const view = mount(readEvents)
+    await settle()
+    expect(view.textContent).toContain('0 new cards')
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+    document.dispatchEvent(new window.Event('visibilitychange'))
+    await settle()
+    expect(view.textContent).toContain('1 new card')
   })
 })

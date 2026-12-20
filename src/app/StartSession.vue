@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, inject, nextTick, ref, shallowRef } from 'vue'
+import { computed, inject, nextTick, onMounted, ref, shallowRef } from 'vue'
 import type { Card, Grade, Note } from '../core/model'
-import { gradeCard, startSession } from '../modules/study'
+import { selectSession } from '../core/selection'
+import { gradeCard, loadSessionSettings, loadStudySnapshot, saveSessionSettings } from '../modules/study'
 import { servicesKey } from './providers'
 import { reportError } from '../shared/reportError'
 
@@ -14,31 +15,126 @@ const saving = ref(false)
 const saveError = ref(false)
 const loading = ref(false)
 const error = ref(false)
+const errorMessage = ref('Could not start your session. Please try again.')
+const loadingMessage = ref('Preparing your session…')
+const settingsLoading = ref(true)
+const settingsError = ref(false)
+const settingsRecovered = ref(false)
+const size = ref('10')
+const minimumNew = ref('5')
+const validationError = ref('')
+const settingsSaved = ref(false)
+const emptyMessage = ref('')
+const noCards = ref(false)
 const counts = ref<Record<Grade, number>>({ again: 0, hard: 0, good: 0, easy: 0 })
 const ended = ref(false)
 const startButton = ref<HTMLButtonElement | null>(null)
 const revealButton = ref<HTMLButtonElement | null>(null)
 const summary = ref<HTMLElement | null>(null)
-const emit = defineEmits<{ reviewed: [] }>()
+const emit = defineEmits<{ reviewed: [], addNote: [] }>()
 const current = computed(() => queue.value?.[index.value])
 const note = computed(() => notes.value.find(item => item.id === current.value?.noteId))
 const showingSummary = computed(() => !!queue.value?.length && (ended.value || !current.value))
 
-async function start() {
-  if (loading.value || saving.value) return
+async function loadSettings() {
+  settingsLoading.value = true
+  settingsError.value = false
+  try {
+    if (!services?.value) {
+      // noinspection ExceptionCaughtLocallyJS
+      throw new Error('Services unavailable')
+    }
+    const settings = await loadSessionSettings(services.value, () => { settingsRecovered.value = true })
+    size.value = String(settings.size)
+    minimumNew.value = String(settings.minimumNew)
+  } catch (cause) {
+    reportError('Load session settings', cause)
+    settingsError.value = true
+  } finally {
+    settingsLoading.value = false
+  }
+}
+
+async function retrySettings() {
+  await loadSettings()
+  if (!settingsError.value) {
+    await nextTick()
+    startButton.value?.focus()
+  }
+}
+
+onMounted(loadSettings)
+
+function selectedSettings() {
+  const sessionSize = Number(size.value)
+  const minimum = Number(minimumNew.value)
+  if (!/^\d+$/.test(size.value) || !Number.isSafeInteger(sessionSize) || sessionSize < 1) {
+    validationError.value = 'Session size must be a positive whole number.'
+    return null
+  }
+  if (!/^\d+$/.test(minimumNew.value) || !Number.isSafeInteger(minimum) || minimum > sessionSize) {
+    validationError.value = 'Minimum new cards must be a whole number between zero and the session size.'
+    return null
+  }
+  validationError.value = ''
+  return { size: sessionSize, minimumNew: minimum }
+}
+
+async function saveDefaults() {
+  if (loading.value || saving.value || settingsLoading.value || settingsError.value) return
+  settingsSaved.value = false
+  const settings = selectedSettings()
+  if (!settings) return
   loading.value = true
   error.value = false
+  loadingMessage.value = 'Saving session defaults…'
+  errorMessage.value = 'Could not save session defaults. Please try again.'
+  try {
+    if (!services?.value) {
+      // noinspection ExceptionCaughtLocallyJS
+      throw new Error('Services unavailable')
+    }
+    await saveSessionSettings(settings, services.value)
+    settingsSaved.value = true
+  } catch (cause) {
+    reportError('Save session settings', cause)
+    error.value = true
+  } finally {
+    loading.value = false
+  }
+}
+
+async function start() {
+  if (loading.value || saving.value || settingsLoading.value || settingsError.value) return
+  settingsSaved.value = false
+  const settings = selectedSettings()
+  if (!settings) return
+  loading.value = true
+  error.value = false
+  loadingMessage.value = 'Preparing your session…'
+  errorMessage.value = 'Could not start your session. Please try again.'
+  emptyMessage.value = ''
+  noCards.value = false
   queue.value = null
   try {
     if (!services?.value) {
       // noinspection ExceptionCaughtLocallyJS
       throw new Error('Services unavailable')
     }
-    const cards = await startSession(services.value)
+    const snapshot = await loadStudySnapshot(services.value)
+    const cards = selectSession(snapshot.cards, services.value.scheduler, snapshot.now, settings, Math.random)
     const savedNotes = await services.value.storage.readNotes()
     if (cards.some(card => card.type !== 'recognition' || !savedNotes.some(note => note.id === card.noteId))) {
       // noinspection ExceptionCaughtLocallyJS
       throw new Error('Session contains an unsupported or missing card')
+    }
+    if (cards.length) {
+      await saveSessionSettings(settings, services.value)
+    } else if (snapshot.cards.length === 0) {
+      noCards.value = true
+      emptyMessage.value = 'Add a note to start studying.'
+    } else if (snapshot.nextDue) {
+      emptyMessage.value = `No cards are due. Next card due: ${new Date(snapshot.nextDue).toLocaleString()}.`
     }
     notes.value = savedNotes
     index.value = 0
@@ -110,32 +206,107 @@ async function end() {
     <h2 id="session-heading">
       Study session
     </h2>
+    <div v-if="!current && !showingSummary">
+      <p
+        v-if="settingsLoading"
+        role="status"
+      >
+        Loading session settings…
+      </p>
+      <div
+        v-else-if="settingsError"
+        role="alert"
+      >
+        <p>Could not load session settings.</p>
+        <button
+          type="button"
+          @click="retrySettings"
+        >
+          Try again
+        </button>
+      </div>
+      <template v-else>
+        <p
+          v-if="settingsRecovered"
+          role="alert"
+        >
+          Saved session defaults were invalid and have been reset to 10 and 5.
+        </p>
+        <label for="session-size">Session size</label>
+        <input
+          id="session-size"
+          v-model="size"
+          type="number"
+          min="1"
+          step="1"
+          :disabled="loading"
+          @input="settingsSaved = false"
+        >
+        <label for="minimum-new">Minimum new cards</label>
+        <input
+          id="minimum-new"
+          v-model="minimumNew"
+          type="number"
+          min="0"
+          step="1"
+          :disabled="loading"
+          @input="settingsSaved = false"
+        >
+        <p
+          v-if="validationError"
+          role="alert"
+        >
+          {{ validationError }}
+        </p>
+      </template>
+    </div>
     <button
-      v-if="!current && !showingSummary"
+      v-if="!current && !showingSummary && !settingsError"
       ref="startButton"
       type="button"
-      :disabled="loading || saving"
+      :disabled="loading || saving || settingsLoading"
       @click="start"
     >
       {{ queue ? 'Start a new session' : 'Start session' }}
     </button>
+    <button
+      v-if="!current && !showingSummary && !settingsError"
+      type="button"
+      :disabled="loading || settingsLoading"
+      @click="saveDefaults"
+    >
+      Save session defaults
+    </button>
+    <p
+      v-if="settingsSaved"
+      role="status"
+    >
+      Session defaults saved.
+    </p>
     <p
       v-if="loading"
       role="status"
     >
-      Preparing your session…
+      {{ loadingMessage }}
     </p>
     <p
       v-else-if="error"
       role="alert"
     >
-      Could not start your session. Please try again.
+      {{ errorMessage }}
     </p>
     <p
       v-else-if="queue && queue.length === 0"
       role="status"
     >
-      No cards are available for a session right now.
+      {{ emptyMessage }}
+      <button
+        v-if="noCards"
+        type="button"
+        @click="emit('addNote')"
+      >
+        Add a note
+      </button>
     </p>
     <div
       v-else-if="showingSummary && queue"

@@ -2,13 +2,14 @@ import { reduceEvents } from '../../core/events'
 import type { Event } from '../../core/events'
 import { restoredSettings, StaleRestoreError, verifyRestore } from '../../core/restore'
 import type { Scheduler } from '../../core/scheduler'
-import { prepareNoteDeletion, prepareNoteEdit } from '../../core/storage'
-import type { Settings, Storage } from '../../core/storage'
+import { prepareNoteDeletion, prepareNoteEdit, prepareSettingsRecovery } from '../../core/storage'
+import type { Settings, SettingsRecoveryEntry, Storage } from '../../core/storage'
 
 /** Create isolated, non-persistent storage, primarily for tests. */
 export function createMemoryStorage(scheduler: Scheduler): Storage {
   const events: Event[] = []
   let settings: Settings = {}
+  const recoveryLog: SettingsRecoveryEntry[] = []
 
   async function appendEvents(batch: readonly Event[]): Promise<void> {
     const copy = structuredClone(batch)
@@ -52,6 +53,18 @@ export function createMemoryStorage(scheduler: Scheduler): Storage {
     },
     async writeSettings(value) {
       settings = structuredClone(value)
+    },
+    async recoverStudySessionSettings(expected, replacement, id, timestamp) {
+      const [expectedCopy, replacementCopy] = structuredClone([expected, replacement])
+      const entry = prepareSettingsRecovery(settings, recoveryLog, expectedCopy!, replacementCopy!, id, timestamp)
+      if (!entry) return false
+      const nextSettings = { ...settings, studySession: replacementCopy! }
+      recoveryLog.push(entry)
+      settings = nextSettings
+      return true
+    },
+    async readSettingsRecoveryLog() {
+      return structuredClone(recoveryLog)
     },
   }
 }

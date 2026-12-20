@@ -10,9 +10,11 @@ import { addNote } from '../src/modules/capture'
 let cleanup: (() => void) | undefined
 afterEach(() => { cleanup?.(); cleanup = undefined; vi.restoreAllMocks() })
 
-function setup() {
+function setup(invalidSettings = false, configure?: (storage: ReturnType<typeof createMemoryStorage>) => void) {
   const scheduler = createFsrsScheduler()
   const storage = createMemoryStorage(scheduler)
+  if (invalidSettings) void storage.writeSettings({ studySession: { size: 0, minimumNew: 0 } })
+  configure?.(storage)
   let id = 0
   const services = { scheduler, storage, clock: { now: () => '2026-01-01T12:00:00.000Z' }, ids: { generate: () => `id-${String(++id).padStart(4, '0')}` } }
   const container = document.createElement('div')
@@ -23,6 +25,40 @@ function setup() {
   cleanup = () => { app.unmount(); container.remove() }
   return { services, storage, container, app }
 }
+
+it('announces recovered invalid defaults and allows studying', async () => {
+  const { storage, container } = setup(true)
+  await vi.waitFor(() => expect(container.querySelector('[role="alert"]')?.textContent).toContain('invalid and have been reset'))
+  expect((container.querySelector('#session-size') as HTMLInputElement).value).toBe('10')
+  expect((container.querySelector('#minimum-new') as HTMLInputElement).value).toBe('5')
+  expect([...container.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Start session')?.disabled).toBe(false)
+  expect((await storage.readSettings()).studySession).toEqual({ size: 10, minimumNew: 5 })
+})
+
+it('offers retry on a settings read failure without resetting anything', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const { storage, container } = setup(false, store => {
+    vi.spyOn(store, 'readSettings').mockRejectedValueOnce(new Error('read failed'))
+  })
+  await vi.waitFor(() => expect(container.textContent).toContain('Could not load session settings'))
+  expect(container.textContent).not.toContain('have been reset')
+  expect(await storage.readSettings()).toEqual({})
+  ;[...container.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Try again')!.click()
+  await vi.waitFor(() => expect(container.querySelector('#session-size')).not.toBeNull())
+  expect(document.activeElement?.textContent?.trim()).toBe('Start session')
+})
+
+it('offers retry if recovery fails without claiming it succeeded', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const { storage, container } = setup(true, store => {
+    vi.spyOn(store, 'recoverStudySessionSettings').mockRejectedValueOnce(new Error('write failed'))
+  })
+  await vi.waitFor(() => expect(container.textContent).toContain('Could not load session settings'))
+  expect(container.textContent).not.toContain('have been reset')
+  expect((await storage.readSettings()).studySession).toEqual({ size: 0, minimumNew: 0 })
+  ;[...container.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Try again')!.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('invalid and have been reset'))
+})
 
 it('focuses Reveal answer when a nonempty session starts', async () => {
   const { services, container } = setup()
@@ -46,12 +82,13 @@ it('prepares a session from saved cards, showing pending and empty states', asyn
     await new Promise<void>(resolve => { release = resolve })
     return read()
   })
+  await vi.waitFor(() => expect(button.disabled).toBe(false))
   button.click()
   await nextTick()
   expect(button.disabled).toBe(true)
   expect(container.textContent).toContain('Preparing your session')
   release()
-  await vi.waitFor(() => expect(container.textContent).toContain('No cards are available'))
+  await vi.waitFor(() => expect(container.textContent).toContain('Add a note to start studying'))
   await addNote({ front: 'bonjour', back: 'hello', languageCode: 'fr', context: '', source: '' }, services)
   button.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Session started with 1 card'))
@@ -91,11 +128,62 @@ it('reports failures and permits retry', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.spyOn(storage, 'readEvents').mockRejectedValueOnce(failure)
   const button = container.querySelector('button')!
+  await vi.waitFor(() => expect(button.disabled).toBe(false))
   button.click()
   await vi.waitFor(() => expect(container.querySelector('[role="alert"]')?.textContent).toContain('Could not start'))
   expect(console.error).toHaveBeenCalledWith('[Start session]', failure)
   button.click()
-  await vi.waitFor(() => expect(container.textContent).toContain('No cards are available'))
+  await vi.waitFor(() => expect(container.textContent).toContain('Add a note to start studying'))
+})
+
+it('validates and saves the session settings as a pair', async () => {
+  const { services, storage, container } = setup()
+  await addNote({ front: 'bonjour', back: 'hello', languageCode: 'fr', context: '', source: '' }, services)
+  await vi.waitFor(() => expect(container.querySelector('#session-size')).not.toBeNull())
+  const size = container.querySelector('#session-size') as HTMLInputElement
+  const minimum = container.querySelector('#minimum-new') as HTMLInputElement
+  size.value = '2'; size.dispatchEvent(new Event('input'))
+  minimum.value = '3'; minimum.dispatchEvent(new Event('input'))
+  container.querySelector('button')!.click()
+  await nextTick()
+  expect(container.textContent).toContain('Minimum new cards must')
+  expect(await storage.readSettings()).toEqual({})
+  minimum.value = '1'; minimum.dispatchEvent(new Event('input'))
+  container.querySelector('button')!.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('Session started'))
+  expect((await storage.readSettings()).studySession).toEqual({ size: 2, minimumNew: 1 })
+})
+
+it('saves defaults without starting a session and reports storage failure', async () => {
+  const { storage, container } = setup()
+  await vi.waitFor(() => expect(container.querySelector('#session-size')).not.toBeNull())
+  const save = [...container.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Save session defaults')!
+  const failure = new Error('disk full')
+  const report = vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.spyOn(storage, 'writeSettings').mockRejectedValueOnce(failure)
+  save.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('Could not save session defaults'))
+  expect(report).toHaveBeenCalledWith('[Save session settings]', failure)
+  expect(await storage.readSettings()).toEqual({})
+  save.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('Session defaults saved.'))
+  expect((await storage.readSettings()).studySession).toEqual({ size: 10, minimumNew: 5 })
+})
+
+it('explains when all reviewed cards are due in the future', async () => {
+  const { services, container } = setup()
+  await addNote({ front: 'bonjour', back: 'hello', languageCode: 'fr', context: '', source: '' }, services)
+  await vi.waitFor(() => expect(container.querySelector('#session-size')).not.toBeNull())
+  container.querySelector('button')!.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('Reveal answer'))
+  ;[...container.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Reveal answer')!.click()
+  await nextTick()
+  ;[...container.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Easy')!.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('Session complete'))
+  ;[...container.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Done')!.click()
+  await nextTick()
+  container.querySelector('button')!.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('No cards are due. Next card due:'))
 })
 
 it('ends an ungraded revealed session without saving', async () => {

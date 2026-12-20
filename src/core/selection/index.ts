@@ -10,6 +10,54 @@ export interface SelectionCard {
   readonly isNew: boolean
 }
 
+export interface SessionSelection {
+  readonly size: number
+  readonly minimumNew: number
+}
+
+/** Select a bounded mix of due and new cards, then shuffle the selected cards. */
+export function selectSession(
+  cards: readonly SelectionCard[],
+  scheduler: Scheduler,
+  now: string,
+  settings: SessionSelection,
+  random: () => number,
+): Card[] {
+  if (!isTimestamp(now)) throw new Error('Invalid current timestamp')
+  if (!Number.isSafeInteger(settings.size) || settings.size < 1
+    || !Number.isSafeInteger(settings.minimumNew) || settings.minimumNew < 0 || settings.minimumNew > settings.size) {
+    throw new Error('Invalid session settings')
+  }
+  const ids = new Set<string>()
+  const due: { card: Card, date: string }[] = []
+  const fresh: { card: Card, date: string }[] = []
+  for (const { card, isNew } of cards) {
+    if (!card.id || ids.has(card.id)) throw new Error('Invalid or duplicate card ID')
+    if (typeof isNew !== 'boolean') throw new Error('Invalid new card classification')
+    ids.add(card.id)
+    const date = scheduler.dueDate(card.schedulingState)
+    if (!isTimestamp(date)) throw new Error('Invalid due timestamp')
+    if (isNew) fresh.push({ card, date })
+    else if (date <= now) due.push({ card, date })
+  }
+  const compare = (a: { card: Card, date: string }, b: { card: Card, date: string }) =>
+    a.date < b.date ? -1 : a.date > b.date ? 1 : a.card.id < b.card.id ? -1 : a.card.id > b.card.id ? 1 : 0
+  due.sort(compare)
+  fresh.sort(compare)
+  const reserved = Math.min(settings.minimumNew, fresh.length)
+  const dueCount = Math.min(due.length, settings.size - reserved)
+  const selected = fresh.slice(0, reserved)
+    .concat(due.slice(0, dueCount), fresh.slice(reserved, reserved + settings.size - reserved - dueCount))
+  const queue = selected.map(item => item.card)
+  for (let i = queue.length - 1; i > 0; i--) {
+    const value = random()
+    if (!Number.isFinite(value) || value < 0 || value >= 1) throw new Error('Invalid random value')
+    const j = Math.floor(value * (i + 1))
+    ;[queue[i], queue[j]] = [queue[j]!, queue[i]!]
+  }
+  return queue
+}
+
 export interface DailyUsage {
   /** New cards introduced today. */
   readonly newCards: number

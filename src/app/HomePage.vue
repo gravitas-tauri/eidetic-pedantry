@@ -18,6 +18,7 @@ const error = ref<string | null>(null)
 const saved = ref(false)
 const dueSummary = ref<InstanceType<typeof DueSummary> | null>(null)
 const captureForm = ref<InstanceType<typeof CaptureForm> | null>(null)
+const captureHeading = ref<HTMLElement | null>(null)
 
 onBeforeRouteLeave(() => {
   if (busy.value) return false
@@ -74,12 +75,21 @@ onMounted(load)
 
 <template>
   <DueSummary ref="dueSummary" />
-  <StartSession @reviewed="dueSummary?.refresh()" />
+  <StartSession
+    @reviewed="dueSummary?.refresh()"
+    @add-note="captureHeading?.focus()"
+  />
   <p><RouterLink :to="{ name: 'notes' }">Notes</RouterLink></p>
   <p><RouterLink :to="{ name: 'note-import' }">Import notes</RouterLink></p>
   <p><RouterLink :to="{ name: 'backup' }">Back up data</RouterLink></p>
   <p><RouterLink :to="{ name: 'restore' }">Restore backup</RouterLink></p>
-  <h2>Add a note</h2>
+  <h2
+    id="add-note"
+    ref="captureHeading"
+    tabindex="-1"
+  >
+    Add a note
+  </h2>
   <p
     v-if="loading"
     role="status"

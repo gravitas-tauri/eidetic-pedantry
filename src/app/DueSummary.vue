@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { inject, onMounted, onUnmounted, ref } from 'vue'
+import { reduceEvents } from '../core/events'
 import { servicesKey } from './providers'
 import { reportError } from '../shared/reportError'
 
 const services = inject(servicesKey)
-const count = ref<number | null>(null)
+const dueCount = ref(0)
+const newCount = ref(0)
 const loading = ref(true)
 const error = ref(false)
 let request = 0
@@ -20,20 +22,31 @@ async function refresh() {
       throw new Error('Services unavailable')
     }
     const { storage, scheduler, clock } = services.value
-    const cards = await storage.readCards()
-    const end = new Date(clock.now())
-    if (!Number.isFinite(end.getTime())) {
+    const state = reduceEvents(await storage.readEvents(), scheduler)
+    const now = new Date(clock.now()).getTime()
+    if (!Number.isFinite(now)) {
       // noinspection ExceptionCaughtLocallyJS
       throw new Error('Invalid current time')
     }
-    end.setHours(23, 59, 59, 999)
-    const deadline = end.getTime()
-    const total = cards.filter(card => {
+    const reviewed = new Set(state.reviews.map(review => review.cardId))
+    let dueTotal = 0
+    let newTotal = 0
+    for (const card of state.cards) {
+      if (!reviewed.has(card.id)) {
+        newTotal++
+        continue
+      }
       const due = Date.parse(scheduler.dueDate(card.schedulingState))
-      if (!Number.isFinite(due)) throw new Error('Invalid due date')
-      return due <= deadline
-    }).length
-    if (current === request) count.value = total
+      if (!Number.isFinite(due)) {
+        // noinspection ExceptionCaughtLocallyJS
+        throw new Error('Invalid due date')
+      }
+      if (due <= now) dueTotal++
+    }
+    if (current === request) {
+      dueCount.value = dueTotal
+      newCount.value = newTotal
+    }
   } catch (cause) {
     reportError('Load due cards', cause)
     if (current === request) error.value = true
@@ -63,19 +76,19 @@ defineExpose({ refresh })
 <template>
   <section aria-labelledby="due-heading">
     <h2 id="due-heading">
-      Cards due today
+      Card counts
     </h2>
     <p
       v-if="loading"
       role="status"
     >
-      Loading due cards…
+      Loading card counts…
     </p>
     <div
       v-else-if="error"
       role="alert"
     >
-      <p>Could not load due cards.</p>
+      <p>Could not load card counts.</p>
       <button
         type="button"
         @click="refresh"
@@ -83,8 +96,9 @@ defineExpose({ refresh })
         Try again
       </button>
     </div>
-    <p v-else>
-      {{ count }} {{ count === 1 ? 'card' : 'cards' }} due by the end of today, including overdue and new cards.
-    </p>
+    <div v-else>
+      <p>{{ dueCount }} {{ dueCount === 1 ? 'card' : 'cards' }} due now</p>
+      <p>{{ newCount }} new {{ newCount === 1 ? 'card' : 'cards' }}</p>
+    </div>
   </section>
 </template>

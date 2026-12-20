@@ -12,16 +12,17 @@ Draft v0.1. Terms used in the Rough Spec, `PROJECT_STRUCTURE.md` and the use cas
 - **Tag**: a free label on a note (source, topic, grammar point) used for filtering.
 - **Review**: one card shown, answered and graded. "Doing a review" means answering and grading a single card.
 - **Session**: a sitting that works through a queue of cards, i.e. a run of reviews.
+- **Spaced-repetition session**: a session started by the learner with a fixed queue selected from due and new cards.
+- **Session size**: the maximum total number of due and new cards selected for a session.
 - **Review log**: the record of each review: which card, when and the grade.
 - **Grade**: the person's own rating of how well they recalled a card: **Again**, **Hard**, **Good** or **Easy**. Not the same as the app's verdict on a typed answer (see **close**).
 - **Queue**: the ordered list of cards for a session, built by `core/selection`.
-- **Due date**: the date and time a card is next scheduled to be reviewed. A card is **due** once that time has arrived.
+- **Due date**: the date and time a card is next scheduled to be reviewed. A reviewed card is **due** at that time or once it has passed.
 - **Overdue**: due for some time already. How overdue a card is matters for ordering, especially in catch-up mode.
-- **New card**: a card that has never been reviewed.
+- **New card**: a card with no active recorded review, including one whose reviews have all been undone.
 - **Learning / mature**: maturity stages after a card is first seen. Learning cards have short intervals; mature cards have long, stable ones. The exact threshold is open (see end).
 - **Lapse**: forgetting a card that was already learned, recorded when it is graded Again. A high lapse count marks a **weak spot**.
 - **Weak spot**: a lemma, tag or grammar category with a high lapse rate.
-- **Daily limit**: the cap on how many new cards and how many reviews are shown per day.
 - **Catch-up mode**: after time away, caps the session size and prioritises the cards most at risk of being forgotten, instead of showing the whole backlog.
 - **Sibling**: another card made from the same note.
 - **Bury**: hide a card's siblings, or a card itself, for the rest of the session or day, so related cards don't appear back to back.

@@ -7,6 +7,15 @@ import type { RestoreExpectation, RestoreSource } from '../restore'
 /** JSON-compatible user settings; their concrete fields are defined by consumers. */
 export type Settings = { readonly [key: string]: JsonValue }
 
+/** A separate record of a reset, not a word event or part of a backup. */
+export interface SettingsRecoveryEntry {
+  readonly id: string
+  readonly timestamp: string
+  readonly reason: 'invalid-study-session-settings'
+  readonly original: JsonValue
+  readonly replacement: JsonValue
+}
+
 /** The note is missing or no longer matches the expected snapshot. */
 export class StaleNoteError extends Error {
   constructor() {
@@ -22,6 +31,14 @@ function canonical(value: unknown): string {
     return `{${Object.keys(object).sort().map(key => `${JSON.stringify(key)}:${canonical(object[key])}`).join(',')}}`
   }
   return JSON.stringify(value) ?? 'undefined'
+}
+
+/** Called under exclusive access to both settings and the recovery log. */
+export function prepareSettingsRecovery(settings: Settings, log: readonly SettingsRecoveryEntry[], expected: JsonValue, replacement: JsonValue, id: string, timestamp: string): SettingsRecoveryEntry | undefined {
+  if (!Object.prototype.hasOwnProperty.call(settings, 'studySession') || canonical(settings.studySession) !== canonical(expected)) return undefined
+  if (!id || log.some(entry => entry.id === id)) throw new Error('Invalid or duplicate recovery ID')
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(timestamp) || !Number.isFinite(Date.parse(timestamp)) || new Date(timestamp).toISOString() !== timestamp) throw new Error('Invalid current timestamp')
+  return { id, timestamp, reason: 'invalid-study-session-settings', original: settings.studySession!, replacement }
 }
 
 function prepareNoteChange(log: readonly Event[], expected: Note, eventId: string, now: string, scheduler: Scheduler): string {
@@ -80,4 +97,14 @@ export interface Storage {
   readSettings(): Promise<Settings>
   /** Replace the complete settings object. */
   writeSettings(settings: Settings): Promise<void>
+  /**
+   * Atomically compare the current studySession by JSON value (object key order
+   * ignored), append a recovery entry, and replace only that setting. Return
+   * false without writing if missing or changed; reject duplicate/empty IDs or
+   * storage failures without writing. Caller supplies the timestamp and defaults.
+   * This operation does not validate whether the values are actually invalid or defaults.
+   */
+  recoverStudySessionSettings(expected: JsonValue, replacement: JsonValue, id: string, timestamp: string): Promise<boolean>
+  /** Read the append-only recovery log in append order; excluded from backup/restore. */
+  readSettingsRecoveryLog(): Promise<readonly SettingsRecoveryEntry[]>
 }

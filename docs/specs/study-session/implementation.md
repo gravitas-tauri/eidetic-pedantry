@@ -1,0 +1,28 @@
+# Study sessions: implementation
+
+Status: planned. See [behaviour](behaviour.md).
+
+## Boundaries and design
+
+| Layer | Responsibility |
+| --- | --- |
+| `core/selection` | Pure classification and queue selection from a supplied snapshot, time, session size, minimum new count and injected randomness. Validate inputs; select due and new cards as in J1 and shuffle the combined selection. No storage, clock or UI access; supplied randomness makes tests deterministic. |
+| `modules/study` | Read and replay one event snapshot, derive active reviews, obtain the clock once, and return selection plus empty-state information (J1.3, E2, E4–E5). Continue validating each grade against current storage (E6). |
+| `app` | `DueSummary.vue` shows separate counts from the same classification; `StartSession.vue` owns accessible controls, fixed in-memory queue, failure paths and summary. Refresh after saved reviews and note creation, on visibility and periodically. Ignore stale asynchronous results. |
+| `infra` | Persist the learner's session defaults as a pair in existing settings, included in backups. Atomically compare and replace invalid saved defaults and append a separate local recovery record containing the original value and replacement (E10); a concurrent change is re-read rather than overwritten. The recovery log is not backed up. Current restore keeps an existing setting on the device; general settings history and conflict-aware merging are separate work in [#91](https://github.com/gravitas-tauri/eidetic-pedantry/issues/91). No network or persisted queue is required. |
+
+The due count is due **now**, not by end of today. Re-read before starting rather than assuming a displayed count is still current. Active reviews after undo determine classification; no daily usage is counted. Existing clock-order and grade-validation failures remain visible; do not address the separate [clock proposal](../clock-changes.md) here. No cross-window reservation is implied: a fixed snapshot can be stale and each write still validates against current history.
+
+Replay and sorting cost grow with event and card counts; count refreshes and session starts must not introduce per-card storage reads.
+
+## Documents
+
+Align scheduling documentation and user-facing help with the agreed definitions. Mark both study-session documents current only when code and scenarios agree.
+
+## Verification
+
+- Unit-test selection with fixed timestamps and controlled randomness: size and new-card minimum, shortages of either or both kinds, ties, combined shuffle preserving the selected cards, future cards, repeated sessions without daily limits, active-review undo and invalid inputs.
+- Test study integration with in-memory storage: fresh snapshots, empty results, stale or concurrent data, storage failures and no lost or duplicate review on retry.
+- Test invalid saved defaults, atomic recovery and its record, concurrent changes, and read and write failures separately from learner input validation.
+- Component-test each journey and exception, loading and retry, fixed queue and Again, summaries, accessible labels and focus. Check keyboard operation and responsive layouts at desktop and mobile widths, including offline use.
+- Existing scheduler and storage tests continue to cover replay and append-only history; verify no backup format or migration changes.
