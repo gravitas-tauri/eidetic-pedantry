@@ -30,7 +30,7 @@ No new dependencies. The prototype is static files served locally, for example w
 ## Documents to update
 
 - When implemented: replace "Home" with Study or Data in the [study session](../study-session/behaviour.md), [backup](../backup-data/behaviour.md), [restore](../restore-backup/behaviour.md), [purge](../purge-local-data/behaviour.md) and [note importing](../note-importing/behaviour.md) specs, and move deletion confirmation in [note editing](../note-editing/behaviour.md) to the dialog.
-- Add **Area** and **Sub-page** to the [glossary](../../glossary.md) and remove them from the behaviour spec.
+- Rename the Notes page to the Library in the [note editing](../note-editing/behaviour.md) and [note importing](../note-importing/behaviour.md) specs.
 
 ## Verification
 

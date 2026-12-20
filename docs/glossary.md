@@ -5,7 +5,7 @@ Draft v0.1. Terms used in the Rough Spec, `PROJECT_STRUCTURE.md` and the use cas
 ## 1. Notes, cards and study
 
 - **Note**: one thing you want to remember (a word or phrase), with its content: front, back, context, source, tags. Notes hold content, cards hold scheduling.
-- **Card**: one thing to test, created from a note. A card references its note and has a card type. Replay derives its scheduling state. One note can have several cards.
+- **Card**: one thing to test, created from a note. A card references its note and has a card type. The front and back shown in review are worked out from the note and the card type, not stored with the card. Replay derives its scheduling state. One note can have several cards.
 - **Card type**: the kind of question a card asks. Recognition (target to English), Production (English to target), Cloze (blank in a sentence), Gender/article, Conjugation, Declension, Listening.
 - **Phrase**: a note made of several words (for example "je m'en fous"). Phrases usually have no lexicon entry and no forms.
 - **Deck**: a named group of notes with its own settings, such as a language or a topic.
@@ -122,6 +122,12 @@ A lexeme's part of speech decides which features apply, what its lemma is, and w
 - **Problem row**: a row that cannot be imported and is skipped after confirmation.
 - **Duplicate note**: an import row whose trimmed, Unicode NFC-normalised front and back match an existing note or an earlier row that will be imported, case-sensitively.
 - **Import preview**: what the person sees after a note file is read and before anything is saved.
+
+## 8. Interface
+
+- **Area**: one of the app's three main parts, Study, Library and Data, each with a tab. See [App navigation](specs/app-navigation/behaviour.md).
+- **Library**: the area that lists the person's notes and where they add, edit and delete them.
+- **Sub-page**: a page within an area, reached from the area's page, with a back button to it.
 
 ## Open points
 

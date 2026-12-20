@@ -4,7 +4,7 @@ Status: planned. Issues: [#96](https://github.com/gravitas-tauri/eidetic-pedantr
 
 ## Purpose
 
-A learner moves between studying, managing notes and looking after their data without hunting through one long page. Every page uses the same frame, so the learner always knows where they are, how to go back, and where the important content starts. The frame gives most of the screen to content, especially on a phone.
+A learner moves between studying, managing their notes in the Library and looking after their data without hunting through one long page. Every page uses the same frame, so the learner always knows where they are, how to go back, and where the important content starts. The frame gives most of the screen to content, especially on a phone.
 
 Out of scope: visual changes inside each feature beyond the shared frame, new features, and settings. The behaviour of each feature stays in its own spec: [study session](../study-session/behaviour.md), [note editing](../note-editing/behaviour.md), [note importing](../note-importing/behaviour.md), [backup](../backup-data/behaviour.md), [restore](../restore-backup/behaviour.md) and [purge](../purge-local-data/behaviour.md).
 
@@ -14,14 +14,14 @@ The learner opens the app in the [Study area](#areas-and-pages). From there they
 
 ```mermaid
 flowchart TD
-  J1s1["J1.1 Open app: Study"] --> J1s2["J1.2 Notes tab"] --> J1s4["J1.4 Edit note"] --> J1s6["J1.6 Back to Notes"]
+  J1s1["J1.1 Open app: Study"] --> J1s2["J1.2 Library tab"] --> J1s4["J1.4 Edit note"] --> J1s6["J1.6 Back to Library"]
   J1s6 --> J1s7["J1.7 Data tab"]
   J1s4 -->|Unsaved draft| E1["E1 Discard draft?"]
   J1s4 -->|Operation pending| E2["E2 Navigation blocked"]
   J1s1 -->|Storage cannot open| E3["E3 Storage error frame"]
   J2s1["J2.1 Study"] --> J2s2["J2.2 Session: no tabs"] --> J2s4["J2.4 Session complete"] --> J2s5(["J2.5 Tabs return"])
   J2s2 -->|End session| E4["E4 Session ended"]
-  J3s1["J3.1 Notes"] --> J3s2["J3.2 Delete dialog"] --> J3s4["J3.4 Note deleted"]
+  J3s1["J3.1 Library"] --> J3s2["J3.2 Delete dialog"] --> J3s4["J3.4 Note deleted"]
   J3s2 -->|Cancel or Escape| E5["E5 Keep note"]
   J3s2 -->|Changed elsewhere or write fails| E6["E6 Delete refused"]
   J1s1 -->|Link to a sub-page| E7["E7 Open sub-page directly"]
@@ -33,13 +33,13 @@ flowchart TD
 
 **Start.** The app opens on Study.
 
-1. **App** shows the [header](#frame) with the app icon and "Study", the session setup below it, and the tabs **Study**, **Notes** and **Data** at the bottom with **Study** marked as current.
-2. **Person** selects the **Notes** tab.
-3. **App** shows "Notes" in the header and **+ Add** at its right. The body starts with "42 notes" and the search field, followed by the list. Focus moves to the page title.
-4. **Person** selects **Edit** on "komorebi".
-5. **App** shows "Edit note" in the header, with a back button labelled "Back to Notes" where the icon was. **Notes** stays marked as the current tab.
+1. **App** shows the [header](#frame) with the app icon and "Study", the session setup below it, and the tabs **Study**, **Library** and **Data** at the bottom with **Study** marked as current.
+2. **Person** selects the **Library** tab.
+3. **App** shows "Library" in the header and **+ Add** at its right. The body starts with "42 notes" and the search field, followed by the list. Each row shows the note's front, its back and its number of cards, such as "der Lehrer · teacher · 1 card". Focus moves to the page title.
+4. **Person** selects **Edit** on "der Lehrer".
+5. **App** shows "Edit note" in the header, with a back button labelled "Back to Library" where the icon was. **Library** stays marked as the current tab.
 6. **Person** corrects the back, selects **Save**, then selects the back button.
-7. **App** returns to Notes, where the list shows the saved change.
+7. **App** returns to the Library, where the list shows the saved change.
 8. **Person** selects the **Data** tab.
 9. **App** shows "Data" in the header and four panels: **Import notes**, **Back up data**, **Restore backup** and **Purge local data**. The purge panel uses the danger style.
 
@@ -65,20 +65,20 @@ flowchart TD
 
 ## Journey J3: Delete a note from the list
 
-**Who and when.** A learner with 42 notes no longer wants "ikigai".
+**Who and when.** A learner with 42 notes no longer wants "die Brille".
 
-**Start.** Notes.
+**Start.** Library.
 
-1. **Person** selects **Delete** on "ikigai".
-2. **App** opens a dialog over the list, titled "Delete note?". It shows the note's front and back and "This deletes the note and its cards. Review history is kept in the event log." It offers **Cancel** and **Delete note**, and moves focus to **Cancel**.
+1. **Person** selects **Delete** on "die Brille".
+2. **App** opens a dialog over the list, titled "Delete note?". It shows the note's front and back and "This deletes the note and its 1 card. Review history is kept in the event log." The card count matches the note: "its 3 cards" for a note with 3 cards. It offers **Cancel** and **Delete note**, and moves focus to **Cancel**.
 3. **Person** selects **Delete note**.
-4. **App** closes the dialog, removes "ikigai" from the list, shows "41 notes" and announces "Note deleted". Focus moves to the next row's **Edit**, or to the page title when the list is empty.
+4. **App** closes the dialog, removes "die Brille" from the list, shows "41 notes" and announces "Note deleted". Focus moves to the next row's **Edit**, or to the page title when the list is empty.
 
-**End.** The learner is still on Notes, at the same place in the list. The note and its cards are deleted.
+**End.** The learner is still in the Library, at the same place in the list. The note and its cards are deleted.
 
 **Paths that leave this journey:** E5 (J3.2), E6 (J3.3).
 
-The edit page's **Delete** opens the same dialog. After deleting from there, the app returns to Notes and announces "Note deleted".
+The edit page's **Delete** opens the same dialog. After deleting from there, the app returns to the Library and announces "Note deleted".
 
 ## Exception paths
 
@@ -116,7 +116,7 @@ The edit page's **Delete** opens the same dialog. After deleting from there, the
 - **Branches from:** J3.2. **When:** the person selects **Cancel**, presses Escape or selects outside the dialog.
 - **Path:**
   1. **App** closes the dialog and returns focus to the **Delete** button that opened it.
-- **Ends:** Notes, at the same place in the list. Nothing is deleted.
+- **Ends:** The Library, at the same place in the list. Nothing is deleted.
 
 ### E6: Delete refused
 
@@ -143,9 +143,9 @@ Every page has three parts, in this order.
 | --- | --- | --- |
 | Header | One row. On the left, the app icon on area pages, or a back button on sub-pages. Then the page title. On the right, at most one page action, such as **+ Add** or **End session**. | The page title is the page's main heading. It is small (about 20 px), so the header stays one row. |
 | Body | The page content. It may start with one line of context, such as "42 notes" or "Front and back are required.", when that tells the person something. | No section label, large title or app name. |
-| Tabs | **Study**, **Notes**, **Data**, with the current area marked. | Hidden during a session and on the storage error. |
+| Tabs | **Study**, **Library**, **Data**, with the current area marked. | Hidden during a session and on the storage error. |
 
-The app name never appears in the frame. It remains the installed app's name and part of the browser tab title, such as "Notes · Eidetic Pedantry".
+The app name never appears in the frame. It remains the installed app's name and part of the browser tab title, such as "Library · Eidetic Pedantry".
 
 ### Areas and pages
 
@@ -154,10 +154,10 @@ The app name never appears in the frame. It remains the installed app's name and
 | Study | Session setup | area page | Study | – | – |
 | Study | Session | session | Card *n* of *m* | – | **End session** |
 | Study | Session summary | area page | Session complete / Session ended | – | – |
-| Notes | Note list | area page | Notes | – | **+ Add** |
-| Notes | Add note | sub-page | Add note | Notes | – |
-| Notes | Edit note | sub-page | Edit note | Notes | – |
-| Notes | Delete note | dialog over the list or edit page | Delete note? | – | – |
+| Library | Note list | area page | Library | – | **+ Add** |
+| Library | Add note | sub-page | Add note | Library | – |
+| Library | Edit note | sub-page | Edit note | Library | – |
+| Library | Delete note | dialog over the list or edit page | Delete note? | – | – |
 | Data | Data tools | area page | Data | – | – |
 | Data | Import notes (choose file, review) | sub-page | Import notes | Data | – |
 | Data | Back up data | sub-page | Back up data | Data | – |
@@ -175,7 +175,7 @@ The app name never appears in the frame. It remains the installed app's name and
 
 - The tabs are a navigation landmark of links. The current one is marked as the current page.
 - After navigating, focus moves to the page title.
-- The back button's accessible name is "Back to" followed by the area name, such as "Back to Notes".
+- The back button's accessible name is "Back to" followed by the area name, such as "Back to Library".
 - The app icon is decorative.
 - The delete dialog is modal. It keeps focus inside, closes with Escape and returns focus to the control that opened it.
 
@@ -188,18 +188,19 @@ The app name never appears in the frame. It remains the installed app's name and
 - **No tabs during a session.** **End session** is the only way out, which keeps the session calm and avoids leaving by accident. Progress moves into the header, which removes the design's "Study session" row. The card label is "Front" or "Back", without the design's number, which could be mistaken for the card's position.
 - **Purge is in Data.** It sits with the other data operations and uses the danger style, as restore does in the design.
 - **Backup keeps its page.** The design downloads the backup directly from Data. The [backup spec](../backup-data/behaviour.md) needs a page to explain saving through the share sheet and checking the file, so **Back up data** opens a sub-page.
-- **Deferred:** settings, a home screen with a summary, and the design's search field when there are many notes (the search field appears in the design and is in scope only as part of the existing note list).
+- **"Library" for the list of notes, "note" everywhere else.** The design's "Cards" tab would be wrong once one note has several cards, and "Notes" reads like jottings. Interface text keeps the glossary's "note" (Add note, Edit note, 42 notes, Import notes), so one concept has one word. Each row shows its card count, because studying counts cards while the Library counts notes.
+- **Deferred:** settings, a home screen with a summary, and and search beyond the existing note list (search and filtering are [#36](https://github.com/gravitas-tauri/eidetic-pedantry/issues/36)).
 
 ## Acceptance scenarios
 
 | # | Path | Expected |
 | --- | --- | --- |
-| 1 | J1 | Each area page shows the icon, its title and the tabs with the right tab current. Edit note shows "Back to Notes" and **Notes** current. Back returns to Notes with the saved change. Data shows four panels, with purge in the danger style. |
+| 1 | J1 | Each area page shows the icon, its title and the tabs with the right tab current. Library rows show front, back and card count. Edit note shows "Back to Library" and **Library** current. Back returns to the Library with the saved change. Data shows four panels, with purge in the danger style. |
 | 2 | J1 at 390 px and 1024 px | Under 768 px the tabs are at the bottom. At 1024 px they are in the header and the body is at most 880 px wide. No horizontal scrolling. |
 | 3 | J1 by keyboard | Every tab, back button and header action can be reached and activated by keyboard. Focus moves to the page title after each navigation. |
 | 4 | J2 | During the session there are no tabs and the header shows "Card *n* of *m*", **End session** and progress. The summary shows the tabs with **Study** current. |
 | 5 | J3 | The dialog opens with focus on **Cancel**. Deleting removes one note, keeps its review history, keeps the list position and announces "Note deleted". |
-| 6 | J3 from the edit page | The same dialog opens. After deleting, the app is on Notes and announces "Note deleted". |
+| 6 | J3 from the edit page | The same dialog opens. After deleting, the app is in the Library and announces "Note deleted". |
 | 7 | E1 | With a draft, the back button and each tab ask "Discard your unsaved note?". Staying keeps the draft and the page. |
 | 8 | E2 | During a pending restore, the back button and tabs are disabled and nothing navigates. |
 | 9 | E3 | The storage error shows no tabs and offers **Purge local data**. |
@@ -209,15 +210,7 @@ The app name never appears in the frame. It remains the installed app's name and
 | 13 | E7 | Opening Restore backup directly marks **Data** current, and back goes to Data. |
 | 14 | All pages | No page shows the app name, a section label or a large page title. |
 
-## Glossary
-
-Proposed additions to the [shared glossary](../../glossary.md):
-
-- **Area**: one of the app's three main parts, Study, Notes and Data, each with a tab.
-- **Sub-page**: a page within an area that is reached from the area page and has a back button to it.
-
 ## Open questions
 
-1. **Card or note in the interface.** The design says "Cards", "Card library", "Add a card" and "Edit card". The glossary and the app say a note holds the content (front, back, context, source) and cards are made from it. *Proposed answer:* to be worked through. This spec uses the glossary terms until then.
-2. **Where capture lives.** Adding a note moves from the main page to a sub-page under Notes, which costs one extra selection. *Proposed answer:* accept it, because **+ Add** is always in the Notes header. Reconsider if capture feels slow on a phone.
-3. **Existing specs that start from "Home".** Backup, restore, purge and study session start from or return to Home. *Proposed answer:* update them to say Data (backup, restore, purge) and Study (study session) when this spec is implemented.
+1. **Where capture lives.** Adding a note moves from the main page to a sub-page in the Library, which costs one extra selection. *Proposed answer:* accept it, because **+ Add** is always in the Library header. Reconsider if capture feels slow on a phone.
+2. **Existing specs that start from "Home".** Backup, restore, purge and study session start from or return to Home. *Proposed answer:* update them to say Data (backup, restore, purge) and Study (study session) when this spec is implemented.
