@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { initialDeck } from './deck-fixture'
+import { makeCard, makeDeckEvent, makeNote } from './fixtures'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createApp, h, shallowRef } from 'vue'
 import { RouterView } from 'vue-router'
@@ -7,9 +7,8 @@ import { router } from '../src/app/router'
 import { servicesKey } from '../src/app/providers'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createMemoryStorage } from '../src/infra/storage/memory'
-import type { Note } from '../src/core/model'
 
-const note: Note = { id: 'n', schemaVersion: 2, targetText: 'bonjour', meaning: 'hello', deckId: 'default', tags: [] }
+const note = makeNote()
 const time = '2026-01-01T12:00:00.000Z'
 let cleanup: (() => void) | undefined
 afterEach(() => { cleanup?.(); cleanup = undefined; vi.restoreAllMocks() })
@@ -70,10 +69,10 @@ it.each(['front', 'back', 'context', 'source', 'language'])('confirms before dis
   expect(confirm).toHaveBeenCalledTimes(2)
 })
 
-const second: Note = { ...note, id: 'm', targetText: 'merci', meaning: 'thank you' }
-const card = (id: string, noteId: string) => ({ id: `card-${id}`, schemaVersion: 1 as const, timestamp: time, type: 'cardAdded' as const, card: { id, schemaVersion: 2, noteId, type: 'recognition' as const } })
+const second = makeNote({ id: 'm', targetText: 'merci', meaning: 'thank you' })
+const card = (id: string, noteId: string) => ({ id: `card-${id}`, schemaVersion: 1 as const, timestamp: time, type: 'cardAdded' as const, card: makeCard({ id, noteId }) })
 async function seed(storage: Awaited<ReturnType<typeof setup>>['storage']) {
-  await storage.appendEvents([initialDeck, { id: 'add', schemaVersion: 1, timestamp: time, type: 'noteAdded', note }])
+  await storage.appendEvents([makeDeckEvent(), { id: 'add', schemaVersion: 1, timestamp: time, type: 'noteAdded', note }])
   await storage.appendEvent(card('c1', 'n'))
   await storage.appendEvent({ id: 'add-m', schemaVersion: 1, timestamp: time, type: 'noteAdded', note: second })
   await storage.appendEvent(card('c2', 'm'))

@@ -1,21 +1,18 @@
-import { initialDeck } from './deck-fixture'
+import { makeCard, makeDeck, makeDeckEvent, makeNote, makeNoteEvents, makeReview } from './fixtures'
 import { describe, expect, it } from 'vitest'
 import { mergeEvents, reduceEvents } from '../src/core/events'
 import type { Event } from '../src/core/events'
-import type { CardRecord, Note, Review } from '../src/core/model'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 
+const initialDeck = makeDeckEvent()
 const scheduler = createFsrsScheduler()
 const time = (day: number) => `2026-01-${String(day).padStart(2, '0')}T12:00:00.000Z`
-const note: Note = { id: 'n', schemaVersion: 2, targetText: 'bonjour', meaning: 'hello', deckId: 'default', tags: [] }
-const card: CardRecord = { id: 'c', schemaVersion: 2, noteId: 'n', type: 'recognition' }
+const note = makeNote()
+const card = makeCard()
 const event = (id: string, day: number) => ({ id, timestamp: time(day), schemaVersion: 1 as const })
-const added: Event[] = [
-  { ...event('1', 1), type: 'noteAdded', note },
-  { ...event('2', 1), type: 'cardAdded', card },
-]
+const added = makeNoteEvents({ note, card, timestamp: time(1) })
 function review(id: string, day: number): Event {
-  const record: Review = { id, schemaVersion: 1, cardId: 'c', timestamp: time(day), grade: 'good' }
+  const record = makeReview({ id, timestamp: time(day) })
   return { ...event(id, day), type: 'cardReviewed', review: record }
 }
 
@@ -53,7 +50,7 @@ describe('event reducer', () => {
   it('orders and deduplicates events deterministically without mutating its input', () => {
     const edited = { ...note, targetText: 'salut', tags: ['greeting'] }
     const edit: Event = { ...event('3', 2), type: 'noteEdited', note: edited }
-    const deck: Event = { ...event('4', 2), type: 'deckChanged', deck: { id: 'default', schemaVersion: 2, name: 'French', baseLanguageCode: 'en', targetLanguageCode: 'fr' } }
+    const deck = makeDeckEvent({ name: 'French' }, '4', time(2))
     const log = [initialDeck, deck, edit, added[1]!, added[0]!, structuredClone(edit)]
     const original = structuredClone(log)
     const result = reduceEvents(log, scheduler)
@@ -96,7 +93,7 @@ describe('event reducer', () => {
 describe('deck ownership', () => {
   const change = (targetLanguageCode: string, baseLanguageCode: string, day = 3): Event => ({
     ...event('pair', day), type: 'deckChanged',
-    deck: { id: 'default', schemaVersion: 2, name: 'Words', targetLanguageCode, baseLanguageCode },
+    deck: makeDeck({ targetLanguageCode, baseLanguageCode }),
   })
 
   it('accepts distinct supported languages and rejects all other pairs', () => {
@@ -122,9 +119,7 @@ describe('deck ownership', () => {
 
   it('rejects missing decks and attempts to transfer an existing note', () => {
     expect(() => reduceEvents(added, scheduler)).toThrow('Invalid note deck')
-    const other: Event = { ...event('other', 1), type: 'deckChanged', deck: {
-      id: 'other', schemaVersion: 2, name: 'Other', targetLanguageCode: 'de', baseLanguageCode: 'fr',
-    } }
+    const other = makeDeckEvent({ id: 'other', targetLanguageCode: 'de', baseLanguageCode: 'fr' }, 'other', time(1))
     const edit: Event = { ...event('move', 2), type: 'noteEdited', note: { ...note, deckId: 'other' } }
     expect(() => reduceEvents([initialDeck, ...added, other, edit], scheduler)).toThrow('Invalid note deck')
   })

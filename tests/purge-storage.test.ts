@@ -1,4 +1,4 @@
-import { initialDeck } from './deck-fixture'
+import { makeDeckEvent, makeNote } from './fixtures'
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Event as StorageEvent } from '../src/core/events'
@@ -6,9 +6,10 @@ import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createIndexedDbStorage, purgeIndexedDbStorage } from '../src/infra/storage/indexeddb'
 import { createMemoryStorage } from '../src/infra/storage/memory'
 
+const initialDeck = makeDeckEvent()
 const scheduler = createFsrsScheduler()
 const timestamp = '2026-01-01T12:00:00.000Z'
-const added: StorageEvent = { id: '1', schemaVersion: 1, timestamp, type: 'noteAdded', note: { id: 'n', schemaVersion: 2, targetText: 'bonjour', meaning: 'hello', deckId: 'default', tags: [] } }
+const added: StorageEvent = { id: '1', schemaVersion: 1, timestamp, type: 'noteAdded', note: makeNote() }
 let sequence = 0
 const closes: (() => void)[] = []
 

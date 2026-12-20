@@ -1,15 +1,14 @@
-import { initialDeck } from './deck-fixture'
+import { makeDeckEvent, makeNote, makeNoteEvents, makeReview } from './fixtures'
 import { describe, expect, it } from 'vitest'
 import type { Event } from '../src/core/events'
-import type { Note } from '../src/core/model'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createMemoryStorage } from '../src/infra/storage/memory'
 
+const initialDeck = makeDeckEvent()
 const timestamp = '2026-01-01T12:00:00.000Z'
 const scheduler = createFsrsScheduler()
-const note: Note = { id: 'n', schemaVersion: 2, targetText: 'bonjour', meaning: 'hello', deckId: 'default', tags: [] }
-const added: Event = { id: '1', schemaVersion: 1, timestamp, type: 'noteAdded', note }
-const cardAdded: Event = { id: '2', schemaVersion: 1, timestamp, type: 'cardAdded', card: { id: 'c', schemaVersion: 2, noteId: 'n', type: 'recognition' } }
+const note = makeNote()
+const [added, cardAdded] = makeNoteEvents({ note, timestamp })
 
 describe('memory storage', () => {
   it('rejects derived cards and review snapshots before writing', async () => {
@@ -83,7 +82,7 @@ describe('memory storage', () => {
     const reviewTime = '2026-01-02T12:00:00.000Z'
     const before = scheduler.initialState(timestamp)
     const after = scheduler.review(before, 'good', reviewTime)
-    const review: Event = { id: '3', schemaVersion: 1, timestamp: reviewTime, type: 'cardReviewed', review: { id: 'r', schemaVersion: 1, cardId: 'c', timestamp: reviewTime, grade: 'good' } }
+    const review: Event = { id: '3', schemaVersion: 1, timestamp: reviewTime, type: 'cardReviewed', review: makeReview({ timestamp: reviewTime }) }
     const undo: Event = { id: '4', schemaVersion: 1, timestamp: '2026-01-03T12:00:00.000Z', type: 'reviewUndone', reviewEventId: '3' }
     const deleted: Event = { id: '5', schemaVersion: 1, timestamp: '2026-01-04T12:00:00.000Z', type: 'noteDeleted', noteId: 'n' }
     await storage.appendEvents([initialDeck, added])

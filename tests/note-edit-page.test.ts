@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { initialDeck } from './deck-fixture'
+import { makeDeckEvent, makeNote, makeNoteEvents } from './fixtures'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, shallowRef } from 'vue'
 import { RouterView } from 'vue-router'
@@ -8,7 +8,7 @@ import { servicesKey } from '../src/app/providers'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createMemoryStorage } from '../src/infra/storage/memory'
 
-const note = { id: 'n', schemaVersion: 2 as const, targetText: 'bonjour', meaning: 'hello', deckId: 'default', tags: [] }
+const note = makeNote()
 const time = '2026-01-01T12:00:00.000Z'
 let cleanup: (() => void) | undefined
 afterEach(() => { cleanup?.(); cleanup = undefined; vi.restoreAllMocks() })
@@ -17,8 +17,10 @@ async function setup(path = '/library/n/edit', seed = true) {
   const scheduler = createFsrsScheduler()
   const storage = createMemoryStorage(scheduler)
   if (seed) {
-    await storage.appendEvents([initialDeck, { id: 'add', schemaVersion: 1, timestamp: time, type: 'noteAdded', note }])
-    await storage.appendEvent({ id: 'card', schemaVersion: 1, timestamp: time, type: 'cardAdded', card: { id: 'c', schemaVersion: 2, noteId: 'n', type: 'recognition' } })
+    await storage.appendEvents([
+      makeDeckEvent(),
+      ...makeNoteEvents({ note, timestamp: time, noteEventId: 'add', cardEventId: 'card' }),
+    ])
   }
   const services = { scheduler, storage, clock: { now: () => time }, ids: { generate: () => 'edit' } }
   await router.push(path)

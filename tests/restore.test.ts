@@ -1,3 +1,4 @@
+import { makeNote } from './fixtures'
 import { describe, expect, it, vi } from 'vitest'
 import type { Event } from '../src/core/events'
 import { reduceEvents, ReplayError } from '../src/core/events'
@@ -142,7 +143,7 @@ describe('ReplayError', () => {
   const base = backupEvents(1)
   const cases: [Event[], string][] = [
     [[...base, base[1]!].map((event, i) => i === 4 ? { ...event, id: 'dup' } : event), 'noteExists'],
-    [[{ id: 'e', schemaVersion: 1, timestamp: at(1), type: 'noteEdited', note: { id: 'none', schemaVersion: 2, targetText: 'a', meaning: 'b', deckId: 'default', tags: [] } }], 'editMissingNote'],
+    [[{ id: 'e', schemaVersion: 1, timestamp: at(1), type: 'noteEdited', note: makeNote({ id: 'none' }) }], 'editMissingNote'],
     [[{ id: 'e', schemaVersion: 1, timestamp: at(1), type: 'noteDeleted', noteId: 'none' }], 'deleteMissingNote'],
     [[noteWithCard('x', 1)[1]!], 'invalidCardAddition'],
     [[review('e', 'none', 1)], 'reviewMissingCard'],

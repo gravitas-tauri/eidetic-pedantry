@@ -26,6 +26,7 @@ These are initial defaults for review, not final architectural decisions. Use [t
 ## Quality and verification
 
 - Before completing an implementation or bug fix, review the [coding checklist](docs/coding-checklist.md) and verify all applicable items.
+- Use the [shared test factories](tests/fixtures.ts) for domain objects and common event sequences. Override only values relevant to the scenario. Keep records explicit when testing their exact shape, serialization or malformed input, and keep expected results independent of the factory under test.
 - Add focused tests for domain logic, scheduling, persistence and data import/export, including failure and edge cases. Keep tests deterministic and independent of network access where practical.
 - Verify changed behaviour with the smallest meaningful test set, then run broader checks when warranted. Report commands run and any checks not performed; do not invent commands before tooling exists.
 - Support keyboard use, semantic HTML, accessible labels and responsive layouts. Check that primary capture and review flows work on both desktop and mobile.

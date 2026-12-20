@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { makeDeckEvent } from './fixtures'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, shallowRef } from 'vue'
 import { RouterView } from 'vue-router'
@@ -114,7 +115,7 @@ it('recalculates the preview if another window chooses a deck language', async (
   const baseLanguage = container.querySelectorAll('select')[2]!
   baseLanguage.value = 'en'
   baseLanguage.dispatchEvent(new Event('change', { bubbles: true }))
-  await storage.appendEvent({ id: 'outside', schemaVersion: 1, timestamp: '2026-01-01T12:00:00.000Z', type: 'deckChanged', deck: { id: 'default', schemaVersion: 2, name: 'Default', baseLanguageCode: 'en', targetLanguageCode: 'de' } })
+  await storage.appendEvent(makeDeckEvent({ targetLanguageCode: 'de' }, 'outside', '2026-01-01T12:00:00.000Z'))
   await vi.waitFor(() => expect(container.querySelector('button')!.disabled).toBe(false))
   container.querySelector('button')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Deck languages were chosen'))
@@ -136,7 +137,7 @@ it('preserves refresh errors after a deck language conflict and allows retry', a
   const baseLanguage = container.querySelectorAll('select')[2]!
   baseLanguage.value = 'en'
   baseLanguage.dispatchEvent(new Event('change', { bubbles: true }))
-  await storage.appendEvent({ id: 'outside', schemaVersion: 1, timestamp: '2026-01-01T12:00:00.000Z', type: 'deckChanged', deck: { id: 'default', schemaVersion: 2, name: 'Default', baseLanguageCode: 'en', targetLanguageCode: 'de' } })
+  await storage.appendEvent(makeDeckEvent({ targetLanguageCode: 'de' }, 'outside', '2026-01-01T12:00:00.000Z'))
   vi.spyOn(storage, 'readLibrary').mockRejectedValueOnce(new Error('storage unavailable'))
   await vi.waitFor(() => expect(container.querySelector('button')!.disabled).toBe(false))
   container.querySelector('button')!.click()

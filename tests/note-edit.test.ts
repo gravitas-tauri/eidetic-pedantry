@@ -1,7 +1,6 @@
-import { initialDeck } from './deck-fixture'
+import { makeDeckEvent, makeNote, makeNoteEvents } from './fixtures'
 import { describe, expect, it, vi } from 'vitest'
 import { reduceEvents } from '../src/core/events'
-import type { Note } from '../src/core/model'
 import { StaleNoteError } from '../src/core/storage'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createMemoryStorage } from '../src/infra/storage/memory'
@@ -9,7 +8,7 @@ import { deleteNote, loadNote, saveNote } from '../src/modules/note-edit'
 import { gradeCard } from '../src/modules/study'
 
 const time = '2026-01-01T12:00:00.000Z'
-const note: Note = { id: 'n', schemaVersion: 2, targetText: 'bonjour', meaning: 'hello', deckId: 'default', tags: ['greeting'], context: 'old', source: 'book' }
+const note = makeNote({ tags: ['greeting'], context: 'old', source: 'book' })
 const input = { targetText: 'bonjour', meaning: 'hello', context: 'old', source: 'book' }
 
 async function setup() {
@@ -17,9 +16,8 @@ async function setup() {
   const storage = createMemoryStorage(scheduler)
   const services = { storage, clock: { now: vi.fn(() => '2026-01-02T12:00:00.000Z') }, ids: { generate: vi.fn(() => 'edit') } }
   await storage.appendEvents([
-    initialDeck,
-    { id: 'add', schemaVersion: 1, timestamp: time, type: 'noteAdded', note },
-    { id: 'card', schemaVersion: 1, timestamp: time, type: 'cardAdded', card: { id: 'c', schemaVersion: 2, noteId: 'n', type: 'recognition' } },
+    makeDeckEvent(),
+    ...makeNoteEvents({ note, timestamp: time, noteEventId: 'add', cardEventId: 'card' }),
   ])
   return { scheduler, storage, services }
 }

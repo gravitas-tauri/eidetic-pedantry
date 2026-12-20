@@ -1,16 +1,16 @@
-import { initialDeck } from './deck-fixture'
+import { makeCard, makeDeckEvent, makeNote } from './fixtures'
 import 'fake-indexeddb/auto'
 import { describe, expect, it, vi } from 'vitest'
 import type { Event } from '../src/core/events'
-import type { Note } from '../src/core/model'
 import { StaleNoteError } from '../src/core/storage'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createIndexedDbStorage } from '../src/infra/storage/indexeddb'
 import { createMemoryStorage } from '../src/infra/storage/memory'
 
+const initialDeck = makeDeckEvent()
 const scheduler = createFsrsScheduler()
 const time = '2026-01-01T12:00:00.000Z'
-const note: Note = { id: 'n', schemaVersion: 2, targetText: 'bonjour', meaning: 'hello', deckId: 'default', tags: ['greeting'], context: 'a', source: 'b' }
+const note = makeNote({ tags: ['greeting'], context: 'a', source: 'b' })
 const added: Event = { id: 'add', schemaVersion: 1, timestamp: time, type: 'noteAdded', note }
 let database = 0
 
@@ -86,7 +86,7 @@ describe.each(['memory', 'indexeddb'] as const)('%s note edit storage', kind => 
   it('orders after unrelated events and preserves cards', async () => {
     const { first, close } = await setup()
     try {
-      const card: Event = { id: 'card', schemaVersion: 1, timestamp: time, type: 'cardAdded', card: { id: 'c', schemaVersion: 2, noteId: 'n', type: 'recognition' } }
+      const card: Event = { id: 'card', schemaVersion: 1, timestamp: time, type: 'cardAdded', card: makeCard() }
       const unrelated: Event = { id: 'other', schemaVersion: 1, timestamp: '2026-02-01T00:00:00.000Z', type: 'noteAdded', note: { ...note, id: 'other' } }
       await first.appendEvents([initialDeck, added, card, unrelated])
       await first.appendNoteEdit(note, { ...note, targetText: 'edited' }, 'edit', time)

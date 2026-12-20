@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { makeCaptureInput, makeDeckEvent, makeNote, makeNoteEvents } from './fixtures'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createApp, nextTick, shallowRef } from 'vue'
 import StartSession from '../src/app/StartSession.vue'
@@ -62,7 +63,7 @@ it('offers retry if recovery fails without claiming it succeeded', async () => {
 
 it('focuses Reveal answer when a nonempty session starts', async () => {
   const { services, container } = setup()
-  await addNote({ targetText: 'bonjour', meaning: 'hello', baseLanguageCode: 'en', targetLanguageCode: 'fr', context: '', source: '' }, services)
+  await addNote(makeCaptureInput(), services)
   const start = container.querySelector('button')!
   start.focus()
   start.click()
@@ -89,7 +90,7 @@ it('prepares a session from saved cards, showing pending and empty states', asyn
   expect(container.textContent).toContain('Preparing your session')
   release()
   await vi.waitFor(() => expect(container.textContent).toContain('Add a note to start studying'))
-  await addNote({ targetText: 'bonjour', meaning: 'hello', baseLanguageCode: 'en', targetLanguageCode: 'fr', context: '', source: '' }, services)
+  await addNote(makeCaptureInput(), services)
   button.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Session started with 1 card'))
   expect(container.textContent).toContain('bonjour')
@@ -106,7 +107,7 @@ it('prepares a session from saved cards, showing pending and empty states', asyn
 
 it('keeps the answer visible and allows retry when a grade cannot be saved', async () => {
   const { services, storage, container } = setup()
-  await addNote({ targetText: 'bonjour', meaning: 'hello', baseLanguageCode: 'en', targetLanguageCode: 'fr', context: '', source: '' }, services)
+  await addNote(makeCaptureInput(), services)
   container.querySelector('button')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('bonjour'))
   ;[...container.querySelectorAll('button')].find(item => item.textContent?.trim() === 'Reveal answer')!.click()
@@ -138,7 +139,7 @@ it('reports failures and permits retry', async () => {
 
 it('validates and saves the session settings as a pair', async () => {
   const { services, storage, container } = setup()
-  await addNote({ targetText: 'bonjour', meaning: 'hello', baseLanguageCode: 'en', targetLanguageCode: 'fr', context: '', source: '' }, services)
+  await addNote(makeCaptureInput(), services)
   await vi.waitFor(() => expect(container.querySelector('#session-size')).not.toBeNull())
   const size = container.querySelector('#session-size') as HTMLInputElement
   const minimum = container.querySelector('#minimum-new') as HTMLInputElement
@@ -172,7 +173,7 @@ it('saves defaults without starting a session and reports storage failure', asyn
 
 it('explains when all reviewed cards are due in the future', async () => {
   const { services, container } = setup()
-  await addNote({ targetText: 'bonjour', meaning: 'hello', baseLanguageCode: 'en', targetLanguageCode: 'fr', context: '', source: '' }, services)
+  await addNote(makeCaptureInput(), services)
   await vi.waitFor(() => expect(container.querySelector('#session-size')).not.toBeNull())
   container.querySelector('button')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Reveal answer'))
@@ -188,7 +189,7 @@ it('explains when all reviewed cards are due in the future', async () => {
 
 it('ends an ungraded revealed session without saving', async () => {
   const { services, storage, container } = setup()
-  await addNote({ targetText: 'bonjour', meaning: 'hello', baseLanguageCode: 'en', targetLanguageCode: 'fr', context: '', source: '' }, services)
+  await addNote(makeCaptureInput(), services)
   container.querySelector('button')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('bonjour'))
   expect(container.textContent).not.toContain('Start a new session')
@@ -203,7 +204,7 @@ it('ends an ungraded revealed session without saving', async () => {
 
 it('disables ending during a save and allows ending after a failure', async () => {
   const { services, storage, container } = setup()
-  await addNote({ targetText: 'bonjour', meaning: 'hello', baseLanguageCode: 'en', targetLanguageCode: 'fr', context: '', source: '' }, services)
+  await addNote(makeCaptureInput(), services)
   container.querySelector('button')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('bonjour'))
   ;[...container.querySelectorAll('button')].find(item => item.textContent?.trim() === 'Reveal answer')!.click()
@@ -228,7 +229,7 @@ it('disables ending during a save and allows ending after a failure', async () =
 it('ends early after a saved review without losing it', async () => {
   const { services, storage, container } = setup()
   for (const front of ['one', 'two']) {
-    await addNote({ targetText: front, meaning: 'answer', baseLanguageCode: 'en', targetLanguageCode: 'fr', context: '', source: '' }, services)
+    await addNote(makeCaptureInput({ targetText: front, meaning: 'answer' }), services)
   }
   vi.spyOn(services.clock, 'now').mockReturnValue('2026-01-01T12:01:00.000Z')
   container.querySelector('button')!.click()
@@ -248,7 +249,7 @@ it('ends early after a saved review without losing it', async () => {
 it('summarises every grade, announces completion and resets focus and counts', async () => {
   const { services, storage, container } = setup()
   for (const front of ['one', 'two', 'three', 'four']) {
-    await addNote({ targetText: front, meaning: 'answer', baseLanguageCode: 'en', targetLanguageCode: 'fr', context: '', source: '' }, services)
+    await addNote(makeCaptureInput({ targetText: front, meaning: 'answer' }), services)
   }
   vi.spyOn(services.clock, 'now').mockReturnValue('2026-01-01T12:01:00.000Z')
   const button = (label: string) => [...container.querySelectorAll('button')].find(item => item.textContent?.trim() === label)!
@@ -271,7 +272,7 @@ it('summarises every grade, announces completion and resets focus and counts', a
   expect(document.activeElement).toBe(button('Start session'))
   expect(container.textContent).not.toContain('Session complete')
   expect((await storage.readEvents()).filter(event => event.type === 'cardReviewed')).toHaveLength(4)
-  await addNote({ targetText: 'five', meaning: 'answer', baseLanguageCode: 'en', targetLanguageCode: 'fr', context: '', source: '' }, services)
+  await addNote(makeCaptureInput({ targetText: 'five', meaning: 'answer' }), services)
   vi.spyOn(services.clock, 'now').mockReturnValue('2026-01-01T12:02:00.000Z')
   button('Start session').click()
   await vi.waitFor(() => expect(container.textContent).toContain('Card 1 of 2'))
@@ -287,7 +288,7 @@ it('summarises every grade, announces completion and resets focus and counts', a
 it('does not count a failed grade when ending after a saved review', async () => {
   const { services, storage, container } = setup()
   for (const front of ['one', 'two']) {
-    await addNote({ targetText: front, meaning: 'answer', baseLanguageCode: 'en', targetLanguageCode: 'fr', context: '', source: '' }, services)
+    await addNote(makeCaptureInput({ targetText: front, meaning: 'answer' }), services)
   }
   vi.spyOn(services.clock, 'now').mockReturnValue('2026-01-01T12:01:00.000Z')
   const button = (label: string) => [...container.querySelectorAll('button')].find(item => item.textContent?.trim() === label)!
@@ -311,7 +312,7 @@ it('does not count a failed grade when ending after a saved review', async () =>
 
 it('discards the summary on unmount while retaining saved reviews', async () => {
   const { services, storage, container, app } = setup()
-  await addNote({ targetText: 'bonjour', meaning: 'hello', baseLanguageCode: 'en', targetLanguageCode: 'fr', context: '', source: '' }, services)
+  await addNote(makeCaptureInput(), services)
   container.querySelector('button')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('bonjour'))
   ;[...container.querySelectorAll('button')].find(item => item.textContent?.trim() === 'Reveal answer')!.click()
@@ -332,11 +333,13 @@ it.each([
   ['production', 'French → German', 'le professeur', 'fr', 'der Lehrer', 'de'],
 ] as const)('presents %s in the owning deck languages without writing a review', async (type, direction, prompt, from, answer, to) => {
   const { storage, container } = setup()
-  const base = { schemaVersion: 1 as const, timestamp: '2025-01-01T00:00:00.000Z' }
+  const timestamp = '2025-01-01T00:00:00.000Z'
   await storage.appendEvents([
-    { ...base, id: 'a', type: 'deckChanged', deck: { id: 'words', name: 'Words', schemaVersion: 2, targetLanguageCode: 'de', baseLanguageCode: 'fr' } },
-    { ...base, id: 'b', type: 'noteAdded', note: { id: 'n', schemaVersion: 2, deckId: 'words', targetText: 'der Lehrer', meaning: 'le professeur', tags: [] } },
-    { ...base, id: 'c', type: 'cardAdded', card: { id: 'c', schemaVersion: 2, noteId: 'n', type } },
+    makeDeckEvent({ id: 'words', targetLanguageCode: 'de', baseLanguageCode: 'fr' }, 'a', timestamp),
+    ...makeNoteEvents({
+      timestamp, noteEventId: 'b', cardEventId: 'c', card: { type },
+      note: { deckId: 'words', targetText: 'der Lehrer', meaning: 'le professeur' },
+    }),
   ])
   const button = (text: string) => [...container.querySelectorAll('button')].find(item => item.textContent?.trim() === text)!
   await vi.waitFor(() => expect(button('Start session').disabled).toBe(false))
@@ -356,15 +359,17 @@ it.each([
 
 it('resolves a new pair and direction for each card in a mixed session', async () => {
   const { storage, container } = setup()
-  const base = { schemaVersion: 1 as const, timestamp: '2025-01-01T00:00:00.000Z' }
+  const timestamp = '2025-01-01T00:00:00.000Z'
   for (const [id, baseLanguageCode, meaning, type] of [
     ['1', 'fr', 'le professeur', 'recognition'],
     ['2', 'en', 'the teacher', 'production'],
   ] as const) {
     await storage.appendEvents([
-      { ...base, id: id + 'a', type: 'deckChanged', deck: { id, name: id, schemaVersion: 2, targetLanguageCode: 'de', baseLanguageCode } },
-      { ...base, id: id + 'b', type: 'noteAdded', note: { id, schemaVersion: 2, deckId: id, targetText: 'der Lehrer', meaning, tags: [] } },
-      { ...base, id: id + 'c', type: 'cardAdded', card: { id, schemaVersion: 2, noteId: id, type } },
+      makeDeckEvent({ id, targetLanguageCode: 'de', baseLanguageCode }, id + 'a', timestamp),
+      ...makeNoteEvents({
+        timestamp, noteEventId: id + 'b', cardEventId: id + 'c',
+        note: { id, deckId: id, targetText: 'der Lehrer', meaning }, card: { id, type },
+      }),
     ])
   }
   vi.spyOn(Math, 'random').mockReturnValue(0.9)
@@ -389,7 +394,7 @@ it('blocks grading and offers a way back when the deck is missing', async () => 
   await vi.waitFor(() => expect(button('Start session').disabled).toBe(false))
   vi.spyOn(storage, 'readEvents').mockResolvedValueOnce([{
     id: 'b', schemaVersion: 1, timestamp: '2025-01-01T00:00:00.000Z', type: 'noteAdded',
-    note: { id: 'n', schemaVersion: 2, deckId: 'missing', targetText: 'der Lehrer', meaning: 'le professeur', tags: [] },
+    note: makeNote({ deckId: 'missing' }),
   }])
   button('Start session').click()
   await vi.waitFor(() => expect(document.activeElement).toBe(button('Return to Study')))

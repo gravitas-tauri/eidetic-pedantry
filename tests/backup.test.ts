@@ -1,4 +1,4 @@
-import { initialDeck } from './deck-fixture'
+import { makeCard, makeDeckEvent, makeNote, makeReview } from './fixtures'
 import { expect, it } from 'vitest'
 import type { Event } from '../src/core/events'
 import { reduceEvents } from '../src/core/events'
@@ -11,9 +11,9 @@ const timestamp = new Date(2026, 0, 2, 0, 1).toISOString()
 const clock = { now: () => timestamp }
 const codec = { read: readJsonBackup, write: writeJsonBackup }
 const base = { timestamp, schemaVersion: 1 as const }
-const note = { id: 'n', schemaVersion: 2, targetText: 'été', meaning: 'summer', deckId: 'default', tags: [] }
+const note = makeNote({ targetText: 'été', meaning: 'summer' })
 const events: Event[] = [
-  initialDeck,
+  makeDeckEvent(),
   { ...base, id: '1', type: 'noteAdded', note },
   { ...base, id: '2', type: 'noteDeleted', noteId: note.id },
 ]
@@ -55,7 +55,7 @@ it('verifies 20,000 events', async () => {
   const log: Event[] = Array.from({ length: 19999 }, (_, i) => ({
     ...base, id: String(i).padStart(5, '0'), type: 'noteAdded', note: { ...note, id: String(i) },
   }))
-  log.unshift(initialDeck)
+  log.unshift(makeDeckEvent())
   const result = await prepareBackup({ ...services, storage: { ...storage, readEvents: async () => log } }, codec)
   expect(result?.events).toBe(20000)
 }, 30000)
@@ -63,15 +63,13 @@ it('verifies 20,000 events', async () => {
 it('preserves independent schedules, review history and undo on replay', async () => {
   const stateBefore = scheduler.initialState(timestamp)
   const stateAfter = scheduler.review(stateBefore, 'good', timestamp)
-  const review = { timestamp, schemaVersion: 1, grade: 'good' as const }
-  const card = { schemaVersion: 2, noteId: 'n' }
   const log: Event[] = [
-    initialDeck, events[1]!,
-    { ...base, id: '2', type: 'deckChanged', deck: { id: 'default', schemaVersion: 2, baseLanguageCode: 'en', targetLanguageCode: 'fr', name: 'French' } },
-    { ...base, id: '3', type: 'cardAdded', card: { ...card, id: 'a', type: 'recognition' } },
-    { ...base, id: '4', type: 'cardAdded', card: { ...card, id: 'b', type: 'production' } },
-    { ...base, id: '5', type: 'cardReviewed', review: { ...review, id: 'r1', cardId: 'a' } },
-    { ...base, id: '6', type: 'cardReviewed', review: { ...review, id: 'r2', cardId: 'b' } },
+    makeDeckEvent(), events[1]!,
+    makeDeckEvent({ name: 'French' }, '2', timestamp),
+    { ...base, id: '3', type: 'cardAdded', card: makeCard({ id: 'a', noteId: note.id }) },
+    { ...base, id: '4', type: 'cardAdded', card: makeCard({ id: 'b', noteId: note.id, type: 'production' }) },
+    { ...base, id: '5', type: 'cardReviewed', review: makeReview({ id: 'r1', cardId: 'a', timestamp }) },
+    { ...base, id: '6', type: 'cardReviewed', review: makeReview({ id: 'r2', cardId: 'b', timestamp }) },
     { ...base, id: '7', type: 'reviewUndone', reviewEventId: '6' },
   ]
   const result = await prepareBackup({ ...services, storage: { ...storage, readEvents: async () => log } }, codec)

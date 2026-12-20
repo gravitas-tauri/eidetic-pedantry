@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { initialDeck } from './deck-fixture'
+import { makeDeckEvent, makeNoteEvents, makeReview } from './fixtures'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, ref } from 'vue'
 import type { Event } from '../src/core/events'
@@ -14,13 +14,16 @@ const now = '2026-03-08T12:00:00.000Z'
 const base = { schemaVersion: 1 as const, timestamp: '2026-03-01T00:00:00.000Z' }
 function cardEvents(id: string): Event[] {
   return [
-    initialDeck,
-    { ...base, id: `a-${id}`, type: 'noteAdded', note: { id, schemaVersion: 2, targetText: 'front', meaning: 'back', deckId: 'default', tags: [] } },
-    { ...base, id: `b-${id}`, type: 'cardAdded', card: { id, schemaVersion: 2, noteId: id, type: 'recognition' } },
+    makeDeckEvent(),
+    ...makeNoteEvents({
+      note: { id, targetText: 'front', meaning: 'back' }, card: { id },
+      noteEventId: `a-${id}`, cardEventId: `b-${id}`,
+      timestamp: base.timestamp,
+    }),
   ]
 }
 function review(id: string, cardId: string): Event {
-  return { ...base, id, type: 'cardReviewed', review: { id, schemaVersion: 1, cardId, timestamp: base.timestamp, grade: 'good' } }
+  return { ...base, id, type: 'cardReviewed', review: makeReview({ id, cardId, timestamp: base.timestamp }) }
 }
 function undo(id: string, reviewEventId: string): Event {
   return { ...base, id, type: 'reviewUndone', reviewEventId }

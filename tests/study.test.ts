@@ -1,7 +1,7 @@
-import { initialDeck } from './deck-fixture'
+import { makeDeckEvent, makeNoteEvents, makeReview } from './fixtures'
 import { describe, expect, it, vi } from 'vitest'
 import type { Event } from '../src/core/events'
-import type { CardRecord, SchedulingState } from '../src/core/model'
+import type { SchedulingState } from '../src/core/model'
 import type { Scheduler } from '../src/core/scheduler'
 import { createMemoryStorage } from '../src/infra/storage/memory'
 import { gradeCard, loadSessionSettings, loadStudySnapshot, saveSessionSettings, startSession } from '../src/modules/study'
@@ -22,16 +22,18 @@ function setup(events: Event[], time = now) {
 }
 
 function cardEvents(id: string): Event[] {
-  const card: CardRecord = { id, schemaVersion: 2, noteId: id, type: 'recognition' }
   return [
-    initialDeck,
-    { id: `a-${id}`, schemaVersion: 1, timestamp: '2025-12-01T00:00:00.000Z', type: 'noteAdded', note: { id, schemaVersion: 2, targetText: id, meaning: id, deckId: 'default', tags: [] } },
-    { id: `b-${id}`, schemaVersion: 1, timestamp: '2025-12-01T00:00:01.000Z', type: 'cardAdded', card },
+    makeDeckEvent(),
+    ...makeNoteEvents({
+      note: { id, targetText: id, meaning: id }, card: { id },
+      noteEventId: `a-${id}`, cardEventId: `b-${id}`,
+      timestamp: '2025-12-01T00:00:00.000Z', cardTimestamp: '2025-12-01T00:00:01.000Z',
+    }),
   ]
 }
 
 function review(cardId: string, id: string, timestamp: string): Event {
-  return { id, schemaVersion: 1, timestamp, type: 'cardReviewed', review: { id, schemaVersion: 1, cardId, timestamp, grade: 'good' } }
+  return { id, schemaVersion: 1, timestamp, type: 'cardReviewed', review: makeReview({ id, cardId, timestamp }) }
 }
 
 function undo(id: string, target: string): Event {

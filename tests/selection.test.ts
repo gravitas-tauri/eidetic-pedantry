@@ -1,3 +1,4 @@
+import { makeCard } from './fixtures'
 import { describe, expect, it } from 'vitest'
 import type { Card } from '../src/core/model'
 import { buildQueue, DAILY_NEW_LIMIT, DAILY_REVIEW_LIMIT } from '../src/core/selection'
@@ -8,7 +9,7 @@ const scheduler = createFsrsScheduler()
 const time = (day: number) => `2026-01-${String(day).padStart(2, '0')}T12:00:00.000Z`
 const usage = { newCards: 0, reviews: 0 }
 function item(id: string, isNew: boolean, day = 1): SelectionCard {
-  const card: Card = { id, schemaVersion: 2, noteId: id, type: 'recognition', schedulingState: scheduler.initialState(time(day)) }
+  const card: Card = { ...makeCard({ id, noteId: id }), schedulingState: scheduler.initialState(time(day)) }
   if (!isNew) card.schedulingState = scheduler.review(card.schedulingState, 'easy', time(day))
   return { card, isNew }
 }
