@@ -83,6 +83,7 @@ onMounted(load)
   <p><RouterLink :to="{ name: 'note-import' }">Import notes</RouterLink></p>
   <p><RouterLink :to="{ name: 'backup' }">Back up data</RouterLink></p>
   <p><RouterLink :to="{ name: 'restore' }">Restore backup</RouterLink></p>
+  <p><RouterLink :to="{ name: 'purge' }">Purge local data</RouterLink></p>
   <h2
     id="add-note"
     ref="captureHeading"

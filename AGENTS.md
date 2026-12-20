@@ -4,6 +4,7 @@ These are initial defaults for review, not final architectural decisions. Use [t
 
 ## Product and scope
 
+- This is a private app in active development for two users. Keep decisions proportionate to that context: avoid overengineering for unlikely, short-lived edge cases, while clearly flagging meaningful risks to user data.
 - Build a calm, accessible, local-first language-learning PWA with Vue 3. Avoid ads, coercive gamification, and disruptive prompts.
 - Work in small, reviewable increments. Prioritise the Phase 0 loop: capture and manage phrases, review with FSRS, local persistence, and CSV import/export. Do not implement later phases unless requested.
 - Keep capture fast and the core review flow usable offline. User data belongs to the user; avoid requiring accounts or a server for core functionality.

@@ -108,3 +108,8 @@ export interface Storage {
   /** Read the append-only recovery log in append order; excluded from backup/restore. */
   readSettingsRecoveryLog(): Promise<readonly SettingsRecoveryEntry[]>
 }
+
+/** An isolated storage instance that can remove all of its data. */
+export interface PurgeableStorage extends Storage {
+  purge(): Promise<void>
+}
