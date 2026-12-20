@@ -10,9 +10,11 @@ import { addNote } from '../src/modules/capture'
 let cleanup: (() => void) | undefined
 afterEach(() => { cleanup?.(); cleanup = undefined; vi.restoreAllMocks() })
 
-function setup() {
+function setup(invalidSettings = false, configure?: (storage: ReturnType<typeof createMemoryStorage>) => void) {
   const scheduler = createFsrsScheduler()
   const storage = createMemoryStorage(scheduler)
+  if (invalidSettings) void storage.writeSettings({ studySession: { size: 0, minimumNew: 0 } })
+  configure?.(storage)
   let id = 0
   const services = { scheduler, storage, clock: { now: () => '2026-01-01T12:00:00.000Z' }, ids: { generate: () => `id-${String(++id).padStart(4, '0')}` } }
   const container = document.createElement('div')
@@ -23,6 +25,40 @@ function setup() {
   cleanup = () => { app.unmount(); container.remove() }
   return { services, storage, container, app }
 }
+
+it('announces recovered invalid defaults and allows studying', async () => {
+  const { storage, container } = setup(true)
+  await vi.waitFor(() => expect(container.querySelector('[role="alert"]')?.textContent).toContain('invalid and have been reset'))
+  expect((container.querySelector('#session-size') as HTMLInputElement).value).toBe('10')
+  expect((container.querySelector('#minimum-new') as HTMLInputElement).value).toBe('5')
+  expect([...container.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Start session')?.disabled).toBe(false)
+  expect((await storage.readSettings()).studySession).toEqual({ size: 10, minimumNew: 5 })
+})
+
+it('offers retry on a settings read failure without resetting anything', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const { storage, container } = setup(false, store => {
+    vi.spyOn(store, 'readSettings').mockRejectedValueOnce(new Error('read failed'))
+  })
+  await vi.waitFor(() => expect(container.textContent).toContain('Could not load session settings'))
+  expect(container.textContent).not.toContain('have been reset')
+  expect(await storage.readSettings()).toEqual({})
+  ;[...container.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Try again')!.click()
+  await vi.waitFor(() => expect(container.querySelector('#session-size')).not.toBeNull())
+  expect(document.activeElement?.textContent?.trim()).toBe('Start session')
+})
+
+it('offers retry if recovery fails without claiming it succeeded', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const { storage, container } = setup(true, store => {
+    vi.spyOn(store, 'recoverStudySessionSettings').mockRejectedValueOnce(new Error('write failed'))
+  })
+  await vi.waitFor(() => expect(container.textContent).toContain('Could not load session settings'))
+  expect(container.textContent).not.toContain('have been reset')
+  expect((await storage.readSettings()).studySession).toEqual({ size: 0, minimumNew: 0 })
+  ;[...container.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Try again')!.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('invalid and have been reset'))
+})
 
 it('focuses Reveal answer when a nonempty session starts', async () => {
   const { services, container } = setup()

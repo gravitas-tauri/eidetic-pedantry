@@ -3,12 +3,13 @@ import type { Event } from '../../core/events'
 import { restoredSettings, StaleRestoreError, verifyRestore } from '../../core/restore'
 import type { RestoreExpectation, RestoreSource } from '../../core/restore'
 import type { Scheduler } from '../../core/scheduler'
-import { prepareNoteDeletion, prepareNoteEdit } from '../../core/storage'
-import type { Settings, Storage } from '../../core/storage'
+import { prepareNoteDeletion, prepareNoteEdit, prepareSettingsRecovery } from '../../core/storage'
+import type { Settings, SettingsRecoveryEntry, Storage } from '../../core/storage'
 
 const DATABASE_VERSION = 1
 const EVENTS = 'events'
 const SETTINGS = 'settings'
+const RECOVERY_LOG = 'recoveryLog'
 
 export interface IndexedDbStorage extends Storage {
   /** Close this connection when it is no longer needed. */
@@ -166,6 +167,52 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
         transaction.objectStore(SETTINGS).put(copy, 'current')
         transaction.oncomplete = () => resolve()
         transaction.onabort = () => reject(transaction.error ?? new Error('IndexedDB write aborted'))
+      })
+    },
+    async recoverStudySessionSettings(expected, replacement, id, timestamp) {
+      const [expectedCopy, replacementCopy] = structuredClone([expected, replacement])
+      return new Promise((resolve, reject) => {
+        const transaction = db.transaction(SETTINGS, 'readwrite')
+        const store = transaction.objectStore(SETTINGS)
+        const settingsRequest = store.get('current')
+        const logRequest = store.get(RECOVERY_LOG)
+        const logKeyRequest = store.getKey(RECOVERY_LOG)
+        let failure: unknown
+        let recovered = false
+        logKeyRequest.onsuccess = () => {
+          try {
+            const settings = (settingsRequest.result as Settings | undefined) ?? {}
+            const log: unknown = logKeyRequest.result === undefined ? [] : logRequest.result
+            if (!Array.isArray(log)) {
+              // noinspection ExceptionCaughtLocallyJS
+              throw new Error('Invalid settings recovery log')
+            }
+            const entry = prepareSettingsRecovery(settings, log as SettingsRecoveryEntry[], expectedCopy!, replacementCopy!, id, timestamp)
+            if (!entry) return
+            store.put([...log, entry], RECOVERY_LOG)
+            store.put({ ...settings, studySession: replacementCopy! }, 'current')
+            recovered = true
+          } catch (error) {
+            failure = error
+            transaction.abort()
+          }
+        }
+        transaction.oncomplete = () => resolve(recovered)
+        transaction.onabort = () => reject(failure ?? transaction.error ?? new Error('IndexedDB recovery aborted'))
+      })
+    },
+    readSettingsRecoveryLog() {
+      return new Promise((resolve, reject) => {
+        const transaction = db.transaction(SETTINGS, 'readonly')
+        const store = transaction.objectStore(SETTINGS)
+        const request = store.get(RECOVERY_LOG)
+        const keyRequest = store.getKey(RECOVERY_LOG)
+        transaction.oncomplete = () => {
+          const log: unknown = keyRequest.result === undefined ? [] : request.result
+          if (!Array.isArray(log)) reject(new Error('Invalid settings recovery log'))
+          else resolve(log as SettingsRecoveryEntry[])
+        }
+        transaction.onabort = () => reject(transaction.error ?? new Error('IndexedDB read aborted'))
       })
     },
     close() {

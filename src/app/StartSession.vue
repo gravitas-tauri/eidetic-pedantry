@@ -19,6 +19,7 @@ const errorMessage = ref('Could not start your session. Please try again.')
 const loadingMessage = ref('Preparing your session…')
 const settingsLoading = ref(true)
 const settingsError = ref(false)
+const settingsRecovered = ref(false)
 const size = ref('10')
 const minimumNew = ref('5')
 const validationError = ref('')
@@ -43,7 +44,7 @@ async function loadSettings() {
       // noinspection ExceptionCaughtLocallyJS
       throw new Error('Services unavailable')
     }
-    const settings = await loadSessionSettings(services.value)
+    const settings = await loadSessionSettings(services.value, () => { settingsRecovered.value = true })
     size.value = String(settings.size)
     minimumNew.value = String(settings.minimumNew)
   } catch (cause) {
@@ -51,6 +52,14 @@ async function loadSettings() {
     settingsError.value = true
   } finally {
     settingsLoading.value = false
+  }
+}
+
+async function retrySettings() {
+  await loadSettings()
+  if (!settingsError.value) {
+    await nextTick()
+    startButton.value?.focus()
   }
 }
 
@@ -211,12 +220,18 @@ async function end() {
         <p>Could not load session settings.</p>
         <button
           type="button"
-          @click="loadSettings"
+          @click="retrySettings"
         >
           Try again
         </button>
       </div>
       <template v-else>
+        <p
+          v-if="settingsRecovered"
+          role="alert"
+        >
+          Saved session defaults were invalid and have been reset to 10 and 5.
+        </p>
         <label for="session-size">Session size</label>
         <input
           id="session-size"

@@ -23,14 +23,24 @@ function validateSettings(settings: SessionSelection): void {
   }
 }
 
-export async function loadSessionSettings(services: StudyServices): Promise<SessionSelection> {
-  const stored = (await services.storage.readSettings()).studySession
-  if (stored === undefined) return { ...DEFAULT_SESSION_SETTINGS }
-  if (stored === null || typeof stored !== 'object' || Array.isArray(stored)) throw new Error('Invalid session settings')
-  const object = stored as { readonly [key: string]: unknown }
-  const settings = { size: object.size, minimumNew: object.minimumNew }
-  validateSettings(settings as SessionSelection)
-  return settings as SessionSelection
+export async function loadSessionSettings(services: StudyServices, onRecovery?: () => void): Promise<SessionSelection> {
+  validateSettings(DEFAULT_SESSION_SETTINGS)
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const stored = (await services.storage.readSettings()).studySession
+    if (stored === undefined) return { ...DEFAULT_SESSION_SETTINGS }
+    if (stored !== null && typeof stored === 'object' && !Array.isArray(stored)) {
+      const object = stored as { readonly [key: string]: unknown }
+      const settings = { size: object.size, minimumNew: object.minimumNew } as SessionSelection
+      if (Number.isSafeInteger(settings.size) && settings.size >= 1
+        && Number.isSafeInteger(settings.minimumNew) && settings.minimumNew >= 0 && settings.minimumNew <= settings.size) return settings
+    }
+    const defaults = { ...DEFAULT_SESSION_SETTINGS }
+    if (await services.storage.recoverStudySessionSettings(stored, defaults, services.ids.generate(), services.clock.now())) {
+      onRecovery?.()
+      return defaults
+    }
+  }
+  throw new Error('Session settings changed during recovery')
 }
 
 export async function saveSessionSettings(settings: SessionSelection, services: StudyServices): Promise<void> {

@@ -86,7 +86,32 @@ describe('startSession', () => {
     expect(await loadSessionSettings(services)).toEqual({ size: 2, minimumNew: 1 })
   })
 
-  it('uses saved defaults for later starts and propagates invalid settings and write failures', async () => {
+  it('recovers invalid saved settings and reports the reset without touching study data', async () => {
+    const services = setup(cardEvents('x'))
+    const invalid = { size: 0, minimumNew: 0 }
+    await services.storage.writeSettings({ studySession: invalid, other: 'keep' })
+    const recovered = vi.fn()
+    expect(await loadSessionSettings(services, recovered)).toEqual({ size: 10, minimumNew: 5 })
+    expect(recovered).toHaveBeenCalledOnce()
+    expect(await services.storage.readSettings()).toEqual({ studySession: { size: 10, minimumNew: 5 }, other: 'keep' })
+    expect(await services.storage.readEvents()).toEqual(cardEvents('x'))
+    expect(await services.storage.readSettingsRecoveryLog()).toMatchObject([{ original: invalid, replacement: { size: 10, minimumNew: 5 }, reason: 'invalid-study-session-settings', timestamp: now }])
+  })
+
+  it('re-reads settings changed concurrently instead of overwriting them', async () => {
+    const services = setup([])
+    await services.storage.writeSettings({ studySession: null })
+    vi.spyOn(services.storage, 'recoverStudySessionSettings').mockImplementationOnce(async () => {
+      await services.storage.writeSettings({ studySession: { size: 7, minimumNew: 2 } })
+      return false
+    })
+    const recovered = vi.fn()
+    expect(await loadSessionSettings(services, recovered)).toEqual({ size: 7, minimumNew: 2 })
+    expect(recovered).not.toHaveBeenCalled()
+    expect(await services.storage.readSettingsRecoveryLog()).toEqual([])
+  })
+
+  it('uses saved defaults for later starts and propagates write failures', async () => {
     const events = Array.from({ length: 12 }, (_, i) => cardEvents(`n${i}`)).flat()
     const services = setup(events)
     expect(await startSession(services, undefined, () => 0)).toHaveLength(10)
@@ -95,8 +120,6 @@ describe('startSession', () => {
     services.storage.writeSettings = vi.fn().mockRejectedValue(new Error('settings failed'))
     await expect(saveSessionSettings({ size: 4, minimumNew: 1 }, services)).rejects.toThrow('settings failed')
     expect(await loadSessionSettings(services)).toEqual({ size: 3, minimumNew: 0 })
-    services.storage.readSettings = vi.fn().mockResolvedValue({ studySession: { size: 3, minimumNew: 4 } })
-    await expect(startSession(services)).rejects.toThrow('Invalid session settings')
   })
 
   it('propagates clock, storage, event and scheduler failures', async () => {

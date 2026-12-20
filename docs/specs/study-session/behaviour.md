@@ -16,6 +16,10 @@ flowchart TD
   J1s2 --> J1s3[J1.3 Build queue]
   J1s2 -->|Invalid settings| E9[E9 Correct session settings]
   E9 --> J1s2
+  J1s1 -->|Invalid saved defaults| E10[E10 Recover defaults]
+  E10 --> J1s2
+  J1s1 -->|Settings read or recovery fails| E11[E11 Retry settings]
+  E11 --> J1s1
   J1s3 --> J1s4[J1.4 Review cards]
   J1s4 --> J1s5[J1.5 See summary]
   J1s5 --> Home[Home or leave app]
@@ -116,6 +120,22 @@ flowchart TD
   2. **Person** corrects the values.
 - **Ends:** J1.2. No review is written; the previously saved defaults remain unchanged.
 
+### E10: Invalid saved session defaults
+
+- **Branches from:** J1.1. **When:** Saved session defaults can be read but are invalid.
+- **Path:**
+  1. **App** records the invalid value and an automatic recovery to size 10 and minimum 5 in a separate local settings recovery log, and saves those defaults together with the record.
+  2. **App** announces “Saved session defaults were invalid and have been reset to 10 and 5.” and permits the person to start a session or change the values.
+- **Ends:** J1.2. Notes, cards, reviews and unrelated settings remain unchanged.
+
+### E11: Session defaults cannot be loaded or recovered
+
+- **Branches from:** J1.1. **When:** Reading defaults or saving their recovery fails.
+- **Path:**
+  1. **App** shows “Could not load session settings.” and offers “Try again”; it does not claim a reset succeeded.
+  2. **Person** retries.
+- **Ends:** J1.1. A failed recovery writes neither the replacement nor its record.
+
 ## Reference
 
 | Rule | Behaviour |
@@ -132,7 +152,7 @@ flowchart TD
 
 ## Decisions
 
-The session size keeps a sitting manageable, while the minimum new-card selection prevents a due backlog from crowding out learning. There is no daily new-card cap. A fixed queue avoids repeating an Again card and changing the session size midway. Risk-based selection and drills remain outside this issue. Settings history and conflict-aware backup merging are separate work in [#91](https://github.com/gravitas-tauri/eidetic-pedantry/issues/91).
+The session size keeps a sitting manageable, while the minimum new-card selection prevents a due backlog from crowding out learning. There is no daily new-card cap. A fixed queue avoids repeating an Again card and changing the session size midway. Risk-based selection and drills remain outside this issue. The local recovery log is not included in backups; general settings history and conflict-aware backup merging are separate work in [#91](https://github.com/gravitas-tauri/eidetic-pedantry/issues/91).
 
 ## Acceptance scenarios
 
@@ -153,3 +173,5 @@ The session size keeps a sitting manageable, while the minimum new-card selectio
 | 14 | J1 with concurrent changes | Queue stays fixed; stale or invalid grade is rejected without overwriting history. |
 | 15 | J1, E1–E7 | Keyboard, screen reader feedback and desktop/mobile layouts support controls and results. |
 | 16 | E9 | A minimum exceeding the size, or an invalid numeric value, is explained; no session starts and saved defaults and history remain unchanged. |
+| 17 | E10 | Invalid saved defaults are recorded and atomically replaced by 10 and 5; a warning appears and studying remains available. |
+| 18 | E11 | Failed reads or recovery writes show retry without reporting a successful reset or changing data. |
