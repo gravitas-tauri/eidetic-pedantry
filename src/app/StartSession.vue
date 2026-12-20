@@ -181,10 +181,10 @@ async function grade(value: Grade) {
     index.value++
     revealed.value = false
     emit('reviewed')
-    if (!current.value) {
-      await nextTick()
-      summary.value?.focus()
-    }
+    // The grade buttons go with the answer, so focus moves to the next card's Reveal answer or to the summary.
+    await nextTick()
+    if (current.value) revealButton.value?.focus()
+    else summary.value?.focus()
   } catch (cause) {
     reportError('Save review', cause)
     saveError.value = true

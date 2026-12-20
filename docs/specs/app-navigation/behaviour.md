@@ -124,8 +124,8 @@ The edit page's **Delete** opens the same dialog. After deleting from there, the
 - **Path:**
   1. **App** keeps the dialog open and shows, inside it, "This note changed or was deleted elsewhere. Nothing was deleted." after a conflict, with **Delete note** disabled, or "Could not delete your note. Nothing was deleted. Please try again." after a failed write, with **Delete note** available.
   2. **Person** selects **Cancel**.
-  3. **App** closes the dialog. After a conflict, the Library reloads its list, and the edit page shows its conflict message and **Reload note**, as in the [note editing](../note-editing/behaviour.md) spec.
-- **Ends:** E5. Nothing is deleted.
+  3. **App** closes the dialog. After a failed write, focus returns to the **Delete** that opened it, as in E5. After a conflict, the Library reloads its list and focuses the same note's **Delete**, or the nearest row's **Edit** when the note is gone, or "No notes yet."; the edit page shows its conflict message and **Reload note**, as in the [note editing](../note-editing/behaviour.md) spec, and focuses **Reload note**, because its **Delete note** is disabled.
+- **Ends:** The Library or the edit page. Nothing is deleted.
 
 ### E7: Open a sub-page directly
 
@@ -225,6 +225,6 @@ Any other address opens Study.
 | 9 | E3 | The storage error shows no tabs and offers **Purge local data**. |
 | 10 | E4 | **End session** after grading 5 cards shows "Session ended" with the tabs. With no cards graded it returns to Study. |
 | 11 | E5 | Cancel, Escape and selecting outside all close the dialog, delete nothing and return focus to the opening **Delete**. |
-| 12 | E6 | After a conflict the dialog stays open with the conflict message and a disabled **Delete note**. Nothing is deleted. |
+| 12 | E6 | After a conflict the dialog stays open with the conflict message and a disabled **Delete note**. Nothing is deleted. Cancelling focuses the note's **Delete** after the Library reloads, the nearest row's **Edit** when the note was deleted elsewhere, or **Reload note** on the edit page. |
 | 13 | E7 | Opening Restore backup directly marks **Data** current, and back goes to Data. `#/notes/<note>/edit` opens Edit note. |
 | 14 | All pages | No page shows the app name, a section label or a large page title. The browser tab title is the page title followed by " · Eidetic Pedantry". |

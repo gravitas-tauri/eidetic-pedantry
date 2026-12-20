@@ -50,7 +50,7 @@ flowchart TD
 1. **App** shows “30 cards due now” and “5 new cards”.
 2. **Person** selects “Start session”.
 3. **App** reads the latest data, selects the 5 most overdue cards and the 5 new cards, and shuffles them into a fixed queue. It shows “Session started with 10 cards.”
-4. **Person** reveals each answer and chooses Again, Hard, Good or Easy; **App** saves each review before advancing. Each card appears once, including cards graded Again.
+4. **Person** reveals each answer and chooses Again, Hard, Good or Easy; **App** saves each review before advancing and moves focus to the next card's “Reveal answer”. Each card appears once, including cards graded Again.
 5. **App** shows “Session complete”, “You reviewed 10 of 10 cards.” and the counts for each grade. **Person** selects “Done”.
 
 **End.** Study shows refreshed counts; the 10 saved reviews remain in history.

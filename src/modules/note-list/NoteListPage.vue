@@ -40,9 +40,26 @@ async function load() {
   }
 }
 
+/** Try again disappears once loading succeeds, so focus moves to the note count. */
+async function retry() {
+  await load()
+  if (error.value) return
+  await nextTick()
+  countLine.value?.focus()
+}
+
 function cardsFor(note: Note) {
   const count = cardCounts.value.get(note.id) ?? 0
   return count === 1 ? '1 card' : `${count} cards`
+}
+
+/** Focus the control nearest to where a row was: its own Delete, the Edit at its position, or the count. */
+async function focusNear(noteId: string, index: number) {
+  await nextTick()
+  const own = [...list.value?.querySelectorAll<HTMLElement>('[data-delete]') ?? []].find(button => button.dataset.delete === noteId)
+  const edits = list.value?.querySelectorAll<HTMLElement>('[data-edit]') ?? []
+  const target = own ?? edits[Math.min(index, edits.length - 1)] ?? countLine.value
+  target?.focus()
 }
 
 async function deleted() {
@@ -52,19 +69,18 @@ async function deleted() {
   deleting.value = null
   notes.value = notes.value.filter(note => note.id !== removed.id)
   announcement.value = 'Note deleted'
-  await nextTick()
-  const edits = list.value?.querySelectorAll<HTMLElement>('[data-edit]') ?? []
-  const next = edits[Math.min(index, edits.length - 1)]
-  if (next) next.focus()
-  else countLine.value?.focus()
+  await focusNear(removed.id, index)
 }
 
 async function closeDialog() {
+  const closed = deleting.value
   deleting.value = null
-  if (staleAfterConflict.value) {
-    staleAfterConflict.value = false
-    await load()
-  }
+  if (!staleAfterConflict.value || !closed) return
+  // Reloading replaces the rows, including the Delete that opened the dialog, so focus returns after loading.
+  staleAfterConflict.value = false
+  const index = notes.value.findIndex(note => note.id === closed.id)
+  await load()
+  if (!error.value) await focusNear(closed.id, index)
 }
 
 onMounted(async () => {
@@ -95,7 +111,7 @@ onMounted(async () => {
     <p>Could not load your notes.</p>
     <button
       type="button"
-      @click="load"
+      @click="retry"
     >
       Try again
     </button>
@@ -141,6 +157,7 @@ onMounted(async () => {
         <button
           type="button"
           class="row-action danger"
+          :data-delete="note.id"
           :aria-label="`Delete ${note.front}`"
           @click="deleting = note"
         >

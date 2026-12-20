@@ -183,6 +183,7 @@ it('keeps the dialog open on deletion errors and stale conflicts, retaining the 
   expect(dialogButton(container, 'Delete note').disabled).toBe(true)
   dialogButton(container, 'Cancel').click()
   await vi.waitFor(() => expect(dialog(container).open).toBe(false))
+  await vi.waitFor(() => expect(document.activeElement).toBe(button(container, 'Reload note')))
   expect(container.textContent).toContain('Reload to see the latest note')
   expect(front.value).toBe('draft')
   expect(button(container, 'Delete note').disabled).toBe(true)

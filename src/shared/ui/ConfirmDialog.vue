@@ -41,7 +41,8 @@ watch(() => props.open, async (open) => {
   } else if (dialog.value) {
     // Close before the parent re-renders, so a parent that moves focus afterwards, such as to the next row, wins.
     hide(dialog.value)
-    if (opener?.isConnected) opener.focus()
+    // A removed or disabled opener cannot take focus; the parent then chooses where focus goes.
+    if (opener?.isConnected && !opener.matches(':disabled')) opener.focus()
     opener = null
   }
 }, { immediate: true })

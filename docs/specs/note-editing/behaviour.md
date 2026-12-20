@@ -20,7 +20,7 @@ For adding notes from a file, see the [note import specification](../note-import
 ## List notes
 
 - The Library lists all current notes and starts with their number. Each row shows the front, the back and the number of cards, with **Edit**, which opens the note's editor, and **Delete**, which opens the delete confirmation.
-- Show loading, empty and retryable read-error states. Reload current notes on return from the editor, including after deletion; never present a read failure as an empty list.
+- Show loading, empty and retryable read-error states. Reload current notes on return from the editor, including after deletion; never present a read failure as an empty list. After a successful retry, focus moves to the note count.
 - Search, filtering and sorting controls are outside this increment. Ordering is not specified. The direct editor remains usable with a known note ID.
 
 (UC-04)
@@ -38,7 +38,7 @@ For adding notes from a file, see the [note import specification](../note-import
 
 - From the Library or the editor, require explicit confirmation in a dialog. It shows the note's front and back and "This deletes the note and its 1 card. Review history is kept in the event log.", with the note's card count, and adds "Your unsaved changes will be lost." when the editor has an unsaved draft. Cancelling changes nothing and returns focus to the **Delete** that opened it. The [app navigation](../app-navigation/behaviour.md) spec describes the dialog.
 - On success from the Library, remove the row, announce "Note deleted" and focus the next row. On success from the editor, return to the Library and announce "Note deleted". The note and its cards are no longer available for ordinary use; other notes and cards are unaffected. Deletion is not secure erasure and has no undo in this increment.
-- While deletion is in flight, block other actions and navigation. A failure keeps the dialog open with "Could not delete your note. Nothing was deleted. Please try again.", retains any draft and allows retry. A stale or missing note keeps the dialog open with "This note changed or was deleted elsewhere. Nothing was deleted." and disables deletion; the editor then handles it as the edit conflict above, and the Library reloads its list, rather than deleting newer content.
+- While deletion is in flight, block other actions and navigation. A failure keeps the dialog open with "Could not delete your note. Nothing was deleted. Please try again.", retains any draft and allows retry. A stale or missing note keeps the dialog open with "This note changed or was deleted elsewhere. Nothing was deleted." and disables deletion; the editor then handles it as the edit conflict above and focuses **Reload note**, and the Library reloads its list and focuses the same note's **Delete** or the nearest row, rather than deleting newer content.
 
 (UC-03)
 

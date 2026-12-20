@@ -46,6 +46,7 @@ it('reports read failures and retries without showing an empty list', async () =
   expect(report).toHaveBeenCalledWith('[Load notes]', failure)
   container.querySelector('button')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('No notes yet'))
+  await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe('No notes yet.'))
 })
 
 it.each(['front', 'back', 'context', 'source', 'language'])('confirms before discarding a capture draft containing only %s', async (field) => {
@@ -138,7 +139,23 @@ it('reports a stale delete in the dialog and reloads the list on cancel (E6)', a
   expect(buttonIn(dialog(container), 'Delete note').disabled).toBe(true)
   buttonIn(dialog(container), 'Cancel').click()
   await vi.waitFor(() => expect(container.textContent).toContain('thanks · 2 cards'))
+  await vi.waitFor(() => expect(document.activeElement).toBe(container.querySelector('button[aria-label="Delete merci"]')))
   expect(await storage.readNotes()).toHaveLength(2)
+})
+
+it('moves focus to the nearest row when a note deleted elsewhere is gone after reloading (E6)', async () => {
+  const { container, storage } = await setup('/')
+  await seed(storage)
+  await router.push({ name: 'library' })
+  await vi.waitFor(() => expect(container.textContent).toContain('2 notes'))
+  container.querySelector<HTMLButtonElement>('button[aria-label="Delete bonjour"]')!.click()
+  await vi.waitFor(() => expect(dialog(container).open).toBe(true))
+  await storage.appendNoteDeletion(note, 'elsewhere', time)
+  buttonIn(dialog(container), 'Delete note').click()
+  await vi.waitFor(() => expect(dialog(container).textContent).toContain('changed or was deleted elsewhere'))
+  buttonIn(dialog(container), 'Cancel').click()
+  await vi.waitFor(() => expect(container.textContent).toContain('1 note'))
+  await vi.waitFor(() => expect(document.activeElement).toBe(container.querySelector('a[aria-label="Edit merci"]')))
 })
 
 it('announces a deletion made on the edit page when returning to the list', async () => {

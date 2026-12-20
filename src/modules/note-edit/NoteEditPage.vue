@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { reportError } from '../../shared/reportError'
 import { StaleNoteError } from '../../core/storage'
@@ -18,6 +18,7 @@ const deleting = ref(false)
 const deleted = ref(false)
 const confirmingDelete = ref(false)
 const cardCount = ref(0)
+const reloadButton = ref<HTMLButtonElement | null>(null)
 const missing = ref(false)
 const error = ref<string | null>(null)
 const conflict = ref(false)
@@ -101,6 +102,15 @@ async function onDeleted() {
   deleted.value = true
   confirmingDelete.value = false
   await router.push({ name: 'library', state: { notice: 'Note deleted' } })
+}
+
+async function closeDeleteDialog() {
+  confirmingDelete.value = false
+  // After a conflict the Delete that opened the dialog is disabled, so focus goes to Reload note.
+  if (conflict.value) {
+    await nextTick()
+    reloadButton.value?.focus()
+  }
 }
 
 function onDeleteConflict() {
@@ -217,6 +227,7 @@ watch(() => route.params.noteId, () => {
           </button>
           <button
             v-if="conflict"
+            ref="reloadButton"
             type="button"
             @click="load(true)"
           >
@@ -266,7 +277,7 @@ watch(() => route.params.noteId, () => {
       @deleting="onDeleting"
       @deleted="onDeleted"
       @conflict="onDeleteConflict"
-      @cancel="confirmingDelete = false"
+      @cancel="closeDeleteDialog"
     />
   </section>
 </template>

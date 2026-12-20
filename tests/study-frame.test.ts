@@ -61,6 +61,7 @@ it('shows session progress and End session in the header, then the summary with 
   await flush()
   button(element, 'Good')!.click()
   await vi.waitFor(() => expect(title(element)).toBe('Card 2 of 2'))
+  expect(document.activeElement?.textContent?.trim()).toBe('Reveal answer')
   expect(header(element).querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('1')
 
   button(header(element), 'End session')!.click()

@@ -47,6 +47,15 @@ it('cancels on selecting outside and returns focus to the opener (scenario 11)',
   expect(document.activeElement).toBe(opener)
 })
 
+it('leaves focus to the parent when the opener has been disabled', async () => {
+  const { dialog, open, opener } = await mount()
+  opener.disabled = true
+  open.value = false
+  await flush()
+  expect(dialog.open).toBe(false)
+  expect(document.activeElement).not.toBe(opener)
+})
+
 it('ignores Escape, Cancel and selecting outside while busy', async () => {
   const { dialog, events } = await mount(true)
   dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
