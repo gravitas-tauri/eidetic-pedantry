@@ -109,6 +109,8 @@ A lexeme's part of speech decides which features apply, what its lemma is, and w
 - **TTS** (text to speech): the browser reading text aloud, used for audio.
 - **Backup**: a JSON file containing the complete event log and settings for recovery.
 - **Restore**: adding a backup's events and settings to the device's data without changing or removing anything already there.
+- **Purge local data**: deliberately remove the app's local data on one device; the planned behaviour is described in [Purge local data](specs/purge-local-data/behaviour.md).
+- **Repair local data**: inspect and explicitly correct or remove damaged local event records, retaining the originals as a recovery copy; the proposed alternative is described in [Repair local data](specs/repair-local-data/behaviour.md).
 - **Restore preview**: what the person sees after a backup is checked and before anything is written.
 - **Problem report**: the event, its position and the reason shown when a backup cannot be restored.
 - **Import / export**: moving data in and out of the app as CSV, JSON or (later) Anki files.
