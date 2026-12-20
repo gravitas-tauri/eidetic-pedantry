@@ -55,6 +55,8 @@ watch(() => route.name, () => {
   purgeState.value = 'confirm'
   backupUnavailable.value = false
 })
+// The app name appears only in the browser tab title and the installed app's name.
+watch(title, value => { document.title = value ? `${value} · Eidetic Pedantry` : 'Eidetic Pedantry' }, { immediate: true })
 // After navigating, focus moves to the page title. Pages that focus something later, such as a result, take precedence.
 watch(() => route.fullPath, async () => {
   await nextTick()

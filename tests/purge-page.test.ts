@@ -64,6 +64,7 @@ it('keeps blocked deletion pending, ignores repeats and focuses completion', asy
   expect(closeStorage).toHaveBeenCalledOnce()
   expect(purgeIndexedDbStorage).toHaveBeenCalledOnce()
   expect(element.textContent).toContain('Removal is still pending')
+  expect(element.querySelector('nav[aria-label="Main"]')).toBeNull()
   await router.push('/')
   expect(router.currentRoute.value.name).toBe('purge')
   finish()

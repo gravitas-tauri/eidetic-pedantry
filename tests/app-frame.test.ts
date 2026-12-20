@@ -98,9 +98,13 @@ describe('page frame', () => {
   })
 
   it('never shows the app name, a section label or a second page title (scenario 14)', async () => {
-    const { element } = await mount('/library')
+    const { element, router } = await mount('/library')
     expect(element.textContent).not.toContain('Eidetic Pedantry')
     expect(element.querySelectorAll('h1')).toHaveLength(1)
+    expect(document.title).toBe('Library · Eidetic Pedantry')
+    await router.push('/data/backup')
+    await flush()
+    expect(document.title).toBe('Back up data · Eidetic Pedantry')
   })
 
   it('shows the storage error without tabs and offers purge (E3, scenario 9)', async () => {

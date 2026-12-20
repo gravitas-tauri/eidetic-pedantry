@@ -10,18 +10,18 @@ Purging does not repair damaged backups, delete saved files, clear other sites' 
 
 ## Where it fits
 
-From Home or the local-storage startup error, the person opens **Purge local data**. They review the warning and explicitly confirm. After success they can return Home, import notes or restore a backup.
+From Data or the local-storage startup error, the person opens **Purge local data**. They review the warning and explicitly confirm. After success they can go to Study, import notes or restore a backup.
 
 ```mermaid
 flowchart TD
-  J1s1["J1.1 Home or storage error"] --> J1s2["J1.2 Purge local data"]
+  J1s1["J1.1 Data or storage error"] --> J1s2["J1.2 Purge local data"]
   J1s2 -->|Cancel or leave| E1["E1 Leave without purging"]
   J1s2 --> J1s3["J1.3 Confirm purge"] --> J1s4["J1.4 Remove local data"]
   J1s3 -->|Repeated selection| E2["E2 Ignore repeat"] --> J1s4
   J1s4 -->|Another window blocks removal| E3["E3 Close other windows"] --> J1s4
   J1s4 -->|Removal fails| E4["E4 Cannot purge"] --> J1s2
   J1s4 -->|Page closes| E5["E5 Close during removal"]
-  J1s4 --> J1s5["J1.5 Purge complete"] --> J1s6(["J1.6 Home, import or restore"])
+  J1s4 --> J1s5["J1.5 Purge complete"] --> J1s6(["J1.6 Study, import or restore"])
   J1s4 -->|Storage cannot reopen| E6["E6 Purged but cannot reopen"]
 ```
 
@@ -29,13 +29,13 @@ flowchart TD
 
 **Who and when.** A learner with 128 notes and 1,284 events has saved a backup and wants to import a corrected note file from scratch.
 
-**Start.** Home, or the local-storage startup error.
+**Start.** Data, or the local-storage startup error.
 
 1. **Person** selects **Purge local data**.
 2. **App** shows "Purge local data" and "This permanently removes all notes, cards, review history and settings on this device. This cannot be undone in the app. Saved backup and note files are not removed." It offers **Back up data**, **Cancel** and **Purge local data**. It does not read or count the data before allowing confirmation.
 3. **Person** selects **Purge local data** to confirm.
-4. **App** disables the controls, shows "Removing local data…" and removes the [local data](#scope) as one operation. It opens fresh empty storage.
-5. **App** moves focus to "Local data removed from this device." It offers **Home**, **Import notes** and **Restore backup**.
+4. **App** disables the controls, hides the tabs, shows "Removing local data…" and removes the [local data](#scope) as one operation. It opens fresh empty storage.
+5. **App** moves focus to "Local data removed from this device." It offers **Study**, **Import notes** and **Restore backup**.
 6. **Person** selects **Import notes**.
 
 **End.** The import page opens with no notes, cards, history or saved settings on this device. The previously saved files are unchanged.
@@ -80,7 +80,7 @@ flowchart TD
 - **Path:**
   1. **App** does not claim success. The browser may complete the removal or leave the local data unchanged.
   2. **Person** reopens the app and checks their data before retrying or importing.
-- **Ends:** Home or the local-storage startup error. The removal is all-or-nothing; saved files are unchanged.
+- **Ends:** Study or the local-storage startup error. The removal is all-or-nothing; saved files are unchanged.
 
 ### E6: Purged but cannot reopen
 

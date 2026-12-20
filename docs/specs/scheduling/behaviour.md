@@ -12,10 +12,10 @@ A learner wants the next review to reflect their answers across sessions and res
 flowchart TD
   J1s1[J1.1 Add a note] --> J1s3[J1.3 Grade the card]
   J1s3 --> J1s4[J1.4 Save and continue]
-  J1s4 --> Home[End session and return home]
+  J1s4 --> Study[End session and return to Study]
   J1s4 -->|Cannot save| E1[E1 Keep answer visible]
   E1 -->|Retry| J1s3
-  E1 --> Home
+  E1 --> Study
 ```
 
 ## Journey J1: Schedule a review

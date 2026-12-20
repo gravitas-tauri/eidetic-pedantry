@@ -11,7 +11,7 @@ Follow the [project structure](../../PROJECT_STRUCTURE.md).
 | `src/core/ports` | Define a `FileSink` port for preparing a delivery and invoking it. Keep browser types and the delivery choice inside the adapter. | Event models, reducer, scheduler, Clock and Storage contracts |
 | `src/infra` | Implement the port in `platform`. Reuse the version 1 JSON codec in `importExport`. | IndexedDB schema, migrations and note file codecs |
 | `src/modules/backup` | Own the Vue page, preparation, comparison, delivery state and public preparation API. | Note importing, capture and review |
-| `src/app` | Register `#/backup`, link from Home and inject storage, clock, scheduler and delivery adapter. | Offline caching strategy and existing routes |
+| `src/app` | Register `#/data/backup`, link from Data and inject storage, clock, scheduler and delivery adapter. | Offline caching strategy and existing routes |
 
 ## Preparation
 

@@ -8,11 +8,11 @@ A person wants to recover their study history and progress if their browser clea
 
 ## Where it fits
 
-From Home the person opens **Back up data**. They save the file through the browser or the device's share sheet and return to Home.
+From Data the person opens **Back up data**. They save the file through the browser or the device's share sheet and return to Data with the back button.
 
 ```mermaid
 flowchart TD
-  J1s1["J1.1 Home"] --> J1s2["J1.2 Back up data"]
+  J1s1["J1.1 Data"] --> J1s2["J1.2 Back up data"]
   J1s2 -->|Empty| E1["E1 Nothing to back up"] --> J1s1
   J1s2 -->|All notes deleted| E2["E2 History remains"] --> J1s3
   J1s2 --> J1s3["J1.3 Build and check"]
@@ -24,7 +24,7 @@ flowchart TD
   J1s5 --> J1s6(["J1.6 Browser download or device share sheet outside app"])
   J1s6 -->|Share dismissed| E5["E5 Cancelled"] --> J1s5
   J1s6 -->|Refused| E6["E6 Cannot deliver"] --> J1s5
-  J1s6 --> J1s7["J1.7 Check location"] --> J1s8["J1.8 Return Home"]
+  J1s6 --> J1s7["J1.7 Check location"] --> J1s8["J1.8 Return to Data"]
   J1s2 & J1s3 & J1s4 -->|Leave| E7["E7 Leave page"]
   J1s6 -->|Repeat selection| E8["E8 Ignore repeat"] --> J1s6
   J1s2 -->|Concurrent edit| E9["E9 Keep read order"] --> J1s3
@@ -34,7 +34,7 @@ flowchart TD
 
 **Who and when.** A learner with 128 current notes and 1,284 events wants a copy before clearing browser data.
 
-**Start.** Home.
+**Start.** Data.
 
 1. **Person** selects **Back up data**.
 2. **App** shows "Preparing backup…" with **Save backup** disabled. It reads the event log and settings and counts the current notes.
@@ -43,9 +43,9 @@ flowchart TD
 5. **Person** selects **Save backup**.
 6. **App** disables the button and hands the checked file to the [browser or device](#how-the-app-saves-the-file).
 7. **App** moves keyboard focus to the message "Check that your backup is in Downloads or where you chose to save it."
-8. **Person** checks the file and selects **Home**.
+8. **Person** checks the file and selects the back button, "Back to Data".
 
-**End.** The person is home with a copy outside the app. Stored data is unchanged.
+**End.** The person is on Data with a copy outside the app. Stored data is unchanged.
 
 **Paths that leave this journey:** E1, E2 and E9 (J1.2), E3 (J1.2–J1.3), E4 (J1.3), E5, E6 and E8 (J1.6), E7 (J1.2–J1.4).
 
@@ -58,8 +58,8 @@ All paths leave stored data unchanged.
 - **Branches from:** J1.2. **When:** both the event log and settings are empty.
 - **Path:**
   1. **App** disables **Save backup** and shows "Nothing to back up yet. Add a note first."
-  2. **Person** selects **Home**.
-- **Ends:** Home, without a file.
+  2. **Person** selects the back button.
+- **Ends:** Data, without a file.
 
 ### E2: History remains
 
@@ -156,7 +156,7 @@ The person always selects **Save backup**. The app chooses the delivery method a
 | --- | --- | --- |
 | 1 | J1 | One dated JSON file preserves all 1,284 events in order and all settings. Replaying a valid fixture reproduces notes, decks, cards, schedules and review history including undo. |
 | 2 | J1 in a standalone app with file sharing | **Save backup** opens the share sheet with the checked file and starts no download. After delivery, **Save backup** is disabled and the message at J1.7 has focus. |
-| 3 | E1 | Empty log and empty settings disable **Save backup**. Home remains available. |
+| 3 | E1 | Empty log and empty settings disable **Save backup**. The back button remains available. |
 | 4 | E2 with J1 | Zero current notes still yields all 1,412 events, including deleted content. |
 | 5 | E3 | Count, log, settings or encoding failure offers no file. Retry reads fresh counts. |
 | 6 | E4 | Unreadable JSON, reordered events, a changed value at equal count or missing settings prevent delivery. |

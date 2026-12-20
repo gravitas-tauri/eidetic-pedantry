@@ -9,7 +9,7 @@ Status: implemented. This is a companion to the [functional specification](behav
 | `src/infra/importExport` | Decoding, delimited parsing and layout reading, as pure functions over bytes and strings |
 | `src/modules/note-import` | The page, its state, and the pure planning of an import |
 | `src/modules/capture` | A batch function that saves many notes in one append |
-| `src/app` | The `#/notes/import` route and links from the home and Notes pages |
+| `src/app` | The `#/data/import` route and the link from the Data page |
 
 `core` does not change. The `Storage` port already has `appendEvents`, which validates and writes any batch in one transaction, so no new storage method is needed.
 

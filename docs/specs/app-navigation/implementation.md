@@ -1,6 +1,6 @@
 # App navigation and page layout: implementation notes
 
-Status: planned. Design for [#96](behaviour.md).
+Status: current. Design for [#96](behaviour.md).
 
 ## Boundaries
 
@@ -8,29 +8,29 @@ Follow the [project structure](../../PROJECT_STRUCTURE.md). This is a presentati
 
 | Layer | Responsibility | Unchanged |
 | --- | --- | --- |
-| `src/shared/ui` | Design tokens (colour, type, spacing, radii) and feature-agnostic pieces: page frame, header, tab bar, back button, modal dialog. | – |
-| `src/app` | Routes grouped by area, each with its area, title, kind and back target from [Areas and pages](behaviour.md#areas-and-pages). The frame reads these from the current route. The storage error and purge entry stay available without `Services`. | Service creation, update prompt, purge coordination |
-| `src/modules` | Pages supply body content and, where needed, a header action. Note deletion moves from `window.confirm` to the shared dialog. | Feature behaviour, messages, conflict handling and navigation guards |
+| `src/shared/ui` | Design tokens (`tokens.css`), element defaults and shared classes (`base.css`), decorative icons (`AppIcon.vue`) and the modal `ConfirmDialog.vue`. | – |
+| `src/app` | Routes grouped by area with their metadata (`router.ts`), the header and tabs (`AppHeader.vue`), header state shared with pages (`pageHeader.ts`), and the Study, Add note and Data pages. `App.vue` renders the frame, the storage error and the purge page. | Service creation, update prompt, purge coordination |
+| `src/modules` | Pages supply body content only. The note-edit module owns note deletion, including `DeleteNoteDialog.vue`, which its public index exports to the note list. | Feature behaviour, messages, conflict handling and navigation guards |
 | `src/core`, `src/infra` | – | Everything |
 
 ## Design
 
-- **Prototype first.** Build static HTML and CSS screens in `docs/design/prototype/`, using the [Figma exports](../../design/figma/) as a guide and these rules for the frame. Agree the look there before changing Vue code. Promote the prototype's tokens and frame CSS into `src/shared/ui`.
-- **J1, E7.** Route metadata, not each page, decides the header title, area, icon or back button, and back target. The back button navigates to its route's fixed parent. Focus moves to the header title after each navigation, as the purge page does today.
-- **J1, E1, E2.** The back button and tabs are ordinary router links, so the existing `beforeRouteLeave` guards and pending-operation guards apply to them unchanged. Disable them while a guard reports a pending operation.
-- **J2, E4.** A route-level `session` kind hides the tabs and gives the header to the session's progress and **End session**.
-- **J3, E5, E6.** A shared modal dialog based on the native `<dialog>` element with `showModal()`, which provides focus containment, Escape and inert background. Restore focus to the opener on close. Deletion keeps `deleteNote`'s baseline check.
-- **E3.** The storage error renders the frame without tabs.
-- **Widths.** One CSS breakpoint at 768 px moves the tabs into the header. Respect safe-area insets for the bottom tab bar in standalone mode.
+- **Frame (J1, E7).** Each route's `meta` holds its `area`, `title`, `back` route and optional header `action`. `AppHeader` renders the icon or back link, the title as the only `h1`, the action and the tabs from that metadata, so pages never set their own title. The back link goes to the fixed `back` route. `App.vue` focuses the title after every route change and sets `document.title`.
+- **Session header (J2, E4).** `App.vue` provides a reactive `PageHeader` (`title`, `session`). `StartSession` sets `session` while a card is showing and `title` for the summary, and clears both on unmount. While `session` is set the header shows "Card *n* of *m*" and a progress bar and hides the tabs. **End session** stays in `StartSession`, with its own disabled state, and is teleported into the header's action slot (`#page-header-action`). Without a provided header, as in component tests, the teleport is disabled and the button renders in place.
+- **Blocking (E1, E2).** The back link, tabs and **+ Add** are ordinary router links, so the existing `beforeRouteLeave` draft guards and the purge `beforeEach` guard apply unchanged. Tabs are hidden while a purge is pending or blocked.
+- **Storage error (E3).** `App.vue` shows "Storage unavailable" as the title and hides the tabs while storage cannot open, except on the purge page.
+- **Delete dialog (J3, E5, E6).** `ConfirmDialog` uses the native `<dialog>` and `showModal()`, which provide focus containment, Escape and an inert background, and falls back to the `open` attribute where `showModal` is missing. It focuses **Cancel** on open. On close it restores focus to the opener immediately, before the parent re-renders, so a parent can then move focus elsewhere. `DeleteNoteDialog` deletes through `deleteNote`, keeping the baseline check, and reports busy, conflict and deletion to its parent. The note list removes the row, announces in a polite live region and focuses the next row's Edit. The edit page navigates to the Library with `history.state.notice`, which the list announces.
+- **Addresses.** The old paths are `redirect` routes, so no page handles them.
+- **Widths.** One breakpoint at 768 px moves the tabs into the header. The bottom tab bar and page padding respect safe-area insets in standalone mode.
+- **Prototype.** `docs/design/prototype/` holds the static HTML screens the design was agreed on. It is not part of the build.
 
 ## Cost and limits
 
-No new dependencies. The prototype is static files served locally, for example with `npx vite docs/design/prototype`, and is not part of the build.
+No new dependencies. Card counts for the Library come from one `readCards()` alongside `readNotes()`; the edit page reads the cards once on load for the dialog's count.
 
 ## Documents to update
 
-- When implemented: replace "Home" with Study or Data in the [study session](../study-session/behaviour.md), [backup](../backup-data/behaviour.md), [restore](../restore-backup/behaviour.md), [purge](../purge-local-data/behaviour.md) and [note importing](../note-importing/behaviour.md) specs, and move deletion confirmation in [note editing](../note-editing/behaviour.md) to the dialog.
-- Rename the Notes page to the Library in the [note editing](../note-editing/behaviour.md) and [note importing](../note-importing/behaviour.md) specs.
+Keep the [study session](../study-session/behaviour.md), [note editing](../note-editing/behaviour.md), [note importing](../note-importing/behaviour.md), [backup](../backup-data/behaviour.md), [restore](../restore-backup/behaviour.md) and [purge](../purge-local-data/behaviour.md) specs consistent with the areas and addresses here.
 
 ## Verification
 
@@ -38,8 +38,8 @@ Numbers refer to the [acceptance scenarios](behaviour.md#acceptance-scenarios).
 
 | Scenarios | Checks |
 | --- | --- |
-| 1, 13, 14 | Component tests for the frame driven by route metadata: title, icon or back button, back target and current tab for every route. |
-| 3, 5, 6, 11, 12 | Component tests for the delete dialog: initial focus, Escape, cancel, focus return, success, conflict and write failure. Keyboard check in a browser. |
-| 4, 10 | Study session tests assert the tabs are absent during a session and present on the summary. |
-| 7, 8 | Router tests that the back button and tabs respect the draft guard and pending-operation blocking. |
-| 2, 9 | Manual browser check at 390 px and 1024 px, including standalone mode and the storage error. |
+| 1, 3, 9, 13, 14 | `tests/app-frame.test.ts`: title, icon or back link, back target, current tab, focus after navigation, redirects, storage error and tab title, from route metadata. |
+| 4, 10 | `tests/study-frame.test.ts`: a real session inside the frame, with **End session** in the header, progress, summary with tabs, and ending before any grade. |
+| 5, 6, 11, 12 | `tests/note-list-page.test.ts`, `tests/note-edit-page.test.ts` and `tests/confirm-dialog.test.ts`: dialog focus, Escape, selecting outside, busy state, success, conflict, write failure and the announcement. |
+| 7, 8 | `tests/note-list-page.test.ts` (draft guard on leaving Add note), `tests/note-edit-page.test.ts` (navigation blocked during deletion) and `tests/purge-page.test.ts` (navigation blocked during purge). |
+| 2 | Manual browser check at 390 × 844 and 1024 × 768, including dialog focus after deleting. jsdom has no native dialog, so focus restoration by the browser is checked only in a browser. |

@@ -19,9 +19,12 @@ The scheduling state (`fsrs-6/v1`) holds due date, stability, difficulty, elapse
 
 | Moment | Full replays | What is calculated |
 | --- | --- | --- |
-| Home page load | 2 | Deck language; due count |
+| Study page load | 1 | Due count |
+| Add note page load | 1 | Deck language |
+| Library page load | 2 | Notes; card counts |
+| Edit note page load | 2 | The note; its card count |
 | Every 60 s, and on returning to the tab | 1 | Due count |
-| Adding a note | 2, then 1 to refresh the count | Validation and initial state |
+| Adding a note | 2 | Validation and initial state |
 | Starting a session | 2 | Queue; then notes for display |
 | Grading a card | 2, then 1 to refresh the count | Card lookup and validation on append |
 | Merging | None | The merge itself calculates no schedule |

@@ -10,11 +10,11 @@ Out of scope: replacing the device's data with the backup, choosing which events
 
 ## Where it fits
 
-From Home the person opens **Restore backup**, chooses the file from the device, checks the restore preview, restores, and goes to Notes or Home.
+From Data the person opens **Restore backup**, chooses the file from the device, checks the restore preview, restores, and goes to the Library or back to Data.
 
 ```mermaid
 flowchart TD
-  J1s1["J1.1 Home"] --> J1s2["J1.2 Restore backup page"]
+  J1s1["J1.1 Data"] --> J1s2["J1.2 Restore backup page"]
   J1s2 --> J1s3["J1.3 Choose file"]
   J1s3 -->|Picker dismissed| E1["E1 No file chosen"] --> J1s2
   J1s3 --> J1s4["J1.4 Read and check"]
@@ -30,7 +30,7 @@ flowchart TD
   J1s6 -->|Repeat selection| E10["E10 Ignore repeat"] --> J1s7
   J1s7 -->|Write fails| E8["E8 Cannot save"] --> J1s5
   J1s7 -->|Data changed since preview| E9["E9 Check again"] --> J1s5
-  J1s7 --> J1s8["J1.8 Restored"] --> J1s9(["J1.9 Notes or Home"])
+  J1s7 --> J1s8["J1.8 Restored"] --> J1s9(["J1.9 Library or Data"])
   J1s4 & J1s5 -->|Leave| E11["E11 Leave before restoring"]
   J1s7 -->|Close page| E12["E12 Close during write"]
 ```
@@ -39,7 +39,7 @@ flowchart TD
 
 **Who and when.** A learner's browser cleared its storage two weeks ago. Since then they have added 3 notes on this device, which is 9 events, with 1 saved setting. They saved `eidetic-pedantry-backup-2026-12-01.json` before the loss. It holds 128 notes, 1,284 events and 3 settings.
 
-**Start.** Home.
+**Start.** Data.
 
 1. **Person** selects **Restore backup**.
 2. **App** shows the Restore backup page with **Choose backup file** and "Restoring adds what is in the backup to this device. It never removes or changes anything already here."
@@ -48,10 +48,10 @@ flowchart TD
 5. **App** shows the [restore preview](#restore-preview): "eidetic-pedantry-backup-2026-12-01.json · 1,284 events · 1,284 to add · 0 already on this device", "Notes on this device: 3 now, 131 after restoring" and "Settings: 2 to add · 1 kept as set on this device". It offers **Restore 1,284 events** and **Choose another file**.
 6. **Person** selects **Restore 1,284 events**.
 7. **App** disables both buttons, shows "Restoring…" and blocks navigation within the app. In one atomic write it re-checks the combination against the data stored at that moment, appends the 1,284 events missing from the device in backup file order, and adds the 2 settings the device lacks.
-8. **App** moves focus to "Backup restored · 1,284 events added · 2 settings added · 131 notes on this device" and offers **Notes** and **Home**.
-9. **Person** selects **Notes**.
+8. **App** moves focus to "Backup restored · 1,284 events added · 2 settings added · 131 notes on this device" and offers **Library**. The back button returns to Data.
+9. **Person** selects **Library**.
 
-**End.** The Notes page lists 131 notes. The app rebuilds schedules from card addition times and active reviews, and the 3 notes added since the loss are unchanged. The backup file is unchanged.
+**End.** The Library lists 131 notes. The app rebuilds schedules from card addition times and active reviews, and the 3 notes added since the loss are unchanged. The backup file is unchanged.
 
 **Paths that leave this journey:** E1 (J1.3), E2–E7 (J1.4), E8 and E9 (J1.7), E10 (J1.6), E11 (J1.4–J1.5), E12 (J1.7).
 
@@ -105,7 +105,7 @@ Every path except J1 leaves stored data unchanged.
 
 - **Branches from:** J1.4. **When:** every event in the backup is already on this device and every backup setting key is already set here.
 - **Path:**
-  1. **App** shows "Everything in this backup is already on this device. Nothing needs restoring." and offers **Choose another file** and **Home**.
+  1. **App** shows "Everything in this backup is already on this device. Nothing needs restoring." and offers **Choose another file**. The back button returns to Data.
 - **Ends:** J1.2.
 
 ### E8: Cannot save
