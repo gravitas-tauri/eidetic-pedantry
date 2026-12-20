@@ -22,6 +22,26 @@ onMounted(async () => {
 <template>
   <main>
     <h1>Eidetic Pedantry</h1>
+    <div
+      v-if="pwaState.updateAvailable"
+      class="notice"
+      role="status"
+    >
+      <p>A new version is available. Save your work before reloading.</p>
+      <button
+        type="button"
+        :aria-disabled="pwaState.updating"
+        @click="reloadForUpdate"
+      >
+        {{ pwaState.updating ? 'Updating…' : 'Reload to update' }}
+      </button>
+    </div>
+    <p
+      v-if="pwaState.error"
+      role="alert"
+    >
+      {{ pwaState.error }}
+    </p>
     <p
       v-if="storageError"
       role="alert"
@@ -36,25 +56,6 @@ onMounted(async () => {
     </p>
     <RouterView v-else />
     <p>Build: <time :datetime="buildTimestamp">{{ buildTimestamp }}</time></p>
-    <div
-      v-if="pwaState.updateAvailable"
-      class="notice"
-      role="status"
-    >
-      <p>A new version is available.</p>
-      <button
-        type="button"
-        @click="reloadForUpdate"
-      >
-        Reload to update
-      </button>
-    </div>
-    <p
-      v-if="pwaState.error"
-      role="alert"
-    >
-      {{ pwaState.error }}
-    </p>
   </main>
 </template>
 

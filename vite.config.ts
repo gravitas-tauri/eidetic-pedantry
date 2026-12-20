@@ -8,6 +8,8 @@ export default defineConfig({
   plugins: [vue(), VitePWA({
     registerType: 'prompt',
     injectRegister: null,
+    workbox: { clientsClaim: true },
+    includeAssets: ['icons/apple-touch-icon.png'],
     manifest: {
       name: 'Eidetic Pedantry',
       short_name: 'Eidetic',
