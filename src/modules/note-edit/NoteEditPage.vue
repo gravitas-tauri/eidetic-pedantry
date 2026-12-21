@@ -4,6 +4,7 @@ import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vu
 import { languageName, type Deck } from '../../core/model'
 import { reportError } from '../../shared/reportError'
 import { StaleNoteError } from '../../core/storage'
+import { WordSection } from '../lexicon'
 import { loadNote, saveNote } from './index'
 import DeleteNoteDialog from './DeleteNoteDialog.vue'
 import type { NoteEditInput, NoteEditServices, NoteSnapshot } from './index'
@@ -15,6 +16,7 @@ const deck = ref<Deck>()
 const baseline = ref<NoteSnapshot | null>(null)
 const draft = reactive<NoteEditInput>({ targetText: '', meaning: '', context: '', source: '' })
 const loading = ref(false)
+const linking = ref(false)
 const busy = ref(false)
 const deleting = ref(false)
 const deleted = ref(false)
@@ -36,7 +38,7 @@ function setBaseline(note: NoteSnapshot) {
 }
 
 async function load(reload = false) {
-  if (busy.value || loading.value) return
+  if (linking.value || busy.value || loading.value) return
   if (reload && !window.confirm('Reload the note? Your current draft will be discarded if loading succeeds.')) return
   loading.value = true
   error.value = null
@@ -68,7 +70,7 @@ async function load(reload = false) {
 }
 
 async function save() {
-  if (busy.value || loading.value || conflict.value || !baseline.value || !props.services) return
+  if (linking.value || busy.value || loading.value || conflict.value || !baseline.value || !props.services) return
   attempted.value = true
   if (targetInvalid.value || meaningInvalid.value) return
   busy.value = true
@@ -91,7 +93,7 @@ async function save() {
 }
 
 function remove() {
-  if (busy.value || loading.value || conflict.value || deleted.value || !baseline.value || !props.services) return
+  if (linking.value || busy.value || loading.value || conflict.value || deleted.value || !baseline.value || !props.services) return
   saved.value = false
   confirmingDelete.value = true
 }
@@ -123,13 +125,13 @@ function onDeleteConflict() {
 
 function canLeave() {
   if (deleted.value) return true
-  if (busy.value || loading.value) return false
+  if (linking.value || busy.value || loading.value) return false
   return !dirty.value || window.confirm('Discard your unsaved changes?')
 }
 onBeforeRouteLeave(canLeave)
 onBeforeRouteUpdate(canLeave)
 function beforeUnload(event: BeforeUnloadEvent) {
-  if (!deleted.value && (dirty.value || busy.value)) {
+  if (!deleted.value && (dirty.value || busy.value || linking.value)) {
     event.preventDefault()
     event.returnValue = ''
   }
@@ -178,7 +180,7 @@ watch(() => route.params.noteId, () => {
     >
       <fieldset
         class="form-panel"
-        :disabled="busy || loading"
+        :disabled="busy || loading || linking"
       >
         <legend class="visually-hidden">
           Note content
@@ -222,6 +224,14 @@ watch(() => route.params.noteId, () => {
           v-model="draft.source"
           type="text"
         ></label>
+        <WordSection
+          v-if="services?.linking && draft.targetText === baseline.targetText"
+          :key="baseline.id"
+          :service="services.linking"
+          :note-id="baseline.id"
+          :target="baseline.targetText"
+          @saving="linking = $event"
+        />
         <div class="form-actions">
           <button
             type="submit"

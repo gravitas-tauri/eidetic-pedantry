@@ -1,0 +1,172 @@
+// @vitest-environment jsdom
+import 'fake-indexeddb/auto'
+import { IDBFactory } from 'fake-indexeddb'
+import { afterEach, expect, it, vi } from 'vitest'
+import { createApp, h, shallowRef } from 'vue'
+import { RouterView } from 'vue-router'
+import { router } from '../src/app/router'
+import { createServices, servicesKey } from '../src/app/providers'
+import { cleanFrench, rankCandidates } from '../src/core/lexicon'
+import { readJsonBackup, writeJsonBackup } from '../src/infra/importExport/json'
+import { makeDeckEvent, makeLexeme, makeNoteEvents } from './fixtures'
+
+const version = '2026-10-01'
+const oasis = makeLexeme()
+const pound = makeLexeme({ lemma: 'livre' })
+const book = makeLexeme({ lemma: 'livre', gender: 'm' })
+let cleanup = () => {}
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+async function setup() {
+  vi.stubGlobal('indexedDB', new IDBFactory())
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  const fetch = vi.fn()
+  vi.stubGlobal('fetch', fetch)
+  const services = await createServices()
+  const { storage } = services
+  const { store } = services.linking!
+  await storage.appendEvents([makeDeckEvent(), ...makeNoteEvents({ note: { targetText: "l'oasis (f.)" } }),
+    ...makeNoteEvents({ note: { id: 'm', targetText: 'la livre' }, card: { id: 'b' }, noteEventId: '3', cardEventId: '4' }),
+    ...makeNoteEvents({ note: { id: 'p', targetText: "je m'en fous" }, card: { id: 'd' }, noteEventId: '5', cardEventId: '6' })])
+  for (const note of await storage.readNotes()) {
+    const cleanedText = cleanFrench(note.targetText)
+    if (cleanedText.kind !== 'word') continue
+    const candidates = rankCandidates(note.id === 'n' ? [oasis] : [book, pound], cleanedText.hints)
+    await store.saveCheck(note.id, { version, cleanedText, candidates, candidateIds: candidates.map(item => item.id) })
+  }
+  await router.push('/library')
+  const root = document.createElement('div')
+  document.body.append(root)
+  const app = createApp({ render: () => h(RouterView) }).use(router).provide(servicesKey, shallowRef(services))
+  app.mount(root)
+  cleanup = () => { app.unmount(); root.remove(); services.closeStorage?.() }
+  const see = (text: string) => vi.waitFor(() => expect(root.textContent).toContain(text))
+  const button = (text: string) => [...root.querySelectorAll('button,a')].find(item => item.textContent?.trim() === text) as HTMLElement
+  const click = (text: string) => button(text).click()
+  const focus = () => vi.waitFor(() => expect(document.activeElement).toBe(button('Link')))
+  await see('2 notes can be linked')
+  click('Link words')
+  await see('1 of 2')
+  await focus()
+  return { storage, store, root, see, click, focus, fetch }
+}
+
+it('links checked words offline, undoes either decision and skips without writing', async () => {
+  const { storage, store, root, see, click, focus, fetch } = await setup()
+  const before = await storage.readLibrary()
+  expect(root.querySelectorAll('input')).toHaveLength(1)
+  click('Link')
+  click('Link')
+  await see('2 of 2')
+  await focus()
+  expect(root.querySelectorAll('input')).toHaveLength(2)
+  expect(root.querySelector<HTMLInputElement>('input:checked')?.value).toBe(pound.id)
+  click('Undo')
+  await see('Undone')
+  await focus()
+  click('Not this word')
+  await see("Won't suggest")
+  await focus()
+  click('Undo')
+  await see('Undone')
+  click('Skip')
+  await focus()
+  click('Link')
+  await see('1 linked, 1 skipped')
+  expect(fetch).not.toHaveBeenCalled()
+  const history = await storage.readEvents()
+  expect(history.slice(7).map(event => event.type)).toEqual(['noteLinked', 'noteUnlinked', 'noteLinkDeclined', 'noteUnlinked', 'noteLinked'])
+  expect(readJsonBackup(writeJsonBackup(history, {})).events).toEqual(history)
+  expect(await store.savedLexemes()).toHaveLength(2)
+  expect(await storage.readLibrary()).toMatchObject({ notes: before.notes, cards: before.cards })
+  const note = before.notes.find(item => item.id === 'm')!
+  await storage.appendNoteDeletion(note, 'delete', history[history.length - 1]!.timestamp)
+  expect((await storage.readLibrary()).links.has('m')).toBe(false)
+})
+
+it('reopens a decline and changes or unlinks without editing the note', async () => {
+  const { storage, root, see, click } = await setup()
+  click('Skip')
+  click('Not this word')
+  await see('1 declined')
+  await router.push('/library/m/edit')
+  await see('Find a word')
+  click('Find a word')
+  await see('Link to a word?')
+  click('Link')
+  await see('Linked to livre: noun, feminine')
+  click('Change')
+  await see('Link to a word?')
+  root.querySelectorAll('input[type=radio]')[1]!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  click('Link')
+  await see('Linked to livre: noun, masculine')
+  click('Unlink')
+  await see('Unlinked.')
+  expect((await storage.readEvents()).slice(7).map(item => item.type)).toEqual(['noteLinkDeclined', 'noteLinked', 'noteLinked', 'noteUnlinked'])
+})
+
+it('keeps Check links accessible with no suggestions after removal', async () => {
+  const { store, storage, see, click } = await setup()
+  click('Link')
+  await see('2 of 2')
+  click('Not this word')
+  await see('1 declined')
+  await store.saveLexeme({ lexeme: oasis, version: '2027-01-01', inLexicon: false })
+  click('Back to Library')
+  await see('Check links')
+  click('Check links')
+  await see('No longer in the lexicon.')
+  click("l'oasis (f.) · hello")
+  await see('Unlink')
+  await see('No longer in the lexicon.')
+  expect((await storage.readLibrary()).links.get('n')?.type).toBe('noteLinked')
+})
+
+it('rolls back both stores on failure and refuses a stale decision', async () => {
+  const { store, storage, click, see, focus } = await setup()
+  const log = await storage.readEvents()
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const generate = vi.spyOn(crypto, 'randomUUID').mockReturnValueOnce(log[0]!.id as ReturnType<typeof crypto.randomUUID>)
+  click('Link')
+  await see('Could not save')
+  await focus()
+  generate.mockRestore()
+  expect(await storage.readEvents()).toEqual(log)
+  expect(await store.savedLexemes()).toEqual([])
+  await storage.appendEvent({ type: 'noteLinkDeclined', schemaVersion: 1, id: 'other', noteId: 'n', timestamp: '2027-01-01T00:00:00.000Z' })
+  click('Link')
+  await see('changed in another window')
+  await see("You chose 'Not this word'")
+  expect(await storage.readEvents()).toHaveLength(8)
+  expect(await store.savedLexemes()).toEqual([])
+})
+
+it('keeps the original link after editing the target into a phrase and offers no new match', async () => {
+  const { storage, click, see, root } = await setup()
+  click('Link')
+  await see('2 of 2')
+  const note = (await storage.readNotes()).find(item => item.id === 'n')!
+  await storage.appendNoteEdit(note, { ...note, targetText: "je m'en fous" }, 'edit', '2026-01-02T00:00:00.000Z')
+  await router.push('/library/n/edit')
+  await see('This no longer matches the target text.')
+  expect(root.querySelector('input[type=radio]')).toBeNull()
+  expect((await storage.readLibrary()).links.get('n')).toMatchObject({ lexemeId: oasis.id })
+})
+
+it('rejects invalid IDs and missing notes while accepting a well-formed absent lexeme', async () => {
+  const { storage } = await setup()
+  const event = {
+    type: 'noteLinked', schemaVersion: 1, id: 'later', timestamp: '2027-01-01T00:00:00.000Z',
+    noteId: 'n', lexemeId: 'fr:absent:adj', via: 'person', side: 'target',
+  } as const
+  await expect(storage.appendEvent({ ...event, lexemeId: 'fr:absent:noun' })).rejects.toThrow()
+  await expect(storage.appendEvent({ ...event, noteId: 'gone' })).rejects.toThrow()
+  await storage.appendEvent(event)
+  expect((await storage.readLibrary()).links.get('n')).toEqual(event)
+  await router.push('/library/n/edit')
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Word not found in the lexicon.'))
+})

@@ -1,9 +1,11 @@
+import type { Linking } from '../lexicon'
 import type { Note } from '../../core/model'
 import type { Clock } from '../../core/ports/Clock'
 import type { IdGenerator } from '../../core/ports/IdGenerator'
 import type { Storage } from '../../core/storage'
 
 export interface NoteEditServices {
+  linking?: Linking
   storage: Storage
   clock: Clock
   ids: IdGenerator

@@ -19,6 +19,7 @@ For adding notes from a file, see the [note import specification](../note-import
 
 ## List notes
 
+- For **Link words** and **Check links** above the list, see [linking notes to lexemes](../linking-notes-to-lexemes/behaviour.md).
 - The Library lists all current notes and starts with their number. Each row shows the target text, the meaning and the number of cards, with **Edit**, which opens the note's editor, and **Delete**, which opens the delete confirmation.
 - Show loading, empty and retryable read-error states. Reload current notes on return from the editor, including after deletion; never present a read failure as an empty list. After a successful retry, focus moves to the note count.
 - Search, filtering and sorting controls are outside this increment. Ordering is not specified. The direct editor remains usable with a known note ID.
@@ -28,6 +29,7 @@ For adding notes from a file, see the [note import specification](../note-import
 ## Edit a note
 
 - Open a known note at `#/library/:noteId/edit`. Show loading, missing-note and retryable load-error states. Edit target text, meaning, context and source; require nonblank target text and meaning. Trim saved values and remove blank optional fields.
+- The [Word section](../linking-notes-to-lexemes/behaviour.md) uses the saved target text. It stays hidden while the target text has unsaved changes. Link decisions save independently of the note draft.
 - Preserve identity, deck and tags; changing language or tags is out of scope. An edit does not change cards, their scheduling state or the review log. An unchanged normalized save writes nothing but reports success.
 - On success, show saved feedback only while the displayed draft is unchanged. While loading or saving, block conflicting actions and navigation. Warn before leaving an unsaved draft or reloading it; browser unload also requests a warning for a dirty or busy editor.
 - On save failure, retain the draft and allow retry. If the note changed or was deleted elsewhere, retain the draft, explain the conflict and disable save and deletion. Offer an explicit reload with confirmation; a failed reload or missing note retains the draft. A successful reload replaces it with the current note.

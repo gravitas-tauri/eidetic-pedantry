@@ -1,5 +1,5 @@
 import { reduceEvents } from '../events'
-import type { Event } from '../events'
+import type { Event, LinkEvent } from '../events'
 import { DEFAULT_DECK_ID, samePair } from '../model'
 import type { Card, Deck, JsonValue, LanguagePair, Note } from '../model'
 import type { Scheduler } from '../scheduler'
@@ -45,6 +45,10 @@ export function prepareSettingsRecovery(settings: Settings, log: readonly Settin
 function prepareNoteChange(log: readonly Event[], expected: Note, eventId: string, now: string, scheduler: Scheduler): string {
   const current = reduceEvents(log, scheduler).notes.find(note => note.id === expected.id)
   if (!current || canonical(current) !== canonical(expected)) throw new StaleNoteError()
+  return nextTimestamp(log, eventId, now)
+}
+
+export function nextTimestamp(log: readonly Event[], eventId: string, now: string): string {
   if (!eventId || log.some(event => event.id === eventId)) throw new Error('Invalid or duplicate event ID')
   if (typeof now !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(now) || !Number.isFinite(Date.parse(now)) || new Date(now).toISOString() !== now) throw new Error('Invalid current timestamp')
   const latest = log.reduce((max, event) => event.timestamp > max ? event.timestamp : max, '')
@@ -94,7 +98,7 @@ export interface Storage {
   /** Return events in append order, including events later undone. */
   readEvents(): Promise<readonly Event[]>
   /** Return coherent content, language and card projections from one replay. */
-  readLibrary(): Promise<{ notes: readonly Note[], decks: readonly Deck[], cards: readonly Card[] }>
+  readLibrary(): Promise<{ links: ReadonlyMap<string, LinkEvent>, notes: readonly Note[], decks: readonly Deck[], cards: readonly Card[] }>
   readNotes(): Promise<readonly Note[]>
   readCards(): Promise<readonly Card[]>
   /** Return empty settings until explicitly saved. */

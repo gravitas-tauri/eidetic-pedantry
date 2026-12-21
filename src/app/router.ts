@@ -1,6 +1,7 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 import { defineComponent, h, inject } from 'vue'
+import LinkWordsRoute from './LinkWordsRoute'
 import BackupRoute from './BackupRoute'
 import DataPage from './DataPage.vue'
 import NoteAddPage from './NoteAddPage.vue'
@@ -50,6 +51,7 @@ const NoteImportRoute = defineComponent({
 export const routes: RouteRecordRaw[] = [
   { path: '/', name: 'study', component: StudyPage, meta: { area: 'study', title: 'Study' } },
   { path: '/library', name: 'library', component: NoteListRoute, meta: { area: 'library', title: 'Library', action: { label: 'Add', to: 'note-add', icon: 'plus' } } },
+  { path: '/library/link-words', name: 'link-words', component: LinkWordsRoute, meta: { area: 'library', title: 'Link words', back: 'library' } },
   { path: '/library/add', name: 'note-add', component: NoteAddPage, meta: { area: 'library', title: 'Add note', back: 'library' } },
   { path: '/library/:noteId/edit', name: 'note-edit', component: NoteEditRoute, meta: { area: 'library', title: 'Edit note', back: 'library' } },
   { path: '/data', name: 'data', component: DataPage, meta: { area: 'data', title: 'Data' } },

@@ -157,6 +157,7 @@ The app name never appears in the frame. It remains the installed app's name and
 | Study | Session summary | area page | Session complete / Session ended | – | – |
 | Library | Note list | area page | Library | – | **+ Add** |
 | Library | Add note | sub-page | Add note | Library | – |
+| Library | [Link words](../linking-notes-to-lexemes/behaviour.md) | sub-page | Link words | Library | – |
 | Library | Edit note | sub-page | Edit note | Library | – |
 | Library | Delete note | dialog over the list or edit page | Delete note? | – | – |
 | Data | Data tools | area page | Data | – | – |
@@ -172,6 +173,7 @@ The app name never appears in the frame. It remains the installed app's name and
 | Study | `#/` | – |
 | Library | `#/library` | `#/notes` |
 | Add note | `#/library/add` | – |
+| Link words | `#/library/link-words` | – |
 | Edit note | `#/library/<note>/edit` | `#/notes/<note>/edit` |
 | Data | `#/data` | – |
 | Import notes | `#/data/import` | `#/notes/import` |

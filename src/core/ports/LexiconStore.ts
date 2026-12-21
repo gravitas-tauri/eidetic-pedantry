@@ -1,3 +1,4 @@
+import type { LinkEvent } from '../events'
 import type { CleanedText, Lexeme } from '../lexicon'
 
 export interface SavedLexeme {
@@ -10,6 +11,7 @@ export interface LexiconCheck {
   version: string
   cleanedText: Extract<CleanedText, { kind: 'word' }>
   candidateIds: string[]
+  candidates?: Lexeme[]
 }
 
 export interface RefreshCounts {
@@ -17,7 +19,16 @@ export interface RefreshCounts {
   newlyMatched: number
 }
 
+export interface LinkWrite {
+  event: LinkEvent
+  expectedId?: string
+  targetText: string
+  version?: string
+}
+
 export interface LexiconStore {
+  /** Returns false if the note, decision or checked choices are stale. */
+  writeLink(change: LinkWrite): Promise<boolean>
   /** Accumulate deferred attempts and consume the totals on completion. */
   recordRefresh(language: string, version: string, result: RefreshCounts & { complete: boolean }): Promise<RefreshCounts>
   savedLexemes(): Promise<SavedLexeme[]>

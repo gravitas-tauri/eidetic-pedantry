@@ -44,7 +44,7 @@ it('finishes a deployment during lookup with the new manifest and no extra netwo
       .mockResolvedValueOnce(Response.json([oasis]))
     await storage.appendEvents([makeDeckEvent(), ...makeNoteEvents({ note: { targetText: 'oasis' } })])
     await idle()
-    expect((await store.checks()).get('n')).toMatchObject({ version: current, candidateIds: [oasis.id] })
+    expect((await store.checks()).get('n')).toMatchObject({ version: current, candidateIds: [oasis.id], candidates: [oasis] })
     expect(background.statuses[0]).toMatchObject({ version: current, credit: 'Wiktionary contributors ' + current })
     expect(fetch).toHaveBeenCalledTimes(4)
   } finally {
