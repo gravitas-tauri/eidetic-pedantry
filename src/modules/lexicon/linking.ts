@@ -134,7 +134,7 @@ const warnings = {
 export function stateLabel(word?: Word) {
   if (!word) return 'Note no longer available for linking.'
   const event = word.decision
-  if (event?.type === 'noteLinkDeclined') return "Not linked. You chose 'Not this word'."
+  if (event?.type === 'noteLinkDeclined') return 'Not linked. Suggestions are off for this note.'
   if (event?.type !== 'noteLinked') return 'Not linked.'
   return 'Linked to ' + (word.linked ? describe(word.linked) : event.lexemeId)
     + (event.via === 'import' ? ' · linked on import' : '') + (word.warning ? '. ' + warnings[word.warning] : '')
