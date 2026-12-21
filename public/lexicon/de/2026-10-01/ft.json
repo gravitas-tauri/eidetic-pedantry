@@ -1,0 +1,6 @@
+[
+{"id":"de:F*tz*:noun:f","lemma":"F*tz*","pos":"noun","gender":"f","forms":{"acc.pl":["F*tz*n"],"acc.sg":["F*tz"],"dat.pl":["F*tz*n"],"dat.sg":["F*tz"],"gen.pl":["F*tz*n"],"gen.sg":["F*tz*","F*tz"],"nom.sg":["F*tz"],"pl":["F*tz*n"]},"tags":[]},
+{"id":"de:F*tz:noun:f","lemma":"F*tz","pos":"noun","gender":"f","forms":{"acc.pl":["F*tzen"],"acc.sg":["F*tz"],"dat.pl":["F*tzen"],"dat.sg":["F*tz"],"gen.pl":["F*tzen"],"gen.sg":["F*tz"],"nom.sg":["F*tz"],"pl":["F*tzen"]},"tags":[]},
+{"id":"de:F*tze:noun:f","lemma":"F*tze","pos":"noun","gender":"f","forms":{"acc.pl":["F*tzen"],"acc.sg":["F*tze"],"dat.pl":["F*tzen"],"dat.sg":["F*tze"],"gen.pl":["F*tzen"],"gen.sg":["F*tze"],"nom.sg":["F*tze"],"pl":["F*tzen"]},"tags":[]},
+{"id":"de:F.T.:noun:f","lemma":"F.T.","pos":"noun","gender":"f","forms":{},"tags":[]}
+]

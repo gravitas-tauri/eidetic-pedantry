@@ -1,0 +1,11 @@
+[
+{"id":"de:Unnachgiebigkeit:noun:f","lemma":"Unnachgiebigkeit","pos":"noun","gender":"f","forms":{"acc.pl":["Unnachgiebigkeiten"],"acc.sg":["Unnachgiebigkeit"],"dat.pl":["Unnachgiebigkeiten"],"dat.sg":["Unnachgiebigkeit"],"gen.pl":["Unnachgiebigkeiten"],"gen.sg":["Unnachgiebigkeit"],"nom.sg":["Unnachgiebigkeit"],"pl":["Unnachgiebigkeiten"]},"tags":[]},
+{"id":"de:Unnahbarkeit:noun:f","lemma":"Unnahbarkeit","pos":"noun","gender":"f","forms":{"acc.pl":["Unnahbarkeiten"],"acc.sg":["Unnahbarkeit"],"dat.pl":["Unnahbarkeiten"],"dat.sg":["Unnahbarkeit"],"gen.pl":["Unnahbarkeiten"],"gen.sg":["Unnahbarkeit"],"nom.sg":["Unnahbarkeit"],"pl":["Unnahbarkeiten"]},"tags":[]},
+{"id":"de:unnachahmlich:adj","lemma":"unnachahmlich","pos":"adj","forms":{"stem":["unnachahmlich"]},"tags":[]},
+{"id":"de:unnachgiebig:adj","lemma":"unnachgiebig","pos":"adj","forms":{"comp":["unnachgiebiger"],"comp.stem":["unnachgiebiger"],"stem":["unnachgiebig"],"sup":["am unnachgiebigsten"],"sup.stem":["unnachgiebigst"]},"tags":[]},
+{"id":"de:unnahbar:adj","lemma":"unnahbar","pos":"adj","forms":{"comp":["unnahbarer"],"comp.stem":["unnahbarer"],"stem":["unnahbar"],"sup":["am unnahbarsten"],"sup.stem":["unnahbarst"]},"tags":[]},
+{"id":"de:unnatürlich:adj","lemma":"unnatürlich","pos":"adj","forms":{"comp":["unnatürlicher"],"comp.stem":["unnatürlicher"],"stem":["unnatürlich"],"sup":["am unnatürlichsten"],"sup.stem":["unnatürlichst"]},"tags":[]},
+{"id":"de:unnimbiert:adj","lemma":"unnimbiert","pos":"adj","forms":{"stem":["unnimbiert"]},"tags":[]},
+{"id":"de:unnötig:adj","lemma":"unnötig","pos":"adj","forms":{"comp":["unnötiger"],"comp.stem":["unnötiger"],"stem":["unnötig"],"sup":["am unnötigsten"],"sup.stem":["unnötigst"]},"tags":[]},
+{"id":"de:unnütz:adj","lemma":"unnütz","pos":"adj","forms":{"stem":["unnütz"]},"tags":[]}
+]

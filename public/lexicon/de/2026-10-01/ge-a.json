@@ -1,0 +1,11 @@
+[
+{"id":"de:Geächze:noun:n","lemma":"Geächze","pos":"noun","gender":"n","forms":{"acc.sg":["Geächze"],"dat.sg":["Geächze"],"gen.sg":["Geächzes"],"nom.sg":["Geächze"]},"tags":["strong"]},
+{"id":"de:Geäder:noun:n","lemma":"Geäder","pos":"noun","gender":"n","forms":{"acc.sg":["Geäder"],"dat.sg":["Geäder"],"gen.sg":["Geäders"],"nom.sg":["Geäder"]},"tags":["strong"]},
+{"id":"de:Geäfter:noun:n","lemma":"Geäfter","pos":"noun","gender":"n","forms":{"acc.pl":["Geäfter"],"acc.sg":["Geäfter"],"dat.pl":["Geäftern"],"dat.sg":["Geäfter"],"gen.pl":["Geäfter"],"gen.sg":["Geäfters"],"nom.sg":["Geäfter"],"pl":["Geäfter"]},"tags":["strong"]},
+{"id":"de:Geäse:noun:n","lemma":"Geäse","pos":"noun","gender":"n","forms":{"acc.pl":["Geäse"],"acc.sg":["Geäse"],"dat.pl":["Geäsen"],"dat.sg":["Geäse"],"gen.pl":["Geäse"],"gen.sg":["Geäses"],"nom.sg":["Geäse"],"pl":["Geäse"]},"tags":["strong"]},
+{"id":"de:Geäst:noun:n","lemma":"Geäst","pos":"noun","gender":"n","forms":{"acc.pl":["Geäste"],"acc.sg":["Geäst"],"dat.pl":["Geästen"],"dat.sg":["Geäst","Geäste"],"gen.pl":["Geäste"],"gen.sg":["Geästes","Geästs"],"nom.sg":["Geäst"],"pl":["Geäste"]},"tags":["strong"]},
+{"id":"de:geachtet:adj","lemma":"geachtet","pos":"adj","forms":{"comp":["geachteter"],"comp.stem":["geachteter"],"stem":["geachtet"],"sup":["am geachtetsten"],"sup.stem":["geachtetst"]},"tags":[]},
+{"id":"de:geartet:adj","lemma":"geartet","pos":"adj","forms":{"stem":["geartet"]},"tags":[]},
+{"id":"de:geändert:adj","lemma":"geändert","pos":"adj","forms":{"stem":["geändert"]},"tags":[]},
+{"id":"de:geäußert:adj","lemma":"geäußert","pos":"adj","forms":{"stem":["geäußert"]},"tags":[]}
+]

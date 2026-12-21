@@ -1,0 +1,17 @@
+[
+{"id":"de:P*nis:noun:m","lemma":"P*nis","pos":"noun","gender":"m","forms":{"gen.sg":["P*nis"],"pl":["P*nisse"]},"tags":["strong"]},
+{"id":"de:Pneu:noun:m","lemma":"Pneu","pos":"noun","gender":"m","forms":{"acc.pl":["Pneus"],"acc.sg":["Pneu"],"dat.pl":["Pneus"],"dat.sg":["Pneu"],"gen.pl":["Pneus"],"gen.sg":["Pneus"],"nom.sg":["Pneu"],"pl":["Pneus"]},"tags":["strong"]},
+{"id":"de:Pneumatik:noun:f","lemma":"Pneumatik","pos":"noun","gender":"f","forms":{"acc.pl":["Pneumatiken"],"acc.sg":["Pneumatik"],"dat.pl":["Pneumatiken"],"dat.sg":["Pneumatik"],"gen.pl":["Pneumatiken"],"gen.sg":["Pneumatik"],"nom.sg":["Pneumatik"],"pl":["Pneumatiken"]},"tags":[]},
+{"id":"de:Pneumatik:noun:m","lemma":"Pneumatik","pos":"noun","gender":"m","forms":{"acc.pl":["Pneumatiks"],"acc.sg":["Pneumatik"],"dat.pl":["Pneumatiks"],"dat.sg":["Pneumatik"],"gen.pl":["Pneumatiks"],"gen.sg":["Pneumatiks"],"nom.sg":["Pneumatik"],"pl":["Pneumatiks"]},"tags":["strong"]},
+{"id":"de:Pneumaturie:noun:f","lemma":"Pneumaturie","pos":"noun","gender":"f","forms":{"acc.pl":["Pneumaturien"],"acc.sg":["Pneumaturie"],"dat.pl":["Pneumaturien"],"dat.sg":["Pneumaturie"],"gen.pl":["Pneumaturien"],"gen.sg":["Pneumaturie"],"nom.sg":["Pneumaturie"],"pl":["Pneumaturien"]},"tags":[]},
+{"id":"de:Pneumokokke:noun:f","lemma":"Pneumokokke","pos":"noun","gender":"f","forms":{"acc.pl":["Pneumokokken"],"acc.sg":["Pneumokokke"],"dat.pl":["Pneumokokken"],"dat.sg":["Pneumokokke"],"gen.pl":["Pneumokokken"],"gen.sg":["Pneumokokke"],"nom.sg":["Pneumokokke"],"pl":["Pneumokokken"]},"tags":[]},
+{"id":"de:Pneumologe:noun:m","lemma":"Pneumologe","pos":"noun","gender":"m","forms":{"acc.pl":["Pneumologen"],"acc.sg":["Pneumologen"],"dat.pl":["Pneumologen"],"dat.sg":["Pneumologen"],"gen.pl":["Pneumologen"],"gen.sg":["Pneumologen"],"nom.sg":["Pneumologe"],"pl":["Pneumologen"]},"tags":["weak"]},
+{"id":"de:Pneumologie:noun:f","lemma":"Pneumologie","pos":"noun","gender":"f","forms":{"acc.sg":["Pneumologie"],"dat.sg":["Pneumologie"],"gen.sg":["Pneumologie"],"nom.sg":["Pneumologie"]},"tags":[]},
+{"id":"de:Pneumonie:noun:f","lemma":"Pneumonie","pos":"noun","gender":"f","forms":{"acc.pl":["Pneumonien"],"acc.sg":["Pneumonie"],"dat.pl":["Pneumonien"],"dat.sg":["Pneumonie"],"gen.pl":["Pneumonien"],"gen.sg":["Pneumonie"],"nom.sg":["Pneumonie"],"pl":["Pneumonien"]},"tags":[]},
+{"id":"de:Pneumonitis:noun:f","lemma":"Pneumonitis","pos":"noun","gender":"f","forms":{"acc.sg":["Pneumonitis"],"dat.sg":["Pneumonitis"],"gen.sg":["Pneumonitis"],"nom.sg":["Pneumonitis"]},"tags":[]},
+{"id":"de:Pneumothorax:noun:m","lemma":"Pneumothorax","pos":"noun","gender":"m","forms":{"acc.pl":["Pneumothoraxe"],"acc.sg":["Pneumothorax"],"dat.pl":["Pneumothoraxen"],"dat.sg":["Pneumothorax","Pneumothoraxe"],"gen.pl":["Pneumothoraxe"],"gen.sg":["Pneumothoraxes","Pneumothorax"],"nom.sg":["Pneumothorax"],"pl":["Pneumothoraxe"]},"tags":["strong"]},
+{"id":"de:p*nk*ln:verb","lemma":"p*nk*ln","pos":"verb","forms":{},"tags":[]},
+{"id":"de:pneumatisch:adj","lemma":"pneumatisch","pos":"adj","forms":{"stem":["pneumatisch"]},"tags":[]},
+{"id":"de:pneumatologisch:adj","lemma":"pneumatologisch","pos":"adj","forms":{"stem":["pneumatologisch"]},"tags":[]},
+{"id":"de:pneumologisch:adj","lemma":"pneumologisch","pos":"adj","forms":{"stem":["pneumologisch"]},"tags":[]}
+]

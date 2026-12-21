@@ -1,0 +1,5 @@
+[
+{"id":"de:Eyeliner:noun:m","lemma":"Eyeliner","pos":"noun","gender":"m","forms":{"acc.pl":["Eyeliner"],"acc.sg":["Eyeliner"],"dat.pl":["Eyelinern"],"dat.sg":["Eyeliner"],"gen.pl":["Eyeliner"],"gen.sg":["Eyeliners"],"nom.sg":["Eyeliner"],"pl":["Eyeliner"]},"tags":["strong"]},
+{"id":"de:Eytelkeit:noun:f","lemma":"Eytelkeit","pos":"noun","gender":"f","forms":{"acc.pl":["Eytelkeiten"],"acc.sg":["Eytelkeit"],"dat.pl":["Eytelkeiten"],"dat.sg":["Eytelkeit"],"gen.pl":["Eytelkeiten"],"gen.sg":["Eytelkeit"],"nom.sg":["Eytelkeit"],"pl":["Eytelkeiten"]},"tags":[]},
+{"id":"de:eytel:adj","lemma":"eytel","pos":"adj","forms":{"comp":["eytler"],"comp.stem":["eytler","eyteler"],"stem":["eytl","eytel"],"sup":["am eytelsten"],"sup.stem":["eytelst"]},"tags":[]}
+]

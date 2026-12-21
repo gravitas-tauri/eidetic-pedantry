@@ -1,0 +1,5 @@
+[
+{"id":"de:C:noun:n","lemma":"C","pos":"noun","gender":"n","forms":{"acc.pl":["C","Cs"],"acc.sg":["C"],"dat.pl":["C","Cs"],"dat.sg":["C"],"gen.pl":["C","Cs"],"gen.sg":["C"],"nom.sg":["C"],"pl":["C","Cs"]},"tags":["strong"]},
+{"id":"de:c.:verb","lemma":"c.","pos":"verb","forms":{},"tags":[]},
+{"id":"de:c:noun:n","lemma":"c","pos":"noun","gender":"n","forms":{"acc.pl":["c","cs"],"acc.sg":["c"],"dat.pl":["c","cs"],"dat.sg":["c"],"gen.pl":["c","cs"],"gen.sg":["c"],"nom.sg":["c"],"pl":["c","cs"]},"tags":["strong"]}
+]

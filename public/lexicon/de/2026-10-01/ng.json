@@ -1,0 +1,5 @@
+[
+{"id":"de:N-Gramm:noun:n","lemma":"N-Gramm","pos":"noun","gender":"n","forms":{"acc.pl":["N-Gramme"],"acc.sg":["N-Gramm"],"dat.pl":["N-Grammen"],"dat.sg":["N-Gramm","N-Gramme"],"gen.pl":["N-Gramme"],"gen.sg":["N-Grammes","N-Gramms"],"nom.sg":["N-Gramm"],"pl":["N-Gramme"]},"tags":["strong"]},
+{"id":"de:NGO:noun:f","lemma":"NGO","pos":"noun","gender":"f","forms":{"gen.sg":["NGO"],"pl":["NGOs","NGO's","NGO"]},"tags":[]},
+{"id":"de:ngr.:adj","lemma":"ngr.","pos":"adj","forms":{},"tags":[]}
+]

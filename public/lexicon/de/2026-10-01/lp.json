@@ -1,0 +1,4 @@
+[
+{"id":"de:LPD:noun:m","lemma":"LPD","pos":"noun","gender":"m","forms":{"acc.pl":["LPD"],"acc.sg":["LPD"],"dat.pl":["LPD"],"dat.sg":["LPD"],"gen.pl":["LPD"],"gen.sg":["LPDs","LPD"],"nom.sg":["LPD"],"pl":["LPD"]},"tags":["strong"]},
+{"id":"de:LPG:noun:f","lemma":"LPG","pos":"noun","gender":"f","forms":{"gen.sg":["LPG"],"pl":["LPGen","LPGs"]},"tags":[]}
+]

@@ -1,0 +1,4 @@
+[
+{"id":"de:Koje:noun:f","lemma":"Koje","pos":"noun","gender":"f","forms":{"acc.pl":["Kojen"],"acc.sg":["Koje"],"dat.pl":["Kojen"],"dat.sg":["Koje"],"gen.pl":["Kojen"],"gen.sg":["Koje"],"nom.sg":["Koje"],"pl":["Kojen"]},"tags":[]},
+{"id":"de:Kojote:noun:m","lemma":"Kojote","pos":"noun","gender":"m","forms":{"acc.pl":["Kojoten"],"acc.sg":["Kojoten"],"dat.pl":["Kojoten"],"dat.sg":["Kojoten"],"gen.pl":["Kojoten"],"gen.sg":["Kojoten"],"nom.sg":["Kojote"],"pl":["Kojoten"]},"tags":["weak"]}
+]

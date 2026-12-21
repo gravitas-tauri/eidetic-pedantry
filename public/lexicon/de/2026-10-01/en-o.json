@@ -1,0 +1,6 @@
+[
+{"id":"de:Enolase:noun:f","lemma":"Enolase","pos":"noun","gender":"f","forms":{"acc.pl":["Enolasen"],"acc.sg":["Enolase"],"dat.pl":["Enolasen"],"dat.sg":["Enolase"],"gen.pl":["Enolasen"],"gen.sg":["Enolase"],"nom.sg":["Enolase"],"pl":["Enolasen"]},"tags":[]},
+{"id":"de:enorm:adj","lemma":"enorm","pos":"adj","forms":{"comp":["enormer"],"comp.stem":["enormer"],"stem":["enorm"],"sup":["am enormsten"],"sup.stem":["enormst"]},"tags":[]},
+{"id":"de:enossal:adj","lemma":"enossal","pos":"adj","forms":{"stem":["enossal"]},"tags":[]},
+{"id":"de:enostal:adj","lemma":"enostal","pos":"adj","forms":{"stem":["enostal"]},"tags":[]}
+]

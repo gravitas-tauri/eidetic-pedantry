@@ -1,0 +1,7 @@
+[
+{"id":"de:Erythem:noun:n","lemma":"Erythem","pos":"noun","gender":"n","forms":{"acc.pl":["Erytheme"],"acc.sg":["Erythem"],"dat.pl":["Erythemen"],"dat.sg":["Erythem"],"gen.pl":["Erytheme"],"gen.sg":["Erythems"],"nom.sg":["Erythem"],"pl":["Erytheme"]},"tags":["strong"]},
+{"id":"de:Erythropoietin:noun:n","lemma":"Erythropoietin","pos":"noun","gender":"n","forms":{"acc.sg":["Erythropoietin"],"dat.sg":["Erythropoietin"],"gen.sg":["Erythropoietins"],"nom.sg":["Erythropoietin"]},"tags":["strong"]},
+{"id":"de:Erythrozyt:noun:m","lemma":"Erythrozyt","pos":"noun","gender":"m","forms":{"acc.pl":["Erythrozyten"],"acc.sg":["Erythrozyten"],"dat.pl":["Erythrozyten"],"dat.sg":["Erythrozyten"],"gen.pl":["Erythrozyten"],"gen.sg":["Erythrozyten"],"nom.sg":["Erythrozyt"],"pl":["Erythrozyten"]},"tags":["weak"]},
+{"id":"de:erythematös:adj","lemma":"erythematös","pos":"adj","forms":{"stem":["erythematös"]},"tags":[]},
+{"id":"de:erythräisch:adj","lemma":"erythräisch","pos":"adj","forms":{"stem":["erythräisch"]},"tags":[]}
+]

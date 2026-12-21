@@ -1,0 +1,5 @@
+[
+{"id":"de:VoPo:noun:f","lemma":"VoPo","pos":"noun","gender":"f","forms":{},"tags":[]},
+{"id":"de:Vopo:noun:f","lemma":"Vopo","pos":"noun","gender":"f","forms":{"acc.sg":["Vopo"],"dat.sg":["Vopo"],"gen.sg":["Vopo"],"nom.sg":["Vopo"]},"tags":[]},
+{"id":"de:Vopo:noun:m","lemma":"Vopo","pos":"noun","gender":"m","forms":{"acc.pl":["Vopos"],"acc.sg":["Vopo"],"dat.pl":["Vopos"],"dat.sg":["Vopo"],"gen.pl":["Vopos"],"gen.sg":["Vopos"],"nom.sg":["Vopo"],"pl":["Vopos"]},"tags":["strong"]}
+]

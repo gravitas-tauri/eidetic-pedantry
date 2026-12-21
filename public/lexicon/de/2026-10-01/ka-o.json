@@ -1,0 +1,4 @@
+[
+{"id":"de:Kaolin:noun:n","lemma":"Kaolin","pos":"noun","gender":"n","forms":{"acc.sg":["Kaolin"],"dat.sg":["Kaolin"],"gen.sg":["Kaolins"],"nom.sg":["Kaolin"]},"tags":["strong"]},
+{"id":"de:Kaolinit:noun:m","lemma":"Kaolinit","pos":"noun","gender":"m","forms":{"acc.pl":["Kaolinite"],"acc.sg":["Kaolinit"],"dat.pl":["Kaoliniten"],"dat.sg":["Kaolinit"],"gen.pl":["Kaolinite"],"gen.sg":["Kaolinits"],"nom.sg":["Kaolinit"],"pl":["Kaolinite"]},"tags":["strong"]}
+]

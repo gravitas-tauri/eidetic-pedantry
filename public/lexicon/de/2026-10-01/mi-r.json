@@ -1,0 +1,7 @@
+[
+{"id":"de:Mirabelle:noun:f","lemma":"Mirabelle","pos":"noun","gender":"f","forms":{"acc.pl":["Mirabellen"],"acc.sg":["Mirabelle"],"dat.pl":["Mirabellen"],"dat.sg":["Mirabelle"],"gen.pl":["Mirabellen"],"gen.sg":["Mirabelle"],"nom.sg":["Mirabelle"],"pl":["Mirabellen"]},"tags":[]},
+{"id":"de:Mirakel:noun:n","lemma":"Mirakel","pos":"noun","gender":"n","forms":{"acc.pl":["Mirakel"],"acc.sg":["Mirakel"],"dat.pl":["Mirakeln"],"dat.sg":["Mirakel"],"gen.pl":["Mirakel"],"gen.sg":["Mirakels"],"nom.sg":["Mirakel"],"pl":["Mirakel"]},"tags":["strong"]},
+{"id":"de:Mirakelfrucht:noun:f","lemma":"Mirakelfrucht","pos":"noun","gender":"f","forms":{"acc.pl":["Mirakelfrüchte"],"acc.sg":["Mirakelfrucht"],"dat.pl":["Mirakelfrüchten"],"dat.sg":["Mirakelfrucht"],"gen.pl":["Mirakelfrüchte"],"gen.sg":["Mirakelfrucht"],"nom.sg":["Mirakelfrucht"],"pl":["Mirakelfrüchte"]},"tags":[]},
+{"id":"de:mir.:adj","lemma":"mir.","pos":"adj","forms":{},"tags":[]},
+{"id":"de:mirakulös:adj","lemma":"mirakulös","pos":"adj","forms":{"comp":["mirakulöser"],"comp.stem":["mirakulöser"],"stem":["mirakulös"],"sup":["am mirakulösesten"],"sup.stem":["mirakulösest"]},"tags":[]}
+]

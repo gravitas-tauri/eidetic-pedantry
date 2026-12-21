@@ -1,0 +1,10 @@
+[
+{"id":"de:Hegelsch:adj","lemma":"Hegelsch","pos":"adj","forms":{"strong.nom.m.sg":["Hegelscher"]},"tags":[]},
+{"id":"de:Hegemonie:noun:f","lemma":"Hegemonie","pos":"noun","gender":"f","forms":{"acc.pl":["Hegemonien"],"acc.sg":["Hegemonie"],"dat.pl":["Hegemonien"],"dat.sg":["Hegemonie"],"gen.pl":["Hegemonien"],"gen.sg":["Hegemonie"],"nom.sg":["Hegemonie"],"pl":["Hegemonien"]},"tags":[]},
+{"id":"de:Hegen:noun:n","lemma":"Hegen","pos":"noun","gender":"n","forms":{"gen.sg":["Hegens"]},"tags":["strong"]},
+{"id":"de:hegelianisch:adj","lemma":"hegelianisch","pos":"adj","forms":{"comp":["hegelianischer"],"comp.stem":["hegelianischer"],"stem":["hegelianisch"],"sup":["am hegelianischsten"],"sup.stem":["hegelianischst"]},"tags":[]},
+{"id":"de:hegelsch:adj","lemma":"hegelsch","pos":"adj","forms":{"stem":["hegelsch"]},"tags":[]},
+{"id":"de:hegemonial:adj","lemma":"hegemonial","pos":"adj","forms":{"stem":["hegemonial"]},"tags":[]},
+{"id":"de:hegemonisch:adj","lemma":"hegemonisch","pos":"adj","forms":{"stem":["hegemonisch"]},"tags":[]},
+{"id":"de:hegen:verb","lemma":"hegen","pos":"verb","forms":{"imp.pres.2.pl":["hegt"],"imp.pres.2.sg":["heg","hege"],"ind.pres.1.pl":["hegen"],"ind.pres.1.sg":["hege"],"ind.pres.2.pl":["hegt"],"ind.pres.2.sg":["hegst"],"ind.pres.3.pl":["hegen"],"ind.pres.3.sg":["hegt"],"ind.pret.1.pl":["hegten"],"ind.pret.1.sg":["hegte"],"ind.pret.2.pl":["hegtet"],"ind.pret.2.sg":["hegtest"],"ind.pret.3.pl":["hegten"],"ind.pret.3.sg":["hegte"],"inf":["hegen"],"ptcp.past":["gehegt"],"ptcp.pres":["hegend"],"subj.i.1.pl":["hegen"],"subj.i.1.sg":["hege"],"subj.i.2.pl":["heget"],"subj.i.2.sg":["hegest"],"subj.i.3.pl":["hegen"],"subj.i.3.sg":["hege"],"subj.ii.1.pl":["hegten"],"subj.ii.1.sg":["hegte"],"subj.ii.2.pl":["hegtet"],"subj.ii.2.sg":["hegtest"],"subj.ii.3.pl":["hegten"],"subj.ii.3.sg":["hegte"]},"tags":["aux:haben","weak"]}
+]

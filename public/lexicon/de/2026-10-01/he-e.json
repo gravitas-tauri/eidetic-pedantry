@@ -1,0 +1,9 @@
+[
+{"id":"de:Heer:noun:n","lemma":"Heer","pos":"noun","gender":"n","forms":{"acc.pl":["Heere"],"acc.sg":["Heer"],"dat.pl":["Heeren"],"dat.sg":["Heer","Heere"],"gen.pl":["Heere"],"gen.sg":["Heeres","Heers"],"nom.sg":["Heer"],"pl":["Heere"]},"tags":["strong"]},
+{"id":"de:Heeresamt:noun:n","lemma":"Heeresamt","pos":"noun","gender":"n","forms":{"pl":["Heeresämter"]},"tags":[]},
+{"id":"de:Heeresgruppe:noun:f","lemma":"Heeresgruppe","pos":"noun","gender":"f","forms":{"acc.pl":["Heeresgruppen"],"acc.sg":["Heeresgruppe"],"dat.pl":["Heeresgruppen"],"dat.sg":["Heeresgruppe"],"gen.pl":["Heeresgruppen"],"gen.sg":["Heeresgruppe"],"nom.sg":["Heeresgruppe"],"pl":["Heeresgruppen"]},"tags":[]},
+{"id":"de:Heeresminister:noun:m","lemma":"Heeresminister","pos":"noun","gender":"m","forms":{"acc.pl":["Heeresminister"],"acc.sg":["Heeresminister"],"dat.pl":["Heeresministern"],"dat.sg":["Heeresminister"],"gen.pl":["Heeresminister"],"gen.sg":["Heeresministers"],"nom.sg":["Heeresminister"],"pl":["Heeresminister"]},"tags":["strong"]},
+{"id":"de:Heerrauch:noun:m","lemma":"Heerrauch","pos":"noun","gender":"m","forms":{"acc.sg":["Heerrauch"],"dat.sg":["Heerrauch","Heerrauche"],"gen.sg":["Heerrauches","Heerrauchs"],"nom.sg":["Heerrauch"]},"tags":["strong"]},
+{"id":"de:Heerschar:noun:f","lemma":"Heerschar","pos":"noun","gender":"f","forms":{"acc.pl":["Heerscharen"],"acc.sg":["Heerschar"],"dat.pl":["Heerscharen"],"dat.sg":["Heerschar"],"gen.pl":["Heerscharen"],"gen.sg":["Heerschar"],"nom.sg":["Heerschar"],"pl":["Heerscharen"]},"tags":[]},
+{"id":"de:Heerzug:noun:m","lemma":"Heerzug","pos":"noun","gender":"m","forms":{"acc.pl":["Heerzüge"],"acc.sg":["Heerzug"],"dat.pl":["Heerzügen"],"dat.sg":["Heerzug","Heerzuge"],"gen.pl":["Heerzüge"],"gen.sg":["Heerzuges","Heerzugs"],"nom.sg":["Heerzug"],"pl":["Heerzüge"]},"tags":["strong"]}
+]

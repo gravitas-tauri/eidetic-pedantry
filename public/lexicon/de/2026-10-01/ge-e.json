@@ -1,0 +1,6 @@
+[
+{"id":"de:Geek:noun:m","lemma":"Geek","pos":"noun","gender":"m","forms":{"acc.pl":["Geeks"],"acc.sg":["Geek"],"dat.pl":["Geeks"],"dat.sg":["Geek"],"gen.pl":["Geeks"],"gen.sg":["Geeks"],"nom.sg":["Geek"],"pl":["Geeks"]},"tags":["strong"]},
+{"id":"de:Geest:noun:f","lemma":"Geest","pos":"noun","gender":"f","forms":{"acc.pl":["Geesten"],"acc.sg":["Geest"],"dat.pl":["Geesten"],"dat.sg":["Geest"],"gen.pl":["Geesten"],"gen.sg":["Geest"],"nom.sg":["Geest"],"pl":["Geesten"]},"tags":[]},
+{"id":"de:geeignet:adj","lemma":"geeignet","pos":"adj","forms":{"comp":["geeigneter"],"comp.stem":["geeigneter"],"stem":["geeignet"],"sup":["am geeignetsten"],"sup.stem":["geeignetst"]},"tags":[]},
+{"id":"de:geerntet:adj","lemma":"geerntet","pos":"adj","forms":{"stem":["geerntet"]},"tags":[]}
+]

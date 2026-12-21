@@ -1,0 +1,8 @@
+[
+{"id":"de:Header:noun:m","lemma":"Header","pos":"noun","gender":"m","forms":{"acc.pl":["Header"],"acc.sg":["Header"],"dat.pl":["Headern"],"dat.sg":["Header"],"gen.pl":["Header"],"gen.sg":["Headers"],"nom.sg":["Header"],"pl":["Header"]},"tags":["strong"]},
+{"id":"de:Headhunter:noun:m","lemma":"Headhunter","pos":"noun","gender":"m","forms":{"acc.pl":["Headhunter"],"acc.sg":["Headhunter"],"dat.pl":["Headhuntern"],"dat.sg":["Headhunter"],"gen.pl":["Headhunter"],"gen.sg":["Headhunters"],"nom.sg":["Headhunter"],"pl":["Headhunter"]},"tags":["strong"]},
+{"id":"de:Headset:noun:n","lemma":"Headset","pos":"noun","gender":"n","forms":{"acc.pl":["Headsets"],"acc.sg":["Headset"],"dat.pl":["Headsets"],"dat.sg":["Headset"],"gen.pl":["Headsets"],"gen.sg":["Headsets"],"nom.sg":["Headset"],"pl":["Headsets"]},"tags":["strong"]},
+{"id":"de:Heap:noun:m","lemma":"Heap","pos":"noun","gender":"m","forms":{"acc.pl":["Heaps"],"acc.sg":["Heap"],"dat.pl":["Heaps"],"dat.sg":["Heap"],"gen.pl":["Heaps"],"gen.sg":["Heaps"],"nom.sg":["Heap"],"pl":["Heaps"]},"tags":["strong"]},
+{"id":"de:Heavisidefunktion:noun:f","lemma":"Heavisidefunktion","pos":"noun","gender":"f","forms":{"acc.pl":["Heavisidefunktionen"],"acc.sg":["Heavisidefunktion"],"dat.pl":["Heavisidefunktionen"],"dat.sg":["Heavisidefunktion"],"gen.pl":["Heavisidefunktionen"],"gen.sg":["Heavisidefunktion"],"nom.sg":["Heavisidefunktion"],"pl":["Heavisidefunktionen"]},"tags":[]},
+{"id":"de:heavy:adj","lemma":"heavy","pos":"adj","forms":{"strong.nom.m.sg":["heavyer"]},"tags":[]}
+]

@@ -1,0 +1,6 @@
+[
+{"id":"de:WBA:noun:m","lemma":"WBA","pos":"noun","gender":"m","forms":{"acc.sg":["WBA"],"dat.sg":["WBA"],"gen.sg":["WBAs"],"nom.sg":["WBA"]},"tags":["strong"]},
+{"id":"de:WBF:noun:f","lemma":"WBF","pos":"noun","gender":"f","forms":{"gen.sg":["WBF"],"pl":["WBFen"]},"tags":[]},
+{"id":"de:WBS:noun:m","lemma":"WBS","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"de:WBW:noun:m","lemma":"WBW","pos":"noun","gender":"m","forms":{"acc.sg":["WBW"],"dat.sg":["WBW"],"gen.sg":["WBWs"],"nom.sg":["WBW"]},"tags":["strong"]}
+]

@@ -1,0 +1,6 @@
+[
+{"id":"de:O:noun:n","lemma":"O","pos":"noun","gender":"n","forms":{"acc.pl":["O","Os"],"acc.sg":["O"],"dat.pl":["O","Os"],"dat.sg":["O"],"gen.pl":["O","Os"],"gen.sg":["O"],"nom.sg":["O"],"pl":["O","Os"]},"tags":["strong"]},
+{"id":"de:o:noun:n","lemma":"o","pos":"noun","gender":"n","forms":{"acc.pl":["o","os"],"acc.sg":["o"],"dat.pl":["o","os"],"dat.sg":["o"],"gen.pl":["o","os"],"gen.sg":["o"],"nom.sg":["o"],"pl":["o","os"]},"tags":["strong"]},
+{"id":"de:Ö:noun:n","lemma":"Ö","pos":"noun","gender":"n","forms":{"acc.pl":["Ö","Ös"],"acc.sg":["Ö"],"dat.pl":["Ö","Ös"],"dat.sg":["Ö"],"gen.pl":["Ö","Ös"],"gen.sg":["Ö"],"nom.sg":["Ö"],"pl":["Ö","Ös"]},"tags":["strong"]},
+{"id":"de:ö:noun:n","lemma":"ö","pos":"noun","gender":"n","forms":{"acc.pl":["ö","ös"],"acc.sg":["ö"],"dat.pl":["ö","ös"],"dat.sg":["ö"],"gen.pl":["ö","ös"],"gen.sg":["ö"],"nom.sg":["ö"],"pl":["ö","ös"]},"tags":["strong"]}
+]

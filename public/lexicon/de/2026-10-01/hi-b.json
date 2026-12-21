@@ -1,0 +1,4 @@
+[
+{"id":"de:Hibiskus:noun:m","lemma":"Hibiskus","pos":"noun","gender":"m","forms":{"acc.pl":["Hibisken","Hibiskusse"],"acc.sg":["Hibiskus"],"dat.pl":["Hibisken","Hibiskussen"],"dat.sg":["Hibiskus"],"gen.pl":["Hibisken","Hibiskusse"],"gen.sg":["Hibiskus"],"nom.sg":["Hibiskus"],"pl":["Hibisken","Hibiskusse"]},"tags":["strong"]},
+{"id":"de:hibbelig:adj","lemma":"hibbelig","pos":"adj","forms":{"comp":["hibbeliger"],"comp.stem":["hibbeliger"],"stem":["hibbelig"],"sup":["am hibbeligsten"],"sup.stem":["hibbeligst"]},"tags":[]}
+]

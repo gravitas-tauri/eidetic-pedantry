@@ -1,0 +1,6 @@
+[
+{"id":"de:Voyeur:noun:m","lemma":"Voyeur","pos":"noun","gender":"m","forms":{"acc.pl":["Voyeure"],"acc.sg":["Voyeur"],"dat.pl":["Voyeuren"],"dat.sg":["Voyeur"],"gen.pl":["Voyeure"],"gen.sg":["Voyeurs"],"nom.sg":["Voyeur"],"pl":["Voyeure"]},"tags":["strong"]},
+{"id":"de:Voyeurin:noun:f","lemma":"Voyeurin","pos":"noun","gender":"f","forms":{"acc.pl":["Voyeurinnen"],"acc.sg":["Voyeurin"],"dat.pl":["Voyeurinnen"],"dat.sg":["Voyeurin"],"gen.pl":["Voyeurinnen"],"gen.sg":["Voyeurin"],"nom.sg":["Voyeurin"],"pl":["Voyeurinnen"]},"tags":[]},
+{"id":"de:Voyeurismus:noun:m","lemma":"Voyeurismus","pos":"noun","gender":"m","forms":{"acc.sg":["Voyeurismus"],"dat.sg":["Voyeurismus"],"gen.sg":["Voyeurismus"],"nom.sg":["Voyeurismus"]},"tags":["strong"]},
+{"id":"de:voyeuristisch:adj","lemma":"voyeuristisch","pos":"adj","forms":{"comp":["voyeuristischer"],"comp.stem":["voyeuristischer"],"stem":["voyeuristisch"],"sup":["am voyeuristischsten"],"sup.stem":["voyeuristischst"]},"tags":[]}
+]

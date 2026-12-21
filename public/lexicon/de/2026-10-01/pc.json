@@ -1,0 +1,4 @@
+[
+{"id":"de:PC:noun:m","lemma":"PC","pos":"noun","gender":"m","forms":{"acc.pl":["PCs","PC"],"acc.sg":["PC"],"dat.pl":["PCs","PC"],"dat.sg":["PC"],"gen.pl":["PCs","PC"],"gen.sg":["PCs","PC"],"nom.sg":["PC"],"pl":["PCs","PC"]},"tags":["strong"]},
+{"id":"de:PCR:noun:f","lemma":"PCR","pos":"noun","gender":"f","forms":{"gen.sg":["PCR"]},"tags":[]}
+]

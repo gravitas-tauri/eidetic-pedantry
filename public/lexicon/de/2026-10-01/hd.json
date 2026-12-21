@@ -1,0 +1,5 @@
+[
+{"id":"de:H-Dur:noun:n","lemma":"H-Dur","pos":"noun","gender":"n","forms":{"acc.sg":["H-Dur"],"dat.sg":["H-Dur"],"gen.sg":["H-Dur","H-Durs"],"nom.sg":["H-Dur"]},"tags":["strong"]},
+{"id":"de:H-dur:noun:n","lemma":"H-dur","pos":"noun","gender":"n","forms":{"acc.sg":["H-dur"],"dat.sg":["H-dur"],"gen.sg":["H-dur","H-durs"],"nom.sg":["H-dur"]},"tags":["strong"]},
+{"id":"de:hd.:adj","lemma":"hd.","pos":"adj","forms":{},"tags":[]}
+]

@@ -1,0 +1,16 @@
+[
+{"id":"de:Ozean:noun:m","lemma":"Ozean","pos":"noun","gender":"m","forms":{"acc.pl":["Ozeane"],"acc.sg":["Ozean"],"dat.pl":["Ozeanen"],"dat.sg":["Ozean","Ozeane"],"gen.pl":["Ozeane"],"gen.sg":["Ozeanes","Ozeans"],"nom.sg":["Ozean"],"pl":["Ozeane"]},"tags":["strong"]},
+{"id":"de:Ozeanarium:noun:n","lemma":"Ozeanarium","pos":"noun","gender":"n","forms":{"acc.pl":["Ozeanarien"],"acc.sg":["Ozeanarium"],"dat.pl":["Ozeanarien"],"dat.sg":["Ozeanarium"],"gen.pl":["Ozeanarien"],"gen.sg":["Ozeanariums"],"nom.sg":["Ozeanarium"],"pl":["Ozeanarien"]},"tags":["strong"]},
+{"id":"de:Ozeanbodenspreizung:noun:f","lemma":"Ozeanbodenspreizung","pos":"noun","gender":"f","forms":{"acc.pl":["Ozeanbodenspreizungen"],"acc.sg":["Ozeanbodenspreizung"],"dat.pl":["Ozeanbodenspreizungen"],"dat.sg":["Ozeanbodenspreizung"],"gen.pl":["Ozeanbodenspreizungen"],"gen.sg":["Ozeanbodenspreizung"],"nom.sg":["Ozeanbodenspreizung"],"pl":["Ozeanbodenspreizungen"]},"tags":[]},
+{"id":"de:Ozelle:noun:f","lemma":"Ozelle","pos":"noun","gender":"f","forms":{"acc.pl":["Ozellen"],"acc.sg":["Ozelle"],"dat.pl":["Ozellen"],"dat.sg":["Ozelle"],"gen.pl":["Ozellen"],"gen.sg":["Ozelle"],"nom.sg":["Ozelle"],"pl":["Ozellen"]},"tags":[]},
+{"id":"de:Ozellenhöcker:noun:m","lemma":"Ozellenhöcker","pos":"noun","gender":"m","forms":{"acc.pl":["Ozellenhöcker"],"acc.sg":["Ozellenhöcker"],"dat.pl":["Ozellenhöckern"],"dat.sg":["Ozellenhöcker"],"gen.pl":["Ozellenhöcker"],"gen.sg":["Ozellenhöckers"],"nom.sg":["Ozellenhöcker"],"pl":["Ozellenhöcker"]},"tags":["strong"]},
+{"id":"de:Ozelot:noun:m","lemma":"Ozelot","pos":"noun","gender":"m","forms":{"acc.pl":["Ozelots"],"acc.sg":["Ozelot"],"dat.pl":["Ozelots"],"dat.sg":["Ozelot"],"gen.pl":["Ozelots"],"gen.sg":["Ozelots"],"nom.sg":["Ozelot"],"pl":["Ozelots"]},"tags":["strong"]},
+{"id":"de:Ozonabbau:noun:m","lemma":"Ozonabbau","pos":"noun","gender":"m","forms":{"acc.sg":["Ozonabbau"],"dat.sg":["Ozonabbau","Ozonabbaue"],"gen.sg":["Ozonabbaues","Ozonabbaus"],"nom.sg":["Ozonabbau"]},"tags":["strong"]},
+{"id":"de:Ozonid:noun:n","lemma":"Ozonid","pos":"noun","gender":"n","forms":{"acc.pl":["Ozonide"],"acc.sg":["Ozonid"],"dat.pl":["Ozoniden"],"dat.sg":["Ozonid"],"gen.pl":["Ozonide"],"gen.sg":["Ozonids"],"nom.sg":["Ozonid"],"pl":["Ozonide"]},"tags":["strong"]},
+{"id":"de:Ozonidanion:noun:n","lemma":"Ozonidanion","pos":"noun","gender":"n","forms":{"acc.pl":["Ozonidanione"],"acc.sg":["Ozonidanion"],"dat.pl":["Ozonidanionen"],"dat.sg":["Ozonidanion"],"gen.pl":["Ozonidanione"],"gen.sg":["Ozonidanions"],"nom.sg":["Ozonidanion"],"pl":["Ozonidanione"]},"tags":["strong"]},
+{"id":"de:Ozonloch:noun:n","lemma":"Ozonloch","pos":"noun","gender":"n","forms":{"gen.sg":["Ozonloches","Ozonlochs"],"pl":["Ozonlöcher"]},"tags":["strong"]},
+{"id":"de:Ozonschicht:noun:f","lemma":"Ozonschicht","pos":"noun","gender":"f","forms":{"acc.pl":["Ozonschichten"],"acc.sg":["Ozonschicht"],"dat.pl":["Ozonschichten"],"dat.sg":["Ozonschicht"],"gen.pl":["Ozonschichten"],"gen.sg":["Ozonschicht"],"nom.sg":["Ozonschicht"],"pl":["Ozonschichten"]},"tags":[]},
+{"id":"de:ozeanisch:adj","lemma":"ozeanisch","pos":"adj","forms":{"stem":["ozeanisch"]},"tags":[]},
+{"id":"de:ozonhaltig:adj","lemma":"ozonhaltig","pos":"adj","forms":{"stem":["ozonhaltig"]},"tags":[]},
+{"id":"de:ozonhältig:adj","lemma":"ozonhältig","pos":"adj","forms":{"stem":["ozonhältig"]},"tags":[]}
+]

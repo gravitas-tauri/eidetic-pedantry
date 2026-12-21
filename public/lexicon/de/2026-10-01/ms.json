@@ -1,0 +1,6 @@
+[
+{"id":"de:M*sch*:noun:f","lemma":"M*sch*","pos":"noun","gender":"f","forms":{"acc.pl":["M*sch*s"],"acc.sg":["M*sch"],"dat.pl":["M*sch*s"],"dat.sg":["M*sch"],"gen.pl":["M*sch*s"],"gen.sg":["M*sch*","M*sch"],"nom.sg":["M*sch"],"pl":["M*sch*s"]},"tags":[]},
+{"id":"de:M*schi:noun:f","lemma":"M*schi","pos":"noun","gender":"f","forms":{"acc.pl":["M*schis"],"acc.sg":["M*schi"],"dat.pl":["M*schis"],"dat.sg":["M*schi"],"gen.pl":["M*schis"],"gen.sg":["M*schi"],"nom.sg":["M*schi"],"pl":["M*schis"]},"tags":[]},
+{"id":"de:M*se:noun:f","lemma":"M*se","pos":"noun","gender":"f","forms":{"acc.pl":["M*sen"],"acc.sg":["M*se"],"dat.pl":["M*sen"],"dat.sg":["M*se"],"gen.pl":["M*sen"],"gen.sg":["M*se"],"nom.sg":["M*se"],"pl":["M*sen"]},"tags":[]},
+{"id":"de:MSA:noun:m","lemma":"MSA","pos":"noun","gender":"m","forms":{"acc.pl":["MSAe","MSA"],"acc.sg":["MSA"],"dat.pl":["MSAen","MSA"],"dat.sg":["MSA"],"gen.pl":["MSAe","MSA"],"gen.sg":["MSAs","MSA"],"nom.sg":["MSA"],"pl":["MSAe","MSA"]},"tags":["strong"]}
+]

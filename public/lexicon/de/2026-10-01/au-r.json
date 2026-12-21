@@ -1,0 +1,7 @@
+[
+{"id":"de:Aura:noun:f","lemma":"Aura","pos":"noun","gender":"f","forms":{"acc.pl":["Auren"],"acc.sg":["Aura"],"dat.pl":["Auren"],"dat.sg":["Aura"],"gen.pl":["Auren"],"gen.sg":["Aura"],"nom.sg":["Aura"],"pl":["Auren"]},"tags":[]},
+{"id":"de:Auripigment:noun:n","lemma":"Auripigment","pos":"noun","gender":"n","forms":{"acc.pl":["Auripigmente"],"acc.sg":["Auripigment"],"dat.pl":["Auripigmenten"],"dat.sg":["Auripigment","Auripigmente"],"gen.pl":["Auripigmente"],"gen.sg":["Auripigmentes","Auripigments"],"nom.sg":["Auripigment"],"pl":["Auripigmente"]},"tags":["strong"]},
+{"id":"de:Aurora:noun:f","lemma":"Aurora","pos":"noun","gender":"f","forms":{"acc.pl":["Auroras"],"acc.sg":["Aurora"],"dat.pl":["Auroras"],"dat.sg":["Aurora"],"gen.pl":["Auroras"],"gen.sg":["Aurora"],"nom.sg":["Aurora"],"pl":["Auroras"]},"tags":[]},
+{"id":"de:Aurorafalter:noun:m","lemma":"Aurorafalter","pos":"noun","gender":"m","forms":{"acc.pl":["Aurorafalter"],"acc.sg":["Aurorafalter"],"dat.pl":["Aurorafaltern"],"dat.sg":["Aurorafalter"],"gen.pl":["Aurorafalter"],"gen.sg":["Aurorafalters"],"nom.sg":["Aurorafalter"],"pl":["Aurorafalter"]},"tags":["strong"]},
+{"id":"de:auratisch:adj","lemma":"auratisch","pos":"adj","forms":{"stem":["auratisch"]},"tags":[]}
+]

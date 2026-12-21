@@ -1,0 +1,6 @@
+[
+{"id":"de:E605:noun:n","lemma":"E605","pos":"noun","gender":"n","forms":{},"tags":[]},
+{"id":"de:E:noun:n","lemma":"E","pos":"noun","gender":"n","forms":{"acc.pl":["E","Es"],"acc.sg":["E"],"dat.pl":["E","Es"],"dat.sg":["E"],"gen.pl":["E","Es"],"gen.sg":["E"],"nom.sg":["E"],"pl":["E","Es"]},"tags":["strong"]},
+{"id":"de:e.:verb","lemma":"e.","pos":"verb","forms":{},"tags":[]},
+{"id":"de:e:noun:n","lemma":"e","pos":"noun","gender":"n","forms":{"acc.pl":["e","es"],"acc.sg":["e"],"dat.pl":["en","es"],"dat.sg":["e"],"gen.pl":["e","es"],"gen.sg":["e"],"nom.sg":["e"],"pl":["e","es"]},"tags":["strong"]}
+]

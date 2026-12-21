@@ -1,0 +1,7 @@
+[
+{"id":"de:Sphalerit:noun:m","lemma":"Sphalerit","pos":"noun","gender":"m","forms":{"acc.pl":["Sphalerite"],"acc.sg":["Sphalerit"],"dat.pl":["Sphaleriten"],"dat.sg":["Sphalerit"],"gen.pl":["Sphalerite"],"gen.sg":["Sphalerits"],"nom.sg":["Sphalerit"],"pl":["Sphalerite"]},"tags":["strong"]},
+{"id":"de:Sphen:noun:m","lemma":"Sphen","pos":"noun","gender":"m","forms":{"acc.sg":["Sphen"],"dat.sg":["Sphen"],"gen.sg":["Sphens"],"nom.sg":["Sphen"]},"tags":["strong"]},
+{"id":"de:Sphäre:noun:f","lemma":"Sphäre","pos":"noun","gender":"f","forms":{"acc.pl":["Sphären"],"acc.sg":["Sphäre"],"dat.pl":["Sphären"],"dat.sg":["Sphäre"],"gen.pl":["Sphären"],"gen.sg":["Sphäre"],"nom.sg":["Sphäre"],"pl":["Sphären"]},"tags":[]},
+{"id":"de:Sphære:noun:f","lemma":"Sphære","pos":"noun","gender":"f","forms":{"acc.pl":["Sphæren"],"acc.sg":["Sphære"],"dat.pl":["Sphæren"],"dat.sg":["Sphære"],"gen.pl":["Sphæren"],"gen.sg":["Sphære"],"nom.sg":["Sphære"],"pl":["Sphæren"]},"tags":[]},
+{"id":"de:sphärisch:adj","lemma":"sphärisch","pos":"adj","forms":{"comp":["sphärischer"],"comp.stem":["sphärischer"],"stem":["sphärisch"],"sup":["am sphärischsten"],"sup.stem":["sphärischst"]},"tags":[]}
+]

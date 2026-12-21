@@ -1,0 +1,5 @@
+[
+{"id":"de:Yen:noun:m","lemma":"Yen","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"de:Yersiniose:noun:f","lemma":"Yersiniose","pos":"noun","gender":"f","forms":{"acc.pl":["Yersiniosen"],"acc.sg":["Yersiniose"],"dat.pl":["Yersiniosen"],"dat.sg":["Yersiniose"],"gen.pl":["Yersiniosen"],"gen.sg":["Yersiniose"],"nom.sg":["Yersiniose"],"pl":["Yersiniosen"]},"tags":[]},
+{"id":"de:Yeti:noun:m","lemma":"Yeti","pos":"noun","gender":"m","forms":{"gen.sg":["Yetis"],"pl":["Yetis"]},"tags":["strong"]}
+]

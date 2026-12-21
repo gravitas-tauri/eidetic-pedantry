@@ -1,0 +1,9 @@
+[
+{"id":"de:Hiddenhausener:adj","lemma":"Hiddenhausener","pos":"adj","forms":{},"tags":[]},
+{"id":"de:Hiddenhausener:noun:m","lemma":"Hiddenhausener","pos":"noun","gender":"m","forms":{"acc.pl":["Hiddenhausener"],"acc.sg":["Hiddenhausener"],"dat.pl":["Hiddenhausenern"],"dat.sg":["Hiddenhausener"],"gen.pl":["Hiddenhausener"],"gen.sg":["Hiddenhauseners"],"nom.sg":["Hiddenhausener"],"pl":["Hiddenhausener"]},"tags":["strong"]},
+{"id":"de:Hiddenseer:adj","lemma":"Hiddenseer","pos":"adj","forms":{},"tags":[]},
+{"id":"de:Hiddenseer:noun:m","lemma":"Hiddenseer","pos":"noun","gender":"m","forms":{"acc.pl":["Hiddenseere"],"acc.sg":["Hiddenseer"],"dat.pl":["Hiddenseeren"],"dat.sg":["Hiddenseer"],"gen.pl":["Hiddenseere"],"gen.sg":["Hiddenseers"],"nom.sg":["Hiddenseer"],"pl":["Hiddenseer","Hiddenseere"]},"tags":["strong"]},
+{"id":"de:Hidrose:noun:f","lemma":"Hidrose","pos":"noun","gender":"f","forms":{"acc.pl":["Hidrosen"],"acc.sg":["Hidrose"],"dat.pl":["Hidrosen"],"dat.sg":["Hidrose"],"gen.pl":["Hidrosen"],"gen.sg":["Hidrose"],"nom.sg":["Hidrose"],"pl":["Hidrosen"]},"tags":[]},
+{"id":"de:Hidrosis:noun:f","lemma":"Hidrosis","pos":"noun","gender":"f","forms":{"acc.sg":["Hidrosis"],"dat.sg":["Hidrosis"],"gen.sg":["Hidrosis"],"nom.sg":["Hidrosis"]},"tags":[]},
+{"id":"de:Hidschab:noun:m","lemma":"Hidschab","pos":"noun","gender":"m","forms":{"acc.pl":["Hidschabs","Hidschab"],"acc.sg":["Hidschab"],"dat.pl":["Hidschabs","Hidschab"],"dat.sg":["Hidschab"],"gen.pl":["Hidschabs","Hidschab"],"gen.sg":["Hidschabs"],"nom.sg":["Hidschab"],"pl":["Hidschabs","Hidschab"]},"tags":["strong"]}
+]

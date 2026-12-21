@@ -1,0 +1,10 @@
+[
+{"id":"de:VG:noun:f","lemma":"VG","pos":"noun","gender":"f","forms":{},"tags":[]},
+{"id":"de:VG:noun:n","lemma":"VG","pos":"noun","gender":"n","forms":{},"tags":[]},
+{"id":"de:VGA:noun:f","lemma":"VGA","pos":"noun","gender":"f","forms":{"acc.pl":["VGA"],"acc.sg":["VGA"],"dat.pl":["VGA"],"dat.sg":["VGA"],"gen.pl":["VGA"],"gen.sg":["VGA"],"nom.sg":["VGA"],"pl":["VGA"]},"tags":[]},
+{"id":"de:VGP:noun:f","lemma":"VGP","pos":"noun","gender":"f","forms":{"acc.pl":["VGPen"],"acc.sg":["VGP"],"dat.pl":["VGPen"],"dat.sg":["VGP"],"gen.pl":["VGPen"],"gen.sg":["VGP"],"nom.sg":["VGP"],"pl":["VGPen"]},"tags":[]},
+{"id":"de:VGP:noun:m","lemma":"VGP","pos":"noun","gender":"m","forms":{"acc.pl":["VGP","VGPs"],"acc.sg":["VGP"],"dat.pl":["VGP","VGPs"],"dat.sg":["VGP"],"gen.pl":["VGP","VGPs"],"gen.sg":["VGPs","VGP"],"nom.sg":["VGP"],"pl":["VGP","VGPs"]},"tags":["strong"]},
+{"id":"de:v*geln:verb","lemma":"v*geln","pos":"verb","forms":{"ind.pres.3.sg":["v*gelt"],"ptcp.past":["gev*gelt"]},"tags":["aux:haben","weak"]},
+{"id":"de:vGA:noun:f","lemma":"vGA","pos":"noun","gender":"f","forms":{"acc.pl":["vGA"],"acc.sg":["vGA"],"dat.pl":["vGA"],"dat.sg":["vGA"],"gen.pl":["vGA"],"gen.sg":["vGA"],"nom.sg":["vGA"],"pl":["vGA"]},"tags":[]},
+{"id":"de:vgl.:verb","lemma":"vgl.","pos":"verb","forms":{},"tags":[]}
+]

@@ -1,0 +1,6 @@
+[
+{"id":"de:GF:noun:m","lemma":"GF","pos":"noun","gender":"m","forms":{"acc.pl":["GF"],"acc.sg":["GF"],"dat.pl":["GF"],"dat.sg":["GF"],"gen.pl":["GF"],"gen.sg":["GF"],"nom.sg":["GF"],"pl":["GF"]},"tags":["strong"]},
+{"id":"de:Gfrast:noun:n","lemma":"Gfrast","pos":"noun","gender":"n","forms":{"acc.pl":["Gfraster"],"acc.sg":["Gfrast"],"dat.pl":["Gfrastern"],"dat.sg":["Gfrast"],"gen.pl":["Gfraster"],"gen.sg":["Gfrasts"],"nom.sg":["Gfrast"],"pl":["Gfraster"]},"tags":["strong"]},
+{"id":"de:Gfrett:noun:n","lemma":"Gfrett","pos":"noun","gender":"n","forms":{"acc.sg":["Gfrett"],"dat.sg":["Gfrett"],"gen.sg":["Gfretts"],"nom.sg":["Gfrett"]},"tags":["strong"]},
+{"id":"de:Gfrieß:noun:n","lemma":"Gfrieß","pos":"noun","gender":"n","forms":{"acc.pl":["Gfrießer"],"acc.sg":["Gfrieß"],"dat.pl":["Gfrießern"],"dat.sg":["Gfrieß","Gfrieße"],"gen.pl":["Gfrießer"],"gen.sg":["Gfrießes"],"nom.sg":["Gfrieß"],"pl":["Gfrießer"]},"tags":["strong"]}
+]

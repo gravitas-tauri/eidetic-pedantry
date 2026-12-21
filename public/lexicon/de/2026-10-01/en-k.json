@@ -1,0 +1,8 @@
+[
+{"id":"de:Enkel:noun:m","lemma":"Enkel","pos":"noun","gender":"m","forms":{"acc.pl":["Enkel"],"acc.sg":["Enkel"],"dat.pl":["Enkeln"],"dat.sg":["Enkel"],"gen.pl":["Enkel"],"gen.sg":["Enkels"],"nom.sg":["Enkel"],"pl":["Enkel"]},"tags":["strong"]},
+{"id":"de:Enkelin:noun:f","lemma":"Enkelin","pos":"noun","gender":"f","forms":{"acc.pl":["Enkelinnen"],"acc.sg":["Enkelin"],"dat.pl":["Enkelinnen"],"dat.sg":["Enkelin"],"gen.pl":["Enkelinnen"],"gen.sg":["Enkelin"],"nom.sg":["Enkelin"],"pl":["Enkelinnen"]},"tags":[]},
+{"id":"de:Enkelkind:noun:n","lemma":"Enkelkind","pos":"noun","gender":"n","forms":{"acc.pl":["Enkelkinder"],"acc.sg":["Enkelkind"],"dat.pl":["Enkelkindern"],"dat.sg":["Enkelkind","Enkelkinde"],"gen.pl":["Enkelkinder"],"gen.sg":["Enkelkindes","Enkelkinds"],"nom.sg":["Enkelkind"],"pl":["Enkelkinder"]},"tags":["strong"]},
+{"id":"de:Enklave:noun:f","lemma":"Enklave","pos":"noun","gender":"f","forms":{"acc.pl":["Enklaven"],"acc.sg":["Enklave"],"dat.pl":["Enklaven"],"dat.sg":["Enklave"],"gen.pl":["Enklaven"],"gen.sg":["Enklave"],"nom.sg":["Enklave"],"pl":["Enklaven"]},"tags":[]},
+{"id":"de:enkaptisch:adj","lemma":"enkaptisch","pos":"adj","forms":{"stem":["enkaptisch"]},"tags":[]},
+{"id":"de:enklitisch:adj","lemma":"enklitisch","pos":"adj","forms":{"stem":["enklitisch"]},"tags":[]}
+]

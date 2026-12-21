@@ -1,0 +1,4 @@
+[
+{"id":"de:U-Ausschuss:noun:m","lemma":"U-Ausschuss","pos":"noun","gender":"m","forms":{"acc.pl":["U-Ausschüsse"],"acc.sg":["U-Ausschuss"],"dat.pl":["U-Ausschüssen"],"dat.sg":["U-Ausschuss","U-Ausschusse"],"gen.pl":["U-Ausschüsse"],"gen.sg":["U-Ausschusses"],"nom.sg":["U-Ausschuss"],"pl":["U-Ausschüsse"]},"tags":["strong"]},
+{"id":"de:U-Ausschuß:noun:m","lemma":"U-Ausschuß","pos":"noun","gender":"m","forms":{"acc.pl":["U-Ausschüsse"],"acc.sg":["U-Ausschuß"],"dat.pl":["U-Ausschüssen"],"dat.sg":["U-Ausschuß","U-Ausschusse"],"gen.pl":["U-Ausschüsse"],"gen.sg":["U-Ausschusses"],"nom.sg":["U-Ausschuß"],"pl":["U-Ausschüsse"]},"tags":["strong"]}
+]

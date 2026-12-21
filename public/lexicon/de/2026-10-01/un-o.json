@@ -1,0 +1,5 @@
+[
+{"id":"de:Unordnung:noun:f","lemma":"Unordnung","pos":"noun","gender":"f","forms":{"acc.sg":["Unordnung"],"dat.sg":["Unordnung"],"gen.sg":["Unordnung"],"nom.sg":["Unordnung"]},"tags":[]},
+{"id":"de:unordentlich:adj","lemma":"unordentlich","pos":"adj","forms":{"comp":["unordentlicher"],"comp.stem":["unordentlicher"],"stem":["unordentlich"],"sup":["am unordentlichsten"],"sup.stem":["unordentlichst"]},"tags":[]},
+{"id":"de:unorthodox:adj","lemma":"unorthodox","pos":"adj","forms":{"comp":["unorthodoxer"],"comp.stem":["unorthodoxer"],"stem":["unorthodox"],"sup":["am unorthodoxesten"],"sup.stem":["unorthodoxest"]},"tags":[]}
+]

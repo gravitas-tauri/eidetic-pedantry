@@ -1,0 +1,7 @@
+[
+{"id":"de:KW:noun:f","lemma":"KW","pos":"noun","gender":"f","forms":{},"tags":[]},
+{"id":"de:Kwalm:noun:m","lemma":"Kwalm","pos":"noun","gender":"m","forms":{"acc.sg":["Kwalm"],"dat.sg":["Kwalm","Kwalme"],"gen.sg":["Kwalmes","Kwalms"],"nom.sg":["Kwalm"]},"tags":["strong"]},
+{"id":"de:Kwashiorkor:noun:m","lemma":"Kwashiorkor","pos":"noun","gender":"m","forms":{"acc.sg":["Kwashiorkor"],"dat.sg":["Kwashiorkor"],"gen.sg":["Kwashiorkors"],"nom.sg":["Kwashiorkor"]},"tags":["strong"]},
+{"id":"de:Kwass:noun:m","lemma":"Kwass","pos":"noun","gender":"m","forms":{"acc.sg":["Kwass"],"dat.sg":["Kwass"],"gen.sg":["Kwasses","Kwass"],"nom.sg":["Kwass"]},"tags":["strong"]},
+{"id":"de:Kwaß:noun:m","lemma":"Kwaß","pos":"noun","gender":"m","forms":{"acc.sg":["Kwaß"],"dat.sg":["Kwaß","Kwasse"],"gen.sg":["Kwasses","Kwaß"],"nom.sg":["Kwaß"]},"tags":["strong"]}
+]

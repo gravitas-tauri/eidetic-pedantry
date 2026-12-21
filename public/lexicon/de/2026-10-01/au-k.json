@@ -1,0 +1,7 @@
+[
+{"id":"de:Auktion:noun:f","lemma":"Auktion","pos":"noun","gender":"f","forms":{"acc.pl":["Auktionen"],"acc.sg":["Auktion"],"dat.pl":["Auktionen"],"dat.sg":["Auktion"],"gen.pl":["Auktionen"],"gen.sg":["Auktion"],"nom.sg":["Auktion"],"pl":["Auktionen"]},"tags":[]},
+{"id":"de:Auktionator:noun:m","lemma":"Auktionator","pos":"noun","gender":"m","forms":{"acc.pl":["Auktionatoren"],"acc.sg":["Auktionator"],"dat.pl":["Auktionatoren"],"dat.sg":["Auktionator"],"gen.pl":["Auktionatoren"],"gen.sg":["Auktionators"],"nom.sg":["Auktionator"],"pl":["Auktionatoren"]},"tags":["mixed"]},
+{"id":"de:Auktionshaus:noun:n","lemma":"Auktionshaus","pos":"noun","gender":"n","forms":{"acc.pl":["Auktionshäuser"],"acc.sg":["Auktionshaus"],"dat.pl":["Auktionshäusern"],"dat.sg":["Auktionshaus","Auktionshause"],"gen.pl":["Auktionshäuser"],"gen.sg":["Auktionshauses"],"nom.sg":["Auktionshaus"],"pl":["Auktionshäuser"]},"tags":["strong"]},
+{"id":"de:Auktionsverfahren:noun:n","lemma":"Auktionsverfahren","pos":"noun","gender":"n","forms":{"acc.pl":["Auktionsverfahren"],"acc.sg":["Auktionsverfahren"],"dat.pl":["Auktionsverfahren"],"dat.sg":["Auktionsverfahren"],"gen.pl":["Auktionsverfahren"],"gen.sg":["Auktionsverfahrens"],"nom.sg":["Auktionsverfahren"],"pl":["Auktionsverfahren"]},"tags":["strong"]},
+{"id":"de:auktorial:adj","lemma":"auktorial","pos":"adj","forms":{"stem":["auktorial"]},"tags":[]}
+]

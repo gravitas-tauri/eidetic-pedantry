@@ -1,0 +1,6 @@
+[
+{"id":"de:NS-Deutschland:noun:n","lemma":"NS-Deutschland","pos":"noun","gender":"n","forms":{"gen.sg":["NS-Deutschlands","NS-Deutschland"]},"tags":[]},
+{"id":"de:NS-Zeit:noun:f","lemma":"NS-Zeit","pos":"noun","gender":"f","forms":{"acc.sg":["NS-Zeit"],"dat.sg":["NS-Zeit"],"gen.sg":["NS-Zeit"],"nom.sg":["NS-Zeit"]},"tags":[]},
+{"id":"de:nschw.:adj","lemma":"nschw.","pos":"adj","forms":{},"tags":[]},
+{"id":"de:nsl.:adj","lemma":"nsl.","pos":"adj","forms":{},"tags":[]}
+]
