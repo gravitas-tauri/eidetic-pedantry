@@ -1,0 +1,13 @@
+[
+{"id":"fr:paedagogue:noun:mf","lemma":"paedagogue","pos":"noun","gender":"mf","forms":{"pl":["paedagogues"]},"tags":[]},
+{"id":"fr:paella:noun:f","lemma":"paella","pos":"noun","gender":"f","forms":{"pl":["paellas"]},"tags":[]},
+{"id":"fr:paélia:noun:f","lemma":"paélia","pos":"noun","gender":"f","forms":{"pl":["paélias"]},"tags":[]},
+{"id":"fr:paëlla:noun:f","lemma":"paëlla","pos":"noun","gender":"f","forms":{"pl":["paëllas"]},"tags":[]},
+{"id":"fr:pæan:noun:m","lemma":"pæan","pos":"noun","gender":"m","forms":{"pl":["pæans"]},"tags":[]},
+{"id":"fr:pædagogique:adj","lemma":"pædagogique","pos":"adj","forms":{"pl":["pædagogiques"]},"tags":[]},
+{"id":"fr:pædagogue:noun:mf","lemma":"pædagogue","pos":"noun","gender":"mf","forms":{"pl":["pædagogues"]},"tags":[]},
+{"id":"fr:pæderastie:noun:f","lemma":"pæderastie","pos":"noun","gender":"f","forms":{"pl":["pæderasties"]},"tags":[]},
+{"id":"fr:pædiatrie:noun:f","lemma":"pædiatrie","pos":"noun","gender":"f","forms":{"pl":["pædiatries"]},"tags":[]},
+{"id":"fr:pædéraste:noun:m","lemma":"pædéraste","pos":"noun","gender":"m","forms":{"pl":["pædérastes"]},"tags":[]},
+{"id":"fr:pænser:verb","lemma":"pænser","pos":"verb","forms":{},"tags":[]}
+]

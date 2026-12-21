@@ -1,0 +1,11 @@
+[
+{"id":"fr:ytterbate:noun:m","lemma":"ytterbate","pos":"noun","gender":"m","forms":{"pl":["ytterbates"]},"tags":[]},
+{"id":"fr:ytterbine:noun:f","lemma":"ytterbine","pos":"noun","gender":"f","forms":{"pl":["ytterbines"]},"tags":[]},
+{"id":"fr:ytterbium:noun:m","lemma":"ytterbium","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:yttria:noun:m","lemma":"yttria","pos":"noun","gender":"m","forms":{"pl":["yttrias"]},"tags":[]},
+{"id":"fr:yttrialite:noun:f","lemma":"yttrialite","pos":"noun","gender":"f","forms":{"pl":["yttrialites"]},"tags":[]},
+{"id":"fr:yttrifère:adj","lemma":"yttrifère","pos":"adj","forms":{"pl":["yttrifères"]},"tags":[]},
+{"id":"fr:yttrique:adj","lemma":"yttrique","pos":"adj","forms":{"pl":["yttriques"]},"tags":[]},
+{"id":"fr:yttrium:noun:m","lemma":"yttrium","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:yttrofluorite:noun:f","lemma":"yttrofluorite","pos":"noun","gender":"f","forms":{"pl":["yttrofluorites"]},"tags":[]}
+]

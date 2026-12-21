@@ -1,0 +1,7 @@
+[
+{"id":"fr:d'habitude:adj","lemma":"d'habitude","pos":"adj","forms":{},"tags":[]},
+{"id":"fr:dhamma:noun:m","lemma":"dhamma","pos":"noun","gender":"m","forms":{"pl":["dhammas"]},"tags":[]},
+{"id":"fr:dhoul-hidja:noun:m","lemma":"dhoul-hidja","pos":"noun","gender":"m","forms":{"pl":["dhoul-hidjas"]},"tags":[]},
+{"id":"fr:dhoul-qaada:noun:m","lemma":"dhoul-qaada","pos":"noun","gender":"m","forms":{"pl":["dhoul-qaadas"]},"tags":[]},
+{"id":"fr:dhoul-qada:noun:m","lemma":"dhoul-qada","pos":"noun","gender":"m","forms":{"pl":["dhoul-qadas"]},"tags":[]}
+]

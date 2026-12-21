@@ -1,0 +1,15 @@
+[
+{"id":"fr:Suédois:noun:m","lemma":"Suédois","pos":"noun","gender":"m","forms":{"pl":["Suédois"]},"tags":[]},
+{"id":"fr:suer:verb","lemma":"suer","pos":"verb","forms":{"cond.pres.1.pl":["suerions"],"cond.pres.1.sg":["suerais"],"cond.pres.2.pl":["sueriez"],"cond.pres.2.sg":["suerais"],"cond.pres.3.pl":["sueraient"],"cond.pres.3.sg":["suerait"],"imp.pres.1.pl":["suons"],"imp.pres.2.pl":["suez"],"imp.pres.2.sg":["sue"],"ind.fut.1.pl":["suerons"],"ind.fut.1.sg":["suerai"],"ind.fut.2.pl":["suerez"],"ind.fut.2.sg":["sueras"],"ind.fut.3.pl":["sueront"],"ind.fut.3.sg":["suera"],"ind.impf.1.pl":["suions"],"ind.impf.1.sg":["suais"],"ind.impf.2.pl":["suiez"],"ind.impf.2.sg":["suais"],"ind.impf.3.pl":["suaient"],"ind.impf.3.sg":["suait"],"ind.phist.1.pl":["suâmes"],"ind.phist.1.sg":["suai"],"ind.phist.2.pl":["suâtes"],"ind.phist.2.sg":["suas"],"ind.phist.3.pl":["suèrent"],"ind.phist.3.sg":["sua"],"ind.pres.1.pl":["suons"],"ind.pres.1.sg":["sue"],"ind.pres.2.pl":["suez"],"ind.pres.2.sg":["sues"],"ind.pres.3.pl":["suent"],"ind.pres.3.sg":["sue"],"ptcp.past":["sué"],"ptcp.pres":["suant"],"sub.impf.1.pl":["suassions"],"sub.impf.1.sg":["suasse"],"sub.impf.2.pl":["suassiez"],"sub.impf.2.sg":["suasses"],"sub.impf.3.pl":["suassent"],"sub.impf.3.sg":["suât"],"sub.pres.1.pl":["suions"],"sub.pres.1.sg":["sue"],"sub.pres.2.pl":["suiez"],"sub.pres.2.sg":["sues"],"sub.pres.3.pl":["suent"],"sub.pres.3.sg":["sue"]},"tags":["aux:avoir"]},
+{"id":"fr:suet:noun:m","lemma":"suet","pos":"noun","gender":"m","forms":{"pl":["suets"]},"tags":[]},
+{"id":"fr:suette:noun:f","lemma":"suette","pos":"noun","gender":"f","forms":{"pl":["suettes"]},"tags":[]},
+{"id":"fr:sueur:noun:f","lemma":"sueur","pos":"noun","gender":"f","forms":{"pl":["sueurs"]},"tags":[]},
+{"id":"fr:suède:noun:m","lemma":"suède","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:suédine:noun:f","lemma":"suédine","pos":"noun","gender":"f","forms":{"pl":["suédines"]},"tags":[]},
+{"id":"fr:suédois:adj","lemma":"suédois","pos":"adj","forms":{"f.pl":["suédoises"],"f.sg":["suédoise"],"m.pl":["suédois"]},"tags":[]},
+{"id":"fr:suédois:noun:m","lemma":"suédois","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:suédophone:adj","lemma":"suédophone","pos":"adj","forms":{"pl":["suédophones"]},"tags":[]},
+{"id":"fr:suédophone:noun:mf","lemma":"suédophone","pos":"noun","gender":"mf","forms":{"pl":["suédophones"]},"tags":[]},
+{"id":"fr:suée:noun:f","lemma":"suée","pos":"noun","gender":"f","forms":{"pl":["suées"]},"tags":[]},
+{"id":"fr:suête:noun:m","lemma":"suête","pos":"noun","gender":"m","forms":{"pl":["suêtes"]},"tags":[]}
+]

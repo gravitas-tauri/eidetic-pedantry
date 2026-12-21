@@ -1,0 +1,8 @@
+[
+{"id":"fr:C.Bon.:noun:m","lemma":"C.Bon.","pos":"noun","gender":"m","forms":{"pl":["C.Bon."]},"tags":[]},
+{"id":"fr:C.Bssn.:noun:m","lemma":"C.Bssn.","pos":"noun","gender":"m","forms":{"pl":["C.Bssn."]},"tags":[]},
+{"id":"fr:CB:noun:f","lemma":"CB","pos":"noun","gender":"f","forms":{"pl":["CB"]},"tags":[]},
+{"id":"fr:CB:noun:m","lemma":"CB","pos":"noun","gender":"m","forms":{"pl":["CB"]},"tags":[]},
+{"id":"fr:CBRN:adj","lemma":"CBRN","pos":"adj","forms":{},"tags":[]},
+{"id":"fr:Cb.:noun:f","lemma":"Cb.","pos":"noun","gender":"f","forms":{"pl":["Cb."]},"tags":[]}
+]

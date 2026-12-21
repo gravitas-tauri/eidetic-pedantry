@@ -1,0 +1,8 @@
+[
+{"id":"fr:Yprois:noun:m","lemma":"Yprois","pos":"noun","gender":"m","forms":{"pl":["Yprois"]},"tags":[]},
+{"id":"fr:yponomeute:noun:m","lemma":"yponomeute","pos":"noun","gender":"m","forms":{"pl":["yponomeutes"]},"tags":[]},
+{"id":"fr:ypreau:noun:m","lemma":"ypreau","pos":"noun","gender":"m","forms":{"pl":["ypreaux"]},"tags":[]},
+{"id":"fr:yprois:adj","lemma":"yprois","pos":"adj","forms":{"f.pl":["yproises"],"f.sg":["yproise"],"m.pl":["yprois"]},"tags":[]},
+{"id":"fr:ypréau:noun:m","lemma":"ypréau","pos":"noun","gender":"m","forms":{"pl":["ypréaux"]},"tags":[]},
+{"id":"fr:ypérite:noun:f","lemma":"ypérite","pos":"noun","gender":"f","forms":{"pl":["ypérites"]},"tags":[]}
+]

@@ -1,0 +1,16 @@
+[
+{"id":"fr:T-shirt:noun:m","lemma":"T-shirt","pos":"noun","gender":"m","forms":{"pl":["T-shirts"]},"tags":[]},
+{"id":"fr:t-shirt:noun:m","lemma":"t-shirt","pos":"noun","gender":"m","forms":{"pl":["t-shirts"]},"tags":[]},
+{"id":"fr:tsar:noun:m","lemma":"tsar","pos":"noun","gender":"m","forms":{"pl":["tsars"]},"tags":[]},
+{"id":"fr:tsarat:noun:m","lemma":"tsarat","pos":"noun","gender":"m","forms":{"pl":["tsarats"]},"tags":[]},
+{"id":"fr:tsarien:adj","lemma":"tsarien","pos":"adj","forms":{"f.pl":["tsariennes"],"f.sg":["tsarienne"],"m.pl":["tsariens"]},"tags":[]},
+{"id":"fr:tsarine:noun:f","lemma":"tsarine","pos":"noun","gender":"f","forms":{"pl":["tsarines"]},"tags":[]},
+{"id":"fr:tsarisme:noun:m","lemma":"tsarisme","pos":"noun","gender":"m","forms":{"pl":["tsarismes"]},"tags":[]},
+{"id":"fr:tsariste:adj","lemma":"tsariste","pos":"adj","forms":{"pl":["tsaristes"]},"tags":[]},
+{"id":"fr:tshoin:noun:f","lemma":"tshoin","pos":"noun","gender":"f","forms":{"pl":["tshoins"]},"tags":[]},
+{"id":"fr:tsigane:noun:mf","lemma":"tsigane","pos":"noun","gender":"mf","forms":{"pl":["tsiganes"]},"tags":[]},
+{"id":"fr:tsimané:noun:m","lemma":"tsimané","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:tsolyani:noun:m","lemma":"tsolyani","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:tsolyáni:noun:m","lemma":"tsolyáni","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:tsunami:noun:m","lemma":"tsunami","pos":"noun","gender":"m","forms":{"pl":["tsunamis"]},"tags":[]}
+]

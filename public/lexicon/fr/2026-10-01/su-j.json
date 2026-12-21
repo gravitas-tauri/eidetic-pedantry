@@ -1,0 +1,5 @@
+[
+{"id":"fr:sujet:adj","lemma":"sujet","pos":"adj","forms":{"f.pl":["sujettes"],"f.sg":["sujette"],"m.pl":["sujets"]},"tags":[]},
+{"id":"fr:sujet:noun:m","lemma":"sujet","pos":"noun","gender":"m","forms":{"pl":["sujets"]},"tags":[]},
+{"id":"fr:sujétion:noun:f","lemma":"sujétion","pos":"noun","gender":"f","forms":{"pl":["sujétions"]},"tags":[]}
+]

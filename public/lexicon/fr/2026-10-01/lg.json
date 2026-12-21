@@ -1,0 +1,6 @@
+[
+{"id":"fr:LGBT:adj","lemma":"LGBT","pos":"adj","forms":{},"tags":[]},
+{"id":"fr:LGBTphobe:adj","lemma":"LGBTphobe","pos":"adj","forms":{"pl":["LGBTphobes"]},"tags":[]},
+{"id":"fr:LGBTphobe:noun:mf","lemma":"LGBTphobe","pos":"noun","gender":"mf","forms":{"pl":["LGBTphobes"]},"tags":[]},
+{"id":"fr:LGN:noun:m","lemma":"LGN","pos":"noun","gender":"m","forms":{"pl":["LGNs"]},"tags":[]}
+]

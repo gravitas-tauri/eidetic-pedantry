@@ -1,0 +1,13 @@
+[
+{"id":"fr:OGM:noun:m","lemma":"OGM","pos":"noun","gender":"m","forms":{"pl":["OGM"]},"tags":[]},
+{"id":"fr:Ogcocéphalidé:noun:m","lemma":"Ogcocéphalidé","pos":"noun","gender":"m","forms":{"pl":["Ogcocéphalidés"]},"tags":[]},
+{"id":"fr:ogcocephalidé:noun:m","lemma":"ogcocephalidé","pos":"noun","gender":"m","forms":{"pl":["ogcocephalidés"]},"tags":[]},
+{"id":"fr:ogham:noun:m","lemma":"ogham","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:oghamique:adj","lemma":"oghamique","pos":"adj","forms":{"pl":["oghamiques"]},"tags":[]},
+{"id":"fr:ogif:adj","lemma":"ogif","pos":"adj","forms":{"f.pl":["ogives"],"f.sg":["ogive"],"m.pl":["ogifs"]},"tags":[]},
+{"id":"fr:ogival:adj","lemma":"ogival","pos":"adj","forms":{"f.pl":["ogivales"],"f.sg":["ogivale"],"m.pl":["ogivaux"]},"tags":[]},
+{"id":"fr:ogive:noun:f","lemma":"ogive","pos":"noun","gender":"f","forms":{"pl":["ogives"]},"tags":[]},
+{"id":"fr:ognon:noun:m","lemma":"ognon","pos":"noun","gender":"m","forms":{"pl":["ognons"]},"tags":[]},
+{"id":"fr:ogre:noun:m","lemma":"ogre","pos":"noun","gender":"m","forms":{"pl":["ogres"]},"tags":[]},
+{"id":"fr:ogresse:noun:f","lemma":"ogresse","pos":"noun","gender":"f","forms":{"pl":["ogresses"]},"tags":[]}
+]

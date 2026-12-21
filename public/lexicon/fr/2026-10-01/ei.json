@@ -1,0 +1,13 @@
+[
+{"id":"fr:eicosanoïde:noun:m","lemma":"eicosanoïde","pos":"noun","gender":"m","forms":{"pl":["eicosanoïdes"]},"tags":[]},
+{"id":"fr:eicosatriénoïque:adj","lemma":"eicosatriénoïque","pos":"adj","forms":{"pl":["eicosatriénoïques"]},"tags":[]},
+{"id":"fr:eicosatétraénoïque:adj","lemma":"eicosatétraénoïque","pos":"adj","forms":{"pl":["eicosatétraénoïques"]},"tags":[]},
+{"id":"fr:eicosénoïque:adj","lemma":"eicosénoïque","pos":"adj","forms":{"pl":["eicosénoïques"]},"tags":[]},
+{"id":"fr:eider:noun:m","lemma":"eider","pos":"noun","gender":"m","forms":{"pl":["eiders"]},"tags":[]},
+{"id":"fr:eidotrope:noun:m","lemma":"eidotrope","pos":"noun","gender":"m","forms":{"pl":["eidotropes"]},"tags":[]},
+{"id":"fr:eidétique:adj","lemma":"eidétique","pos":"adj","forms":{"pl":["eidétiques"]},"tags":[]},
+{"id":"fr:eins:noun:m","lemma":"eins","pos":"noun","gender":"m","forms":{},"tags":["plural-only"]},
+{"id":"fr:einsteinien:adj","lemma":"einsteinien","pos":"adj","forms":{"f.pl":["einsteiniennes"],"f.sg":["einsteinienne"],"m.pl":["einsteiniens"]},"tags":[]},
+{"id":"fr:einsteinium:noun:m","lemma":"einsteinium","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:éicosanoïque:adj","lemma":"éicosanoïque","pos":"adj","forms":{"pl":["éicosanoïques"]},"tags":[]}
+]

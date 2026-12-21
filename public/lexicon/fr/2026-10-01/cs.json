@@ -1,0 +1,7 @@
+[
+{"id":"fr:CS:noun:m","lemma":"CS","pos":"noun","gender":"m","forms":{"pl":["CS"]},"tags":[]},
+{"id":"fr:CSEM:noun:m","lemma":"CSEM","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:CSP+:noun:f","lemma":"CSP+","pos":"noun","gender":"f","forms":{},"tags":["plural-only"]},
+{"id":"fr:CSP:noun:f","lemma":"CSP","pos":"noun","gender":"f","forms":{"pl":["CSP"]},"tags":[]},
+{"id":"fr:CSSS:noun:m","lemma":"CSSS","pos":"noun","gender":"m","forms":{"pl":["CSSSs"]},"tags":[]}
+]

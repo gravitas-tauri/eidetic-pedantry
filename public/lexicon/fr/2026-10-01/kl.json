@@ -1,0 +1,15 @@
+[
+{"id":"fr:Kleenex:noun:m","lemma":"Kleenex","pos":"noun","gender":"m","forms":{"pl":["Kleenex"]},"tags":[]},
+{"id":"fr:klaxon:noun:m","lemma":"klaxon","pos":"noun","gender":"m","forms":{"pl":["klaxons"]},"tags":[]},
+{"id":"fr:klaxonner:verb","lemma":"klaxonner","pos":"verb","forms":{"cond.pres.1.pl":["klaxonnerions"],"cond.pres.1.sg":["klaxonnerais"],"cond.pres.2.pl":["klaxonneriez"],"cond.pres.2.sg":["klaxonnerais"],"cond.pres.3.pl":["klaxonneraient"],"cond.pres.3.sg":["klaxonnerait"],"imp.pres.1.pl":["klaxonnons"],"imp.pres.2.pl":["klaxonnez"],"imp.pres.2.sg":["klaxonne"],"ind.fut.1.pl":["klaxonnerons"],"ind.fut.1.sg":["klaxonnerai"],"ind.fut.2.pl":["klaxonnerez"],"ind.fut.2.sg":["klaxonneras"],"ind.fut.3.pl":["klaxonneront"],"ind.fut.3.sg":["klaxonnera"],"ind.impf.1.pl":["klaxonnions"],"ind.impf.1.sg":["klaxonnais"],"ind.impf.2.pl":["klaxonniez"],"ind.impf.2.sg":["klaxonnais"],"ind.impf.3.pl":["klaxonnaient"],"ind.impf.3.sg":["klaxonnait"],"ind.phist.1.pl":["klaxonnâmes"],"ind.phist.1.sg":["klaxonnai"],"ind.phist.2.pl":["klaxonnâtes"],"ind.phist.2.sg":["klaxonnas"],"ind.phist.3.pl":["klaxonnèrent"],"ind.phist.3.sg":["klaxonna"],"ind.pres.1.pl":["klaxonnons"],"ind.pres.1.sg":["klaxonne"],"ind.pres.2.pl":["klaxonnez"],"ind.pres.2.sg":["klaxonnes"],"ind.pres.3.pl":["klaxonnent"],"ind.pres.3.sg":["klaxonne"],"ptcp.past":["klaxonné"],"ptcp.pres":["klaxonnant"],"sub.impf.1.pl":["klaxonnassions"],"sub.impf.1.sg":["klaxonnasse"],"sub.impf.2.pl":["klaxonnassiez"],"sub.impf.2.sg":["klaxonnasses"],"sub.impf.3.pl":["klaxonnassent"],"sub.impf.3.sg":["klaxonnât"],"sub.pres.1.pl":["klaxonnions"],"sub.pres.1.sg":["klaxonne"],"sub.pres.2.pl":["klaxonniez"],"sub.pres.2.sg":["klaxonnes"],"sub.pres.3.pl":["klaxonnent"],"sub.pres.3.sg":["klaxonne"]},"tags":["aux:avoir"]},
+{"id":"fr:kleinéen:adj","lemma":"kleinéen","pos":"adj","forms":{"f.pl":["kleinéennes"],"f.sg":["kleinéenne"],"m.pl":["kleinéens"]},"tags":[]},
+{"id":"fr:klephte:noun:m","lemma":"klephte","pos":"noun","gender":"m","forms":{"pl":["klephtes"]},"tags":[]},
+{"id":"fr:kleptocratie:noun:f","lemma":"kleptocratie","pos":"noun","gender":"f","forms":{"pl":["kleptocraties"]},"tags":[]},
+{"id":"fr:kleptomane:noun:mf","lemma":"kleptomane","pos":"noun","gender":"mf","forms":{"pl":["kleptomanes"]},"tags":[]},
+{"id":"fr:kleptomanie:noun:f","lemma":"kleptomanie","pos":"noun","gender":"f","forms":{},"tags":[]},
+{"id":"fr:klezmer:noun:m","lemma":"klezmer","pos":"noun","gender":"m","forms":{"pl":["klezmers"]},"tags":[]},
+{"id":"fr:klingon:adj","lemma":"klingon","pos":"adj","forms":{"f.pl":["klingonnes"],"f.sg":["klingonne"],"m.pl":["klingons"]},"tags":[]},
+{"id":"fr:klingon:noun:m","lemma":"klingon","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:klossowskien:adj","lemma":"klossowskien","pos":"adj","forms":{"f.pl":["klossowskiennes"],"f.sg":["klossowskienne"],"m.pl":["klossowskiens"]},"tags":[]},
+{"id":"fr:klystron:noun:m","lemma":"klystron","pos":"noun","gender":"m","forms":{"pl":["klystrons"]},"tags":[]}
+]

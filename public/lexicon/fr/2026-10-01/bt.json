@@ -1,0 +1,6 @@
+[
+{"id":"fr:BTP:noun:m","lemma":"BTP","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:b*t*:noun:m","lemma":"b*t*","pos":"noun","gender":"m","forms":{"pl":["b*t*s"]},"tags":[]},
+{"id":"fr:b*t*rd:noun:m","lemma":"b*t*rd","pos":"noun","gender":"m","forms":{"pl":["b*t*rds"]},"tags":[]},
+{"id":"fr:bte:noun:m","lemma":"bte","pos":"noun","gender":"m","forms":{"pl":["bᵗᵉˢ"]},"tags":[]}
+]

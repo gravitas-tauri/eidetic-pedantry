@@ -1,0 +1,7 @@
+[
+{"id":"fr:M'sieur:noun:m","lemma":"M'sieur","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:MST:noun:f","lemma":"MST","pos":"noun","gender":"f","forms":{"pl":["MST"]},"tags":[]},
+{"id":"fr:m'sieu:noun:m","lemma":"m'sieu","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:m'sieur:noun:m","lemma":"m'sieur","pos":"noun","gender":"m","forms":{"pl":["m'sieurs"]},"tags":[]},
+{"id":"fr:ms.:noun:m","lemma":"ms.","pos":"noun","gender":"m","forms":{"pl":["ms."]},"tags":[]}
+]

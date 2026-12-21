@@ -1,0 +1,7 @@
+[
+{"id":"fr:suage:noun:m","lemma":"suage","pos":"noun","gender":"m","forms":{"pl":["suages"]},"tags":[]},
+{"id":"fr:suaire:noun:m","lemma":"suaire","pos":"noun","gender":"m","forms":{"pl":["suaires"]},"tags":[]},
+{"id":"fr:suant:adj","lemma":"suant","pos":"adj","forms":{"f.pl":["suantes"],"f.sg":["suante"],"m.pl":["suants"]},"tags":[]},
+{"id":"fr:suave:adj","lemma":"suave","pos":"adj","forms":{"pl":["suaves"]},"tags":[]},
+{"id":"fr:suavité:noun:m","lemma":"suavité","pos":"noun","gender":"m","forms":{"pl":["suavités"]},"tags":[]}
+]

@@ -1,0 +1,10 @@
+[
+{"id":"fr:PADS:noun:m","lemma":"PADS","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:padan:adj","lemma":"padan","pos":"adj","forms":{"f.pl":["padanes"],"f.sg":["padane"],"m.pl":["padans"]},"tags":[]},
+{"id":"fr:paddock:noun:m","lemma":"paddock","pos":"noun","gender":"m","forms":{"pl":["paddocks"]},"tags":[]},
+{"id":"fr:paddy:noun:m","lemma":"paddy","pos":"noun","gender":"m","forms":{"pl":["paddys"]},"tags":[]},
+{"id":"fr:padichah:noun:m","lemma":"padichah","pos":"noun","gender":"m","forms":{"pl":["padichahs"]},"tags":[]},
+{"id":"fr:padine:noun:f","lemma":"padine","pos":"noun","gender":"f","forms":{"pl":["padines"]},"tags":[]},
+{"id":"fr:padma:noun:m","lemma":"padma","pos":"noun","gender":"m","forms":{"pl":["padmas"]},"tags":[]},
+{"id":"fr:padna:noun:mf","lemma":"padna","pos":"noun","gender":"mf","forms":{"pl":["padnas"]},"tags":[]}
+]

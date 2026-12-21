@@ -1,0 +1,13 @@
+[
+{"id":"fr:pampa:noun:f","lemma":"pampa","pos":"noun","gender":"f","forms":{"pl":["pampas"]},"tags":[]},
+{"id":"fr:pamphlet:noun:m","lemma":"pamphlet","pos":"noun","gender":"m","forms":{"pl":["pamphlets"]},"tags":[]},
+{"id":"fr:pamphlétaire:noun:mf","lemma":"pamphlétaire","pos":"noun","gender":"mf","forms":{"pl":["pamphlétaires"]},"tags":[]},
+{"id":"fr:pampille:noun:f","lemma":"pampille","pos":"noun","gender":"f","forms":{"pl":["pampilles"]},"tags":[]},
+{"id":"fr:pamplemousse:noun:m","lemma":"pamplemousse","pos":"noun","gender":"m","forms":{"pl":["pamplemousses"]},"tags":[]},
+{"id":"fr:pamplemoussier:adj","lemma":"pamplemoussier","pos":"adj","forms":{"f.pl":["pamplemoussières"],"f.sg":["pamplemoussière"],"m.pl":["pamplemoussiers"]},"tags":[]},
+{"id":"fr:pamplemoussier:noun:m","lemma":"pamplemoussier","pos":"noun","gender":"m","forms":{"pl":["pamplemoussiers"]},"tags":[]},
+{"id":"fr:pampre:noun:m","lemma":"pampre","pos":"noun","gender":"m","forms":{"pl":["pampres"]},"tags":[]},
+{"id":"fr:pamé:adj","lemma":"pamé","pos":"adj","forms":{},"tags":[]},
+{"id":"fr:pâmer:verb","lemma":"pâmer","pos":"verb","forms":{"cond.pres.1.pl":["pâmerions"],"cond.pres.1.sg":["pâmerais"],"cond.pres.2.pl":["pâmeriez"],"cond.pres.2.sg":["pâmerais"],"cond.pres.3.pl":["pâmeraient"],"cond.pres.3.sg":["pâmerait"],"imp.pres.1.pl":["pâmons"],"imp.pres.2.pl":["pâmez"],"imp.pres.2.sg":["pâme"],"ind.fut.1.pl":["pâmerons"],"ind.fut.1.sg":["pâmerai"],"ind.fut.2.pl":["pâmerez"],"ind.fut.2.sg":["pâmeras"],"ind.fut.3.pl":["pâmeront"],"ind.fut.3.sg":["pâmera"],"ind.impf.1.pl":["pâmions"],"ind.impf.1.sg":["pâmais"],"ind.impf.2.pl":["pâmiez"],"ind.impf.2.sg":["pâmais"],"ind.impf.3.pl":["pâmaient"],"ind.impf.3.sg":["pâmait"],"ind.phist.1.pl":["pâmâmes"],"ind.phist.1.sg":["pâmai"],"ind.phist.2.pl":["pâmâtes"],"ind.phist.2.sg":["pâmas"],"ind.phist.3.pl":["pâmèrent"],"ind.phist.3.sg":["pâma"],"ind.pres.1.pl":["pâmons"],"ind.pres.1.sg":["pâme"],"ind.pres.2.pl":["pâmez"],"ind.pres.2.sg":["pâmes"],"ind.pres.3.pl":["pâment"],"ind.pres.3.sg":["pâme"],"ptcp.past":["pâmé"],"ptcp.pres":["pâmant"],"sub.impf.1.pl":["pâmassions"],"sub.impf.1.sg":["pâmasse"],"sub.impf.2.pl":["pâmassiez"],"sub.impf.2.sg":["pâmasses"],"sub.impf.3.pl":["pâmassent"],"sub.impf.3.sg":["pâmât"],"sub.pres.1.pl":["pâmions"],"sub.pres.1.sg":["pâme"],"sub.pres.2.pl":["pâmiez"],"sub.pres.2.sg":["pâmes"],"sub.pres.3.pl":["pâment"],"sub.pres.3.sg":["pâme"]},"tags":["aux:avoir","reflexive"]},
+{"id":"fr:pâmoison:noun:f","lemma":"pâmoison","pos":"noun","gender":"f","forms":{"pl":["pâmoisons"]},"tags":[]}
+]

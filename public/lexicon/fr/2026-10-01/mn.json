@@ -1,0 +1,7 @@
+[
+{"id":"fr:MNS:noun:m","lemma":"MNS","pos":"noun","gender":"m","forms":{"pl":["MNS"]},"tags":[]},
+{"id":"fr:mnémonique:adj","lemma":"mnémonique","pos":"adj","forms":{"pl":["mnémoniques"]},"tags":[]},
+{"id":"fr:mnémonique:noun:mf","lemma":"mnémonique","pos":"noun","gender":"mf","forms":{"pl":["mnémoniques"]},"tags":[]},
+{"id":"fr:mnémotechnie:noun:f","lemma":"mnémotechnie","pos":"noun","gender":"f","forms":{"pl":["mnémotechnies"]},"tags":[]},
+{"id":"fr:mnémotechnique:adj","lemma":"mnémotechnique","pos":"adj","forms":{"pl":["mnémotechniques"]},"tags":[]}
+]

@@ -1,0 +1,15 @@
+[
+{"id":"fr:EO:noun:m","lemma":"EO","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:éocène:adj","lemma":"éocène","pos":"adj","forms":{"pl":["éocènes"]},"tags":[]},
+{"id":"fr:éolien:adj","lemma":"éolien","pos":"adj","forms":{"f.pl":["éoliennes"],"f.sg":["éolienne"],"m.pl":["éoliens"]},"tags":[]},
+{"id":"fr:éolienne:noun:f","lemma":"éolienne","pos":"noun","gender":"f","forms":{"pl":["éoliennes"]},"tags":[]},
+{"id":"fr:éolipile:noun:f","lemma":"éolipile","pos":"noun","gender":"f","forms":{"pl":["éolipiles"]},"tags":[]},
+{"id":"fr:éolipyle:noun:m","lemma":"éolipyle","pos":"noun","gender":"m","forms":{"pl":["éolipyles"]},"tags":[]},
+{"id":"fr:éolithe:noun:f","lemma":"éolithe","pos":"noun","gender":"f","forms":{"pl":["éolithes"]},"tags":[]},
+{"id":"fr:éon:noun:m","lemma":"éon","pos":"noun","gender":"m","forms":{"pl":["éons"]},"tags":[]},
+{"id":"fr:éonisme:noun:m","lemma":"éonisme","pos":"noun","gender":"m","forms":{"pl":["éonismes"]},"tags":[]},
+{"id":"fr:éosine:noun:f","lemma":"éosine","pos":"noun","gender":"f","forms":{"pl":["éosines"]},"tags":[]},
+{"id":"fr:éosinophile:adj","lemma":"éosinophile","pos":"adj","forms":{"pl":["éosinophiles"]},"tags":[]},
+{"id":"fr:éosinophile:noun:m","lemma":"éosinophile","pos":"noun","gender":"m","forms":{"pl":["éosinophiles"]},"tags":[]},
+{"id":"fr:éosinophilie:noun:f","lemma":"éosinophilie","pos":"noun","gender":"f","forms":{"pl":["éosinophilies"]},"tags":[]}
+]

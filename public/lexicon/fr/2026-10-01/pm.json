@@ -1,0 +1,7 @@
+[
+{"id":"fr:PMA:noun:f","lemma":"PMA","pos":"noun","gender":"f","forms":{},"tags":[]},
+{"id":"fr:PMA:noun:m","lemma":"PMA","pos":"noun","gender":"m","forms":{"pl":["PMA"]},"tags":[]},
+{"id":"fr:PME:noun:f","lemma":"PME","pos":"noun","gender":"f","forms":{"pl":["PME"]},"tags":[]},
+{"id":"fr:PMU:noun:m","lemma":"PMU","pos":"noun","gender":"m","forms":{"pl":["PMU"]},"tags":[]},
+{"id":"fr:pm:noun:mf","lemma":"pm","pos":"noun","gender":"mf","forms":{"pl":["pm"]},"tags":[]}
+]

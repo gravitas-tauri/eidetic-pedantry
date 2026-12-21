@@ -1,0 +1,11 @@
+[
+{"id":"fr:byblien:adj","lemma":"byblien","pos":"adj","forms":{"f.pl":["bybliennes"],"f.sg":["byblienne"],"m.pl":["bybliens"]},"tags":[]},
+{"id":"fr:byronien:adj","lemma":"byronien","pos":"adj","forms":{"f.pl":["byroniennes"],"f.sg":["byronienne"],"m.pl":["byroniens"]},"tags":[]},
+{"id":"fr:byronisme:noun:m","lemma":"byronisme","pos":"noun","gender":"m","forms":{"pl":["byronismes"]},"tags":[]},
+{"id":"fr:byssinose:noun:f","lemma":"byssinose","pos":"noun","gender":"f","forms":{"pl":["byssinoses"]},"tags":[]},
+{"id":"fr:byzantin:adj","lemma":"byzantin","pos":"adj","forms":{"f.pl":["byzantines"],"f.sg":["byzantine"],"m.pl":["byzantins"]},"tags":[]},
+{"id":"fr:byzantinisme:noun:m","lemma":"byzantinisme","pos":"noun","gender":"m","forms":{"pl":["byzantinismes"]},"tags":[]},
+{"id":"fr:byzantiniste:noun:m","lemma":"byzantiniste","pos":"noun","gender":"m","forms":{"pl":["byzantinistes"]},"tags":[]},
+{"id":"fr:byzantinologie:noun:f","lemma":"byzantinologie","pos":"noun","gender":"f","forms":{"pl":["byzantinologies"]},"tags":[]},
+{"id":"fr:byzantinologue:noun:mf","lemma":"byzantinologue","pos":"noun","gender":"mf","forms":{"pl":["byzantinologues"]},"tags":[]}
+]

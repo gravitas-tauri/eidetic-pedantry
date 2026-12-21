@@ -1,0 +1,8 @@
+[
+{"id":"fr:wu:noun:m","lemma":"wu","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:wuhanais:adj","lemma":"wuhanais","pos":"adj","forms":{"f.pl":["wuhanaises"],"f.sg":["wuhanaise"],"m.pl":["wuhanais"]},"tags":[]},
+{"id":"fr:wulfénite:noun:f","lemma":"wulfénite","pos":"noun","gender":"f","forms":{"pl":["wulfénites"]},"tags":[]},
+{"id":"fr:wurtembergeois:adj","lemma":"wurtembergeois","pos":"adj","forms":{"f.pl":["wurtembergeoises"],"f.sg":["wurtembergeoise"],"m.pl":["wurtembergeois"]},"tags":[]},
+{"id":"fr:wustite:noun:f","lemma":"wustite","pos":"noun","gender":"f","forms":{"pl":["wustites"]},"tags":[]},
+{"id":"fr:wüstite:noun:f","lemma":"wüstite","pos":"noun","gender":"f","forms":{"pl":["wüstites"]},"tags":[]}
+]

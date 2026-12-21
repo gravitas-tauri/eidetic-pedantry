@@ -1,0 +1,11 @@
+[
+{"id":"fr:IA:noun:f","lemma":"IA","pos":"noun","gender":"f","forms":{},"tags":[]},
+{"id":"fr:IAG:noun:f","lemma":"IAG","pos":"noun","gender":"f","forms":{"pl":["IAG"]},"tags":[]},
+{"id":"fr:iahvéiste:noun:mf","lemma":"iahvéiste","pos":"noun","gender":"mf","forms":{"pl":["iahvéistes"]},"tags":[]},
+{"id":"fr:iambe:noun:m","lemma":"iambe","pos":"noun","gender":"m","forms":{"pl":["iambes"]},"tags":[]},
+{"id":"fr:iambique:adj","lemma":"iambique","pos":"adj","forms":{"pl":["iambiques"]},"tags":[]},
+{"id":"fr:iatrogène:adj","lemma":"iatrogène","pos":"adj","forms":{"pl":["iatrogènes"]},"tags":[]},
+{"id":"fr:iatrogénique:adj","lemma":"iatrogénique","pos":"adj","forms":{"pl":["iatrogéniques"]},"tags":[]},
+{"id":"fr:ïambe:noun:m","lemma":"ïambe","pos":"noun","gender":"m","forms":{"pl":["ïambes"]},"tags":[]},
+{"id":"fr:ïambique:adj","lemma":"ïambique","pos":"adj","forms":{"pl":["ïambiques"]},"tags":[]}
+]

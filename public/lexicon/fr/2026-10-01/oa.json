@@ -1,0 +1,5 @@
+[
+{"id":"fr:oasien:adj","lemma":"oasien","pos":"adj","forms":{"f.pl":["oasiennes"],"f.sg":["oasienne"],"m.pl":["oasiens"]},"tags":[]},
+{"id":"fr:oasien:noun:m","lemma":"oasien","pos":"noun","gender":"m","forms":{"pl":["oasiens"]},"tags":[]},
+{"id":"fr:oasis:noun:f","lemma":"oasis","pos":"noun","gender":"f","forms":{"pl":["oasis"]},"tags":[]}
+]

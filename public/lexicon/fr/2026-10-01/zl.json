@@ -1,0 +1,7 @@
+[
+{"id":"fr:Zlinois:noun:m","lemma":"Zlinois","pos":"noun","gender":"m","forms":{"pl":["Zlinois"]},"tags":[]},
+{"id":"fr:zlabia:noun:f","lemma":"zlabia","pos":"noun","gender":"f","forms":{"pl":["zlabias"]},"tags":[]},
+{"id":"fr:zlatanmania:noun:f","lemma":"zlatanmania","pos":"noun","gender":"f","forms":{},"tags":[]},
+{"id":"fr:zlinois:adj","lemma":"zlinois","pos":"adj","forms":{"f.pl":["zlinoises"],"f.sg":["zlinoise"],"m.pl":["zlinois"]},"tags":[]},
+{"id":"fr:zloty:noun:m","lemma":"zloty","pos":"noun","gender":"m","forms":{"pl":["zlotys"]},"tags":[]}
+]

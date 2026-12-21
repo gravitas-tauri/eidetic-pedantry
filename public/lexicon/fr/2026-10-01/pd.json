@@ -1,0 +1,10 @@
+[
+{"id":"fr:PD:noun:m","lemma":"PD","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:PDG:noun:mf","lemma":"PDG","pos":"noun","gender":"mf","forms":{"pl":["PDG"]},"tags":[]},
+{"id":"fr:PDP:noun:f","lemma":"PDP","pos":"noun","gender":"f","forms":{"pl":["PDPs"]},"tags":[]},
+{"id":"fr:PDQ:noun:m","lemma":"PDQ","pos":"noun","gender":"m","forms":{"pl":["PDQs"]},"tags":[]},
+{"id":"fr:PDS:noun:m","lemma":"PDS","pos":"noun","gender":"m","forms":{"pl":["PDSs"]},"tags":[]},
+{"id":"fr:PDSC:noun:m","lemma":"PDSC","pos":"noun","gender":"m","forms":{"pl":["PDSCs"]},"tags":[]},
+{"id":"fr:PDSF:noun:m","lemma":"PDSF","pos":"noun","gender":"m","forms":{"pl":["PDSFs"]},"tags":[]},
+{"id":"fr:PdP:noun:f","lemma":"PdP","pos":"noun","gender":"f","forms":{"pl":["PdPs"]},"tags":[]}
+]

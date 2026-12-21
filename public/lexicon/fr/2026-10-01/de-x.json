@@ -1,0 +1,15 @@
+[
+{"id":"fr:d'exception:adj","lemma":"d'exception","pos":"adj","forms":{},"tags":[]},
+{"id":"fr:dexaméthasone:noun:f","lemma":"dexaméthasone","pos":"noun","gender":"f","forms":{"pl":["dexaméthasones"]},"tags":[]},
+{"id":"fr:dextralité:noun:f","lemma":"dextralité","pos":"noun","gender":"f","forms":{"pl":["dextralités"]},"tags":[]},
+{"id":"fr:dextrane:noun:m","lemma":"dextrane","pos":"noun","gender":"m","forms":{"pl":["dextranes"]},"tags":[]},
+{"id":"fr:dextre:adj","lemma":"dextre","pos":"adj","forms":{"pl":["dextres"]},"tags":[]},
+{"id":"fr:dextrine:noun:f","lemma":"dextrine","pos":"noun","gender":"f","forms":{"pl":["dextrines"]},"tags":[]},
+{"id":"fr:dextrocardie:noun:f","lemma":"dextrocardie","pos":"noun","gender":"f","forms":{"pl":["dextrocardies"]},"tags":[]},
+{"id":"fr:dextrochere:noun:m","lemma":"dextrochere","pos":"noun","gender":"m","forms":{"pl":["dextrocheres"]},"tags":[]},
+{"id":"fr:dextrochère:noun:m","lemma":"dextrochère","pos":"noun","gender":"m","forms":{"pl":["dextrochères"]},"tags":[]},
+{"id":"fr:dextrogyre:adj","lemma":"dextrogyre","pos":"adj","forms":{"pl":["dextrogyres"]},"tags":[]},
+{"id":"fr:dextrométhorphane:noun:m","lemma":"dextrométhorphane","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:dextrose:noun:m","lemma":"dextrose","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:dextérité:noun:f","lemma":"dextérité","pos":"noun","gender":"f","forms":{"pl":["dextérités"]},"tags":[]}
+]

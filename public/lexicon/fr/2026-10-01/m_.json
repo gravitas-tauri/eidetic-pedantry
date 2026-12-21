@@ -1,0 +1,11 @@
+[
+{"id":"fr:M.16:noun:m","lemma":"M.16","pos":"noun","gender":"m","forms":{"pl":["M.16s"]},"tags":[]},
+{"id":"fr:M.:noun:m","lemma":"M.","pos":"noun","gender":"m","forms":{"pl":["MM."]},"tags":[]},
+{"id":"fr:M16:noun:m","lemma":"M16","pos":"noun","gender":"m","forms":{"pl":["M16s"]},"tags":[]},
+{"id":"fr:Mʳ:noun:m","lemma":"Mʳ","pos":"noun","gender":"m","forms":{"pl":["Mʳˢ"]},"tags":[]},
+{"id":"fr:Mʳˢ:noun:m","lemma":"Mʳˢ","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:Mᵐᵉ:noun:f","lemma":"Mᵐᵉ","pos":"noun","gender":"f","forms":{"pl":["Mᵐᵉˢ"]},"tags":[]},
+{"id":"fr:Mᵐᵉˢ:noun:f","lemma":"Mᵐᵉˢ","pos":"noun","gender":"f","forms":{},"tags":[]},
+{"id":"fr:m:noun:m","lemma":"m","pos":"noun","gender":"m","forms":{"pl":["m"]},"tags":[]},
+{"id":"fr:m̂:adj","lemma":"m̂","pos":"adj","forms":{},"tags":[]}
+]

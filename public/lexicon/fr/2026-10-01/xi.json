@@ -1,0 +1,12 @@
+[
+{"id":"fr:Xiongnu:noun:mf","lemma":"Xiongnu","pos":"noun","gender":"mf","forms":{},"tags":[]},
+{"id":"fr:xi:noun:m","lemma":"xi","pos":"noun","gender":"m","forms":{"pl":["xi","xis"]},"tags":[]},
+{"id":"fr:xiang:noun:m","lemma":"xiang","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:xiongnu:adj","lemma":"xiongnu","pos":"adj","forms":{},"tags":[]},
+{"id":"fr:xiphisternal:adj","lemma":"xiphisternal","pos":"adj","forms":{"f.pl":["xiphisternales"],"f.sg":["xiphisternale"],"m.pl":["xiphisternaux"]},"tags":[]},
+{"id":"fr:xipho:noun:m","lemma":"xipho","pos":"noun","gender":"m","forms":{"pl":["xiphos"]},"tags":[]},
+{"id":"fr:xiphonite:noun:f","lemma":"xiphonite","pos":"noun","gender":"f","forms":{},"tags":[]},
+{"id":"fr:xiphophore:noun:m","lemma":"xiphophore","pos":"noun","gender":"m","forms":{"pl":["xiphophores"]},"tags":[]},
+{"id":"fr:xiphoïde:adj","lemma":"xiphoïde","pos":"adj","forms":{"pl":["xiphoïdes"]},"tags":[]},
+{"id":"fr:xiphoïdien:adj","lemma":"xiphoïdien","pos":"adj","forms":{"f.pl":["xiphoïdiennes"],"f.sg":["xiphoïdienne"],"m.pl":["xiphoïdiens"]},"tags":[]}
+]

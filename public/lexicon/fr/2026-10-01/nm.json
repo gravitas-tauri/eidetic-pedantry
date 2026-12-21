@@ -1,0 +1,8 @@
+[
+{"id":"fr:N.M.:noun:m","lemma":"N.M.","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:N/M:noun:m","lemma":"N/M","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:NM:noun:m","lemma":"NM","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:NMP:noun:f","lemma":"NMP","pos":"noun","gender":"f","forms":{"pl":["NMPs"]},"tags":[]},
+{"id":"fr:NMP:noun:m","lemma":"NMP","pos":"noun","gender":"m","forms":{"pl":["NMPs"]},"tags":["plural-only"]},
+{"id":"fr:NMT:noun:m","lemma":"NMT","pos":"noun","gender":"m","forms":{"pl":["NMT"]},"tags":[]}
+]

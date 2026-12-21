@@ -1,0 +1,17 @@
+[
+{"id":"fr:Kurde:noun:mf","lemma":"Kurde","pos":"noun","gender":"mf","forms":{"pl":["Kurdes"]},"tags":[]},
+{"id":"fr:Kushan:noun:m","lemma":"Kushan","pos":"noun","gender":"m","forms":{"pl":["Kushans"]},"tags":[]},
+{"id":"fr:ku:noun:m","lemma":"ku","pos":"noun","gender":"m","forms":{"pl":["kus"]},"tags":[]},
+{"id":"fr:kufique:adj","lemma":"kufique","pos":"adj","forms":{"pl":["kufiques"]},"tags":[]},
+{"id":"fr:kugelhof:noun:m","lemma":"kugelhof","pos":"noun","gender":"m","forms":{"pl":["kugelhofs"]},"tags":[]},
+{"id":"fr:kuhnien:adj","lemma":"kuhnien","pos":"adj","forms":{},"tags":[]},
+{"id":"fr:kummel:noun:m","lemma":"kummel","pos":"noun","gender":"m","forms":{"pl":["kummels"]},"tags":[]},
+{"id":"fr:kumquat:noun:m","lemma":"kumquat","pos":"noun","gender":"m","forms":{"pl":["kumquats"]},"tags":[]},
+{"id":"fr:kuna:noun:mf","lemma":"kuna","pos":"noun","gender":"mf","forms":{"pl":["kunas"]},"tags":[]},
+{"id":"fr:kung-fu:noun:m","lemma":"kung-fu","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:kurde:adj","lemma":"kurde","pos":"adj","forms":{"pl":["kurdes"]},"tags":[]},
+{"id":"fr:kurde:noun:m","lemma":"kurde","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:kurdophone:adj","lemma":"kurdophone","pos":"adj","forms":{"pl":["kurdophones"]},"tags":[]},
+{"id":"fr:kurdophone:noun:mf","lemma":"kurdophone","pos":"noun","gender":"mf","forms":{"pl":["kurdophones"]},"tags":[]},
+{"id":"fr:kushan:adj","lemma":"kushan","pos":"adj","forms":{"f.pl":["kushanes"],"f.sg":["kushane"],"m.pl":["kushans"]},"tags":[]}
+]
