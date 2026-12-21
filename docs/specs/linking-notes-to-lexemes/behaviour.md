@@ -62,7 +62,7 @@ flowchart TD
 2. **Script** downloads `raw-wiktextract-data.jsonl.gz` (2.9 GB) from kaikki.org into `data-src/`, which git ignores, and shows progress. It skips the download if a file with the same source date is already there.
 3. **Script** reads the file line by line and keeps French single-word nouns, verbs and adjectives that are headwords. From each it keeps only the [lexeme fields](#lexemes): no meanings, pronunciation or etymology.
 4. **Script** writes [the published files](#published-files) to `public/lexicon/fr/`: `manifest.json` and one file per two-letter start, under `2026-10-01/`, for example `oa.json`, `pr.json`, `re-a.json`.
-5. **Script** shows a summary: "French lexicon 2026-10-01: 44,315 nouns, 7,919 verbs, 18,377 adjectives in 650 files, 19.2 MB. Skipped: 10,717,404 other languages, 19,044 other parts of speech, 300,257 inflected-form entries, 13,345 phrases, 241 nouns with no gender." It lists any inflected forms it could not map. It then runs the [coverage check](#coverage-check) on every CSV in `data/fr-*/` and shows "Coverage data/fr-de/a-plus-2-unite-2.csv: 55 of 71 found (3 several matches, 11 not words, 5 not found, 0 disagreements)." with the rows not found.
+5. **Script** shows a summary: "French lexicon 2026-10-01: 44,315 nouns, 7,908 verbs, 18,377 adjectives in 650 files, 19.2 MB. Skipped: 10,717,404 other languages, 19,044 other parts of speech, 300,268 inflected-form entries, 13,345 phrases, 241 nouns with no gender." It lists any inflected forms it could not map. It then runs the [coverage check](#coverage-check) on every CSV in `data/fr-*/` and shows "Coverage data/fr-de/a-plus-2-unite-2.csv: 55 of 71 found (3 several matches, 11 not words, 5 not found, 0 disagreements)." with the rows not found.
 6. **Maintainer** reads the coverage report and commits `public/lexicon/fr/`.
 
 **End.** The next deploy publishes French lexicon version `2026-10-01`. Devices start using it at their next online start (J6).
@@ -312,14 +312,16 @@ flowchart TD
 | Part of speech | ID | Fields kept |
 | --- | --- | --- |
 | Noun | `fr:livre:noun:f` (language, lemma, part of speech, gender) | Gender (masculine, feminine or both) and plurals |
-| Verb | `fr:produire:verb` | Simple tenses in every mood, present and past participles, auxiliary (*être* or *avoir*), pronominal, irregular |
-| Adjective | `fr:marocain:adj` | Feminine and plural forms |
+| Verb | `fr:produire:verb` | Simple tenses in every mood, present and past participles, auxiliary (*être* or *avoir*), reflexive, reflexive-only, irregular |
+| Adjective | `fr:marocain:adj` | Feminine and plural forms, and irregular comparative and superlative (*bon*: *meilleur*, *le meilleur*) |
 
 - **IDs survive updates.** An ID depends only on these values, so it stays the same as long as Wiktionary keeps the word's lemma, part of speech and gender.
 - **Merged entries.** Two Wiktionary entries with the same ID become one lexeme with every form from both.
 - **Several forms per feature are allowed,** such as two plurals.
 - **Compound tenses are left out.** [Language packs](https://github.com/gravitas-tauri/eidetic-pedantry/issues/24) build them from the auxiliary and the participle.
 - **Also left out:** proper nouns, phrases and other parts of speech.
+- **A reflexive verb is one lexeme.** *se perdre* is the lexeme *perdre*, tagged reflexive. A reflexive-only verb such as *se fier* or *s'évanouir* keeps its forms with the pronoun, as Wiktionary gives them (*me fie*, *nous fions*, *fions-nous*). Other verbs keep their plain forms only (*cherche*, not *me cherche*). Drills build the reflexive forms.
+- **A past participle that Wiktionary lists as its own verb,** such as *dit* or *accusé*, is left out. It belongs to its verb (*dire*, *accuser*).
 
 ### Cleaning rules
 
@@ -331,12 +333,12 @@ Before matching, the target text is cleaned. The rules for each language are par
 | `la livre` | livre | feminine |
 | `marocain/marocaine (adj.)` | marocain | adjective |
 | `produire qc` | produire | verb |
-| `se perdre (dans qc)` | perdre | verb, pronominal |
+| `se perdre (dans qc)` | perdre | verb, reflexive |
 | `l'artisan (m.) / l'artisane (f.)` | artisan | noun, masculine |
 | `ne ... pas ... pour autant` | (none) | not a word |
 
 - Leading articles are removed: *le*, *la*, *l'*, *les*, *un*, *une*, *des*.
-- *se* and *s'* are removed and mark a pronominal verb.
+- *se* and *s'* are removed and mark a reflexive verb.
 - Annotations in brackets are removed and kept as hints.
 - *qn*, *qc* and *qn/qc* mark a verb.
 - For *a/b*, the first word is used.

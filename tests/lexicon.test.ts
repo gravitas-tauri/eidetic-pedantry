@@ -86,13 +86,13 @@ describe('fromWiktextract', () => {
           'ptcp.pres': ['produisant'], 'ptcp.past': ['produit'], 'ind.pres.1.pl': ['produisons'], 'ind.phist.1.sg': ['produisis'],
           'cond.pres.3.sg': ['produirait'], 'sub.pres.1.sg': ['produise'], 'imp.pres.2.pl': ['produisez'],
         },
-        tags: ['aux:avoir', 'pronominal', 'irregular'],
+        tags: ['aux:avoir', 'reflexive', 'irregular'],
       },
       unmapped: ['verb: dialectal first-person plural subjunctive'],
     })
   })
 
-  it('keeps the forms of a pronominal-only verb, with their pronouns', () => {
+  it('keeps the forms of a reflexive-only verb, with their pronouns', () => {
     const fier = {
       word: 'fier', pos: 'verb', lang_code: 'fr', senses: [{ tags: ['pronominal'] }],
       forms: [
@@ -111,12 +111,12 @@ describe('fromWiktextract', () => {
       lexeme: {
         id: 'fr:fier:verb', lemma: 'fier', pos: 'verb',
         forms: { 'ptcp.past': ['fié'], 'ind.pres.1.sg': ['me fie'], 'ind.pres.1.pl': ['nous fions'], 'ptcp.pres': ['se fiant'], 'ind.phist.1.pl': ['nous fiâmes'] },
-        tags: ['pronominal', 'pronominal-only', 'aux:etre'],
+        tags: ['reflexive', 'reflexive-only', 'aux:etre'],
       },
     })
   })
 
-  it('ignores the pronominal table of a verb that also has a plain one', () => {
+  it('ignores the reflexive table of a verb that also has a plain one', () => {
     const chercher = {
       word: 'chercher', pos: 'verb', lang_code: 'fr', senses: [{}],
       forms: [
@@ -125,7 +125,7 @@ describe('fromWiktextract', () => {
         { form: 'me cherche', tags: ['first-person', 'indicative', 'present', 'reflexive', 'singular'] },
       ],
     }
-    expect(fromWiktextract(chercher, 'fr')).toMatchObject({ kind: 'kept', unmapped: [], lexeme: { forms: { 'ind.pres.1.sg': ['cherche'] }, tags: ['pronominal'] } })
+    expect(fromWiktextract(chercher, 'fr')).toMatchObject({ kind: 'kept', unmapped: [], lexeme: { forms: { 'ind.pres.1.sg': ['cherche'] }, tags: ['reflexive'] } })
   })
 
   it('keeps adjective forms other than the lemma', () => {
@@ -134,13 +134,13 @@ describe('fromWiktextract', () => {
       forms: [
         { form: 'bel', tags: ['before-vowel', 'masculine', 'singular'] }, { form: 'belle', tags: ['feminine'] },
         { form: 'beaux', tags: ['masculine', 'plural'] }, { form: 'belles', tags: ['feminine', 'plural'] },
-        { form: 'beau', tags: ['masculine', 'singular'] }, { form: 'plus beau', tags: ['comparative'] },
+        { form: 'beau', tags: ['masculine', 'singular'] }, { form: 'plus beau', tags: ['comparative', 'rare'] },
       ],
     }
     expect(fromWiktextract(record, 'fr')).toEqual({
       kind: 'kept',
       lexeme: { id: 'fr:beau:adj', lemma: 'beau', pos: 'adj', forms: { 'm.sg.vowel': ['bel'], 'f.sg': ['belle'], 'm.pl': ['beaux'], 'f.pl': ['belles'] }, tags: [] },
-      unmapped: ['adj: comparative'],
+      unmapped: ['adj: comparative rare'],
     })
   })
 
@@ -149,6 +149,7 @@ describe('fromWiktextract', () => {
     [{ word: 'vite', pos: 'adv', lang_code: 'fr' }, { kind: 'skipped', reason: 'other-part-of-speech' }],
     [{ word: 'Maroc', pos: 'name', lang_code: 'fr' }, { kind: 'skipped', reason: 'other-part-of-speech' }],
     [{ word: 'livre', pos: 'verb', lang_code: 'fr', senses: [{ tags: ['form-of'], form_of: [{ word: 'livrer' }] }] }, { kind: 'skipped', reason: 'inflected-form' }],
+    [{ word: 'accusé', pos: 'verb', lang_code: 'fr', head_templates: [{ name: 'fr-past participle' }], senses: [{ tags: ['form-of'], form_of: [{ word: 'accuser' }] }, { glosses: ['marked'] }] }, { kind: 'skipped', reason: 'inflected-form' }],
     [noun('faire partie', 'f'), { kind: 'skipped', reason: 'multi-word' }],
     [{ word: 'chose', pos: 'noun', lang_code: 'fr', senses: [{}] }, { kind: 'skipped', reason: 'no-gender' }],
     [{ title: 'Oasis', redirect: 'oasis' }, { kind: 'skipped', reason: 'not-an-entry' }],
@@ -177,7 +178,8 @@ describe('feature keys', () => {
 
   it.each([
     [['feminine'], 'f.sg'], [['feminine', 'singular'], 'f.sg'], [['masculine', 'plural'], 'm.pl'],
-    [['plural'], 'pl'], [['before-vowel', 'masculine', 'singular'], 'm.sg.vowel'], [['before-vowel', 'feminine'], null], [['superlative'], null],
+    [['plural'], 'pl'], [['before-vowel', 'masculine', 'singular'], 'm.sg.vowel'], [['before-vowel', 'feminine'], null],
+    [['comparative'], 'comp'], [['superlative'], 'sup'], [['feminine', 'superlative'], null], [['feminine', 'obsolete'], null],
   ])('adjective %j is %s', (tags, key) => {
     expect(adjectiveFeatureKey(tags)).toBe(key)
   })
@@ -252,7 +254,7 @@ describe('French cleaning rules', () => {
     ['impérial/impériale / impériaux (m. pl. adj.)', { kind: 'word', lemma: 'impérial', hints: { pos: 'adj' } }],
     ['produire qc', { kind: 'word', lemma: 'produire', hints: { pos: 'verb' } }],
     ['caractériser qn/qc', { kind: 'word', lemma: 'caractériser', hints: { pos: 'verb' } }],
-    ['se perdre (dans qc)', { kind: 'word', lemma: 'perdre', hints: { pos: 'verb', pronominal: true } }],
+    ['se perdre (dans qc)', { kind: 'word', lemma: 'perdre', hints: { pos: 'verb', reflexive: true } }],
     ["l'artisan (m.) / l'artisane (f.)", { kind: 'word', lemma: 'artisan', hints: { gender: 'm', pos: 'noun' } }],
     ["l'Arabe (m./f.)", { kind: 'word', lemma: 'Arabe', hints: { gender: 'mf', pos: 'noun' } }],
     ['les travaux (m. pl.)', { kind: 'word', lemma: 'travaux', hints: { plural: true, gender: 'm', pos: 'noun' } }],

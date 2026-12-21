@@ -5,7 +5,7 @@ export interface Hints {
   pos?: PartOfSpeech
   gender?: Gender
   plural?: boolean
-  pronominal?: boolean
+  reflexive?: boolean
 }
 
 /** A note's target text reduced to the lemma to look up, or a phrase, which is never looked up. */
@@ -31,7 +31,7 @@ const prepositions = new Set(['de', 'à', "d'"])
 
 /**
  * French rules. Removes leading articles (*le*, *la*, *l'*, *les*, *un*,
- * *une*, *des*), *se* and *s'*, bracketed annotations and trailing *qn* or *qc*,
+ * *une*, *des*), the reflexive pronoun *se* or *s'*, bracketed annotations and trailing *qn* or *qc*,
  * and keeps what they say as hints. For *a/b* and *a / b* the first word is
  * used. Anything still containing a space or an ellipsis is not a word.
  */
@@ -80,7 +80,7 @@ export function cleanFrench(targetText: string): CleanedText {
   const reflexive = /^se\s+|^s'/i.exec(rest)
   if (reflexive) {
     rest = rest.slice(reflexive[0].length)
-    hints.pronominal = true
+    hints.reflexive = true
     hints.pos ??= 'verb'
   }
 

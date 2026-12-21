@@ -43,6 +43,10 @@ export function fromWiktextract(record: unknown, language: string): Conversion {
   if (senses.length && senses.every((sense) => 'form_of' in sense || strings(sense.tags).includes('form-of'))) {
     return { kind: 'skipped', reason: 'inflected-form' }
   }
+  // A past participle listed as a verb headword (*dit*, *accusé*) belongs to its verb (*dire*, *accuser*).
+  if (objects(record.head_templates).some((head) => typeof head.name === 'string' && head.name.endsWith('past participle'))) {
+    return { kind: 'skipped', reason: 'inflected-form' }
+  }
   if (/\s/.test(word)) return { kind: 'skipped', reason: 'multi-word' }
 
   const forms = objects(record.forms)
@@ -76,8 +80,8 @@ export function fromWiktextract(record: unknown, language: string): Conversion {
       if (partOfSpeech === 'verb') {
         const auxiliary = /^(?:s')?(avoir|être) \+ /.exec(text)
         if (auxiliary && formTags.includes('infinitive')) tags.push(`aux:${auxiliary[1] === 'être' ? 'etre' : 'avoir'}`)
-        // A pronominal-only verb, such as *se fier*, gives its forms with the pronoun.
-        if (formTags.length === 1 && formTags[0] === 'infinitive' && /^(se |s')/.test(text)) tags.push('pronominal', 'pronominal-only')
+        // A reflexive-only verb, such as *se fier*, gives its forms with the pronoun.
+        if (formTags.length === 1 && formTags[0] === 'infinitive' && /^(se |s')/.test(text)) tags.push('reflexive', 'reflexive-only')
         const plain = formTags.filter((tag) => tag !== 'reflexive')
         if (ignoredVerbForm(plain)) continue
         const key = verbFeatureKey(plain)
@@ -92,13 +96,13 @@ export function fromWiktextract(record: unknown, language: string): Conversion {
       }
     }
     if (partOfSpeech === 'verb') {
-      // Many verbs add a pronominal table (*se chercher*) to the plain one; keep
+      // Many verbs add a reflexive table (*se chercher*) to the plain one; keep
       // its forms only where the plain table has none, as for *se fier*.
       for (const [key, values] of Object.entries(reflexiveForms)) {
-        tags.push('pronominal')
+        tags.push('reflexive')
         if (!result[key]) for (const value of values) add(key, value)
       }
-      if (senseTags.has('reflexive') || senseTags.has('pronominal')) tags.push('pronominal')
+      if (senseTags.has('reflexive') || senseTags.has('pronominal')) tags.push('reflexive')
       if (categoryNames(record).some((name) => /irregular verbs$/i.test(name))) tags.push('irregular')
     }
   }
@@ -189,8 +193,14 @@ export function verbFeatureKey(tags: readonly string[]): string | null {
   return `${mood}.${tense}.${person}.${number}`
 }
 
-/** Feature key for an adjective form: `f.sg`, `m.pl`, `f.pl`, `pl` or `m.sg.vowel`. */
+/**
+ * Feature key for an adjective form: `f.sg`, `m.pl`, `f.pl`, `pl`,
+ * `m.sg.vowel`, or `comp` and `sup` for an irregular comparative or
+ * superlative (*meilleur*, *le meilleur*).
+ */
 export function adjectiveFeatureKey(tags: readonly string[]): string | null {
+  if (tags.length === 1 && tags[0] === 'comparative') return 'comp'
+  if (tags.length === 1 && tags[0] === 'superlative') return 'sup'
   const set = new Set(tags)
   const vowel = set.delete('before-vowel')
   const gender = set.delete('masculine') ? 'm' : set.delete('feminine') ? 'f' : ''

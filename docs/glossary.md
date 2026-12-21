@@ -77,7 +77,7 @@ Draft v0.1. Terms used in the Rough Spec, `PROJECT_STRUCTURE.md` and the use cas
 - **Person**: who does the action (first, second or third, singular or plural).
 - **Agreement**: adjectives matching the gender and number of the noun they describe.
 - **Irregular**: a word that doesn't follow the language's regular rules, so its forms need to be stored explicitly.
-- **Reflexive verb**: a verb used with a reflexive pronoun (*se laver*, *sich waschen*).
+- **Reflexive verb**: a verb used with a reflexive pronoun (*se laver*, *sich waschen*). French grammar calls these pronominal verbs; this app says reflexive throughout. A **reflexive-only** verb has no use without the pronoun (*s'évanouir*, *se fier à*).
 - **Separable verb**: a German verb whose prefix splits off in some constructions (*anrufen*: *ich rufe an*).
 - **Auxiliary verb**: the helper verb used to form compound tenses (*être/avoir*, *sein/haben*).
 

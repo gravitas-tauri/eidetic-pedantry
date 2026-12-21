@@ -53,10 +53,10 @@ public/lexicon/fr/2026-10-01/oa.json
 
 Feature keys:
 - **Nouns:** `pl`.
-- **Adjectives:** `f.sg`, `m.pl`, `f.pl`, `pl` and `m.sg.vowel` (*bel*).
+- **Adjectives:** `f.sg`, `m.pl`, `f.pl`, `pl`, `m.sg.vowel` (*bel*), and `comp` and `sup` for the irregular comparatives and superlatives Wiktionary lists (*meilleur*, *le meilleur*, *pire*, *moindre*).
 - **Verbs:** `<mood>.<tense>.<person>.<number>`, such as `ind.pres.1.pl`. The moods are `ind`, `sub`, `cond` and `imp`, and the tenses are `pres`, `impf`, `phist` and `fut`. Participles are `ptcp.pres` and `ptcp.past`.
 
-Tags: `pronominal`, `pronominal-only`, `aux:avoir`, `aux:etre`, `irregular` and `plural-only`. A pronominal-only verb, such as *se fier*, keeps its forms with the pronoun (*me fie*), as Wiktionary gives them. Many verbs add a pronominal table (*se chercher*) to the plain one: those forms are dropped, and the verb is tagged `pronominal`. Noun gender comes from the `fr-noun` head template, falling back to sense tags. A noun's feminine counterpart, such as *artisane*, is its own lexeme and is not kept as a form.
+Tags: `reflexive`, `reflexive-only`, `aux:avoir`, `aux:etre`, `irregular` and `plural-only`. Wiktionary tags the cells of a reflexive table `reflexive`. A reflexive-only verb, such as *se fier*, keeps those forms with the pronoun (*me fie*). Many verbs add a reflexive table (*se chercher*) to the plain one: those forms are dropped, and the verb is tagged `reflexive`. Verb entries built on a `fr-past participle` head template (*dit*, *accusé*) are skipped as inflected-form entries. Noun gender comes from the `fr-noun` head template, falling back to sense tags. A noun's feminine counterpart, such as *artisane*, is its own lexeme and is not kept as a form.
 
 Output is deterministic: entries are sorted by ID, keys are sorted, and the only date is the version. An inflected form whose tags have no feature key is left out and counted. The summary lists the most common unmapped tag sets, so the mapping can be extended rather than silently losing data. Failing the whole update for one odd table cell would block every update.
 
@@ -66,8 +66,8 @@ Output is deterministic: entries are sorted by ID, keys are sorted, and the only
 
 - **Lexicon update:** one streaming pass. Only lines that mention the language are parsed, and memory holds only the kept lexemes.
 - **Lexicon update, measured** on French from dump `2026-10-01` (3.1 GB compressed, about 11 million lines): the download, then under 2 minutes of reading on a laptop.
-- **Published size, measured:** 70,611 French lexemes in 650 files. That's 19.2 MB, or 2.2 MB compressed, committed to git. Files are split above 300 kB, but a split file can still be larger: `de-s` is 353 kB and `co-n` 306 kB. The median file is 4.7 kB.
-- **Unmapped forms, measured:** 58 inflected forms are left out, all rare: comparatives, obsolete or rare adjective forms, and 11 verbs' irregular past-participle agreement.
+- **Published size, measured:** 70,600 French lexemes in 650 files. That's 19.2 MB, or 2.2 MB compressed, committed to git. Files are split above 300 kB, but a split file can still be larger: `de-s` is 353 kB and `co-n` 306 kB. The median file is 4.7 kB.
+- **Unmapped forms, measured:** 18 inflected forms are left out: obsolete, rare or dated adjective forms (*foux*, *châtaine*), and two compound forms of the defective verb *messeoir*.
 - **Device:** a first check of 72 notes fetches about 50 files, roughly 200 kB compressed. A full vocabulary of 1,000 notes approaches the whole lexicon, 2.2 MB compressed, fetched once. A saved lexeme is 1–2 kB.
 - **Background work:** only after an online start, a note change or a lexicon update, and only for stale notes.
 

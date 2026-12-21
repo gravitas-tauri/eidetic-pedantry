@@ -10,7 +10,7 @@ export type Gender = 'm' | 'f' | 'mf'
  *
  * `forms` maps a feature key (see `featureKey` in `wiktextract.ts`) to every
  * inflected form with that feature, so a feature may have several forms
- * (*travaux* and *travails*). `tags` holds flags such as `pronominal`,
+ * (*travaux* and *travails*). `tags` holds flags such as `reflexive`,
  * `aux:avoir`, `irregular` and `plural-only`.
  */
 export interface Lexeme {
