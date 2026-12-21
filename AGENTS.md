@@ -19,6 +19,7 @@ These are initial defaults for review, not final architectural decisions. Use [t
 - Handle loading, empty, offline, and error states explicitly. Do not risk silent loss of user data; consider migration and backup implications when changing persisted data.
 - Report unexpected UI failures with `reportError` from `src/shared/reportError.ts` and show appropriate user-facing feedback. When deliberately throwing an exception caught in the same scope, place `// noinspection ExceptionCaughtLocallyJS` immediately before the throw; handle expected conditions such as conflicts separately.
 - Follow established project conventions as the codebase develops. Avoid unrelated refactors and document non-obvious decisions or setup requirements.
+- Before creating or updating a GitHub issue, read and follow [the issue workflow](docs/issues/AGENTS.md). Use the Markdown files and import script even when the request starts in chat.
 - Follow the [spec-writing guidance](docs/specs/AGENTS.md) when writing or updating specifications. Check its spec-first rules before implementing a feature or fixing a bug.
 - Check the [glossary](docs/glossary.md) before naming anything. Use its terms consistently in code, interface text and specifications. Keep one word per concept and one concept per word.
 - Follow the [GitHub branching guide](docs/branching.md).

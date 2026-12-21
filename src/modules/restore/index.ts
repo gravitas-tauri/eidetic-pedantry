@@ -52,6 +52,9 @@ export async function checkBackup(services: RestoreServices, backup: RestoreSour
 const kinds: Record<Event['type'], string> = {
   noteAdded: 'note added',
   noteEdited: 'note edited',
+  noteLinked: 'note linked',
+  noteUnlinked: 'note unlinked',
+  noteLinkDeclined: 'link declined',
   noteDeleted: 'note deleted',
   cardAdded: 'card added',
   cardReviewed: 'review',

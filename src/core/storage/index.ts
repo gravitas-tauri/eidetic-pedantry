@@ -1,5 +1,5 @@
 import { reduceEvents } from '../events'
-import type { Event } from '../events'
+import type { Event, LinkEvent } from '../events'
 import { DEFAULT_DECK_ID, samePair, validPair } from '../model'
 import type { Card, Deck, JsonValue, LanguagePair, Note } from '../model'
 import type { Scheduler } from '../scheduler'
@@ -133,7 +133,7 @@ export interface Storage {
   /** Return events in append order, including events later undone. */
   readEvents(): Promise<readonly Event[]>
   /** Return coherent content, language and card projections from one replay. */
-  readLibrary(): Promise<{ notes: readonly Note[], decks: readonly Deck[], cards: readonly Card[] }>
+  readLibrary(): Promise<{ links: ReadonlyMap<string, LinkEvent>, notes: readonly Note[], decks: readonly Deck[], cards: readonly Card[] }>
   readNotes(): Promise<readonly Note[]>
   readCards(): Promise<readonly Card[]>
   /** Return empty settings until explicitly saved. */

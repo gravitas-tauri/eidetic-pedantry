@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import type { Deck, Note } from '../../core/model'
 import { reportError } from '../../shared/reportError'
+import { LibraryLinks } from '../lexicon'
 import { DeleteNoteDialog } from '../note-edit'
 import type { NoteEditServices } from '../note-edit'
 
@@ -139,6 +140,11 @@ onMounted(async () => {
     >
       {{ notes.length === 0 ? 'No notes yet.' : countText }}
     </p>
+    <LibraryLinks
+      v-if="services?.linking && notes.length"
+      :service="services.linking"
+      :count="notes.length"
+    />
     <ul
       v-if="notes.length"
       ref="list"

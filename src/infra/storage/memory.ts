@@ -51,8 +51,8 @@ export function createMemoryStorage(scheduler: Scheduler): PurgeableStorage {
       return structuredClone(events)
     },
     async readLibrary() {
-      const { notes, decks, cards } = reduceEvents(events, scheduler)
-      return { notes, decks, cards }
+      const { notes, decks, cards, links } = reduceEvents(events, scheduler)
+      return { notes, decks, cards, links }
     },
     async readNotes() {
       return reduceEvents(events, scheduler).notes

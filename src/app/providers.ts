@@ -1,5 +1,5 @@
 import { fetchLexicon } from '../infra/lexicon/fetchLexicon'
-import { backgroundChecks } from '../modules/lexicon'
+import { backgroundChecks, type Linking } from '../modules/lexicon'
 import { reportError } from '../shared/reportError'
 import type { InjectionKey, Ref } from 'vue'
 import type { Clock } from '../core/ports/Clock'
@@ -16,6 +16,7 @@ export interface Services {
   ids: IdGenerator
   scheduler: Scheduler
   storage: Storage
+  linking?: Linking
   lexicons?: ReturnType<typeof backgroundChecks>
   closeStorage?: () => void
 }
@@ -57,6 +58,7 @@ export async function createServices(onInvalidated?: () => void): Promise<Servic
   storage.onLibraryChange(() => { void lexicons.check(false) })
   return {
     clock: systemClock, ids: cryptoIdGenerator, scheduler, storage, lexicons,
+    linking: { storage, store: storage.lexiconStore, clock: systemClock, ids: cryptoIdGenerator, background: lexicons },
     closeStorage() { lexicons.stop(); storage.close() },
   }
 }

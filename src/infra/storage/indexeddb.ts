@@ -182,8 +182,8 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
     },
     readEvents,
     async readLibrary() {
-      const { notes, decks, cards } = reduceEvents(await readEvents(), scheduler)
-      return { notes, decks, cards }
+      const { notes, decks, cards, links } = reduceEvents(await readEvents(), scheduler)
+      return { notes, decks, cards, links }
     },
     async readNotes() {
       return reduceEvents(await readEvents(), scheduler).notes

@@ -56,3 +56,7 @@ export function mergeLexemes(a: Lexeme, b: Lexeme): Lexeme {
   }
   return { ...a, forms, tags: [...new Set([...a.tags, ...b.tags])] }
 }
+
+export function validLexemeId(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-z]{2,3}:[^:\s]+:(?:verb|adj|noun:(?:m|f|mf))$/u.test(value)
+}

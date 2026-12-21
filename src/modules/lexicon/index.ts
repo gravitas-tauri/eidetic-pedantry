@@ -1,2 +1,6 @@
 export { refreshLexicon } from './refresh'
 export { backgroundChecks } from './background'
+export type { Linking } from './linking'
+export { default as LibraryLinks } from './LibraryLinks.vue'
+export { default as LinkWords } from './LinkWords.vue'
+export { default as WordSection } from './WordSection.vue'

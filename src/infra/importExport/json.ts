@@ -1,3 +1,4 @@
+import { validLexemeId } from '../../core/lexicon'
 import type { Event } from '../../core/events'
 import { BackupFormatError } from '../../core/restore'
 import type { Settings } from '../../core/storage'
@@ -102,10 +103,16 @@ function validate(value: unknown): asserts value is JsonBackup {
   value.events.forEach((event: unknown, i: number) => {
     const path = `$.events[${i}]`
     object(event, path)
-    const payloads: Record<string, string> = { noteAdded: 'note', noteEdited: 'note', noteDeleted: 'noteId', cardAdded: 'card', cardReviewed: 'review', reviewUndone: 'reviewEventId', deckChanged: 'deck', deckDeleted: 'deckId' }
+    const payloads: Record<string, string> = { noteAdded: 'note', noteEdited: 'note', noteDeleted: 'noteId', noteLinked: 'noteId', noteUnlinked: 'noteId', noteLinkDeclined: 'noteId', cardAdded: 'card', cardReviewed: 'review', reviewUndone: 'reviewEventId', deckChanged: 'deck' }
     const payload = typeof event.type === 'string' && Object.prototype.hasOwnProperty.call(payloads, event.type) ? payloads[event.type] : undefined
     if (!payload) fail(`${path}.type`)
-    fields(event, path, ['id', 'schemaVersion', 'timestamp', 'type', payload])
+    const extra = event.type === 'noteLinked' ? ['lexemeId', 'side', 'via'] : []
+    fields(event, path, ['id', 'schemaVersion', 'timestamp', 'type', payload, ...extra])
+    if (event.type === 'noteLinked') {
+      if (!validLexemeId(event.lexemeId)) fail(`${path}.lexemeId`)
+      if (event.side !== 'target') fail(`${path}.side`)
+      if (event.via !== 'person' && event.via !== 'import') fail(`${path}.via`)
+    }
     text(event.id, `${path}.id`, true)
     version(event.schemaVersion, `${path}.schemaVersion`)
     timestamp(event.timestamp, `${path}.timestamp`)
