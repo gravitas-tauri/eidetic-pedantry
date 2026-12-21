@@ -1,6 +1,6 @@
 import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import type { LinkEvent } from '../../core/events'
-import { languagePack, matchesWord, type Lexeme } from '../../core/lexicon'
+import { classOf, languagePack, matchesWord, type Lexeme } from '../../core/lexicon'
 import type { Note } from '../../core/model'
 import type { Clock } from '../../core/ports/Clock'
 import type { IdGenerator } from '../../core/ports/IdGenerator'
@@ -27,10 +27,12 @@ export interface Word {
 }
 
 export function describe(word: Lexeme) {
-  const gender = word.gender && { m: 'masculine', f: 'feminine', mf: 'masculine or feminine' }[word.gender]
+  const field = classOf(word)
+  const value = field && word[field.key]
+  const label = field && value && field.choices[value]?.toLowerCase()
   const plural = word.forms.pl?.join(', ')
   return word.lemma + ': ' + (word.pos === 'adj' ? 'adjective' : word.pos)
-    + (gender ? ', ' + gender : '') + (plural ? ' · plural ' + plural : '')
+    + (label ? ', ' + label : '') + (plural ? ' · plural ' + plural : '')
 }
 
 async function readWords({ storage, store }: Linking) {

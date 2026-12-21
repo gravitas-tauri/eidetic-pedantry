@@ -1,11 +1,10 @@
+import { nounFeatureKeys, type NounFeatures } from '../grammar/LanguagePack'
+
 /** Parts of speech kept in the lexicon. Other parts of speech are plain vocabulary with no forms. */
 export type PartOfSpeech = 'noun' | 'verb' | 'adj'
 
-/** Noun gender. `mf` is a noun used with either gender, such as *arabe*. */
-export type Gender = 'm' | 'f' | 'mf'
-
 /**
- * A word as an abstract unit: lemma, part of speech and, for nouns, gender.
+ * A word as an abstract unit: lemma, part of speech and optional language-specific attributes.
  * It carries grammar only, never meanings.
  *
  * `forms` maps a feature key (see `featureKey` in `wiktextract.ts`) to every
@@ -13,11 +12,10 @@ export type Gender = 'm' | 'f' | 'mf'
  * (*travaux* and *travails*). `tags` holds flags such as `reflexive`,
  * `aux:avoir`, `irregular` and `plural-only`.
  */
-export interface Lexeme {
+export interface Lexeme extends NounFeatures {
   id: string
   lemma: string
   pos: PartOfSpeech
-  gender?: Gender
   forms: Record<string, string[]>
   tags: string[]
 }
@@ -26,21 +24,21 @@ export interface Lexeme {
  * Stable lexeme ID such as `fr:livre:noun:f` or `fr:produire:verb`. It depends
  * only on these values, so a lexeme keeps its ID across lexicon updates.
  */
-export function lexemeId(language: string, lemma: string, pos: PartOfSpeech, gender?: Gender): string {
-  return [language, lemma, pos, ...(pos === 'noun' && gender ? [gender] : [])].join(':')
+export function lexemeId(language: string, lemma: string, pos: PartOfSpeech, qualifier?: string): string {
+  return [language, lemma, pos, ...(qualifier ? [qualifier] : [])].join(':')
 }
 
 /** A copy with sorted feature keys and tags, so serialisation is deterministic. */
 export function canonicalLexeme(lexeme: Lexeme): Lexeme {
+  const { id, lemma, pos, forms: source, tags } = lexeme
+  const features: NounFeatures = {}
+  for (const key of nounFeatureKeys) if (lexeme[key] !== undefined) features[key] = lexeme[key]
   const forms: Record<string, string[]> = {}
-  for (const key of Object.keys(lexeme.forms).sort()) forms[key] = [...lexeme.forms[key]!]
+  for (const key of Object.keys(source).sort()) forms[key] = [...source[key]!]
   return {
-    id: lexeme.id,
-    lemma: lexeme.lemma,
-    pos: lexeme.pos,
-    ...(lexeme.gender && { gender: lexeme.gender }),
+    id, lemma, pos, ...features,
     forms,
-    tags: [...lexeme.tags].sort(),
+    tags: [...tags].sort(),
   }
 }
 
@@ -55,8 +53,4 @@ export function mergeLexemes(a: Lexeme, b: Lexeme): Lexeme {
     }
   }
   return { ...a, forms, tags: [...new Set([...a.tags, ...b.tags])] }
-}
-
-export function validLexemeId(value: unknown): value is string {
-  return typeof value === 'string' && /^[a-z]{2,3}:[^:\s]+:(?:verb|adj|noun:(?:m|f|mf))$/u.test(value)
 }

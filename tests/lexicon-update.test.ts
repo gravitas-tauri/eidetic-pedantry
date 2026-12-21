@@ -178,7 +178,7 @@ describe('when the update stops, nothing is published (E1–E3)', () => {
   })
 
   it('on an unknown language or one missing from the file', async () => {
-    await expectFailure({ language: 'xx' }, /^No lexicon for 'xx'\. Supported: fr$/)
+    await expectFailure({ language: 'xx' }, /^No lexicon for 'xx'\. Supported: de, fr$/)
     await expectFailure({ file: await extract('german.jsonl.gz', [{ ...noun('Haus', 'n'), lang_code: 'de' }]), version: '2027-04-01' }, /^No fr lexemes found in /)
   })
 })

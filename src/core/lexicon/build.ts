@@ -1,5 +1,5 @@
 import { canonicalLexeme, mergeLexemes, type Lexeme, type PartOfSpeech } from './lexeme'
-import type { LanguagePack } from '../grammar'
+import { nounFeatureKeys, type LanguagePack } from '../grammar/LanguagePack'
 import { lemmaKey, lexiconFileName, normaliseLemma } from './normalise'
 
 /** Describes one published lexicon version. Written as `manifest.json`. */
@@ -132,7 +132,7 @@ export function serialiseManifest(manifest: LexiconManifest): string {
 
 export interface LexiconChange {
   id: string
-  /** What differs, such as `gender`, `tags` or `forms.pl`. */
+  /** What differs, such as `tags` or `forms.pl`. */
   fields: string[]
 }
 
@@ -161,7 +161,7 @@ export function diffLexicons(before: readonly Lexeme[], after: readonly Lexeme[]
 
 function changedFields(a: Lexeme, b: Lexeme): string[] {
   const fields: string[] = []
-  if (a.gender !== b.gender) fields.push('gender')
+  for (const key of nounFeatureKeys) if (a[key] !== b[key]) fields.push(key)
   if (JSON.stringify(a.tags) !== JSON.stringify(b.tags)) fields.push('tags')
   const keys = [...new Set([...Object.keys(a.forms), ...Object.keys(b.forms)])].sort(compare)
   for (const key of keys) {
