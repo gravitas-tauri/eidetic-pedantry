@@ -24,6 +24,7 @@ export type Event = LinkEvent | EventBase & (
   | { readonly type: 'cardReviewed'; readonly review: Review }
   | { readonly type: 'reviewUndone'; readonly reviewEventId: string }
   | { readonly type: 'deckChanged'; readonly deck: Deck }
+  | { readonly type: 'deckDeleted'; readonly deckId: string }
 )
 
 export interface DerivedState {

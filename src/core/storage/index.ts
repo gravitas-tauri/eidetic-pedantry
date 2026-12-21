@@ -54,7 +54,7 @@ function prepareNoteChange(log: readonly Event[], expected: Note, eventId: strin
   return nextTimestamp(log, eventId, now)
 }
 
-function nextTimestamp(log: readonly Event[], eventId: string, now: string): string {
+export function nextTimestamp(log: readonly Event[], eventId: string, now: string): string {
   if (!eventId || log.some(event => event.id === eventId)) throw new Error('Invalid or duplicate event ID')
   if (typeof now !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(now) || !Number.isFinite(Date.parse(now)) || new Date(now).toISOString() !== now) throw new Error('Invalid current timestamp')
   const latest = log.reduce((max, event) => event.timestamp > max ? event.timestamp : max, '')

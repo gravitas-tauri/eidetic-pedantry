@@ -1,6 +1,5 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
-import { defineComponent, h, inject } from 'vue'
 import LinkWordsRoute from './LinkWordsRoute'
 import DeckRoute from './DeckRoute'
 import BackupRoute from './BackupRoute'
