@@ -8,6 +8,11 @@ const genders = { masculine: 'm', feminine: 'f', neuter: 'n' } as const
 const cases = { nominative: 'nom', accusative: 'acc', dative: 'dat', genitive: 'gen' }
 const persons = { 'first-person': '1', 'second-person': '2', 'third-person': '3' }
 
+// Table metadata, spelling variants and compound constructions are not missing inflections.
+const ignoredTags = new Set([
+  'table-tags', 'inflection-template', 'class', 'canonical', 'romanization', 'alternative', 'multiword-construction',
+])
+
 function feature(tags: Set<string>, options: Record<string, string>) {
   return Object.entries(options).find(([tag]) => tags.has(tag))?.[1]
 }
@@ -52,6 +57,7 @@ export function fromWiktextract(input: unknown): Conversion {
   }
   const tags = new Set(['strong', 'weak', 'mixed', 'irregular', 'reflexive', 'plural-only'].filter(tag => traits.has(tag)))
   const forms: Record<string, string[]> = {}
+  const unmapped: string[] = []
   for (const item of objects(record.forms)) {
     const form = item.form
     if (typeof form !== 'string' || !/\p{L}/u.test(form)) continue
@@ -63,12 +69,18 @@ export function fromWiktextract(input: unknown): Conversion {
       continue
     }
     const key = formKey(pos, features)
-    if (!key) continue
+    if (!key) {
+      const labels = [...features]
+      if (!labels.some(tag => ignoredTags.has(tag))) {
+        unmapped.push(`${pos}: ${labels.sort().join(' ') || '(untagged)'}`)
+      }
+      continue
+    }
     const variants = (forms[key] ??= [])
     if (!variants.includes(form)) variants.push(form)
   }
   return {
-    kind: 'kept', unmapped: [],
+    kind: 'kept', unmapped,
     lexeme: {
       id: lexemeId('de', lemma, pos, gender), lemma, pos, ...(gender && { gender }),
       forms,

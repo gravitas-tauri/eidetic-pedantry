@@ -248,3 +248,30 @@ describe('command-line arguments', () => {
     await expect(run({ file: 'x.gz', version: 'latest' })).rejects.toThrow("Version must be a date (YYYY-MM-DD), not 'latest'")
   })
 })
+
+it('reports unmapped German inflections by sorted tags without counting deliberate omissions', async () => {
+  const file = await extract('german.gz', [
+    { lang_code: 'de', word: 'gehen', pos: 'verb', forms: [
+      { form: 'geht', tags: ['present', 'third-person', 'singular'] },
+      { form: 'ging', tags: ['past', 'singular'] },
+      { form: 'gingst', tags: ['singular', 'past'] },
+      { form: 'sein', tags: ['auxiliary'] },
+      { form: 'ist gegangen', tags: ['perfect', 'multiword-construction'] },
+      ...['class', 'table-tags', 'inflection-template', 'canonical', 'romanization', 'alternative',
+        'nonstandard', 'obsolete', 'archaic'].map(tag => ({ form: 'ignored', tags: [tag] })),
+    ] },
+    { lang_code: 'de', word: 'Haus', pos: 'noun', senses: [{ tags: ['neuter'] }],
+      forms: [{ form: 'Hause', tags: ['locative'] }] },
+    { lang_code: 'de', word: 'gut', pos: 'adj', forms: [{ form: 'besser', tags: ['comparative', 'predicative'] }] },
+  ])
+  await run({ language: 'de', file })
+  const warning = lines.find(line => line.startsWith('Inflected forms with no feature key'))
+  expect(warning).toContain('Inflected forms with no feature key: 4.')
+  expect(warning).toContain('verb: past singular ×2')
+  expect(warning).toContain('noun: locative ×1')
+  expect(warning).toContain('adj: comparative predicative ×1')
+  const files = await published()
+  expect(JSON.parse(files['/public/lexicon/de/2026-10-01/ge.json']!)).toEqual([
+    { id: 'de:gehen:verb', lemma: 'gehen', pos: 'verb', forms: { 'ind.pres.3.sg': ['geht'] }, tags: ['aux:sein'] },
+  ])
+})
