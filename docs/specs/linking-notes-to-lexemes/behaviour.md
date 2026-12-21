@@ -358,6 +358,10 @@ Before matching, the target text is cleaned. The rules for each language are par
 - Anything still containing a space or `...` is not a word and is never looked up. When an edit turns a word into a phrase, the next successful check discards its old candidates.
 - Matching is exact on the cleaned lemma, ignoring case and accents. Hints rank the choices and preselect one; they never hide a choice.
 
+### Background checks during Link words
+
+When checking finishes, an empty or completed list shows newly matched notes and focuses **Link**. An active choice stays selected and keeps focus. New matches wait until the current list ends. Skipped notes stay skipped for this visit, and the last decision remains available to undo.
+
 ### Link states
 
 | State | Shown on Edit note | Listed in Link words |
@@ -416,6 +420,7 @@ For each row of a sample CSV, the coverage check cleans `fr` and looks it up. It
 | 17 | E15 | A refresh that fails part-way keeps old versions where not refreshed and finishes at the next online start. Retrying through **Check now** or reopening includes earlier changes once, even when the remaining words are unchanged. |
 | 18 | E17 | A Spanish deck shows no linking anywhere. |
 | 19 | E18 | With zero suggestions and a removed lexeme, Check links opens the flagged list from the Library. The note opens in Edit note with its link intact. |
+| 20 | J3 with E6 | Reopen Link words during checking. Matches appear without navigating away. Completing a check during a choice preserves that choice, and finishing the list reveals new matches without repeating skipped notes. |
 
 ## Open questions
 

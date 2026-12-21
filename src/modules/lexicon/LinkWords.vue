@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, shallowRef } from 'vue'
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { stateLabel, useWords, type Linking, type Word } from './linking'
 import WordChoices from './WordChoices.vue'
@@ -33,6 +33,26 @@ async function start(reload = true) {
   await focus()
 }
 void start()
+
+const refreshNeeded = ref(false)
+watch(() => props.service.background.busy, busy => {
+  if (!busy) refreshNeeded.value = true
+})
+
+// Wait for the current batch to finish so a check cannot replace a choice or
+// disturb focus. Keep the processed prefix for Skip, progress and Undo.
+watch([refreshNeeded, loading, pending, current], async () => {
+  if (!refreshNeeded.value || loading.value || pending.value || current.value) return
+  refreshNeeded.value = false
+  await load()
+  if (failed.value) return
+  const seen = new Set(queue.value.map(word => word.note.id))
+  const additions = suggestions.value.filter(word => !seen.has(word.note.id))
+  if (!additions.length) return
+  const finished = !current.value
+  queue.value = [...queue.value, ...additions]
+  if (finished && !pending.value) await focus()
+})
 
 function skip() {
   if (pending.value || !current.value) return

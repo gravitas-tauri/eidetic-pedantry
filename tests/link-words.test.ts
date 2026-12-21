@@ -21,7 +21,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-async function setup() {
+async function setup(initial: 'both' | 'empty' | 'livre' = 'both') {
   vi.stubGlobal('indexedDB', new IDBFactory())
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
   const fetch = vi.fn()
@@ -32,13 +32,19 @@ async function setup() {
   await storage.appendEvents([makeDeckEvent(), ...makeNoteEvents({ note: { targetText: "l'oasis (f.)" } }),
     ...makeNoteEvents({ note: { id: 'm', targetText: 'la livre' }, card: { id: 'b' }, noteEventId: '3', cardEventId: '4' }),
     ...makeNoteEvents({ note: { id: 'p', targetText: "je m'en fous" }, card: { id: 'd' }, noteEventId: '5', cardEventId: '6' })])
-  for (const note of await storage.readNotes()) {
+  async function check(id: string) {
+    const note = (await storage.readNotes()).find(item => item.id === id)!
     const cleanedText = cleanFrench(note.targetText)
-    if (cleanedText.kind !== 'word') continue
+    if (cleanedText.kind !== 'word') throw new Error('Expected a word')
     const candidates = rankCandidates(note.id === 'n' ? [oasis] : [book, pound], cleanedText.hints)
     await store.saveCheck(note.id, { version, cleanedText, candidates, candidateIds: candidates.map(item => item.id) })
   }
-  await router.push('/library')
+  const { background } = services.linking!
+  await vi.waitFor(() => expect(background.busy).toBe(false))
+  if (initial === 'both') await check('n')
+  if (initial !== 'empty') await check('m')
+  background.busy = initial !== 'both'
+  await router.push(initial === 'both' ? '/library' : '/library/link-words')
   const root = document.createElement('div')
   document.body.append(root)
   const app = createApp({ render: () => h(RouterView) }).use(router).provide(servicesKey, shallowRef(services))
@@ -48,11 +54,13 @@ async function setup() {
   const button = (text: string) => [...root.querySelectorAll('button,a')].find(item => item.textContent?.trim() === text) as HTMLElement
   const click = (text: string) => button(text).click()
   const focus = () => vi.waitFor(() => expect(document.activeElement).toBe(button('Link')))
-  await see('2 notes can be linked')
-  click('Link words')
-  await see('1 of 2')
-  await focus()
-  return { storage, store, root, see, click, focus, fetch }
+  if (initial === 'both') {
+    await see('2 notes can be linked')
+    click('Link words')
+    await see('1 of 2')
+    await focus()
+  }
+  return { storage, store, root, see, click, focus, fetch, check, background }
 }
 
 it('links checked words offline, undoes either decision and skips without writing', async () => {
@@ -169,4 +177,41 @@ it('rejects invalid IDs and missing notes while accepting a well-formed absent l
   expect((await storage.readLibrary()).links.get('n')).toEqual(event)
   await router.push('/library/n/edit')
   await vi.waitFor(() => expect(document.body.textContent).toContain('Word not found in the lexicon.'))
+})
+
+it('shows matches after startup and again after finishing without losing Undo', async () => {
+  const { see, check, background, focus, click } = await setup('empty')
+  await see('No notes to link')
+  await check('n')
+  background.busy = false
+  await see('1 of 1')
+  await focus()
+  click('Link')
+  await see('All notes checked')
+  background.busy = true
+  await check('m')
+  background.busy = false
+  await see('2 of 2')
+  await focus()
+  click('Undo')
+  await see('1 of 2')
+})
+
+it('preserves the active choice and shows new matches after Skip', async () => {
+  const { see, check, background, focus, click, root } = await setup('livre')
+  await see('1 of 1')
+  const radio = root.querySelectorAll<HTMLInputElement>('input')[1]!
+  radio.focus()
+  radio.click()
+  await check('n')
+  background.busy = false
+  await see('1 of 1')
+  expect(document.activeElement).toBe(radio)
+  expect(radio.checked).toBe(true)
+  click('Skip')
+  await see('2 of 2')
+  await see("l'oasis")
+  await focus()
+  click('Skip')
+  await see('2 skipped')
 })
