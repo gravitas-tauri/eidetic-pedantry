@@ -44,7 +44,8 @@ flowchart TD
   J3s4 -->|write fails| E8["E8 Link not saved"]
   J3s4 -->|other window changed link| E9["E9 Link changed elsewhere"]
   J3s4 -->|mispress| E10["E10 Undo"]
-  J3s3 -->|Not this word| E11["E11 Declined"]
+  J3s3 -->|Skip for now| E20["E20 Skip for this visit"]
+  J3s3 -->|Stop suggestions for this note| E11["E11 Declined"]
   J4s1 -->|no lexicon| E17
   J4s1 -->|offline| E12["E12 Import without linking"]
   J4s3 -->|connection lost| E12
@@ -99,7 +100,7 @@ flowchart TD
 
 1. **Alex** opens the Library. Above the list it shows "23 notes can be linked · **Link words**".
 2. **Alex** selects **Link words**.
-3. **App** opens the Link words sub-page. It shows "1 of 23", the note "l'oasis (f.) · die Oase", and one choice, "oasis: noun, feminine · plural *oasis*". The buttons are **Link**, **Not this word** and **Skip**, and focus is on **Link**.
+3. **App** opens the Link words sub-page. It shows "1 of 23", the note "l'oasis (f.) · die Oase", and one choice, "oasis: noun, feminine · plural *oasis*". Each choice has a radio button beside its description. The selected row is highlighted. **Link** has focus beside **Skip for now**. A separate action below reads **Stop suggesting links for this note**.
 4. **Alex** selects **Link**.
 5. **App** saves the link, saves the lexeme on the device, announces "Linked *l'oasis* to *oasis*. **Undo**" and shows the next note.
 6. **App** shows "2 of 23", the note "la livre · das Pfund", and two choices: "livre: noun, feminine · plural *livres*", already selected because the article *la* says feminine, and "livre: noun, masculine · plural *livres*".
@@ -109,7 +110,7 @@ flowchart TD
 
 **End.** 25 notes are linked: 4 before and 21 now. The 2 skipped notes stay in "can be linked". Each link is in the event log, and each linked lexeme is saved on this device.
 
-**Paths that leave this journey.** E6, E17 and E18 (J3.1), E7 (J3.3), E8–E10 (J3.5), E11 (J3.4).
+**Paths that leave this journey.** E6, E17 and E18 (J3.1), E7 (J3.3), E8–E10 (J3.5), E11 and E20 (J3.4).
 
 ## Journey J4: Import and link single matches
 
@@ -140,7 +141,7 @@ flowchart TD
 5. **Alex** opens Edit note for "le droit · das Recht", which Alex linked to the adjective *droit* by mistake.
 6. **Alex** selects **Change**, chooses "droit: noun, masculine" and confirms.
 7. **App** saves the new link and shows "Linked to *droit*: noun, masculine".
-8. **Alex** opens Edit note for "la plaine · die Ebene", which was declined by mistake. It shows "Not linked. You chose 'Not this word'." with **Find a word**.
+8. **Alex** opens Edit note for "la plaine · die Ebene", which was declined by mistake. It shows "Not linked. Suggestions are off for this note." with **Find a word**.
 9. **Alex** selects **Find a word**, chooses "plaine: noun, feminine" and confirms.
 10. **App** saves the link and shows "Linked to *plaine*: noun, feminine".
 
@@ -252,12 +253,19 @@ Data lists each supported target language under “Lexicons” with the Wiktiona
   1. **App** returns the note to how it was, shows it again, and announces "Undone".
 - **Ends:** J3.3 for that note. The link and the undo are both events. The saved lexeme stays as reference data.
 
-### E11: Not this word
+### E11: Stop suggesting links for this note
 
-- **Branches from:** J3.4. **When:** Alex selects **Not this word**.
+- **Branches from:** J3.4. **When:** Alex selects **Stop suggesting links for this note**.
 - **Path:**
   1. **App** saves the decline, announces "Won't suggest a link for *l'oasis* again. **Undo**" and shows the next note.
 - **Ends:** J3.6. The note leaves "can be linked". It can be reopened with **Find a word** on Edit note (J5.8).
+
+### E20: Skip for now
+
+- **Branches from:** J3.4. **When:** Alex selects **Skip for now**.
+- **Path:**
+  1. **App** counts the note as skipped for this visit and advances without saving a decision.
+- **Ends:** J3.6 or J3.9 at the end of the list. The note remains eligible next time Alex opens Link words.
 
 ### E12: Import without linking
 
@@ -390,7 +398,7 @@ When checking finishes, an empty or completed list shows newly matched notes and
 | No match | "No match in the French lexicon 2026-10-01" | No |
 | Can be linked | "Link to a word?" with the choices | Yes |
 | Linked | "Linked to …", plus "linked on import" where it applies | Under "Check links" when it no longer matches, is not in the lexicon, or is not found |
-| Declined | "Not linked. You chose 'Not this word'." with **Find a word** | No |
+| Declined | "Not linked. Suggestions are off for this note." with **Find a word** | No |
 
 Linked, declined and unlinked are the person's decisions. They are events, so they sync and go in backups. Checks and saved lexemes are kept on the device only, and are recalculated or fetched again after a lexicon update or text edit.
 
@@ -425,7 +433,7 @@ For each row of a sample CSV, the coverage check cleans `fr` and looks it up. Th
 | 2 | J1 | The coverage report for the sample CSV classifies all 71 rows, with row numbers. |
 | 3 | J2 | An update that adds, removes and changes one lexeme reports exactly those. Unchanged lexemes are byte-identical, and the old version folder is gone. |
 | 4 | J3 | *l'oasis (f.)* offers one choice. *la livre* offers two, with the feminine one preselected. Link saves one event and one saved lexeme. The count drops by one. |
-| 5 | J3 | Keyboard only: Link, Not this word, Skip and Undo all work, and focus moves to the next note's **Link**. |
+| 5 | J3, E20 | A skipped note returns on the next visit. Keyboard only: Link, Skip for now, Stop suggesting links for this note and Undo all work, and focus moves to the next note's **Link**. |
 | 6 | J4 | With the box ticked: 45 links and saved lexemes commit with 71 notes. The 10 ambiguous notes appear in the Library. Unticked: no links. A failed save leaves neither notes nor links. |
 | 7 | J5 | Change, Unlink and Find a word each write one event. Cards and schedules are unchanged. |
 | 8 | J6 | After a lexicon update, saved lexemes carry the new version, changed counts are shown, and previously unmatched notes are re-checked. |
@@ -435,7 +443,7 @@ For each row of a sample CSV, the coverage check cleans `fr` and looks it up. Th
 | 12 | E6, E12 | Offline: the Library shows "not yet checked", and the import checkbox is disabled. Already checked notes can be linked offline. Import fetches nothing and creates no links. |
 | 13 | E7 | A 500 response or malformed file is reported once. Retry works, and nothing is saved. |
 | 14 | E8, E9 | A failing write, or a link changed in another window, saves nothing and keeps or refreshes the shown state. |
-| 15 | E10, E11 | Undo after Link and after Not this word restores the previous state. A declined note is not offered again until Find a word. |
+| 15 | E10, E11 | Undo after Link and after Stop suggesting links for this note restores the previous state. A declined note is not offered again until Find a word. |
 | 16 | E13, E14, E16 | Each case keeps the link, shows the message and lists the note under "Check links". |
 | 17 | E15 | A refresh that fails part-way keeps old versions where not refreshed and finishes at the next online start. Retrying through **Check now** or reopening includes earlier changes once, even when the remaining words are unchanged. |
 | 18 | E17 | A Spanish deck shows no linking anywhere. |
