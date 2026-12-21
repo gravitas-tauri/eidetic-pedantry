@@ -29,7 +29,7 @@ Companion to the [rough spec](Language%20Flashcard%20App%20Rough%20Spec.md). Def
 4. **Modules never import each other's internals.** They talk via public APIs, shared `core` types, or events. Enforced by lint rules.
 5. **Infrastructure sits behind interfaces.** Storage, sync, audio and the scheduler are interfaces defined in `core`, with implementations in `infra`. Swapping Dexie, Drive, Dropbox or FSRS means writing a new adapter, not touching features.
 6. **Event log is the source of truth.** Reviews and edits are appended as events. Card scheduling state is derived and can be recomputed. This makes sync (merge = union of logs) and bug recovery straightforward.
-7. **Static reference data is build-time.** Lexicon and conjugation data ship as versioned static assets, separate from user data.
+7. **Static reference data is built by the maintainer.** The lexicon is published as versioned static files, one small file per two-letter lemma start, fetched only when a note needs them. It is separate from user data. See [linking notes to lexemes](specs/linking-notes-to-lexemes/implementation.md).
 
 ## 3. Directory layout
 
@@ -48,10 +48,11 @@ flashcards/
 ├─ public/
 │  ├─ icons/                    # PWA icons (192, 512, maskable, apple-touch)
 │  └─ robots.txt
-├─ data-src/                    # Raw lexicon sources (not shipped)
+├─ data-src/                    # Raw lexicon sources (downloaded, not committed or shipped)
 │  └─ README.md
 ├─ scripts/
-│  └─ build-lexicon.ts          # Turns raw sources into compact JSON per language
+│  ├─ lexicon-update.ts         # Creates or updates a language's lexicon: npm run lexicon:update -- fr
+│  └─ resolve-ts.mjs            # Lets Node run app TypeScript that imports without extensions
 ├─ tests/
 │  └─ e2e/                      # Playwright (later)
 └─ src/
@@ -85,6 +86,7 @@ flashcards/
    │  │  ├─ SelectionPolicy.ts
    │  │  ├─ buildQueue.ts
    │  │  └─ filters.ts
+   │  ├─ lexicon/              # Lexeme type, Wiktextract mapping, IDs, files, cleaning rules, matching
    │  ├─ grammar/              # Language packs (data-driven)
    │  │  ├─ LanguagePack.ts    # Interface
    │  │  ├─ generators/        # Variant generators (conjugation, declension, gender)
@@ -108,7 +110,7 @@ flashcards/
    │  │  └─ none/              # No-op adapter (local only)
    │  ├─ audio/
    │  │  └─ webSpeech/         # Browser TTS
-   │  ├─ lexicon/              # Loads static lexicon assets lazily per language
+   │  ├─ lexicon/              # Fetches lexicon files when a note needs them
    │  └─ importExport/
    │     ├─ csv.ts
    │     ├─ json.ts
@@ -171,6 +173,7 @@ Modules reach storage, sync, audio etc. via injected ports (provided in `app/pro
 | **events** | Append-only event definitions (`NoteAdded`, `NoteEdited`, `CardReviewed`, `DeckChanged`, ...). `reduce` rebuilds state. `merge` unions logs from multiple devices and dedupes by event ID. |
 | **scheduler** | `Scheduler` interface: given a card state, a grade and a time, return the next state and due date. FSRS adapter first. Others (SM-2) can be added without touching callers. |
 | **selection** | Decides what to test next. See 5.4. |
+| **lexicon** | The `Lexeme` type and feature keys, mapping Wiktextract records, lexeme IDs and lexicon files, cleaning rules per language, and matching a note's target text to lexemes. Shared by `scripts/lexicon-update.ts` and the app. |
 | **grammar** | `LanguagePack` per language: genders, cases, tense list, article tables, plural/agreement rules, and generators that turn a lexeme plus parameters into drill cards. |
 | **matching** | Typed-answer checking: accent-insensitive option, case rules (e.g. German nouns), article handling, typo tolerance returning `correct / close / wrong`. |
 | **ports** | Interfaces: `Storage`, `SyncAdapter`, `AudioPlayer`, `Clock`. |
@@ -184,7 +187,7 @@ Modules reach storage, sync, audio etc. via injected ports (provided in `app/pro
 | **sync/drive** | Google Drive `appDataFolder` adapter: sign-in, push/pull event log chunks, conflict-free merge via `core/events/merge`. |
 | **sync/file** | Manual export/import of a JSON file. The first sync "adapter" to build, and the permanent fallback. |
 | **audio/webSpeech** | Browser TTS with per-language voice selection. |
-| **lexicon** | Lazy-loads the static lexicon JSON for a language when first needed. |
+| **lexicon** | Fetches the lexicon file for a word when a note needs it, and keeps saved lexemes current after a lexicon update. |
 | **importExport** | CSV and JSON now; Anki later. |
 
 ### 5.3 Feature modules
@@ -281,7 +284,7 @@ Exact shapes will change as the data model settles; the principle is that featur
 
 - **`vite-plugin-pwa`** generates the manifest and service worker.
 - **Update strategy:** `registerType: 'prompt'`, with an inline "Reload to update" notice, so users don't sit on a stale copy. Implemented in `app/pwa.ts`.
-- **Precache** the built app shell. Language lexicon files are cached at runtime on first use per language, so the initial download stays small.
+- **Precache** the built app shell. Lexicon files are excluded (`globIgnores`) and cached at runtime when a note needs them, so the initial download stays small.
 - **GitHub Pages subpath:** if hosted at `https://<user>.github.io/<repo>/`, set Vite's `base` to `/<repo>/`, and set the manifest's `start_url` and `scope` to match. Using a `<user>.github.io` repo name or a custom domain avoids this.
 - **Router mode:** history mode on GitHub Pages needs a 404 fallback trick; hash mode avoids it. Prefer hash mode for v1.
 - **Icons:** 192px, 512px, a maskable icon and an Apple touch icon.
@@ -294,7 +297,7 @@ Exact shapes will change as the data model settles; the principle is that featur
 - **Time and randomness are injected** (`Clock` port, seedable RNG), so tests are deterministic.
 - **Every `core` module has unit tests** before UI is built on top of it.
 - **Data versioning:** events and stored records carry a `schemaVersion`; migrations live beside the storage implementation.
-- **Lexicon data** is versioned and built by `scripts/build-lexicon.ts`, never edited by hand in `src`.
+- **Lexicon data** is versioned and written by `scripts/lexicon-update.ts` into `public/lexicon/`, never edited by hand.
 
 ## 8. Suggested build order (Phase 0)
 
@@ -315,4 +318,3 @@ Exact shapes will change as the data model settles; the principle is that featur
 2. SQLite-WASM instead of Dexie, if queries get complex (weak-spot analytics, search)? The `Storage` port keeps this swappable.
 3. Monorepo with a separate `core` package, or keep a single package with lint-enforced boundaries? Single package is simpler to start.
 4. How should derived card state be cached versus recomputed from events on startup, as the log grows?
-5. Where does the lexicon build pipeline live long-term, and which open data sources are used per language?
