@@ -4,21 +4,37 @@ import { restoredSettings, StaleRestoreError, verifyRestore } from '../../core/r
 import type { Scheduler } from '../../core/scheduler'
 import type { LanguagePair } from '../../core/model'
 import { prepareAppend, prepareNoteDeletion, prepareNoteEdit, prepareSettingsRecovery } from '../../core/storage'
-import type { PurgeableStorage, Settings, SettingsRecoveryEntry } from '../../core/storage'
+import type { ImportLexiconData, PurgeableStorage, Settings, SettingsRecoveryEntry } from '../../core/storage'
 
 /** Create isolated, non-persistent storage, primarily for tests. */
-export function createMemoryStorage(scheduler: Scheduler): PurgeableStorage {
+export function createMemoryStorage(scheduler: Scheduler): PurgeableStorage & { readImportLexicon(): ImportLexiconData } {
+  const data: ImportLexiconData = { saved: new Map(), checks: new Map() }
   const events: Event[] = []
   let settings: Settings = {}
   const recoveryLog: SettingsRecoveryEntry[] = []
 
-  async function appendEvents(batch: readonly Event[], pair?: LanguagePair): Promise<void> {
+  async function appendEvents(batch: readonly Event[], pair?: LanguagePair, lexicon?: ImportLexiconData): Promise<void> {
     const copy = structuredClone(batch)
-    for (const event of prepareAppend(events, copy, scheduler, pair)) events.push(event)
+    const additions = prepareAppend(events, copy, scheduler, pair)
+    if (lexicon) {
+      const { saved, checks } = structuredClone(lexicon)
+      for (const id of checks.keys()) {
+        if (data.checks.has(id)) throw new Error('Duplicate imported check')
+      }
+      for (const [id, word] of saved) {
+        const previous = data.saved.get(id)
+        if (!previous || previous.version < word.version) data.saved.set(id, word)
+      }
+      for (const [id, check] of checks) data.checks.set(id, check)
+    }
+    for (const event of additions) events.push(event)
   }
 
   return {
+    readImportLexicon: () => structuredClone(data),
     async purge() {
+      data.saved.clear()
+      data.checks.clear()
       events.length = 0
       settings = {}
       recoveryLog.length = 0

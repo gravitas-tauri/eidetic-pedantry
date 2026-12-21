@@ -5,7 +5,8 @@ import { DEFAULT_DECK_ID, samePair, validPair } from '../../core/model'
 import type { Clock } from '../../core/ports/Clock'
 import type { IdGenerator } from '../../core/ports/IdGenerator'
 import type { Scheduler } from '../../core/scheduler'
-import type { Storage } from '../../core/storage'
+import type { LexiconCheck } from '../../core/ports/LexiconStore'
+import type { ImportLexiconData, Storage } from '../../core/storage'
 
 export interface CaptureServices {
   storage: Storage
@@ -32,7 +33,12 @@ export async function addNote(input: CaptureInput, services: CaptureServices): P
   return addNotes([input], services)
 }
 
-export async function addNotes(inputs: readonly CaptureInput[], services: CaptureServices): Promise<void> {
+export interface ImportCheck extends LexiconCheck {
+  link: boolean
+  candidates: NonNullable<LexiconCheck['candidates']>
+}
+
+export async function addNotes(inputs: readonly (CaptureInput & { check?: ImportCheck })[], services: CaptureServices): Promise<void> {
   if (!inputs.length) return
   const { targetLanguageCode, baseLanguageCode } = inputs[0]!
   const pair = { targetLanguageCode, baseLanguageCode }
@@ -43,7 +49,9 @@ export async function addNotes(inputs: readonly CaptureInput[], services: Captur
   // The adapter resolves deck creation and timestamp ordering under its write lock.
   const timestamp = services.clock.now()
   const identities = inputs.map(() => ({ noteId: services.ids.generate(), cardId: services.ids.generate() }))
-  const eventIds = Array.from({ length: inputs.length * 2 + 1 }, () => services.ids.generate()).sort()
+  const data: ImportLexiconData = { saved: new Map(), checks: new Map() }
+  const linkCount = inputs.filter(input => input.check?.link).length
+  const eventIds = Array.from({ length: inputs.length * 2 + 1 + linkCount }, () => services.ids.generate()).sort()
   const base = (index: number) => ({ id: eventIds[index]!, schemaVersion: 1 as const, timestamp })
   const events: Event[] = []
   events.push({ ...base(events.length), type: 'deckChanged', deck: { id: DEFAULT_DECK_ID, schemaVersion: 2, name: 'Default', ...pair } })
@@ -58,6 +66,13 @@ export async function addNotes(inputs: readonly CaptureInput[], services: Captur
       id: cardId, schemaVersion: 2, noteId,
       type: 'recognition',
     } })
+    if (!input.check) return
+    const { link, ...check } = input.check
+    data.checks.set(noteId, check)
+    if (!link) return
+    const lexeme = check.candidates[0]!
+    data.saved.set(lexeme.id, { lexeme, version: check.version, inLexicon: true })
+    events.push({ ...base(events.length), type: 'noteLinked', noteId, lexemeId: lexeme.id, side: 'target', via: 'import' })
   })
-  await services.storage.appendEvents(events, pair)
+  await services.storage.appendEvents(events, pair, data.checks.size ? data : undefined)
 }

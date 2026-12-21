@@ -1,6 +1,6 @@
 # Note import: implementation notes
 
-Status: implemented. This is a companion to the [functional specification](behaviour.md).
+Status: current for [UC-41 #102](https://github.com/gravitas-tauri/eidetic-pedantry/issues/102). Ordinary import covers [UC-05 #30](https://github.com/gravitas-tauri/eidetic-pedantry/issues/30). This is a companion to the [functional specification](behaviour.md).
 
 ## Boundaries
 
@@ -10,8 +10,8 @@ Status: implemented. This is a companion to the [functional specification](behav
 | `src/modules/note-import` | The page, its state, and the pure planning of an import |
 | `src/modules/capture` | A batch function that saves many notes in one append |
 | `src/app` | The `#/data/import` route and the link from the Data page |
-
-`core` does not change. The `Storage` port already has `appendEvents`, which validates and writes any batch in one transaction, so no new storage method is needed.
+| Core and storage adapters | Extend the atomic append contract to accept saved lexemes and completed checks alongside events. Keep the existing capture path for ordinary imports. |
+| Lexicon | Reuse the [lookup port, cleaning, ranking and stored check format](../linking-notes-to-lexemes/implementation.md). No changes to the file codec, scheduling or restore. |
 
 ## Reading a file
 
@@ -29,17 +29,25 @@ Status: implemented. This is a companion to the [functional specification](behav
 - It returns the notes to add, the duplicate count and the problem list.
 - It is recalculated when the person changes either language, without re-reading the file.
 
-The existing notes come from one `Storage.readNotes()` call when the file is read.
+The existing notes come from one `Storage.readLibrary()` call when the file is read.
 
-## Saving
+## Checking words (J2, E3–E5, E7)
+
+- Keep asynchronous work outside `planImport`. Use the planned notes in file order. Associate each result with its row in that plan, so equal target text with distinct meanings keeps separate decisions.
+- Use a new request identity for every check. Invalidate it on cancellation, offline transition, preview replacement, conflict or page disposal. Ignore stale completion, errors and cleanup. Publish counts and results together only after the whole check succeeds. Report unexpected current failures through [reportError](../../../src/shared/reportError.ts).
+- Bound concurrent reads and reuse lexicon files across rows. The preview holds one outcome per planned note plus its candidates. No database writes or open write transaction during lookup. No lexicon requests from ordinary preview planning.
+- Guard confirmation in the page action as well as the button. Snapshot the current plan and completed results together before saving.
+
+## Saving (J1, J2, E6, E7)
 
 `addNotes(inputs, services)` in `capture` saves a batch; `addNote` calls it with one input so that there is one event-building path:
 
 1. Build the provisional deck and each note and recognition card in file order. Assign sorted event IDs and copy tags from app rows.
-2. Call `appendEvents` once with the expected pair. The adapter replays the stored log under its write lock, reuses a matching deck and rejects a conflict.
-3. Set a common timestamp later than the log maximum as needed. Validate by replaying the combined log before committing. Replay derives initial schedules.
+2. For J2, map results to the assigned note IDs. Emit `noteLinked` with `side: 'target'` and `via: 'import'` after each corresponding note and card. Collect saved lexemes by ID and versioned checks for every looked-up word so offline changes and confirmation work without another lookup.
+3. Call `appendEvents` once with the expected pair. The adapter replays the stored log under its write lock, reuses a matching deck and rejects a conflict.
+4. Set a common timestamp later than the log maximum as needed. Validate by replaying the combined log before committing. Replay derives initial schedules. Commit events, saved lexemes and checks together in IndexedDB. Stage all three before publishing in memory. Preserve newer saved lexemes and roll back all writes on error.
 
-The batch adds 2N events (and one for a new deck). Later reads replay them; see the [scheduling spec](../scheduling/implementation.md) on replay cost.
+For N notes and L links the batch adds 2N + L events (and one for a new deck). Later reads replay them; see the [scheduling spec](../scheduling/implementation.md) on replay cost.
 
 ## The page
 
@@ -49,7 +57,11 @@ The batch adds 2N events (and one for a new deck). Later reads replay them; see 
 - Use a live region for reading, errors, the import preview and the result.
 - Reading and planning run on the main thread. If testing with 5,000 rows shows noticeable blocking, move them to a worker.
 
-## Verification expectations
+## Documents and verification
+
+Keep [import behaviour](behaviour.md) and [linking J4](../linking-notes-to-lexemes/behaviour.md#journey-j4-import-and-link-single-matches) aligned with the [linking design](../linking-notes-to-lexemes/implementation.md). Verify [scenarios 1–16](behaviour.md#acceptance-scenarios) with the following checks.
+
+- **Linking (5, 6, 9, 12–16)** Use deterministic candidate fixtures, deferred responses and simulated offline transitions. Check conflicting gender and part-of-speech hints, row identity, cancellation, retry, late errors, unsupported languages and zero preview writes. Verify offline Library choices after reopening. Force the last write to fail in both adapters and compare all stores before and after. Check that repeated confirmation commits once.
 
 - **Decoding:** UTF-8, with and without a mark; UTF-16 of both byte orders; invalid UTF-8; NUL.
 - **Parsing:** each delimiter; quoting, line breaks and doubled quotes; LF and CRLF; bare carriage return; unterminated and stray quotes with the right row number.
