@@ -113,7 +113,7 @@ flowchart TD
 
 ## Journey J4: Import and link single matches
 
-**Who and when.** Alex imports a copy of [the 71-row sample](../../../data/fr-de/a-plus-2-unite-2.csv) with the first two headers renamed from `fr,de` to `front,back`. The deck is empty, the target is French, the base is German and the published French lexicon is `2026-10-01`.
+**Who and when.** Alex imports a copy of [the 71-row sample](../../../data/fr-de/a-plus-2-unite-2.csv). The deck is empty, the target is French, the base is German and the published French lexicon is `2026-10-01`.
 
 **Start.** Data › Import notes, online at the [import preview](../note-importing/behaviour.md#import-preview).
 

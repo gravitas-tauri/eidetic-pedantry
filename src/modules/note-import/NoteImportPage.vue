@@ -6,15 +6,15 @@ import type { CaptureServices } from '../capture'
 import { cleaningRules } from '../../core/lexicon'
 import type { Lexicon } from '../../core/ports/Lexicon'
 import { checkImport, type LinkPreview } from './linking'
-import { planImport } from './index'
+import { planImport, swapLanguages } from './index'
 import type { ImportRow } from './index'
 import LanguageChoices from '../../shared/LanguageChoices.vue'
 import { DeckConflict } from '../../core/storage'
-import { languages, languageName, validPair, DEFAULT_DECK_ID, type LanguagePair, type Note } from '../../core/model'
+import { languages, languageName, samePair, validPair, DEFAULT_DECK_ID, type LanguagePair, type Note } from '../../core/model'
 import { reportError } from '../../shared/reportError'
 
 type Delimiter = ',' | '\t' | ';'
-interface FileData { layout: 'simple' | 'app'; delimiter: Delimiter; ignoredColumns: string[]; rows: ImportRow[] }
+interface FileData { layout: 'simple' | 'app'; delimiter: Delimiter; ignoredColumns: string[]; headerPair?: LanguagePair; rows: ImportRow[] }
 const props = defineProps<{
   services: (CaptureServices & { lexicon?: Lexicon }) | null
   decodeNoteFile: (bytes: Uint8Array) => string
@@ -28,7 +28,7 @@ const language = ref<LanguagePair>({ targetLanguageCode: '', baseLanguageCode: '
 const state = ref<'idle' | 'reading' | 'preview' | 'saving' | 'saved' | 'error'>('idle')
 const message = ref('')
 const result = ref({ added: 0, linked: undefined as number | undefined, duplicates: 0, problems: 0 })
-const plan = computed(() => file.value ? planImport(file.value.rows, existing.value, validPair(language.value) ? language.value : null) : null)
+const plan = computed(() => file.value ? planImport(file.value.rows, existing.value, validPair(language.value) ? language.value : null, file.value.headerPair) : null)
 onBeforeRouteLeave(() => state.value !== 'saving')
 
 const online = ref(navigator.onLine)
@@ -113,10 +113,16 @@ async function read(delimiter?: Delimiter) {
   }
   try {
     const parsed = props.readNoteFile(props.decodeNoteFile(bytes.value), delimiter)
+    const pair = parsed.headerPair
+    if (pair && currentLanguage && !samePair(pair, currentLanguage) && !samePair(swapLanguages(pair), currentLanguage)) {
+      message.value = `Expected ${languageName(currentLanguage.targetLanguageCode)} and ${languageName(currentLanguage.baseLanguageCode)}. Found ${languageName(pair.targetLanguageCode)} and ${languageName(pair.baseLanguageCode)}. Choose a file with the deck languages.`
+      state.value = 'error'
+      return false
+    }
     existing.value = notes.filter(note => note.deckId === DEFAULT_DECK_ID)
     deckLanguage.value = currentLanguage
     file.value = parsed
-    language.value = currentLanguage ? { targetLanguageCode: currentLanguage.targetLanguageCode, baseLanguageCode: currentLanguage.baseLanguageCode } : { targetLanguageCode: '', baseLanguageCode: '' }
+    language.value = currentLanguage ? { targetLanguageCode: currentLanguage.targetLanguageCode, baseLanguageCode: currentLanguage.baseLanguageCode } : pair ?? { targetLanguageCode: '', baseLanguageCode: '' }
     message.value = ''
     state.value = 'preview'
     return true
@@ -186,7 +192,9 @@ function reset() {
 
 <template>
   <p class="muted">
-    Choose a UTF-8 or Unicode text file with front (target text) and back (meaning) columns, or an app note file. Files stay on this device.
+    Choose a UTF-8 or Unicode text file with target (target text) and base (meaning) columns,
+    or use two language codes or names such as fr,de or French,German.
+    App note files are also supported. Files stay on this device.
   </p>
   <div aria-live="polite">
     <p v-if="state === 'reading'">
@@ -233,9 +241,16 @@ function reset() {
           <option value=",">Comma</option><option value="&#9;">Tab</option><option value=";">Semicolon</option>
         </select>
       </label>
-      <p v-if="deckLanguage">
-        Target language: {{ languageName(deckLanguage.targetLanguageCode) }} · Base language: {{ languageName(deckLanguage.baseLanguageCode) }}
-      </p>
+      <template v-if="deckLanguage || file.headerPair">
+        <p>Target language: {{ languageName(language.targetLanguageCode) }} · Base language: {{ languageName(language.baseLanguageCode) }}</p>
+        <button
+          v-if="!deckLanguage"
+          type="button"
+          @click="language = swapLanguages(language)"
+        >
+          Swap languages
+        </button>
+      </template>
       <template v-else>
         <LanguageChoices
           v-model="language"

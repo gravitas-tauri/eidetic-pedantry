@@ -1,6 +1,6 @@
 # Note import: functional specification
 
-Status: current. Issues: [UC-05 #30](https://github.com/gravitas-tauri/eidetic-pedantry/issues/30), [UC-41 #102](https://github.com/gravitas-tauri/eidetic-pedantry/issues/102). Design: [implementation](implementation.md).
+Status: current. Issues: [BUG-03 #106](https://github.com/gravitas-tauri/eidetic-pedantry/issues/106), [UC-05 #30](https://github.com/gravitas-tauri/eidetic-pedantry/issues/30), [UC-41 #102](https://github.com/gravitas-tauri/eidetic-pedantry/issues/102). Design: [implementation](implementation.md).
 
 ## Purpose
 
@@ -34,7 +34,7 @@ flowchart TD
 
 ## Journey J1: Import notes
 
-**Who and when.** Alex has no deck and a comma-separated file with 3 notes, including *la maison* and *das Haus* as its meaning.
+**Who and when.** Alex has no deck and a comma-separated file headed `target,base` with 3 notes, including *la maison* and *das Haus* as its meaning.
 
 **Start.** Data › Import notes.
 
@@ -48,7 +48,7 @@ flowchart TD
 
 **End.** The Library contains 3 new notes with no links. Background checks can suggest words later.
 
-**Paths that leave this journey.** E1 (J1.2), E2–E5 (J1.4), E6–E7 (J1.6). An existing deck supplies both languages at J1.2 and goes directly to J1.4.
+**Paths that leave this journey.** E1 (J1.2), E2–E5 (J1.4), E6–E7 (J1.6). An existing deck or a pair of language headers supplies both languages at J1.2 and goes directly to J1.4.
 
 ## Journey J2: Import with links
 
@@ -84,7 +84,7 @@ flowchart TD
 
 ### E3: Change the preview
 
-- **Branches from:** J1.4, J2.1–J2.3. **When:** The person changes either language, the delimiter or the file.
+- **Branches from:** J1.4, J2.1–J2.3. **When:** The person selects **Swap languages**, changes either language, the delimiter or the file.
 - **Path:**
   1. **App** discards the check as in [linking E19](../linking-notes-to-lexemes/behaviour.md#e19-import-without-opting-in-or-discard-a-check).
   2. **App** returns to the picker for another file, rereads for another delimiter or recalculates from loaded rows for language changes.
@@ -139,13 +139,13 @@ The header row is required. The layout is recognised from it.
 
 | | Simple layout | App layout |
 | --- | --- | --- |
-| Recognised by | A header containing `front` and `back` | A first header cell of `eidetic-notes-v2` |
+| Recognised by | `target` and `base`, or two distinct supported languages | A first header cell of `eidetic-notes-v2` |
 | Header | Any order; names matched ignoring case and surrounding spaces | Exactly `eidetic-notes-v2,id,schemaVersion,targetText,meaning,targetLanguageCode,baseLanguageCode,context,source,tags` |
 | Delimiters | Comma, tab, semicolon | Comma, tab |
-| Used | `front`, `back`, optional `context`, optional `source` | `targetText`, `meaning`, `targetLanguageCode`, `baseLanguageCode`, `context`, `source`, `tags` |
+| Used | Two text columns, optional `context`, optional `source` | `targetText`, `meaning`, `targetLanguageCode`, `baseLanguageCode`, `context`, `source`, `tags` |
 | Ignored | Every other column, listed in the import preview | `id`, `schemaVersion` |
 | Cell values | Text, trimmed | As the app writes them: `context` and `source` are JSON strings or `null`, `tags` is a JSON array of strings |
-| Language | `front` means target text and `back` means meaning | Both codes must match the deck in order |
+| Language | `target` supplies target text and `base` supplies meaning, or match by language | Both codes must match the deck in order |
 
 The app layout is the notes export format, described in [file formats](../../file-formats.md). Importing it is not a restore:
 
@@ -155,7 +155,10 @@ The app layout is the notes export format, described in [file formats](../../fil
 
 Simple layout files have these further rules:
 
-- A repeated column name is a file error, and so is a missing `front` or `back` column.
+- Use exactly one of these header styles, in either column order. Ignore case and surrounding spaces.
+  - Roles: `base,target` with `das Buch,le livre` gives target text *le livre* and meaning *das Buch*.
+  - Languages: use codes or full names from English (en), French (fr), German (de), Italian (it) and Spanish (es). For a French target and German base, `fr,de` or `French,de` with `le livre,das Buch` gives the same note.
+- Reject repeated column names, repeated languages (including `fr,French`), mixed roles and languages, incomplete pairs and more than two recognised languages. Other columns remain eligible to be ignored.
 - A row with fewer cells than the header has its missing cells treated as empty. A row with more is a problem row.
 
 App layout files are machine-written, so any structural fault stops the import as a file error naming the row: a wrong number of cells, a cell that is not valid JSON of the expected kind, or bad quoting.
@@ -165,14 +168,16 @@ App layout files are machine-written, so any structural fault stops the import a
 A **row** is one record of the file. Numbers match a spreadsheet's, with the header as row 1; a quoted cell with line breaks is still one row.
 
 - A Simple layout row whose cells are all blank is ignored and not counted. A blank app-layout row is a file error under the strict app codec.
-- A **problem row** is a row that cannot be imported: blank `front` or `back` after trimming, more cells than the header, or (app layout) a different target or base language.
+- A **problem row** is a row that cannot be imported: blank target text or meaning after trimming, more cells than the header, or (app layout) a different target or base language.
 - A **duplicate note** is a row whose trimmed target text and meaning are equal to those of a note in the default deck, or to an earlier row that will be imported. The comparison is case-sensitive and uses Unicode NFC normalisation, so an accent typed as one character matches the same accent written as two. Context and source are not compared. The first row wins.
 - A row is never both: problems take precedence.
 - Saved text is trimmed but not normalised, as when adding one note. Blank optional fields are left out.
 
 ### Languages
 
-The default deck supplies the [target and base languages](../choosing-deck-languages/behaviour.md). For a first import the learner chooses both explicitly. Neither is preselected. Changing either choice recalculates the preview from the loaded rows. Saving the first batch fixes the pair. An unsupported app file version is a file error even with simple column names.
+The default deck supplies the [target and base languages](../choosing-deck-languages/behaviour.md). Language headers must match both deck languages in either order. Map each value by language. A mismatch follows E1 before any rows are imported.
+
+For a new deck with language headers, show the first language column as target and the second as base. **Swap languages** exchanges the two labels and the corresponding text in every row, keeping context and source in place. Focus stays on the button. With role headers or an app file, the learner chooses both languages explicitly. Changing either choice recalculates the preview from the loaded rows. Saving the first batch fixes the pair. An unsupported app file version is a file error even with simple column names.
 
 ### Import preview
 
@@ -199,7 +204,8 @@ A file error stops everything and saves nothing. It states the reason and, where
 
 - The file cannot be read, or is not in a supported encoding.
 - The header is missing or matches neither layout. Show the headers found and the names expected.
-- A Simple layout file lacks `front` or `back`, or repeats a column name.
+- A Simple header is incomplete, repeated or ambiguous. Identify the supplied headers and explain how to supply one pair.
+- Language headers disagree with the existing deck. Show both pairs, for example "Expected French and German. Found French and English. Choose a file with the deck languages."
 - A quoting fault in either layout, or a structural fault in an app layout file.
 - The file has a header but no rows.
 
@@ -230,8 +236,8 @@ Keep linking optional so an unavailable lexicon cannot block capture. A fresh pr
 | 1 | J1 | Quoted delimiters, doubled quotes and line breaks survive. Optional fields may be absent. Extra columns are listed. Each valid row adds one note and recognition card in file order. |
 | 2 | J1, E3 | Detect comma, tab and semicolon. Changing delimiter rereads the file. |
 | 3 | J1, E1 | Accents survive UTF-8 with or without a mark and marked UTF-16 in either byte order. Invalid UTF-8 saves nothing. |
-| 4 | E1 | Unreadable file or library, missing or repeated header, missing front and unterminated quotes each prevent saving and permit recovery. |
-| 5 | J2 | Of 5 rows, one blank front, one existing duplicate and one repeated row leave 2 notes. Only those 2 enter lookup. Show the problem row number and retain both skipped counts on success. |
+| 4 | E1 | Unreadable file or library, missing or repeated header, missing target column and unterminated quotes each prevent saving and permit recovery. |
+| 5 | J2 | Of 5 rows, one blank target text, one existing duplicate and one repeated row leave 2 notes. Only those 2 enter lookup. Show the problem row number and retain both skipped counts on success. |
 | 6 | E2 | Reimport the file or supply only blank or problem rows. No linking control, lookup or write. |
 | 7 | J1, E1 | App files preserve tags and languages with fresh IDs. A structural fault aborts the whole file. |
 | 8 | J1 | Require two distinct languages for the first deck. Reuse its fixed pair thereafter. |
@@ -243,3 +249,6 @@ Keep linking optional so an unavailable lexicon cannot block capture. A fresh pr
 | 14 | E5 | Offline or unsupported previews fetch nothing. Unticking or a failed lookup permits unlinked import. Retry checks the current preview only. |
 | 15 | J1, J2, E6 | A failed final write leaves no new deck, notes, cards, links, saved lexemes or checks. Retry commits once even on repeated presses. |
 | 16 | J2 | A conflicting single match counts as needing confirmation and remains available in the Library without a link. |
+| 17 | J1 | For a French target and German base, both role orders and both language orders give *le livre* with meaning *das Buch*. Preserve context and source across comma, tab and semicolon files. |
+| 18 | J1, E3, E4 | With no deck, `German,FR` starts with German as target. Swap to French, recheck duplicates and clear any link check. Cancel creates nothing. Confirm saves the displayed pair and mapped values. |
+| 19 | E1, E7 | Reject missing, repeated, mixed or extra language columns. For a mismatched deck, including one created during preview, show both pairs and leave all records untouched. |

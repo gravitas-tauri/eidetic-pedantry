@@ -13,7 +13,7 @@ describe('note file import', () => {
   })
 
   it.each([',', '\t', ';'] as const)('reads simple layout with %s', (separator) => {
-    const file = readNoteFile(` Front ${separator}Back${separator}extra\n"one${separator}two"${separator}answer${separator}ignored`)
+    const file = readNoteFile(` Target ${separator}Base${separator}extra\n"one${separator}two"${separator}answer${separator}ignored`)
     expect(file.delimiter).toBe(separator)
     expect(file.ignoredColumns).toEqual(['extra'])
     expect(file.rows[0]?.targetText).toBe(`one${separator}two`)
@@ -34,12 +34,12 @@ describe('note file import', () => {
   })
 
   it('rejects malformed rows and repeated headers', () => {
-    expect(() => readNoteFile('front,back\n"bad')).toThrow('record 2')
-    expect(() => readNoteFile('front,back,front\na,b,c')).toThrow('Repeated')
+    expect(() => readNoteFile('target,base\n"bad')).toThrow('record 2')
+    expect(() => readNoteFile('target,base,target\na,b,c')).toThrow('Repeated')
   })
 
   it('prioritises problems and skips NFC duplicates', () => {
-    const file = readNoteFile('front,back\né,a\né,a\n,b\nx,y,z')
+    const file = readNoteFile('target,base\né,a\né,a\n,b\nx,y,z')
     const plan = planImport(file.rows, [], null)
     expect(plan.notes).toHaveLength(1)
     expect(plan.duplicates).toBe(1)
@@ -51,5 +51,27 @@ it('matches both languages and rejects a single-language file instead of treatin
   const file = readNoteFile(writeNotes([{ ...pair, id: 'a', schemaVersion: 2, targetText: 'der Lehrer', meaning: 'le professeur', tags: [] }]))
   expect(planImport(file.rows, [], pair).notes).toHaveLength(1)
   expect(planImport(file.rows, [], { ...pair, baseLanguageCode: 'en' }).problems).toHaveLength(1)
-  expect(() => readNoteFile('eidetic-notes-v1,id,schemaVersion,front,back,languageCode,context,source,tags\n,a,1,a,b,de,null,null,[]')).toThrow()
+  expect(() => readNoteFile('eidetic-notes-v1,id,schemaVersion,target,base,languageCode,context,source,tags\n,a,1,a,b,de,null,null,[]')).toThrow()
+})
+
+it.each([',', '\t', ';'])('maps role and language headers with %s', separator => {
+  for (const header of ['Base,target', ' de ,French', 'German,FR']) {
+    const file = readNoteFile((header + ',context,source,other\ndas Buch,le livre,sentence,book,x').replace(/,/g, separator))
+    expect(file.ignoredColumns).toEqual(['other'])
+    expect(file.rows[0]).toMatchObject({ context: 'sentence', source: 'book' })
+    if (header === 'Base,target') {
+      expect(file.rows[0]).toMatchObject({ targetText: 'le livre', meaning: 'das Buch' })
+    } else {
+      expect(file.headerPair).toEqual({ targetLanguageCode: 'de', baseLanguageCode: 'fr' })
+      expect(file.rows[0]).toMatchObject({ targetText: 'das Buch', meaning: 'le livre' })
+    }
+  }
+})
+
+it.each(['fr,French', 'fr,fr', 'fr,de,en', 'target,fr', 'base,target,de', 'fr,context', 'target,source', 'xx,yy'])('rejects invalid headers %s', header => {
+  expect(() => readNoteFile(header + '\na,b')).toThrow(/target and base|Repeated/)
+})
+
+it('reports ambiguous quoted language headers even when another delimiter fails to parse', () => {
+  expect(() => readNoteFile('"fr";"French"\n"a";"b"')).toThrow('Repeated language')
 })
