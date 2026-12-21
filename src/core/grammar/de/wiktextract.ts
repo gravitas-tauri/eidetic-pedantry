@@ -2,7 +2,6 @@
 // noinspection ES6PreferShortImport
 import { lexemeId, type PartOfSpeech } from '../../lexicon/lexeme'
 import type { Conversion } from '../LanguagePack'
-import { compactAdjective } from './adjectives'
 import { headword, objects, strings } from './headword'
 
 const genders = { masculine: 'm', feminine: 'f', neuter: 'n' } as const
@@ -72,7 +71,7 @@ export function fromWiktextract(input: unknown): Conversion {
     kind: 'kept', unmapped: [],
     lexeme: {
       id: lexemeId('de', lemma, pos, gender), lemma, pos, ...(gender && { gender }),
-      forms: pos === 'adj' ? compactAdjective(forms) : forms,
+      forms,
       tags: [...tags],
     },
   }

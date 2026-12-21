@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { languagePack, matchesWord, validGrammar, validLexemeId } from '../src/core/lexicon'
+import { LexiconBuilder, languagePack, matchesWord, validGrammar, validLexemeId } from '../src/core/lexicon'
 import { adjectiveForms, german } from '../src/core/grammar/de'
 import { readJsonBackup, writeJsonBackup } from '../src/infra/importExport/json'
 import { reduceEvents } from '../src/core/events'
@@ -77,7 +77,7 @@ it('generates strong, weak and mixed endings from independent stems for each deg
   expect(word.forms.stem).toEqual(['gut'])
 })
 
-it('compacts complete German tables, preserving spelling variants, exceptions and partial degrees', () => {
+function adjectiveTable() {
   const forms: { form: string; tags: string[] }[] = []
   const cases = ['nominative', 'accusative', 'dative', 'genitive']
   const columns = ['masculine', 'feminine', 'neuter', 'plural']
@@ -103,16 +103,38 @@ it('compacts complete German tables, preserving spelling variants, exceptions an
     }))
   }
   forms.push({ form: 'größere', tags: ['comparative', 'strong', 'nominative', 'feminine', 'singular'] })
-  const result = german.fromWiktextract({ lang_code: 'de', word: 'groß', pos: 'adj', forms })
-  expect(result.kind).toBe('kept')
-  if (result.kind !== 'kept') return
-  expect(result.lexeme.forms).toEqual({
+  return forms
+}
+
+function buildAdjective(...entries: ReturnType<typeof adjectiveTable>[]) {
+  const builder = new LexiconBuilder()
+  for (const forms of entries) {
+    const result = german.fromWiktextract({ lang_code: 'de', word: 'groß', pos: 'adj', forms })
+    if (result.kind !== 'kept') throw new Error('Expected a German adjective')
+    builder.add(result.lexeme)
+  }
+  const words = builder.lexemes()
+  expect(words).toHaveLength(1)
+  return words[0]!
+}
+
+it('preserves regular and exceptional forms when merging a complete table and a partial variant in either order', () => {
+  const table = adjectiveTable().filter(({ form }) => !form.includes('ss'))
+  const variant = [{ form: 'grosser', tags: ['strong', 'nominative', 'masculine', 'singular'] }]
+  const key = 'strong.nom.m.sg'
+  expect(adjectiveForms(buildAdjective(table, variant))[key]).toEqual(['großer', 'grosser'])
+  expect(adjectiveForms(buildAdjective(variant, table))[key]).toEqual(['grosser', 'großer'])
+})
+
+it('compacts complete German tables, preserving spelling variants, exceptions and partial degrees', () => {
+  const word = buildAdjective(adjectiveTable())
+  expect(word.forms).toEqual({
     stem: ['groß', 'gross'],
     'mixed.nom.pl': ['großen', 'grossen'], 'mixed.acc.pl': ['großen', 'grossen'],
     'mixed.dat.pl': ['großen', 'grossen'], 'mixed.gen.pl': ['großen', 'grossen'],
     'comp.strong.nom.f.sg': ['größere'],
   })
-  const expanded = adjectiveForms(result.lexeme)
+  const expanded = adjectiveForms(word)
   expect(expanded['weak.dat.f.sg']).toEqual(['der großen', 'der grossen'])
   expect(expanded['mixed.dat.pl']).toEqual(['großen', 'grossen'])
   expect(expanded['comp.strong.nom.f.sg']).toEqual(['größere'])

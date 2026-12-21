@@ -1,4 +1,5 @@
 import type { LanguagePack } from '../LanguagePack'
+import { compactAdjective } from './adjectives'
 import { cleanGerman, extract } from './clean'
 import { fromWiktextract } from './wiktextract'
 
@@ -19,4 +20,5 @@ export const german: LanguagePack = {
   clean: cleanGerman,
   plurals: word => word.pos === 'noun' ? word.forms.pl ?? [] : [],
   fromWiktextract,
+  compact: word => word.pos === 'adj' ? { ...word, forms: compactAdjective(word.forms) } : word,
 }

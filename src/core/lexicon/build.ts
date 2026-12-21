@@ -1,5 +1,5 @@
 import { canonicalLexeme, mergeLexemes, type Lexeme, type PartOfSpeech } from './lexeme'
-import { nounFeatureKeys, type LanguagePack } from '../grammar'
+import { languagePack, nounFeatureKeys, type LanguagePack } from '../grammar'
 import { lemmaKey, lexiconFileName, normaliseLemma } from './normalise'
 
 /** Describes one published lexicon version. Written as `manifest.json`. */
@@ -52,7 +52,10 @@ export class LexiconBuilder {
 
   /** Every lexeme in canonical form, sorted by ID. */
   lexemes(): Lexeme[] {
-    return [...this.#lexemes.values()].map(canonicalLexeme).sort((a, b) => compare(a.id, b.id))
+    return [...this.#lexemes.values()].map(word => {
+      const pack = languagePack(word.id.split(':', 1)[0]!)
+      return canonicalLexeme(pack?.compact?.(word) ?? word)
+    }).sort((a, b) => compare(a.id, b.id))
   }
 }
 

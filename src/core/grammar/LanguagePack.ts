@@ -46,6 +46,8 @@ export interface LanguagePack {
   clean(targetText: string, grammar?: NoteGrammar): CleanedText
   plurals(lexeme: Lexeme): readonly string[]
   fromWiktextract(record: unknown): Conversion
+  /** Compact only after all source entries with the same ID have been merged. */
+  compact?(lexeme: Lexeme): Lexeme
 }
 
 /** Why a Wiktextract record is not kept. */
