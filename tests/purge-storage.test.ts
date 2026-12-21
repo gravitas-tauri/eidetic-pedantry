@@ -1,3 +1,4 @@
+import { makeDeckEvent, makeNote } from './fixtures'
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Event as StorageEvent } from '../src/core/events'
@@ -5,9 +6,10 @@ import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createIndexedDbStorage, purgeIndexedDbStorage } from '../src/infra/storage/indexeddb'
 import { createMemoryStorage } from '../src/infra/storage/memory'
 
+const initialDeck = makeDeckEvent()
 const scheduler = createFsrsScheduler()
 const timestamp = '2026-01-01T12:00:00.000Z'
-const added: StorageEvent = { id: '1', schemaVersion: 1, timestamp, type: 'noteAdded', note: { id: 'n', schemaVersion: 1, front: 'bonjour', back: 'hello', languageCode: 'fr', tags: [] } }
+const added: StorageEvent = { id: '1', schemaVersion: 1, timestamp, type: 'noteAdded', note: makeNote() }
 let sequence = 0
 const closes: (() => void)[] = []
 
@@ -28,8 +30,8 @@ describe('storage purge', () => {
   it('clears memory events, settings and recovery records without affecting another instance', async () => {
     const storage = createMemoryStorage(scheduler)
     const other = createMemoryStorage(scheduler)
-    await storage.appendEvent(added)
-    await other.appendEvent(added)
+    await storage.appendEvents([initialDeck, added])
+    await other.appendEvents([initialDeck, added])
     await storage.writeSettings({ studySession: 'bad', theme: 'dark' })
     await storage.recoverStudySessionSettings('bad', {}, 'recovery', timestamp)
     await storage.purge()
@@ -38,10 +40,10 @@ describe('storage purge', () => {
     expect(await storage.readCards()).toEqual([])
     expect(await storage.readSettings()).toEqual({})
     expect(await storage.readSettingsRecoveryLog()).toEqual([])
-    expect(await other.readEvents()).toEqual([added])
+    expect(await other.readEvents()).toEqual([initialDeck, added])
     await storage.purge()
-    await storage.appendEvent(added)
-    expect(await storage.readEvents()).toEqual([added])
+    await storage.appendEvents([initialDeck, added])
+    expect(await storage.readEvents()).toEqual([initialDeck, added])
   })
 
   it('deletes the complete database even with invalid events and leaves another database untouched', async () => {
@@ -50,8 +52,8 @@ describe('storage purge', () => {
     const storage = await createIndexedDbStorage(scheduler, name)
     const other = await createIndexedDbStorage(scheduler, otherName)
     closes.push(() => storage.close(), () => other.close())
-    await storage.appendEvent(added)
-    await other.appendEvent(added)
+    await storage.appendEvents([initialDeck, added])
+    await other.appendEvents([initialDeck, added])
     await storage.writeSettings({ studySession: 'bad' })
     await storage.recoverStudySessionSettings('bad', {}, 'recovery', timestamp)
     const raw = await openRaw(name)
@@ -71,7 +73,7 @@ describe('storage purge', () => {
     expect(await fresh.readEvents()).toEqual([])
     expect(await fresh.readSettings()).toEqual({})
     expect(await fresh.readSettingsRecoveryLog()).toEqual([])
-    expect(await other.readEvents()).toEqual([added])
+    expect(await other.readEvents()).toEqual([initialDeck, added])
     fresh.close()
     await purgeIndexedDbStorage(blocked, name)
   })
@@ -85,11 +87,11 @@ describe('storage purge', () => {
     })
     const storage = await createIndexedDbStorage(scheduler, name, invalidated)
     closes.push(() => storage.close())
-    await storage.appendEvent(added)
+    await storage.appendEvents([initialDeck, added])
     await purgeIndexedDbStorage(() => {}, name)
     expect(invalidated).toHaveBeenCalledOnce()
     await expect(writeAtInvalidation).rejects.toThrow()
-    await expect(storage.appendEvent(added)).rejects.toThrow()
+    await expect(storage.appendEvents([initialDeck, added])).rejects.toThrow()
     await expect(storage.writeSettings({ stale: true })).rejects.toThrow()
     const fresh = await createIndexedDbStorage(scheduler, name)
     closes.push(() => fresh.close())
@@ -100,7 +102,7 @@ describe('storage purge', () => {
   it('keeps deletion pending while an uncooperative connection blocks it', async () => {
     const name = `purge-${++sequence}`
     const storage = await createIndexedDbStorage(scheduler, name)
-    await storage.appendEvent(added)
+    await storage.appendEvents([initialDeck, added])
     storage.close()
     const raw = await openRaw(name)
     closes.push(() => raw.close())
@@ -116,7 +118,7 @@ describe('storage purge', () => {
       tx.oncomplete = () => resolve()
       tx.onabort = () => reject(tx.error)
     })
-    expect(events.result).toEqual([added])
+    expect(events.result).toEqual([initialDeck, added])
     raw.close()
     await deletion
     expect(settled).toBe(true)
@@ -126,7 +128,7 @@ describe('storage purge', () => {
     const name = `purge-${++sequence}`
     const storage = await createIndexedDbStorage(scheduler, name)
     closes.push(() => storage.close())
-    await storage.appendEvent(added)
+    await storage.appendEvents([initialDeck, added])
     const error = new DOMException('Deletion failed', 'UnknownError')
     vi.spyOn(indexedDB, 'deleteDatabase').mockImplementation(() => {
       const request = { error, onerror: null } as unknown as IDBOpenDBRequest
@@ -134,6 +136,6 @@ describe('storage purge', () => {
       return request
     })
     await expect(purgeIndexedDbStorage(() => {}, name)).rejects.toBe(error)
-    expect(await storage.readEvents()).toEqual([added])
+    expect(await storage.readEvents()).toEqual([initialDeck, added])
   })
 })

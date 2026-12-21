@@ -1,3 +1,4 @@
+import { makeCard } from './fixtures'
 import { describe, expect, it } from 'vitest'
 import type { Card } from '../src/core/model'
 import { selectSession } from '../src/core/selection'
@@ -10,7 +11,7 @@ const settings = { size: 10, minimumNew: 5 }
 const noShuffle = () => 0.999
 
 function item(id: string, isNew: boolean, date = '2025-12-01T12:00:00.000Z'): SelectionCard {
-  const card: Card = { id, schemaVersion: 1, noteId: id, deckId: 'default', type: 'recognition', schedulingState: scheduler.initialState(date) }
+  const card: Card = { ...makeCard({ id, noteId: id }), schedulingState: scheduler.initialState(date) }
   if (!isNew) card.schedulingState = scheduler.review(card.schedulingState, 'easy', date)
   return { card, isNew }
 }

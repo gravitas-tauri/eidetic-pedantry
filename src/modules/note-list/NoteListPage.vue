@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
-import type { Note } from '../../core/model'
+import type { Deck, Note } from '../../core/model'
 import { reportError } from '../../shared/reportError'
 import { DeleteNoteDialog } from '../note-edit'
 import type { NoteEditServices } from '../note-edit'
 
 const props = defineProps<{ services: NoteEditServices | null }>()
 const router = useRouter()
+const decks = shallowRef(new Map<string, Deck>())
 const notes = shallowRef<readonly Note[]>([])
 const cardCounts = shallowRef<ReadonlyMap<string, number>>(new Map())
 const loading = ref(true)
@@ -39,7 +40,8 @@ async function load() {
       // noinspection ExceptionCaughtLocallyJS
       throw new Error('Services unavailable')
     }
-    const [savedNotes, cards] = await Promise.all([props.services.storage.readNotes(), props.services.storage.readCards()])
+    const { notes: savedNotes, cards, decks: savedDecks } = await props.services.storage.readLibrary()
+    decks.value = new Map(savedDecks.map(deck => [deck.id, deck]))
     const counts = new Map<string, number>()
     for (const card of cards) counts.set(card.noteId, (counts.get(card.noteId) ?? 0) + 1)
     notes.value = savedNotes
@@ -149,20 +151,20 @@ onMounted(async () => {
       >
         <div class="note-text">
           <p
-            class="note-front"
-            :lang="note.languageCode"
+            class="note-target-text"
+            :lang="decks.get(note.deckId)?.targetLanguageCode"
           >
-            {{ note.front }}
+            {{ note.targetText }}
           </p>
           <p class="muted note-meta">
-            {{ note.back }} · {{ cardsFor(note) }}
+            <span :lang="decks.get(note.deckId)?.baseLanguageCode">{{ note.meaning }}</span> · {{ cardsFor(note) }}
           </p>
         </div>
         <RouterLink
           class="row-action"
           data-edit
           :to="{ name: 'note-edit', params: { noteId: note.id } }"
-          :aria-label="`Edit ${note.front}`"
+          :aria-label="`Edit ${note.targetText}`"
         >
           Edit
         </RouterLink>
@@ -170,7 +172,7 @@ onMounted(async () => {
           type="button"
           class="row-action danger"
           :data-delete="note.id"
-          :aria-label="`Delete ${note.front}`"
+          :aria-label="`Delete ${note.targetText}`"
           @click="deleting = note"
         >
           Delete
@@ -180,6 +182,7 @@ onMounted(async () => {
   </template>
   <DeleteNoteDialog
     :note="deleting"
+    :deck="deleting ? decks.get(deleting.deckId) : undefined"
     :card-count="deleting ? (cardCounts.get(deleting.id) ?? 0) : 0"
     :services="services"
     @deleted="deleted"
@@ -199,7 +202,7 @@ onMounted(async () => {
 }
 .note-text { flex: 1; min-width: 0; }
 .note-text > p + p { margin: 0; }
-.note-front { font-size: var(--text-lg); line-height: 1.25; overflow-wrap: anywhere; }
+.note-target-text { font-size: var(--text-lg); line-height: 1.25; overflow-wrap: anywhere; }
 .note-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row-action {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-2);

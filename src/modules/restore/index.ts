@@ -1,3 +1,4 @@
+import { languageName } from '../../core/model'
 import type { Event, ReplayError, ReplayReason } from '../../core/events'
 import { BackupFormatError, planRestore } from '../../core/restore'
 import type { EventLocation, RestoreCheck, RestoreProblem, RestoreSource } from '../../core/restore'
@@ -58,7 +59,6 @@ const kinds: Record<Event['type'], string> = {
   deckChanged: 'deck changed',
 }
 
-const languages: Record<string, string> = { fr: 'French', de: 'German', es: 'Spanish', it: 'Italian' }
 
 function reasonText(reason: ReplayReason, detail?: ReplayError['detail']): string {
   switch (reason) {
@@ -70,9 +70,10 @@ function reasonText(reason: ReplayReason, detail?: ReplayError['detail']): strin
     case 'reviewTimeMismatch': return 'has a review time that differs from the event time'
     case 'reviewRejected': return 'is a review the scheduler cannot apply'
     case 'undoUnknownReview': return 'undoes a review that does not exist'
+    case 'invalidDeck': return 'has invalid deck languages or note ownership'
     case 'deckLanguageChange': {
-      const name = (code: string) => languages[code] ?? code
-      return `changes the default deck language from ${name(detail?.from ?? '')} to ${name(detail?.to ?? '')}`
+      const name = (code: string) => languageName(code) ?? code
+      return `changes a deck language from ${name(detail?.from ?? '')} to ${name(detail?.to ?? '')}`
     }
     case 'conflictingId': return 'has the same ID as another event with different contents'
     case 'invalidMetadata':

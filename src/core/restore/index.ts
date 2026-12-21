@@ -1,3 +1,4 @@
+import { samePair } from '../model'
 import { mergeEvents, reduceEvents, ReplayError } from '../events'
 import type { Event, ReplayReason } from '../events'
 import type { Scheduler } from '../scheduler'
@@ -88,6 +89,7 @@ export function planRestore(device: RestoreSource, backup: RestoreSource, schedu
   }
   let notesAfter: number
   try {
+    checkDeckPairs(merged, device, backup)
     notesAfter = reduceEvents(merged, scheduler).notes.length
   } catch (error) {
     if (!(error instanceof ReplayError)) throw error
@@ -139,7 +141,9 @@ export function verifyRestore(device: RestoreSource, backup: RestoreSource, expe
   const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((value, i) => value === b[i])
   if (!same(additions.events.map(event => event.id), expected.eventIds) || !same(additions.settingKeys, expected.settingKeys)) return null
   try {
-    reduceEvents(mergeEvents(device.events, backup.events), scheduler)
+    const merged = mergeEvents(device.events, backup.events)
+    checkDeckPairs(merged, device, backup)
+    reduceEvents(merged, scheduler)
   } catch (error) {
     if (error instanceof ReplayError) return null
     throw error
@@ -160,5 +164,31 @@ export class BackupFormatError extends Error {
   constructor(readonly path: string) {
     super(`Invalid or unsupported JSON backup at ${path}`)
     this.name = 'BackupFormatError'
+  }
+}
+
+
+/** A merge can interleave both deck creations before either first note.
+ * Reject differing final pairs even when the merged log alone would replay. */
+function checkDeckPairs(merged: readonly Event[], device: RestoreSource, backup: RestoreSource) {
+  function latest(source: RestoreSource) {
+    const ids = new Set(source.events.filter(event => event.type === 'deckChanged').map(event => event.id))
+    const result = new Map<string, Extract<Event, { type: 'deckChanged' }>>()
+    for (const event of merged) {
+      if (event.type === 'deckChanged' && ids.has(event.id)) result.set(event.deck.id, event)
+    }
+    return result
+  }
+  const local = latest(device)
+  const incoming = latest(backup)
+  for (const event of merged) {
+    if (event.type !== 'deckChanged') continue
+    const a = local.get(event.deck.id)
+    const b = incoming.get(event.deck.id)
+    if (!a || !b || samePair(a.deck, b.deck)) continue
+    if (event !== a && event !== b) continue
+    const later = event === a ? b : a
+    const key = event.deck.targetLanguageCode === later.deck.targetLanguageCode ? 'baseLanguageCode' : 'targetLanguageCode'
+    throw new ReplayError('Conflicting deck languages', 'deckLanguageChange', later.id, { from: event.deck[key], to: later.deck[key] })
   }
 }

@@ -98,7 +98,7 @@ Every path except J1 leaves stored data unchanged.
 
 - **Branches from:** J1.4. **When:** the backup and this device's log each rebuild correctly on their own, but their combination does not.
 - **Path:**
-  1. **App** shows "This backup cannot be combined with the data on this device." followed by the [problem report](#problem-reports), such as "In the backup, event 1 of 1,284 (deck changed, 4 January 2026 09:00, ID 0b7e…): changes the default deck language from French to German."
+  1. **App** shows "This backup cannot be combined with the data on this device." followed by the [problem report](#problem-reports), such as "In the backup, event 1 of 1,284 (deck changed, 4 January 2026 09:00, ID 0b7e…): changes a deck language from French to German."
 - **Ends:** J1.2.
 
 ### E7: Already restored
@@ -203,7 +203,8 @@ E4, E5 and E6 show which event caused the problem and where it is, so the person
 | "has a review time that differs from the event time" |
 | "is a review the scheduler cannot apply" |
 | "undoes a review that does not exist" |
-| "changes the default deck language from L1 to L2" |
+| "changes a deck language from L1 to L2" |
+| "has invalid deck languages or note ownership" |
 | "has the same ID as another event with different contents" (two events within the backup) |
 | "has an invalid ID, time or kind" |
 

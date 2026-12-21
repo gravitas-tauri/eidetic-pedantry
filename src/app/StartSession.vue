@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onMounted, onUnmounted, ref, shallowRef, watchEffect } from 'vue'
-import type { Card, Grade, Note } from '../core/model'
+import { cardSides, languageName, type Deck, type Card, type Grade, type Note } from '../core/model'
+import { ReplayError } from '../core/events'
 import { selectSession } from '../core/selection'
 import { gradeCard, loadSessionSettings, loadStudySnapshot, saveSessionSettings } from '../modules/study'
 import { servicesKey } from './providers'
@@ -9,13 +10,17 @@ import { reportError } from '../shared/reportError'
 
 const services = inject(servicesKey)
 const queue = shallowRef<readonly Card[] | null>(null)
-const notes = shallowRef<readonly Note[]>([])
+const notes = shallowRef(new Map<string, Note>())
+const decks = shallowRef(new Map<string, Deck>())
 const index = ref(0)
 const revealed = ref(false)
 const saving = ref(false)
 const saveError = ref(false)
 const loading = ref(false)
 const error = ref(false)
+const languageError = 'Could not load card languages.'
+const answer = ref<HTMLElement>()
+const returnButton = ref<HTMLButtonElement>()
 const errorMessage = ref('Could not start your session. Please try again.')
 const loadingMessage = ref('Preparing your session…')
 const settingsLoading = ref(true)
@@ -34,7 +39,12 @@ const revealButton = ref<HTMLButtonElement | null>(null)
 const summary = ref<HTMLElement | null>(null)
 const emit = defineEmits<{ reviewed: [], addNote: [] }>()
 const current = computed(() => queue.value?.[index.value])
-const note = computed(() => notes.value.find(item => item.id === current.value?.noteId))
+function resolveCard(card: Card) {
+  const item = notes.value.get(card.noteId)
+  return cardSides(card, item, item && decks.value.get(item.deckId))
+}
+const sides = computed(() => current.value && resolveCard(current.value))
+const note = computed(() => notes.value.get(current.value?.noteId ?? ''))
 const showingSummary = computed(() => !!queue.value?.length && (ended.value || !current.value))
 const pageHeader = inject(pageHeaderKey, null)
 
@@ -139,8 +149,10 @@ async function start() {
     }
     const snapshot = await loadStudySnapshot(services.value)
     const cards = selectSession(snapshot.cards, services.value.scheduler, snapshot.now, settings, Math.random)
-    const savedNotes = await services.value.storage.readNotes()
-    if (cards.some(card => card.type !== 'recognition' || !savedNotes.some(note => note.id === card.noteId))) {
+    notes.value = new Map(snapshot.notes.map(item => [item.id, item]))
+    decks.value = new Map(snapshot.decks.map(item => [item.id, item]))
+    if (cards.some(card => !resolveCard(card))) {
+      errorMessage.value = languageError
       // noinspection ExceptionCaughtLocallyJS
       throw new Error('Session contains an unsupported or missing card')
     }
@@ -152,7 +164,6 @@ async function start() {
     } else if (snapshot.nextDue) {
       emptyMessage.value = `No cards are due. Next card due: ${new Date(snapshot.nextDue).toLocaleString()}.`
     }
-    notes.value = savedNotes
     index.value = 0
     counts.value = { again: 0, hard: 0, good: 0, easy: 0 }
     ended.value = false
@@ -160,12 +171,18 @@ async function start() {
     saveError.value = false
     queue.value = cards
   } catch (cause) {
+    if (cause instanceof ReplayError && ['invalidDeck', 'deckLanguageChange', 'invalidCardAddition'].includes(cause.reason)) {
+      errorMessage.value = languageError
+    }
     reportError('Start session', cause)
     error.value = true
   } finally {
     loading.value = false
   }
-  if (current.value) {
+  if (error.value && errorMessage.value === languageError) {
+    await nextTick()
+    returnButton.value?.focus()
+  } else if (current.value) {
     await nextTick()
     revealButton.value?.focus()
   }
@@ -193,9 +210,17 @@ async function grade(value: Grade) {
   }
 }
 
+async function reveal() {
+  revealed.value = true
+  await nextTick()
+  answer.value?.focus()
+}
+
 async function reset() {
+  error.value = false
   queue.value = null
-  notes.value = []
+  notes.value = new Map()
+  decks.value = new Map()
   index.value = 0
   counts.value = { again: 0, hard: 0, good: 0, easy: 0 }
   ended.value = false
@@ -331,6 +356,14 @@ async function end() {
       class="error"
     >
       {{ errorMessage }}
+      <button
+        v-if="errorMessage === languageError"
+        ref="returnButton"
+        type="button"
+        @click="reset"
+      >
+        Return to Study
+      </button>
     </p>
     <div
       v-else-if="queue && queue.length === 0"
@@ -395,7 +428,7 @@ async function end() {
       <p class="muted">
         Session started with {{ queue.length }} {{ queue.length === 1 ? 'card' : 'cards' }}.
       </p>
-      <template v-if="current && note && !ended">
+      <template v-if="current && note && sides && !ended">
         <p v-if="!pageHeader">
           Card {{ index + 1 }} of {{ queue.length }}
         </p>
@@ -419,18 +452,23 @@ async function end() {
           :aria-label="revealed ? 'Back of card' : 'Front of card'"
         >
           <p class="face-label">
-            {{ revealed ? 'Back' : 'Front' }}
+            {{ languageName(sides.prompt.code) }} → {{ languageName(sides.answer.code) }}
           </p>
           <div class="face">
             <p
               class="prompt"
-              :lang="note.languageCode"
+              :lang="sides.prompt.code"
             >
-              {{ note.front }}
+              {{ sides.prompt.text }}
             </p>
             <template v-if="revealed">
-              <p class="answer">
-                {{ note.back }}
+              <p
+                ref="answer"
+                tabindex="-1"
+                class="answer"
+                :lang="sides.answer.code"
+              >
+                {{ sides.answer.text }}
               </p>
             </template>
           </div>
@@ -446,7 +484,7 @@ async function end() {
           ref="revealButton"
           type="button"
           class="button-primary"
-          @click="revealed = true"
+          @click="reveal"
         >
           Reveal answer
         </button>

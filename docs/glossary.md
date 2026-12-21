@@ -4,11 +4,13 @@ Draft v0.1. Terms used in the Rough Spec, `PROJECT_STRUCTURE.md` and the use cas
 
 ## 1. Notes, cards and study
 
-- **Note**: one thing you want to remember (a word or phrase), with its content: front, back, context, source, tags. Notes hold content, cards hold scheduling.
+- **Note**: one thing you want to remember (a word or phrase), in one deck, with target text, meaning, context, source and tags. Notes hold content, cards hold scheduling.
 - **Card**: one thing to test, created from a note. A card references its note and has a card type. The front and back shown in review are worked out from the note and the card type, not stored with the card. Replay derives its scheduling state. One note can have several cards.
-- **Card type**: the kind of question a card asks. Recognition (target to English), Production (English to target), Cloze (blank in a sentence), Gender/article, Conjugation, Declension, Listening.
+- **Card type**: the kind of question a card asks. Recognition (target language to base language), Production (base language to target language), Cloze (blank in a sentence), Gender/article, Conjugation, Declension, Listening.
 - **Phrase**: a note made of several words (for example "je m'en fous"). Phrases usually have no lexicon entry and no forms.
-- **Deck**: a named group of notes with its own settings, such as a language or a topic.
+- **Deck**: a named group of notes with its own settings, target language and base language.
+- **Target language**: the language a deck teaches. A note’s target text is in this language.
+- **Base language**: the language the learner knows, used for meanings and production prompts. It differs from the target language.
 - **Tag**: a free label on a note (source, topic, grammar point) used for filtering.
 - **Review**: one card shown, answered and graded. "Doing a review" means answering and grading a single card.
 - **Session**: a sitting that works through a queue of cards, i.e. a run of reviews.
@@ -116,11 +118,11 @@ A lexeme's part of speech decides which features apply, what its lemma is, and w
 - **Import / export**: moving data in and out of the app as CSV, JSON or (later) Anki files.
 - **Note file**: a CSV, TSV or semicolon-delimited text file of notes in a simple layout or app layout.
 - **Simple layout**: a note file layout with a header containing `front` and `back`, and optionally `context` and `source`.
-- **App layout**: the note file layout written by the app's notes codec, headed `eidetic-notes-v1`.
+- **App layout**: the note file layout written by the app's notes codec, headed `eidetic-notes-v2`.
 - **File error**: a fault that stops an import and saves nothing.
 - **Row**: one record of a note file, numbered with the header as row 1; a quoted cell with line breaks remains in one row.
 - **Problem row**: a row that cannot be imported and is skipped after confirmation.
-- **Duplicate note**: an import row whose trimmed, Unicode NFC-normalised front and back match an existing note or an earlier row that will be imported, case-sensitively.
+- **Duplicate note**: an import row whose trimmed, Unicode NFC-normalised target text and meaning match an existing note or an earlier row that will be imported, case-sensitively.
 - **Import preview**: what the person sees after a note file is read and before anything is saved.
 
 ## 8. Interface

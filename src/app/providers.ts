@@ -19,9 +19,30 @@ export interface Services {
 /** Inject in routed features. The shell renders them only once the ref is populated. */
 export const servicesKey: InjectionKey<Readonly<Ref<Services | null>>> = Symbol('services')
 
+export class IncompatibleData extends Error {}
+
 /** Build the browser implementations; reject rather than substitute volatile storage. */
 export async function createServices(onInvalidated?: () => void): Promise<Services> {
   const scheduler = createFsrsScheduler()
   const storage = await createIndexedDbStorage(scheduler, undefined, onInvalidated)
+  try {
+    const log = await storage.readEvents()
+    const incompatible = log.some(event => {
+      switch (event.type) {
+        case 'deckChanged': return event.deck.schemaVersion !== 2
+        case 'noteAdded':
+        case 'noteEdited': return event.note.schemaVersion !== 2
+        case 'cardAdded': return event.card.schemaVersion !== 2
+        default: return false
+      }
+    })
+    if (incompatible) {
+      // noinspection ExceptionCaughtLocallyJS
+      throw new IncompatibleData('Unsupported local deck, note or card format')
+    }
+  } catch (error) {
+    storage.close()
+    throw error
+  }
   return { clock: systemClock, ids: cryptoIdGenerator, scheduler, storage, closeStorage: () => storage.close() }
 }

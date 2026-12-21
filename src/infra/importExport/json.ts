@@ -65,26 +65,26 @@ function json(value: unknown, path: string, ancestors = new Set<object>()): void
 function record(value: unknown, path: string, kind: 'note' | 'card' | 'deck' | 'review'): void {
   const common = ['id', 'schemaVersion']
   const required = {
-    note: ['front', 'back', 'languageCode', 'tags'],
-    card: ['noteId', 'deckId', 'type'],
-    deck: ['name', 'languageCode'],
+    note: ['targetText', 'meaning', 'deckId', 'tags'],
+    card: ['noteId', 'type'],
+    deck: ['name', 'targetLanguageCode', 'baseLanguageCode'],
     review: ['cardId', 'timestamp', 'grade'],
   }[kind]
   fields(value, path, [...common, ...required], kind === 'note' ? ['context', 'source'] : kind === 'review' ? ['elapsedTimeMs'] : [])
   text(value.id, `${path}.id`, true)
-  version(value.schemaVersion, `${path}.schemaVersion`)
+  if (value.schemaVersion !== (kind === 'review' ? 1 : 2)) fail(`${path}.schemaVersion`)
   if (kind === 'note') {
-    for (const key of ['front', 'back', 'languageCode']) text(value[key], `${path}.${key}`)
+    for (const key of ['targetText', 'meaning', 'deckId']) text(value[key], `${path}.${key}`)
     for (const key of ['context', 'source']) if (Object.prototype.hasOwnProperty.call(value, key)) text(value[key], `${path}.${key}`)
     if (!Array.isArray(value.tags)) fail(`${path}.tags`)
     value.tags.forEach((tag, i) => text(tag, `${path}.tags[${i}]`))
   } else if (kind === 'card') {
     text(value.noteId, `${path}.noteId`, true)
-    text(value.deckId, `${path}.deckId`, true)
     if (!['recognition', 'production', 'cloze', 'gender', 'conjugation', 'declension', 'listening'].includes(value.type as string)) fail(`${path}.type`)
   } else if (kind === 'deck') {
     text(value.name, `${path}.name`)
-    text(value.languageCode, `${path}.languageCode`)
+    text(value.targetLanguageCode, `${path}.targetLanguageCode`)
+    text(value.baseLanguageCode, `${path}.baseLanguageCode`)
   } else {
     text(value.cardId, `${path}.cardId`, true)
     timestamp(value.timestamp, `${path}.timestamp`)

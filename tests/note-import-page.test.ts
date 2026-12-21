@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+import { makeDeckEvent } from './fixtures'
 import { afterEach, expect, it, vi } from 'vitest'
-import { createApp, h, shallowRef } from 'vue'
+import { createApp, h, nextTick, shallowRef } from 'vue'
 import { RouterView } from 'vue-router'
 import { router } from '../src/app/router'
 import { servicesKey } from '../src/app/providers'
@@ -41,6 +42,10 @@ it('previews valid and problem rows before saving', async () => {
   const language = container.querySelectorAll('select')[1]!
   language.value = 'fr'
   language.dispatchEvent(new Event('change', { bubbles: true }))
+  await nextTick()
+  const baseLanguage = container.querySelectorAll('select')[2]!
+  baseLanguage.value = 'en'
+  baseLanguage.dispatchEvent(new Event('change', { bubbles: true }))
   await vi.waitFor(() => expect(container.querySelector('button')!.disabled).toBe(false))
   container.querySelector('button')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Added 1 notes'))
@@ -56,6 +61,10 @@ it('retains the preview after a failed save and permits retry', async () => {
   const language = container.querySelectorAll('select')[1]!
   language.value = 'fr'
   language.dispatchEvent(new Event('change', { bubbles: true }))
+  await nextTick()
+  const baseLanguage = container.querySelectorAll('select')[2]!
+  baseLanguage.value = 'en'
+  baseLanguage.dispatchEvent(new Event('change', { bubbles: true }))
   await vi.waitFor(() => expect(container.querySelector('button')!.disabled).toBe(false))
   container.querySelector('button')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Could not import notes'))
@@ -68,7 +77,7 @@ it('retains the preview after a failed save and permits retry', async () => {
 it('does not retry a previous file when reading a new selection fails', async () => {
   const { container, storage } = await setup()
   vi.spyOn(console, 'error').mockImplementation(() => {})
-  vi.spyOn(storage, 'readNotes').mockRejectedValueOnce(new Error('storage unavailable'))
+  vi.spyOn(storage, 'readLibrary').mockRejectedValueOnce(new Error('storage unavailable'))
   let input = container.querySelector('input[type=file]')!
   const bytes = new TextEncoder().encode('front,back\nold,old')
   Object.defineProperty(input, 'files', { configurable: true, value: [{ arrayBuffer: async () => bytes.buffer }] })
@@ -86,10 +95,14 @@ it('does not retry a previous file when reading a new selection fails', async ()
   const language = container.querySelectorAll('select')[1]!
   language.value = 'fr'
   language.dispatchEvent(new Event('change', { bubbles: true }))
+  await nextTick()
+  const baseLanguage = container.querySelectorAll('select')[2]!
+  baseLanguage.value = 'en'
+  baseLanguage.dispatchEvent(new Event('change', { bubbles: true }))
   await vi.waitFor(() => expect(container.querySelector('button')!.disabled).toBe(false))
   container.querySelector('button')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Added 1 notes'))
-  expect((await storage.readNotes())[0]!.front).toBe('new')
+  expect((await storage.readNotes())[0]!.targetText).toBe('new')
 })
 
 it('recalculates the preview if another window chooses a deck language', async () => {
@@ -98,15 +111,19 @@ it('recalculates the preview if another window chooses a deck language', async (
   const language = container.querySelectorAll('select')[1]!
   language.value = 'fr'
   language.dispatchEvent(new Event('change', { bubbles: true }))
-  await storage.appendEvent({ id: 'outside', schemaVersion: 1, timestamp: '2026-01-01T12:00:00.000Z', type: 'deckChanged', deck: { id: 'default', schemaVersion: 1, name: 'Default', languageCode: 'de' } })
+  await nextTick()
+  const baseLanguage = container.querySelectorAll('select')[2]!
+  baseLanguage.value = 'en'
+  baseLanguage.dispatchEvent(new Event('change', { bubbles: true }))
+  await storage.appendEvent(makeDeckEvent({ targetLanguageCode: 'de' }, 'outside', '2026-01-01T12:00:00.000Z'))
   await vi.waitFor(() => expect(container.querySelector('button')!.disabled).toBe(false))
   container.querySelector('button')!.click()
-  await vi.waitFor(() => expect(container.textContent).toContain('default deck language is now de'))
-  expect(container.textContent).toContain('Deck language: de')
+  await vi.waitFor(() => expect(container.textContent).toContain('Deck languages were chosen'))
+  expect(container.textContent).toContain('Target language: German')
   expect(await storage.readNotes()).toHaveLength(0)
   container.querySelector('button')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Added 1 notes'))
-  expect((await storage.readNotes())[0]!.languageCode).toBe('de')
+  expect((await storage.readLibrary()).decks[0]!.targetLanguageCode).toBe('de')
 })
 
 it('preserves refresh errors after a deck language conflict and allows retry', async () => {
@@ -116,8 +133,12 @@ it('preserves refresh errors after a deck language conflict and allows retry', a
   const language = container.querySelectorAll('select')[1]!
   language.value = 'fr'
   language.dispatchEvent(new Event('change', { bubbles: true }))
-  await storage.appendEvent({ id: 'outside', schemaVersion: 1, timestamp: '2026-01-01T12:00:00.000Z', type: 'deckChanged', deck: { id: 'default', schemaVersion: 1, name: 'Default', languageCode: 'de' } })
-  vi.spyOn(storage, 'readNotes').mockRejectedValueOnce(new Error('storage unavailable'))
+  await nextTick()
+  const baseLanguage = container.querySelectorAll('select')[2]!
+  baseLanguage.value = 'en'
+  baseLanguage.dispatchEvent(new Event('change', { bubbles: true }))
+  await storage.appendEvent(makeDeckEvent({ targetLanguageCode: 'de' }, 'outside', '2026-01-01T12:00:00.000Z'))
+  vi.spyOn(storage, 'readLibrary').mockRejectedValueOnce(new Error('storage unavailable'))
   await vi.waitFor(() => expect(container.querySelector('button')!.disabled).toBe(false))
   container.querySelector('button')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Could not load notes'))
@@ -125,5 +146,5 @@ it('preserves refresh errors after a deck language conflict and allows retry', a
   expect(container.textContent).not.toContain('notes to add')
   const retry = [...container.querySelectorAll('button')].find(button => button.textContent?.includes('Try again'))!
   retry.click()
-  await vi.waitFor(() => expect(container.textContent).toContain('Deck language: de'))
+  await vi.waitFor(() => expect(container.textContent).toContain('Target language: German'))
 })

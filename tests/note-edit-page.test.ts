@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { makeDeckEvent, makeNote, makeNoteEvents } from './fixtures'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, shallowRef } from 'vue'
 import { RouterView } from 'vue-router'
@@ -7,7 +8,7 @@ import { servicesKey } from '../src/app/providers'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createMemoryStorage } from '../src/infra/storage/memory'
 
-const note = { id: 'n', schemaVersion: 1 as const, front: 'bonjour', back: 'hello', languageCode: 'fr', tags: [] }
+const note = makeNote()
 const time = '2026-01-01T12:00:00.000Z'
 let cleanup: (() => void) | undefined
 afterEach(() => { cleanup?.(); cleanup = undefined; vi.restoreAllMocks() })
@@ -16,8 +17,10 @@ async function setup(path = '/library/n/edit', seed = true) {
   const scheduler = createFsrsScheduler()
   const storage = createMemoryStorage(scheduler)
   if (seed) {
-    await storage.appendEvent({ id: 'add', schemaVersion: 1, timestamp: time, type: 'noteAdded', note })
-    await storage.appendEvent({ id: 'card', schemaVersion: 1, timestamp: time, type: 'cardAdded', card: { id: 'c', schemaVersion: 1, noteId: 'n', deckId: 'default', type: 'recognition' } })
+    await storage.appendEvents([
+      makeDeckEvent(),
+      ...makeNoteEvents({ note, timestamp: time, noteEventId: 'add', cardEventId: 'card' }),
+    ])
   }
   const services = { scheduler, storage, clock: { now: () => time }, ids: { generate: () => 'edit' } }
   await router.push(path)
@@ -52,7 +55,7 @@ it('opens a direct route, validates, retains failed entries and saves', async ()
   submit(container)
   await nextTick()
   expect(front.getAttribute('aria-invalid')).toBe('true')
-  expect(container.textContent).toContain('Enter text for the front')
+  expect(container.textContent).toContain('Enter target text')
   input(front, 'salut')
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.spyOn(storage, 'appendNoteEdit').mockRejectedValueOnce(new Error('disk'))
@@ -61,7 +64,7 @@ it('opens a direct route, validates, retains failed entries and saves', async ()
   expect(front.value).toBe('salut')
   submit(container)
   await vi.waitFor(() => expect(container.textContent).toContain('Saved.'))
-  expect((await storage.readNotes())[0]?.front).toBe('salut')
+  expect((await storage.readNotes())[0]?.targetText).toBe('salut')
 })
 
 it('keeps a stale draft until an explicitly confirmed successful reload', async () => {
@@ -69,7 +72,7 @@ it('keeps a stale draft until an explicitly confirmed successful reload', async 
   await vi.waitFor(() => expect(container.querySelector('form')).not.toBeNull())
   const front = container.querySelector('textarea')!
   input(front, 'draft')
-  await storage.appendNoteEdit(note, { ...note, back: 'changed' }, 'other', time)
+  await storage.appendNoteEdit(note, { ...note, meaning: 'changed' }, 'other', time)
   submit(container)
   await vi.waitFor(() => expect(container.textContent).toContain('changed or was deleted'))
   expect(front.value).toBe('draft')
@@ -77,7 +80,7 @@ it('keeps a stale draft until an explicitly confirmed successful reload', async 
   button(container, 'Reload note').click()
   expect(front.value).toBe('draft')
   vi.spyOn(console, 'error').mockImplementation(() => {})
-  vi.spyOn(storage, 'readNotes').mockRejectedValueOnce(new Error('disk'))
+  vi.spyOn(storage, 'readLibrary').mockRejectedValueOnce(new Error('disk'))
   button(container, 'Reload note').click()
   await vi.waitFor(() => expect(container.textContent).toContain('Could not reload'))
   expect(front.value).toBe('draft')
@@ -107,7 +110,7 @@ it('shows load errors and retries without exposing details', async () => {
   const { container, storage } = await setup('/library/missing/edit', false)
   await vi.waitFor(() => expect(container.textContent).toContain('Note not found'))
   vi.spyOn(console, 'error').mockImplementation(() => {})
-  vi.spyOn(storage, 'readNotes').mockRejectedValueOnce(new Error('private detail'))
+  vi.spyOn(storage, 'readLibrary').mockRejectedValueOnce(new Error('private detail'))
   await router.push('/library/n/edit')
   await vi.waitFor(() => expect(container.textContent).toContain('Could not load'))
   expect(container.textContent).not.toContain('private detail')
@@ -177,7 +180,7 @@ it('keeps the dialog open on deletion errors and stale conflicts, retaining the 
   expect(dialogButton(container, 'Delete note').disabled).toBe(false)
   expect(front.value).toBe('draft')
 
-  await storage.appendNoteEdit(note, { ...note, back: 'changed' }, 'other', time)
+  await storage.appendNoteEdit(note, { ...note, meaning: 'changed' }, 'other', time)
   dialogButton(container, 'Delete note').click()
   await vi.waitFor(() => expect(dialog(container).textContent).toContain('changed or was deleted elsewhere'))
   expect(dialogButton(container, 'Delete note').disabled).toBe(true)
@@ -187,7 +190,7 @@ it('keeps the dialog open on deletion errors and stale conflicts, retaining the 
   expect(container.textContent).toContain('Reload to see the latest note')
   expect(front.value).toBe('draft')
   expect(button(container, 'Delete note').disabled).toBe(true)
-  expect((await storage.readNotes())[0]?.back).toBe('changed')
+  expect((await storage.readNotes())[0]?.meaning).toBe('changed')
   vi.spyOn(window, 'confirm').mockReturnValue(true)
   button(container, 'Reload note').click()
   await vi.waitFor(() => expect(container.querySelectorAll('textarea')[1]!.value).toBe('changed'))

@@ -1,9 +1,12 @@
-import type { Note } from '../../core/model'
+import type { Note, LanguagePair } from '../../core/model'
+import { validPair } from '../../core/model'
+
+export type FileNote = Omit<Note, 'deckId'> & LanguagePair
 
 /** Supported cell separators. The caller must select the same separator for reading and writing. */
 export type NoteDelimiter = ',' | '\t'
 
-const header = ['eidetic-notes-v1', 'id', 'schemaVersion', 'front', 'back', 'languageCode', 'context', 'source', 'tags']
+const header = ['eidetic-notes-v2', 'id', 'schemaVersion', 'targetText', 'meaning', 'targetLanguageCode', 'baseLanguageCode', 'context', 'source', 'tags']
 const keys = new Set(header.slice(1))
 
 function checkDelimiter(delimiter: NoteDelimiter): void {
@@ -48,15 +51,15 @@ function encodeCell(value: string, delimiter: NoteDelimiter): string {
   return value.includes(delimiter) || /["\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value
 }
 
-function validateNote(note: Note): void {
+function validateNote(note: FileNote): void {
   if (!note || typeof note !== 'object' || Array.isArray(note) || Reflect.ownKeys(note).some((key) => typeof key !== 'string' || !keys.has(key))) throw new Error('Invalid note fields')
-  if (typeof note.id !== 'string' || typeof note.front !== 'string' || typeof note.back !== 'string' || typeof note.languageCode !== 'string' || typeof note.schemaVersion !== 'number' || !Number.isFinite(note.schemaVersion)) throw new Error('Invalid note values')
+  if (typeof note.id !== 'string' || typeof note.targetText !== 'string' || typeof note.meaning !== 'string' || !validPair(note) || typeof note.schemaVersion !== 'number' || !Number.isFinite(note.schemaVersion)) throw new Error('Invalid note values')
   if (('context' in note && typeof note.context !== 'string') || ('source' in note && typeof note.source !== 'string') || !Array.isArray(note.tags) || !Array.from(note.tags).every((tag) => typeof tag === 'string')) throw new Error('Invalid optional fields or tags')
 }
 
 /**
- * Write notes as version 1 CSV (default) or TSV. The exact header is
- * `eidetic-notes-v1,id,schemaVersion,front,back,languageCode,context,source,tags`
+ * Write notes as version 2 CSV (default) or TSV. The exact header is
+ * `eidetic-notes-v2,id,schemaVersion,targetText,meaning,targetLanguageCode,baseLanguageCode,context,source,tags`
  * (with the selected delimiter); the first cell of each data row is empty.
  * Optional strings are JSON strings or `null` when absent; tags are a JSON
  * string array. Schema versions use canonical JavaScript number spelling
@@ -66,18 +69,18 @@ function validateNote(note: Note): void {
  * This exports notes only, not cards, scheduling, decks or review history.
  * Spreadsheet programs may interpret cells beginning with formula characters.
  */
-export function writeNotes(notes: readonly Note[], delimiter: NoteDelimiter = ','): string {
+export function writeNotes(notes: readonly FileNote[], delimiter: NoteDelimiter = ','): string {
   checkDelimiter(delimiter)
   const rows = [header]
   for (const note of notes) {
     validateNote(note)
-    rows.push(['', note.id, Object.is(note.schemaVersion, -0) ? '-0' : String(note.schemaVersion), note.front, note.back, note.languageCode, JSON.stringify(note.context ?? null), JSON.stringify(note.source ?? null), JSON.stringify(note.tags)])
+    rows.push(['', note.id, Object.is(note.schemaVersion, -0) ? '-0' : String(note.schemaVersion), note.targetText, note.meaning, note.targetLanguageCode, note.baseLanguageCode, JSON.stringify(note.context ?? null), JSON.stringify(note.source ?? null), JSON.stringify(note.tags)])
   }
   return rows.map((row) => row.map((cell) => encodeCell(cell, delimiter)).join(delimiter)).join('\r\n') + '\r\n'
 }
 
 /**
- * Read the exact version 1 format produced by {@link writeNotes}; this is not
+ * Read the exact version 2 format produced by {@link writeNotes}; this is not
  * a generic spreadsheet importer. Accepts LF or CRLF records, with or without
  * a final terminator. Throws on malformed syntax, headers, rows or values;
  * syntax and record errors include the 1-based logical record number (header
@@ -86,7 +89,7 @@ export function writeNotes(notes: readonly Note[], delimiter: NoteDelimiter = ',
  * fields); value errors identify the column where possible. No partial results
  * are returned. The delimiter defaults to CSV.
  */
-export function readNotes(text: string, delimiter: NoteDelimiter = ','): Note[] {
+export function readNotes(text: string, delimiter: NoteDelimiter = ','): FileNote[] {
   checkDelimiter(delimiter)
   const rows = parseRows(text, delimiter)
   if (rows[0]?.length !== header.length || !header.every((value, i) => rows[0]?.[i] === value)) throw new Error('Invalid or unsupported note file header')
@@ -97,7 +100,7 @@ export function readNotes(text: string, delimiter: NoteDelimiter = ','): Note[] 
         // noinspection ExceptionCaughtLocallyJS
         throw new Error('Invalid row')
       }
-      const [, id, version, front, back, languageCode, contextText, sourceText, tagsText] = row as [string, string, string, string, string, string, string, string, string]
+      const [, id, version, targetText, meaning, targetLanguageCode, baseLanguageCode, contextText, sourceText, tagsText] = row as [string, string, string, string, string, string, string, string, string, string]
       column = 'schemaVersion'
       if (!/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(version)) {
         // noinspection ExceptionCaughtLocallyJS
@@ -126,7 +129,7 @@ export function readNotes(text: string, delimiter: NoteDelimiter = ','): Note[] 
         // noinspection ExceptionCaughtLocallyJS
         throw new Error('Invalid encoded values')
       }
-      const note: Note = { id, schemaVersion, front, back, languageCode, tags }
+      const note: FileNote = { id, schemaVersion, targetText, meaning, targetLanguageCode, baseLanguageCode, tags }
       if (context !== null) note.context = context
       if (source !== null) note.source = source
       column = undefined

@@ -1,6 +1,6 @@
+import { makeDeckEvent, makeNote, makeNoteEvents } from './fixtures'
 import { describe, expect, it, vi } from 'vitest'
 import { reduceEvents } from '../src/core/events'
-import type { Note } from '../src/core/model'
 import { StaleNoteError } from '../src/core/storage'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createMemoryStorage } from '../src/infra/storage/memory'
@@ -8,16 +8,16 @@ import { deleteNote, loadNote, saveNote } from '../src/modules/note-edit'
 import { gradeCard } from '../src/modules/study'
 
 const time = '2026-01-01T12:00:00.000Z'
-const note: Note = { id: 'n', schemaVersion: 1, front: 'bonjour', back: 'hello', languageCode: 'fr', tags: ['greeting'], context: 'old', source: 'book' }
-const input = { front: 'bonjour', back: 'hello', context: 'old', source: 'book' }
+const note = makeNote({ tags: ['greeting'], context: 'old', source: 'book' })
+const input = { targetText: 'bonjour', meaning: 'hello', context: 'old', source: 'book' }
 
 async function setup() {
   const scheduler = createFsrsScheduler()
   const storage = createMemoryStorage(scheduler)
   const services = { storage, clock: { now: vi.fn(() => '2026-01-02T12:00:00.000Z') }, ids: { generate: vi.fn(() => 'edit') } }
   await storage.appendEvents([
-    { id: 'add', schemaVersion: 1, timestamp: time, type: 'noteAdded', note },
-    { id: 'card', schemaVersion: 1, timestamp: time, type: 'cardAdded', card: { id: 'c', schemaVersion: 1, noteId: 'n', deckId: 'default', type: 'recognition' } },
+    makeDeckEvent(),
+    ...makeNoteEvents({ note, timestamp: time, noteEventId: 'add', cardEventId: 'card' }),
   ])
   return { scheduler, storage, services }
 }
@@ -25,7 +25,7 @@ async function setup() {
 describe('note editing', () => {
   it('deletes using the injected id and clock and propagates stale and storage failures', async () => {
     const { storage, services } = await setup()
-    const original = (await loadNote('n', services))!
+    const original = (await loadNote('n', services))!.note
     const append = vi.spyOn(storage, 'appendNoteDeletion')
     const failure = new Error('disk')
     append.mockRejectedValueOnce(failure)
@@ -42,7 +42,7 @@ describe('note editing', () => {
   it('loads a detached immutable snapshot and reports missing notes', async () => {
     const { services } = await setup()
     expect(await loadNote('missing', services)).toBeNull()
-    const original = (await loadNote('n', services))!
+    const original = (await loadNote('n', services))!.note
     expect(original).toEqual(note)
     expect(Object.isFrozen(original)).toBe(true)
     expect(Object.isFrozen(original.tags)).toBe(true)
@@ -53,9 +53,9 @@ describe('note editing', () => {
     const { scheduler, storage, services } = await setup()
     await gradeCard('c', 'good', { ...services, scheduler, ids: { generate: () => 'review' } })
     const before = reduceEvents(await storage.readEvents(), scheduler)
-    const original = (await loadNote('n', services))!
-    const saved = await saveNote(original, { front: ' salut ', back: ' hi ', context: '  ', source: ' new source ' }, services)
-    expect(saved).toEqual({ ...note, front: 'salut', back: 'hi', context: undefined, source: 'new source' })
+    const original = (await loadNote('n', services))!.note
+    const saved = await saveNote(original, { targetText: ' salut ', meaning: ' hi ', context: '  ', source: ' new source ' }, services)
+    expect(saved).toEqual({ ...note, targetText: 'salut', meaning: 'hi', context: undefined, source: 'new source' })
     expect('context' in saved).toBe(false)
     expect(original).toEqual(note)
     const events = await storage.readEvents()
@@ -69,12 +69,12 @@ describe('note editing', () => {
 
   it('does not write or consume dependencies for unchanged or invalid input', async () => {
     const { storage, services } = await setup()
-    const original = (await loadNote('n', services))!
-    expect(await saveNote(original, { front: ' bonjour ', back: ' hello ', context: ' old ', source: ' book ' }, services)).toBe(original)
-    for (const invalid of [{ ...input, front: '  ' }, { ...input, back: '\n' }]) {
-      await expect(saveNote(original, invalid, services)).rejects.toThrow('Front and back are required')
+    const original = (await loadNote('n', services))!.note
+    expect(await saveNote(original, { targetText: ' bonjour ', meaning: ' hello ', context: ' old ', source: ' book ' }, services)).toBe(original)
+    for (const invalid of [{ ...input, targetText: '  ' }, { ...input, meaning: '\n' }]) {
+      await expect(saveNote(original, invalid, services)).rejects.toThrow('Target text and meaning are required')
     }
-    expect(await storage.readEvents()).toHaveLength(2)
+    expect(await storage.readEvents()).toHaveLength(3)
     expect(services.ids.generate).not.toHaveBeenCalled()
     expect(services.clock.now).not.toHaveBeenCalled()
   })
@@ -83,27 +83,27 @@ describe('note editing', () => {
     const { storage, services } = await setup()
     const extended = { ...note, context: '', extra: { values: ['keep'] } }
     await storage.appendNoteEdit(note, extended, 'other', time)
-    const original = (await loadNote('n', services))!
+    const original = (await loadNote('n', services))!.note
     const saved = await saveNote(original, { ...input, context: '', source: ' ' }, services)
-    expect(saved).toEqual({ id: 'n', schemaVersion: 1, front: 'bonjour', back: 'hello', languageCode: 'fr', tags: ['greeting'], extra: { values: ['keep'] } })
+    expect(saved).toEqual({ id: 'n', schemaVersion: 2, targetText: 'bonjour', meaning: 'hello', deckId: 'default', tags: ['greeting'], extra: { values: ['keep'] } })
     expect(await storage.readNotes()).toEqual([saved])
   })
 
   it('propagates stale edits, deletion, read failures and write failures without losing the baseline', async () => {
     const { storage, services } = await setup()
-    const original = (await loadNote('n', services))!
-    await storage.appendNoteEdit(structuredClone(note), { ...note, back: 'new' }, 'other', time)
-    await expect(saveNote(original, { ...input, front: 'salut' }, services)).rejects.toBeInstanceOf(StaleNoteError)
+    const original = (await loadNote('n', services))!.note
+    await storage.appendNoteEdit(structuredClone(note), { ...note, meaning: 'new' }, 'other', time)
+    await expect(saveNote(original, { ...input, targetText: 'salut' }, services)).rejects.toBeInstanceOf(StaleNoteError)
     expect(original).toEqual(note)
-    const latest = (await loadNote('n', services))!
+    const latest = (await loadNote('n', services))!.note
     const failure = new Error('disk failed')
     const write = vi.spyOn(storage, 'appendNoteEdit').mockRejectedValueOnce(failure)
-    await expect(saveNote(latest, { ...input, back: 'new', front: 'salut' }, services)).rejects.toBe(failure)
+    await expect(saveNote(latest, { ...input, meaning: 'new', targetText: 'salut' }, services)).rejects.toBe(failure)
     write.mockRestore()
-    await saveNote(latest, { ...input, back: 'new', front: 'salut' }, services)
+    await saveNote(latest, { ...input, meaning: 'new', targetText: 'salut' }, services)
     await storage.appendEvent({ id: 'delete', schemaVersion: 1, timestamp: '2026-01-03T00:00:00.000Z', type: 'noteDeleted', noteId: 'n' })
-    await expect(saveNote(latest, { ...input, front: 'again' }, services)).rejects.toBeInstanceOf(StaleNoteError)
-    vi.spyOn(storage, 'readNotes').mockRejectedValueOnce(failure)
+    await expect(saveNote(latest, { ...input, targetText: 'again' }, services)).rejects.toBeInstanceOf(StaleNoteError)
+    vi.spyOn(storage, 'readLibrary').mockRejectedValueOnce(failure)
     await expect(loadNote('n', services)).rejects.toBe(failure)
   })
 })

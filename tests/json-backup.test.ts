@@ -5,14 +5,14 @@ import { readJsonBackup, writeJsonBackup } from '../src/infra/importExport/json'
 
 const timestamp = '2026-01-01T00:00:00.000Z'
 const base = { schemaVersion: 1 as const, timestamp }
-const note = { id: 'n', schemaVersion: 1, front: 'bonjour', back: 'hello', languageCode: 'fr', tags: ['greeting'], context: '', source: 'book' }
+const note = { id: 'n', schemaVersion: 2, targetText: 'bonjour', meaning: 'hello', deckId: 'default', tags: ['greeting'], context: '', source: 'book' }
 const events: Event[] = [
   { ...base, id: '7', type: 'reviewUndone', reviewEventId: '4' },
   { ...base, id: '1', type: 'noteAdded', note },
-  { ...base, id: '2', type: 'noteEdited', note: { ...note, front: 'salut' } },
-  { ...base, id: '3', type: 'cardAdded', card: { id: 'c', schemaVersion: 1, noteId: 'n', deckId: 'd', type: 'cloze' } },
+  { ...base, id: '2', type: 'noteEdited', note: { ...note, targetText: 'salut' } },
+  { ...base, id: '3', type: 'cardAdded', card: { id: 'c', schemaVersion: 2, noteId: 'n', type: 'cloze' } },
   { ...base, id: '4', type: 'cardReviewed', review: { id: 'r', schemaVersion: 1, cardId: 'c', timestamp, grade: 'good', elapsedTimeMs: 42 } },
-  { ...base, id: '5', type: 'deckChanged', deck: { id: 'd', schemaVersion: 1, name: 'French', languageCode: 'fr' } },
+  { ...base, id: '5', type: 'deckChanged', deck: { id: 'd', schemaVersion: 2, name: 'French', baseLanguageCode: 'en', targetLanguageCode: 'fr' } },
   { ...base, id: '6', type: 'noteDeleted', noteId: 'n' },
 ]
 const settings: Settings = { theme: 'dark', nested: { array: [1, false, null, { custom: '✓' }] } }
@@ -39,7 +39,7 @@ describe('JSON backup', () => {
       [['events', '0', 'timestamp'], '2026-02-30T00:00:00.000Z'],
       [['events', '1', 'note', 'tags'], ['ok', 1]],
       [['events', '1', 'note', 'future'], true],
-      [['events', '2', 'note', 'front'], undefined],
+      [['events', '2', 'note', 'targetText'], undefined],
       [['events', '3', 'card', 'type'], 'future'],
       [['events', '4', 'review', 'grade'], 'unknown'],
       [['events', '4', 'review', 'elapsedTimeMs'], -1],

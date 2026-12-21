@@ -1,6 +1,7 @@
+import { makeDeckEvent, makeNoteEvents, makeReview } from './fixtures'
 import { describe, expect, it, vi } from 'vitest'
 import type { Event } from '../src/core/events'
-import type { CardRecord, SchedulingState } from '../src/core/model'
+import type { SchedulingState } from '../src/core/model'
 import type { Scheduler } from '../src/core/scheduler'
 import { createMemoryStorage } from '../src/infra/storage/memory'
 import { gradeCard, loadSessionSettings, loadStudySnapshot, saveSessionSettings, startSession } from '../src/modules/study'
@@ -21,15 +22,18 @@ function setup(events: Event[], time = now) {
 }
 
 function cardEvents(id: string): Event[] {
-  const card: CardRecord = { id, schemaVersion: 1, noteId: id, deckId: 'default', type: 'recognition' }
   return [
-    { id: `a-${id}`, schemaVersion: 1, timestamp: '2025-12-01T00:00:00.000Z', type: 'noteAdded', note: { id, schemaVersion: 1, front: id, back: id, languageCode: 'fr', tags: [] } },
-    { id: `b-${id}`, schemaVersion: 1, timestamp: '2025-12-01T00:00:01.000Z', type: 'cardAdded', card },
+    makeDeckEvent(),
+    ...makeNoteEvents({
+      note: { id, targetText: id, meaning: id }, card: { id },
+      noteEventId: `a-${id}`, cardEventId: `b-${id}`,
+      timestamp: '2025-12-01T00:00:00.000Z', cardTimestamp: '2025-12-01T00:00:01.000Z',
+    }),
   ]
 }
 
 function review(cardId: string, id: string, timestamp: string): Event {
-  return { id, schemaVersion: 1, timestamp, type: 'cardReviewed', review: { id, schemaVersion: 1, cardId, timestamp, grade: 'good' } }
+  return { id, schemaVersion: 1, timestamp, type: 'cardReviewed', review: makeReview({ id, cardId, timestamp }) }
 }
 
 function undo(id: string, target: string): Event {
@@ -142,7 +146,7 @@ describe('gradeCard', () => {
     await storage.appendEvents(cardEvents('x'))
     const services = { storage, scheduler, clock: { now: () => now }, ids: { generate: () => 'review-id' } }
     await gradeCard('x', 'hard', services)
-    expect((await storage.readEvents()).map(event => event.type)).toEqual(['noteAdded', 'cardAdded', 'cardReviewed'])
+    expect((await storage.readEvents()).map(event => event.type)).toEqual(['deckChanged', 'noteAdded', 'cardAdded', 'cardReviewed'])
     expect(await storage.readCards()).toHaveLength(1)
   })
   it('appends a review without scheduling state', async () => {

@@ -1,4 +1,4 @@
-import { DEFAULT_DECK_ID } from '../model'
+import { validPair, samePair } from '../model'
 import type { Card, CardRecord, Deck, Note, Review } from '../model'
 import type { Scheduler } from '../scheduler'
 
@@ -39,6 +39,7 @@ export type ReplayReason =
   | 'reviewMissingCard'
   | 'reviewTimeMismatch'
   | 'reviewRejected'
+  | 'invalidDeck'
   | 'deckLanguageChange'
   | 'unknownType'
 
@@ -118,24 +119,33 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
 
   const notes = new Map<string, Note>()
   const cards = new Map<string, Card>()
+  const used = new Set<string>()
   const decks = new Map<string, Deck>()
   const reviews: Review[] = []
   for (const event of events) {
     switch (event.type) {
       case 'noteAdded':
-        if (notes.has(event.note.id)) throw new ReplayError('Note already exists', 'noteExists', event.id)
-        notes.set(event.note.id, structuredClone(event.note))
+      case 'noteEdited': {
+        const note = event.note
+        const current = notes.get(note.id)
+        if (event.type === 'noteEdited' && !current) throw new ReplayError('Note does not exist', 'editMissingNote', event.id)
+        if (event.type === 'noteAdded' && current) throw new ReplayError('Note already exists', 'noteExists', event.id)
+        if (note.schemaVersion !== 2 || !note.targetText?.trim() || !note.meaning?.trim() || 'languageCode' in note) {
+          throw new ReplayError('Invalid note', 'invalidMetadata', event.id)
+        }
+        if (!decks.has(note.deckId) || (current && current.deckId !== note.deckId)) {
+          throw new ReplayError('Invalid note deck', 'invalidDeck', event.id)
+        }
+        used.add(note.deckId)
+        notes.set(note.id, structuredClone(note))
         break
-      case 'noteEdited':
-        if (!notes.has(event.note.id)) throw new ReplayError('Note does not exist', 'editMissingNote', event.id)
-        notes.set(event.note.id, structuredClone(event.note))
-        break
+      }
       case 'noteDeleted':
         if (!notes.delete(event.noteId)) throw new ReplayError('Note does not exist', 'deleteMissingNote', event.id)
         for (const [id, card] of cards) if (card.noteId === event.noteId) cards.delete(id)
         break
       case 'cardAdded':
-        if (cards.has(event.card.id) || !notes.has(event.card.noteId)) throw new ReplayError('Invalid card addition', 'invalidCardAddition', event.id)
+        if (event.card.schemaVersion !== 2 || 'deckId' in event.card || cards.has(event.card.id) || !notes.has(event.card.noteId)) throw new ReplayError('Invalid card addition', 'invalidCardAddition', event.id)
         cards.set(event.card.id, { ...event.card, schedulingState: scheduler.initialState(event.timestamp) })
         break
       case 'cardReviewed': {
@@ -155,13 +165,19 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
       }
       case 'reviewUndone':
         break
-      case 'deckChanged':
-        if (event.deck.id === DEFAULT_DECK_ID && decks.has(DEFAULT_DECK_ID) && decks.get(DEFAULT_DECK_ID)!.languageCode !== event.deck.languageCode) {
-          const from = decks.get(DEFAULT_DECK_ID)!.languageCode
-          throw new ReplayError('Default deck language cannot be changed', 'deckLanguageChange', event.id, { from, to: event.deck.languageCode })
+      case 'deckChanged': {
+        const deck = event.deck
+        if (!deck.id || deck.schemaVersion !== 2 || !validPair(deck) || 'languageCode' in deck) {
+          throw new ReplayError('Invalid deck languages', 'invalidDeck', event.id)
         }
-        decks.set(event.deck.id, structuredClone(event.deck))
+        const previous = decks.get(deck.id)
+        if (previous && used.has(deck.id) && !samePair(previous, deck)) {
+          const key = previous.targetLanguageCode === deck.targetLanguageCode ? 'baseLanguageCode' : 'targetLanguageCode'
+          throw new ReplayError('Deck languages are fixed', 'deckLanguageChange', event.id, { from: previous[key], to: deck[key] })
+        }
+        decks.set(deck.id, structuredClone(deck))
         break
+      }
       default:
         throw new ReplayError('Unknown event type', 'unknownType', (event as Event).id)
     }

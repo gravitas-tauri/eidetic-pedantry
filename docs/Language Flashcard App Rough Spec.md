@@ -4,7 +4,7 @@
 
 ## 1. Vision
 
-A calm, self-seeded spaced-repetition app for learning French, German, Spanish and Italian from English. Think Anki's brain with a friendlier, language-aware face, and none of Duolingo's streak guilt, upsells, hearts or popups. The core loop is: **capture** a phrase you met in the wild, **review** it at scheduled intervals, **remember** it long-term.
+A calm, self-seeded spaced-repetition app for learning one of English, French, German, Spanish and Italian through another. Think Anki's brain with a friendlier, language-aware face, and none of Duolingo's streak guilt, upsells, hearts or popups. The core loop is: **capture** a phrase you met in the wild, **review** it at scheduled intervals, **remember** it long-term.
 
 ### Principles
 
@@ -34,7 +34,7 @@ Primary user: a self-directed adult learner who reads, watches and travels in th
 
 ### 3.1 Card capture
 
-- Quick-add: front (target language phrase), back (English meaning), optional context and source.
+- Quick-add: target text, meaning in the base language, optional context and source.
 - Auto-assist (optional, user-triggered): suggest translation, detect part of speech, lemma, gender, example sentences, audio.
 - Add from clipboard, share sheet (mobile), or browser extension (later).
 - Bulk import: CSV/TSV, Anki deck export, paste-a-list.
@@ -44,8 +44,8 @@ Primary user: a self-directed adult learner who reads, watches and travels in th
 
 | Type | Prompt → Answer | Notes |
 | --- | --- | --- |
-| Recognition | Target → English | Default for phrases |
-| Production | English → Target | Typed or self-graded |
+| Recognition | Target → Base | Default for phrases |
+| Production | Base → Target | Typed or self-graded |
 | Cloze | Sentence with a blank | Great for grammar in context |
 | Gender/article | Noun → article (der/die/das, le/la, el/la, il/la) | Fast-fire drill |
 | Conjugation | Verb + tense + person → form | Generated from verb data |
@@ -107,8 +107,8 @@ Suggested: **2 as the base, 1 for verification of regulars, 3 only for suggestio
 
 - **User**: settings, scheduler params, daily limits.
 - **Language**: code, name, grammar config (genders, cases, tense list).
-- **Deck**: name, language, settings.
-- **Note**: fields (target text, English, context, source, lemma ref, tags).
+- **Deck**: name, target language, base language, settings.
+- **Note**: fields (target text, meaning, deck reference, context, source, lemma ref, tags).
 - **Card**: note ref, card type, variant params (e.g. tense, person), scheduling state.
 - **ReviewLog**: card, timestamp, grade, elapsed time, state before/after.
 - **Lexeme / Form** (shared, read-only reference data): lemma, POS, gender, inflected forms with feature tags (tense, person, case, number).

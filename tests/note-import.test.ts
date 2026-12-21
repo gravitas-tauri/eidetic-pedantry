@@ -16,20 +16,20 @@ describe('note file import', () => {
     const file = readNoteFile(` Front ${separator}Back${separator}extra\n"one${separator}two"${separator}answer${separator}ignored`)
     expect(file.delimiter).toBe(separator)
     expect(file.ignoredColumns).toEqual(['extra'])
-    expect(file.rows[0]?.front).toBe(`one${separator}two`)
+    expect(file.rows[0]?.targetText).toBe(`one${separator}two`)
   })
 
   it('reads the app format with tags', () => {
-    const note = { id: 'a', schemaVersion: 1, front: 'a', back: 'b', languageCode: 'fr', tags: ['tag'] }
-    expect(readNoteFile(writeNotes([note])).rows[0]).toMatchObject({ front: 'a', tags: ['tag'], languageCode: 'fr' })
+    const note = { id: 'a', schemaVersion: 2, targetText: 'a', meaning: 'b', baseLanguageCode: 'en', targetLanguageCode: 'fr', tags: ['tag'] }
+    expect(readNoteFile(writeNotes([note])).rows[0]).toMatchObject({ targetText: 'a', tags: ['tag'], pair: { targetLanguageCode: 'fr', baseLanguageCode: 'en' } })
   })
 
   it('rejects app layout with a semicolon delimiter', () => {
-    expect(() => readNoteFile('eidetic-notes-v1;id;schemaVersion;front;back;languageCode;context;source;tags\n;a;1;a;b;fr;null;null;[]')).toThrow()
+    expect(() => readNoteFile('eidetic-notes-v2;id;schemaVersion;targetText;meaning;targetLanguageCode;baseLanguageCode;context;source;tags\n;a;2;a;b;fr;en;null;null;[]')).toThrow()
   })
 
   it('rejects blank app-layout records', () => {
-    const note = { id: 'a', schemaVersion: 1, front: 'a', back: 'b', languageCode: 'fr', tags: [] }
+    const note = { id: 'a', schemaVersion: 2, targetText: 'a', meaning: 'b', baseLanguageCode: 'en', targetLanguageCode: 'fr', tags: [] }
     expect(() => readNoteFile(`${writeNotes([note])}\n`)).toThrow('record 3')
   })
 
@@ -40,9 +40,16 @@ describe('note file import', () => {
 
   it('prioritises problems and skips NFC duplicates', () => {
     const file = readNoteFile('front,back\né,a\né,a\n,b\nx,y,z')
-    const plan = planImport(file.rows, [], 'fr')
+    const plan = planImport(file.rows, [], null)
     expect(plan.notes).toHaveLength(1)
     expect(plan.duplicates).toBe(1)
     expect(plan.problems.map((problem) => problem.number)).toEqual([4, 5])
   })
+})
+it('matches both languages and rejects a single-language file instead of treating it as simple text', () => {
+  const pair = { targetLanguageCode: 'de', baseLanguageCode: 'fr' }
+  const file = readNoteFile(writeNotes([{ ...pair, id: 'a', schemaVersion: 2, targetText: 'der Lehrer', meaning: 'le professeur', tags: [] }]))
+  expect(planImport(file.rows, [], pair).notes).toHaveLength(1)
+  expect(planImport(file.rows, [], { ...pair, baseLanguageCode: 'en' }).problems).toHaveLength(1)
+  expect(() => readNoteFile('eidetic-notes-v1,id,schemaVersion,front,back,languageCode,context,source,tags\n,a,1,a,b,de,null,null,[]')).toThrow()
 })
