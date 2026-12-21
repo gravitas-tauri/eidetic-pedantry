@@ -4,3 +4,9 @@ dist/
 *.local
 
 /.junie/plans/
+
+# Lexicon sources: large downloads, see data-src/README.md
+/data-src/*
+!/data-src/README.md
+# Lexicon update staging folders
+/public/lexicon/.*

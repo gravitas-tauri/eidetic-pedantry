@@ -8,7 +8,8 @@
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lexicon:update": "node --import ./scripts/resolve-ts.mjs scripts/lexicon-update.ts"
   },
   "dependencies": {
     "ts-fsrs": "5.4.2",
