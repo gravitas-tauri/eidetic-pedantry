@@ -111,7 +111,10 @@ async function downloadSource(root: string, log: (line: string) => void, fetcher
   let page: string
   try {
     const response = await fetcher(SOURCE_PAGE)
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    if (!response.ok) {
+      // noinspection ExceptionCaughtLocallyJS
+      throw new Error(`HTTP ${response.status}`)
+    }
     page = await response.text()
   } catch (error) {
     throw new UpdateError(`Cannot read ${SOURCE_PAGE}: ${message(error)}`)
@@ -131,7 +134,10 @@ async function downloadSource(root: string, log: (line: string) => void, fetcher
     let start = (await stat(part).catch(() => null))?.size ?? 0
     const response = await fetcher(SOURCE_URL, start ? { headers: { Range: `bytes=${start}-` } } : {})
     if (start && response.status !== 206) start = 0
-    if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`)
+    if (!response.ok || !response.body) {
+      // noinspection ExceptionCaughtLocallyJS
+      throw new Error(`HTTP ${response.status}`)
+    }
     const total = start + Number(response.headers.get('content-length') ?? Number.NaN)
     log(`Downloading ${SOURCE_URL} (dump ${version})${start ? `, resuming at ${megabytes(start)}` : ''}…`)
     let received = start
@@ -147,7 +153,10 @@ async function downloadSource(root: string, log: (line: string) => void, fetcher
       },
     })
     await pipeline(Readable.fromWeb(response.body as import('node:stream/web').ReadableStream), progress, createWriteStream(part, { flags: start ? 'a' : 'w' }))
-    if (Number.isFinite(total) && received !== total) throw new Error(`received ${received} of ${total} bytes`)
+    if (Number.isFinite(total) && received !== total) {
+      // noinspection ExceptionCaughtLocallyJS
+      throw new Error(`received ${received} of ${total} bytes`)
+    }
     await rename(part, file)
   } catch (error) {
     throw new UpdateError(`Cannot download ${SOURCE_URL}: ${message(error)}. Run again to resume.`)
@@ -169,8 +178,12 @@ async function readExtract(file: string, language: string, log: (line: string) =
   const bad = { count: 0, examples: [] as string[] }
   const unmapped = new Map<string, number>()
   const skip = (reason: SkipReason) => skipped.set(reason, (skipped.get(reason) ?? 0) + 1)
-  // A cheap text test avoids parsing the many lines that cannot be in the language.
+  // A cheap text test avoids parsing the many lines that cannot be in the
+  // language. Those lines are only checked to be one whole JSON object, so a
+  // wrong or broken file still counts as unreadable; gzip's checksum already
+  // catches corrupted bytes.
   const mentions = new RegExp(`"lang_code":\\s*"${language}"`)
+  const wholeObject = (line: string) => line.startsWith('{') && line.endsWith('}')
   let lines = 0
   log(`Reading ${file}…`)
   try {
@@ -186,10 +199,11 @@ async function readExtract(file: string, language: string, log: (line: string) =
         lines++
         if (lines % 2_000_000 === 0) log(`  ${number(lines)} lines, ${number(builder.size)} lexemes`)
         if (!line.trim()) continue
-        if (!mentions.test(line)) { skip('other-language'); continue }
+        const text = line.trim()
         let record: unknown
+        if (!mentions.test(text) && wholeObject(text)) { skip('other-language'); continue }
         try {
-          record = JSON.parse(line)
+          record = JSON.parse(text)
         } catch {
           record = undefined
         }
@@ -253,6 +267,7 @@ async function publish(lexiconRoot: string, language: string, version: string, f
       await rename(staging, target)
     } catch (error) {
       if (hadTarget) await rename(retired, target)
+      // noinspection ExceptionCaughtLocallyJS
       throw error
     }
     await rm(retired, { recursive: true, force: true })

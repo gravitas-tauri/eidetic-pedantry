@@ -171,6 +171,12 @@ describe('when the update stops, nothing is published (E1–E3)', () => {
     await expectFailure({ file: await extract('bad.jsonl.gz', filler, bad), version: '2027-04-01' }, /^Too many unreadable lines \(20\)\. Check the download\. line 981: not valid JSON/)
   })
 
+  it('on unreadable lines that do not mention the language', async () => {
+    const filler = Array.from({ length: 979 }, (_, index) => ({ word: `w${index}`, pos: 'noun', lang_code: 'en' }))
+    const broken = Array.from({ length: 20 }, (_, index) => (index % 2 ? '{"word": "house", "pos": "no' : '<html lang="en"><body>Not found</body></html>'))
+    await expectFailure({ file: await extract('wrong.jsonl.gz', [noun('oasis', 'f', 'oasis'), ...filler], broken), version: '2027-04-01' }, /^Too many unreadable lines \(20\)\. Check the download\. line 981: not valid JSON/)
+  })
+
   it('on an unknown language or one missing from the file', async () => {
     await expectFailure({ language: 'xx' }, /^No lexicon for 'xx'\. Supported: fr$/)
     await expectFailure({ file: await extract('german.jsonl.gz', [{ ...noun('Haus', 'n'), lang_code: 'de' }]), version: '2027-04-01' }, /^No fr lexemes found in /)
