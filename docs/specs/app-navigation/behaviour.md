@@ -172,6 +172,7 @@ The app name never appears in the frame. It remains the installed app's name and
 | --- | --- | --- |
 | Study | `#/` | – |
 | Library | `#/library` | `#/notes` |
+| [Manage decks](../managing-decks/behaviour.md) | `#/library/decks` | – |
 | Add note | `#/library/add` | – |
 | Link words | `#/library/link-words` | – |
 | Edit note | `#/library/<note>/edit` | `#/notes/<note>/edit` |

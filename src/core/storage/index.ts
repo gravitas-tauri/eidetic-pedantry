@@ -1,7 +1,7 @@
 import type { LexiconCheck, SavedLexeme } from '../ports/LexiconStore'
 import { reduceEvents } from '../events'
 import type { Event, LinkEvent } from '../events'
-import { DEFAULT_DECK_ID, samePair } from '../model'
+import { DEFAULT_DECK_ID, samePair, validPair } from '../model'
 import type { Card, Deck, JsonValue, LanguagePair, Note } from '../model'
 import type { Scheduler } from '../scheduler'
 import type { RestoreExpectation, RestoreSource } from '../restore'
@@ -62,6 +62,40 @@ export function nextTimestamp(log: readonly Event[], eventId: string, now: strin
   return latest >= now ? new Date(Date.parse(latest) + 1).toISOString() : now
 }
 
+export type DeckCommand =
+  | { kind: 'create', deck: Deck }
+  | { kind: 'rename', expected: Deck, name: string }
+  | { kind: 'delete', expected: Deck }
+
+export class StaleDeckError extends Error {}
+
+export function deckNameTaken(decks: readonly Deck[], name: string, except?: string) {
+  const key = name.trim().toLowerCase()
+  return key === 'default' || decks.some(deck => deck.id !== except && deck.name.trim().toLowerCase() === key)
+}
+
+/** Recheck the visible snapshot and constraints inside the append transaction. */
+export function prepareDeckChange(log: readonly Event[], command: DeckCommand, id: string, now: string, scheduler: Scheduler): Event {
+  const { decks, notes } = reduceEvents(log, scheduler)
+  const base = { id, schemaVersion: 1 as const, timestamp: nextTimestamp(log, id, now) }
+  const original = command.kind === 'create' ? command.deck : command.expected
+  const current = decks.find(deck => deck.id === original.id)
+  if (original.id === DEFAULT_DECK_ID) throw new StaleDeckError()
+  if (command.kind === 'create') {
+    if (!original.id || 'languageCode' in original || original.schemaVersion !== 2 || !validPair(original)) throw new Error('Invalid deck')
+    if (current || log.some(event => event.type === 'deckDeleted' && event.deckId === original.id)) throw new StaleDeckError()
+  } else if (!current || canonical(current) !== canonical(original)) {
+    throw new StaleDeckError()
+  }
+  if (command.kind === 'delete') {
+    if (notes.some(note => note.deckId === original.id)) throw new StaleDeckError()
+    return { ...base, type: 'deckDeleted', deckId: original.id }
+  }
+  const name = (command.kind === 'create' ? original.name : command.name).trim()
+  if (!name || name === current?.name || deckNameTaken(decks, name, current?.id)) throw new StaleDeckError()
+  return { ...base, type: 'deckChanged', deck: { ...original, name } }
+}
+
 /** Prepare and validate an edit against a log held exclusively by the adapter. */
 export function prepareNoteEdit(log: readonly Event[], expected: Note, edited: Note, eventId: string, now: string, scheduler: Scheduler): Event {
   if (expected.id !== edited.id) throw new Error('Note IDs must match')
@@ -91,6 +125,7 @@ export interface Storage {
   /** Append atomically. Capture supplies its expected pair and a provisional
    * deck creation as the first event, omitted when a matching deck exists. */
   appendEvents(events: readonly Event[], capturePair?: LanguagePair, lexicon?: ImportLexiconData): Promise<void>
+  appendDeckChange(command: DeckCommand, eventId: string, now: string): Promise<void>
   /** Atomically append an edit if the complete current note matches expected. */
   appendNoteEdit(expected: Note, edited: Note, eventId: string, now: string): Promise<void>
   /** Atomically append a deletion if the complete current note matches expected. */

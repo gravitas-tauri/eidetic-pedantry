@@ -103,7 +103,7 @@ function validate(value: unknown): asserts value is JsonBackup {
   value.events.forEach((event: unknown, i: number) => {
     const path = `$.events[${i}]`
     object(event, path)
-    const payloads: Record<string, string> = { noteAdded: 'note', noteEdited: 'note', noteDeleted: 'noteId', noteLinked: 'noteId', noteUnlinked: 'noteId', noteLinkDeclined: 'noteId', cardAdded: 'card', cardReviewed: 'review', reviewUndone: 'reviewEventId', deckChanged: 'deck' }
+    const payloads: Record<string, string> = { noteAdded: 'note', noteEdited: 'note', noteDeleted: 'noteId', noteLinked: 'noteId', noteUnlinked: 'noteId', noteLinkDeclined: 'noteId', cardAdded: 'card', cardReviewed: 'review', reviewUndone: 'reviewEventId', deckChanged: 'deck', deckDeleted: 'deckId' }
     const payload = typeof event.type === 'string' && Object.prototype.hasOwnProperty.call(payloads, event.type) ? payloads[event.type] : undefined
     if (!payload) fail(`${path}.type`)
     const extra = event.type === 'noteLinked' ? ['lexemeId', 'side', 'via'] : []
@@ -116,7 +116,7 @@ function validate(value: unknown): asserts value is JsonBackup {
     text(event.id, `${path}.id`, true)
     version(event.schemaVersion, `${path}.schemaVersion`)
     timestamp(event.timestamp, `${path}.timestamp`)
-    if (payload === 'noteId' || payload === 'reviewEventId') text(event[payload], `${path}.${payload}`, true)
+    if (payload === 'deckId' || payload === 'noteId' || payload === 'reviewEventId') text(event[payload], `${path}.${payload}`, true)
     else record(event[payload], `${path}.${payload}`, payload as 'note' | 'card' | 'deck' | 'review')
   })
 }

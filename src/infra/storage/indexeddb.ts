@@ -6,7 +6,7 @@ import { restoredSettings, StaleRestoreError, verifyRestore } from '../../core/r
 import type { RestoreExpectation, RestoreSource } from '../../core/restore'
 import type { Scheduler } from '../../core/scheduler'
 import type { LanguagePair } from '../../core/model'
-import { prepareAppend, prepareNoteDeletion, prepareNoteEdit, prepareSettingsRecovery } from '../../core/storage'
+import { prepareAppend, prepareDeckChange, prepareNoteDeletion, prepareNoteEdit, prepareSettingsRecovery } from '../../core/storage'
 import type { ImportLexiconData, Settings, SettingsRecoveryEntry, Storage } from '../../core/storage'
 
 const DATABASE_VERSION = 2
@@ -138,7 +138,7 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
     })
   }
 
-  function appendNoteChange(prepare: (events: Event[]) => Event): Promise<void> {
+  function appendChange(prepare: (events: Event[]) => Event): Promise<void> {
     return new Promise((resolve, reject) => {
       const transaction = db.transaction(EVENTS, 'readwrite')
       const store = transaction.objectStore(EVENTS)
@@ -164,14 +164,19 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
       return appendEvents([event])
     },
     appendEvents,
+    async appendDeckChange(command, eventId, now) {
+      const copy = structuredClone(command)
+      await appendChange(events => prepareDeckChange(events, copy, eventId, now, scheduler))
+      libraryChanged?.()
+    },
     async appendNoteEdit(expected, edited, eventId, now) {
       const [expectedCopy, editedCopy] = structuredClone([expected, edited])
-      await appendNoteChange(events => prepareNoteEdit(events, expectedCopy!, editedCopy!, eventId, now, scheduler))
+      await appendChange(events => prepareNoteEdit(events, expectedCopy!, editedCopy!, eventId, now, scheduler))
       libraryChanged?.()
     },
     async appendNoteDeletion(expected, eventId, now) {
       const copy = structuredClone(expected)
-      return appendNoteChange(events => prepareNoteDeletion(events, copy, eventId, now, scheduler))
+      return appendChange(events => prepareNoteDeletion(events, copy, eventId, now, scheduler))
     },
     async restoreBackup(backup, expected) {
       await restoreBackup(backup, expected)
