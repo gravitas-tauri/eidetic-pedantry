@@ -64,3 +64,27 @@ it.each(['capture', 'import'])('creates and protects Default on first %s after a
   await expect(storage.appendDeckChange({ kind: 'rename', expected, name: 'Other' }, 'x', now)).rejects.toBeInstanceOf(StaleDeckError)
   await expect(storage.appendDeckChange({ kind: 'delete', expected }, 'y', now)).rejects.toBeInstanceOf(StaleDeckError)
 })
+
+it('commits only the winning named import across two IndexedDB connections', async () => {
+  const first = await createIndexedDbStorage(scheduler, 'named-import-race')
+  const second = await createIndexedDbStorage(scheduler, 'named-import-race')
+  try {
+    let id = 0
+    const services = { scheduler, ids: { generate: () => String(++id) }, clock: { now: () => now } }
+    const batches = [['bonjour', 'salut'], ['merci', 'au revoir']]
+    const results = await Promise.allSettled([first, second].map((storage, index) =>
+      addNotes(batches[index]!.map(targetText => makeCaptureInput({ targetText })),
+        { ...services, storage }, { kind: 'new', name: 'Travel' }),
+    ))
+
+    expect(results.filter(result => result.status === 'rejected')).toEqual([
+      { status: 'rejected', reason: expect.any(StaleDeckError) },
+    ])
+    const winner = results.findIndex(result => result.status === 'fulfilled')
+    const { decks, notes, cards } = await first.readLibrary()
+    expect(decks).toMatchObject([{ name: 'Travel' }])
+    expect(notes).toMatchObject(batches[winner]!.map(targetText => ({ targetText, deckId: decks[0]!.id })))
+    expect(cards).toMatchObject(notes.map(note => ({ noteId: note.id })))
+    expect(await second.readEvents()).toHaveLength(5)
+  } finally { first.close(); second.close() }
+})
