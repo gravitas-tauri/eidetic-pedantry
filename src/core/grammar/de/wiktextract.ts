@@ -1,3 +1,5 @@
+// Import directly because the lexicon index re-exports this grammar pack.
+// noinspection ES6PreferShortImport
 import { lexemeId, type PartOfSpeech } from '../../lexicon/lexeme'
 import type { Conversion } from '../LanguagePack'
 import { compactAdjective } from './adjectives'

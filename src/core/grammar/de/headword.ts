@@ -1,4 +1,4 @@
-import type { PartOfSpeech } from '../../lexicon/lexeme'
+import type { PartOfSpeech } from '../../lexicon'
 import type { Conversion } from '../LanguagePack'
 
 type Json = Record<string, unknown>

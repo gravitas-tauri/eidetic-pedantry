@@ -1,5 +1,5 @@
 import { canonicalLexeme, mergeLexemes, type Lexeme, type PartOfSpeech } from './lexeme'
-import { nounFeatureKeys, type LanguagePack } from '../grammar/LanguagePack'
+import { nounFeatureKeys, type LanguagePack } from '../grammar'
 import { lemmaKey, lexiconFileName, normaliseLemma } from './normalise'
 
 /** Describes one published lexicon version. Written as `manifest.json`. */

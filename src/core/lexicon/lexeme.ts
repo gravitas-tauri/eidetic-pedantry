@@ -1,3 +1,5 @@
+// The grammar index loads the language packs, which import lexemeId from here.
+// noinspection ES6PreferShortImport
 import { nounFeatureKeys, type NounFeatures } from '../grammar/LanguagePack'
 
 /** Parts of speech kept in the lexicon. Other parts of speech are plain vocabulary with no forms. */

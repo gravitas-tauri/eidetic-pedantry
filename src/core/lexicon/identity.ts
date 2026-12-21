@@ -1,5 +1,4 @@
-import { languagePack, type LanguagePack, type NounClassField } from '../grammar'
-import { nounFeatureKeys } from '../grammar/LanguagePack'
+import { languagePack, nounFeatureKeys, type LanguagePack, type NounClassField } from '../grammar'
 import { lexemeId, type Lexeme } from './lexeme'
 
 export function nounClass(pack: LanguagePack) {

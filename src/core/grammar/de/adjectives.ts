@@ -1,4 +1,4 @@
-import type { Lexeme } from '../../lexicon/lexeme'
+import type { Lexeme } from '../../lexicon'
 
 type Forms = Lexeme['forms']
 
