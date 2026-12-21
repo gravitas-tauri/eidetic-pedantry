@@ -2,6 +2,8 @@ import type { LanguagePack } from '../LanguagePack'
 import { cleanGerman, extract } from './clean'
 import { fromWiktextract } from './wiktextract'
 
+export { adjectiveForms } from './adjectives'
+
 export const german: LanguagePack = {
   code: 'de',
   fields: [

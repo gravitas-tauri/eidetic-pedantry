@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest'
 import { languagePack, matchesWord, validGrammar, validLexemeId } from '../src/core/lexicon'
-import { german } from '../src/core/grammar/de'
+import { adjectiveForms, german } from '../src/core/grammar/de'
 import { readJsonBackup, writeJsonBackup } from '../src/infra/importExport/json'
 import { reduceEvents } from '../src/core/events'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
-import { makeDeckEvent, makeNoteEvents } from './fixtures'
+import { makeDeckEvent, makeLexeme, makeNoteEvents } from './fixtures'
 
 it('keeps German annotations separate from French and leaves phrases intact', () => {
   expect(languagePack('de')).toBe(german)
@@ -58,4 +58,63 @@ it('replays German neuter links from backup while requiring noun genders', () =>
       noteId: 'n', side: 'target', via: 'person', lexemeId: 'de:Haus:noun:n' },
   ], {})
   expect(reduceEvents(readJsonBackup(backup).events, createFsrsScheduler()).links.get('n')).toMatchObject({ lexemeId: 'de:Haus:noun:n' })
+})
+
+it('generates strong, weak and mixed endings from independent stems for each degree', () => {
+  const word = makeLexeme({
+    id: 'de:gut:adj', lemma: 'gut', pos: 'adj',
+    forms: { stem: ['gut'], 'comp.stem': ['besser'], 'sup.stem': ['best'], comp: ['besser'], sup: ['am besten'] },
+  })
+  const forms = adjectiveForms(word)
+  expect(Object.keys(forms)).toHaveLength(3 * 48 + 2)
+  expect(forms).toMatchObject({
+    'strong.nom.m.sg': ['guter'], 'strong.acc.n.sg': ['gutes'], 'strong.gen.f.sg': ['guter'],
+    'weak.gen.m.sg': ['des guten'], 'weak.dat.pl': ['den guten'],
+    'mixed.nom.n.sg': ['ein gutes'], 'mixed.acc.pl': ['guten', 'keine guten'],
+    'comp.weak.dat.f.sg': ['der besseren'], 'sup.strong.dat.m.sg': ['bestem'],
+    'sup.mixed.gen.pl': ['besten', 'keiner besten'], comp: ['besser'], sup: ['am besten'],
+  })
+  expect(word.forms.stem).toEqual(['gut'])
+})
+
+it('compacts complete German tables, preserving spelling variants, exceptions and partial degrees', () => {
+  const forms: { form: string; tags: string[] }[] = []
+  const cases = ['nominative', 'accusative', 'dative', 'genitive']
+  const columns = ['masculine', 'feminine', 'neuter', 'plural']
+  const rows = {
+    strong: [
+      'großer,große,großes,große', 'großen,große,großes,große',
+      'großem,großer,großem,großen', 'großen,großer,großen,großer',
+    ],
+    weak: [
+      'der große,die große,das große,die großen', 'den großen,die große,das große,die großen',
+      'dem großen,der großen,dem großen,den großen', 'des großen,der großen,des großen,der großen',
+    ],
+    mixed: [
+      'ein großer,eine große,ein großes,großen', 'einen großen,eine große,ein großes,großen',
+      'einem großen,einer großen,einem großen,großen', 'eines großen,einer großen,eines großen,großen',
+    ],
+  }
+  for (const [declension, table] of Object.entries(rows)) {
+    table.forEach((row, i) => row.split(',').forEach((form, j) => {
+      const tags = [declension, cases[i]!, columns[j]!]
+      if (j < 3) tags.push('singular')
+      forms.push({ form, tags }, { form: form.replace('ß', 'ss'), tags })
+    }))
+  }
+  forms.push({ form: 'größere', tags: ['comparative', 'strong', 'nominative', 'feminine', 'singular'] })
+  const result = german.fromWiktextract({ lang_code: 'de', word: 'groß', pos: 'adj', forms })
+  expect(result.kind).toBe('kept')
+  if (result.kind !== 'kept') return
+  expect(result.lexeme.forms).toEqual({
+    stem: ['groß', 'gross'],
+    'mixed.nom.pl': ['großen', 'grossen'], 'mixed.acc.pl': ['großen', 'grossen'],
+    'mixed.dat.pl': ['großen', 'grossen'], 'mixed.gen.pl': ['großen', 'grossen'],
+    'comp.strong.nom.f.sg': ['größere'],
+  })
+  const expanded = adjectiveForms(result.lexeme)
+  expect(expanded['weak.dat.f.sg']).toEqual(['der großen', 'der grossen'])
+  expect(expanded['mixed.dat.pl']).toEqual(['großen', 'grossen'])
+  expect(expanded['comp.strong.nom.f.sg']).toEqual(['größere'])
+  expect(expanded['comp.weak.nom.f.sg']).toBeUndefined()
 })
