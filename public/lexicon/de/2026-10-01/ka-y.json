@@ -1,0 +1,5 @@
+[
+{"id":"de:Kayser:noun:m","lemma":"Kayser","pos":"noun","gender":"m","forms":{"acc.pl":["Kayser"],"acc.sg":["Kayser"],"dat.pl":["Kaysern"],"dat.sg":["Kayser"],"gen.pl":["Kayser"],"gen.sg":["Kaysers"],"nom.sg":["Kayser"],"pl":["Kayser"]},"tags":["strong"]},
+{"id":"de:Käyser:noun:m","lemma":"Käyser","pos":"noun","gender":"m","forms":{"acc.pl":["Käyser"],"acc.sg":["Käyser"],"dat.pl":["Käysern"],"dat.sg":["Käyser"],"gen.pl":["Käyser"],"gen.sg":["Käysers"],"nom.sg":["Käyser"],"pl":["Käyser"]},"tags":["strong"]},
+{"id":"de:kayserlich:adj","lemma":"kayserlich","pos":"adj","forms":{"stem":["kayserlich"]},"tags":[]}
+]

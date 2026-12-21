@@ -1,0 +1,5 @@
+[
+{"id":"de:Enantiomer:noun:n","lemma":"Enantiomer","pos":"noun","gender":"n","forms":{"acc.pl":["Enantiomer"],"acc.sg":["Enantiomer"],"dat.pl":["Enantiomern"],"dat.sg":["Enantiomer"],"gen.pl":["Enantiomer"],"gen.sg":["Enantiomers"],"nom.sg":["Enantiomer"],"pl":["Enantiomer"]},"tags":["strong"]},
+{"id":"de:Enargit:noun:m","lemma":"Enargit","pos":"noun","gender":"m","forms":{"acc.pl":["Enargite"],"acc.sg":["Enargit"],"dat.pl":["Enargiten"],"dat.sg":["Enargit"],"gen.pl":["Enargite"],"gen.sg":["Enargits"],"nom.sg":["Enargit"],"pl":["Enargite"]},"tags":["strong"]},
+{"id":"de:enaktiv:adj","lemma":"enaktiv","pos":"adj","forms":{"stem":["enaktiv"]},"tags":[]}
+]

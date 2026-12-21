@@ -1,0 +1,6 @@
+[
+{"id":"de:BW:noun:f","lemma":"BW","pos":"noun","gender":"f","forms":{"gen.sg":["BW"]},"tags":[]},
+{"id":"de:BW:noun:n","lemma":"BW","pos":"noun","gender":"n","forms":{"gen.sg":["BWs"],"pl":["BW"]},"tags":[]},
+{"id":"de:BWL-Justus:noun:m","lemma":"BWL-Justus","pos":"noun","gender":"m","forms":{"acc.pl":["BWL-Justuse","BWL-Justusse"],"acc.sg":["BWL-Justus"],"dat.pl":["BWL-Justusen","BWL-Justussen"],"dat.sg":["BWL-Justus"],"gen.pl":["BWL-Justuse","BWL-Justusse"],"gen.sg":["BWL-Justus"],"nom.sg":["BWL-Justus"],"pl":["BWL-Justuse","BWL-Justusse"]},"tags":["strong"]},
+{"id":"de:BWL:noun:f","lemma":"BWL","pos":"noun","gender":"f","forms":{"acc.sg":["BWL"],"dat.sg":["BWL"],"gen.sg":["BWL"],"nom.sg":["BWL"]},"tags":[]}
+]

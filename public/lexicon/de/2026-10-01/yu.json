@@ -1,0 +1,7 @@
+[
+{"id":"de:Yuan:noun:m","lemma":"Yuan","pos":"noun","gender":"m","forms":{"acc.pl":["Yuans","Yuan"],"acc.sg":["Yuan"],"dat.pl":["Yuans","Yuan"],"dat.sg":["Yuan"],"gen.pl":["Yuans","Yuan"],"gen.sg":["Yuan","Yuans"],"nom.sg":["Yuan"],"pl":["Yuan","Yuans"]},"tags":["strong"]},
+{"id":"de:Yucca:noun:f","lemma":"Yucca","pos":"noun","gender":"f","forms":{"acc.pl":["Yuccas"],"acc.sg":["Yucca"],"dat.pl":["Yuccas"],"dat.sg":["Yucca"],"gen.pl":["Yuccas"],"gen.sg":["Yucca"],"nom.sg":["Yucca"],"pl":["Yuccas"]},"tags":[]},
+{"id":"de:Yuppie:noun:m","lemma":"Yuppie","pos":"noun","gender":"m","forms":{"acc.pl":["Yuppies"],"acc.sg":["Yuppie"],"dat.pl":["Yuppies"],"dat.sg":["Yuppie"],"gen.pl":["Yuppies"],"gen.sg":["Yuppies"],"nom.sg":["Yuppie"],"pl":["Yuppies"]},"tags":["strong"]},
+{"id":"de:Yuppietum:noun:n","lemma":"Yuppietum","pos":"noun","gender":"n","forms":{"acc.sg":["Yuppietum"],"dat.sg":["Yuppietum"],"gen.sg":["Yuppietums"],"nom.sg":["Yuppietum"]},"tags":["strong"]},
+{"id":"de:yuppiehaft:adj","lemma":"yuppiehaft","pos":"adj","forms":{"comp":["yuppiehafter"],"strong.nom.m.sg":["yuppiehafter"],"sup":["am yuppiehaftesten"]},"tags":[]}
+]

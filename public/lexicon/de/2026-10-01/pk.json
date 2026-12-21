@@ -1,0 +1,5 @@
+[
+{"id":"de:PK:noun:f","lemma":"PK","pos":"noun","gender":"f","forms":{"gen.sg":["PK"],"pl":["PKs"]},"tags":[]},
+{"id":"de:PKW:noun:m","lemma":"PKW","pos":"noun","gender":"m","forms":{"acc.pl":["PKW","PKWs"],"acc.sg":["PKW"],"dat.pl":["PKW","PKWs"],"dat.sg":["PKW"],"gen.pl":["PKW","PKWs"],"gen.sg":["PKWs","PKW"],"nom.sg":["PKW"],"pl":["PKW","PKWs"]},"tags":["strong"]},
+{"id":"de:Pkw:noun:m","lemma":"Pkw","pos":"noun","gender":"m","forms":{"gen.sg":["Pkws","Pkw"],"pl":["Pkws","Pkw"]},"tags":["strong"]}
+]

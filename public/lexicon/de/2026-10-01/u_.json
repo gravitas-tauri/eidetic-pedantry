@@ -1,0 +1,7 @@
+[
+{"id":"de:U:noun:n","lemma":"U","pos":"noun","gender":"n","forms":{"acc.pl":["U","Us"],"acc.sg":["U"],"dat.pl":["U","Us"],"dat.sg":["U"],"gen.pl":["U","Us"],"gen.sg":["U"],"nom.sg":["U"],"pl":["U","Us"]},"tags":["strong"]},
+{"id":"de:u:noun:n","lemma":"u","pos":"noun","gender":"n","forms":{"acc.pl":["u","us"],"acc.sg":["u"],"dat.pl":["u","us"],"dat.sg":["u"],"gen.pl":["u","us"],"gen.sg":["u"],"nom.sg":["u"],"pl":["u","us"]},"tags":["strong"]},
+{"id":"de:Ü18:adj","lemma":"Ü18","pos":"adj","forms":{},"tags":[]},
+{"id":"de:Ü:noun:n","lemma":"Ü","pos":"noun","gender":"n","forms":{"acc.pl":["Ü","Üs"],"acc.sg":["Ü"],"dat.pl":["Ü","Üs"],"dat.sg":["Ü"],"gen.pl":["Ü","Üs"],"gen.sg":["Ü"],"nom.sg":["Ü"],"pl":["Ü","Üs"]},"tags":["strong"]},
+{"id":"de:ü:noun:n","lemma":"ü","pos":"noun","gender":"n","forms":{"acc.pl":["ü","üs"],"acc.sg":["ü"],"dat.pl":["ü","üs"],"dat.sg":["ü"],"gen.pl":["ü","üs"],"gen.sg":["ü"],"nom.sg":["ü"],"pl":["ü","üs"]},"tags":["strong"]}
+]

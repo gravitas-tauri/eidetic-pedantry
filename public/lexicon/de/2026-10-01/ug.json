@@ -1,0 +1,8 @@
+[
+{"id":"de:Ugander:noun:m","lemma":"Ugander","pos":"noun","gender":"m","forms":{"acc.pl":["Ugander"],"acc.sg":["Ugander"],"dat.pl":["Ugandern"],"dat.sg":["Ugander"],"gen.pl":["Ugander"],"gen.sg":["Uganders"],"nom.sg":["Ugander"],"pl":["Ugander"]},"tags":["strong"]},
+{"id":"de:Uganderin:noun:f","lemma":"Uganderin","pos":"noun","gender":"f","forms":{"acc.pl":["Uganderinnen"],"acc.sg":["Uganderin"],"dat.pl":["Uganderinnen"],"dat.sg":["Uganderin"],"gen.pl":["Uganderinnen"],"gen.sg":["Uganderin"],"nom.sg":["Uganderin"],"pl":["Uganderinnen"]},"tags":[]},
+{"id":"de:ugandisch:adj","lemma":"ugandisch","pos":"adj","forms":{"stem":["ugandisch"]},"tags":[]},
+{"id":"de:ugaritisch:adj","lemma":"ugaritisch","pos":"adj","forms":{"stem":["ugaritisch"]},"tags":[]},
+{"id":"de:ugrisch:adj","lemma":"ugrisch","pos":"adj","forms":{"stem":["ugrisch"]},"tags":[]},
+{"id":"de:ugs.:adj","lemma":"ugs.","pos":"adj","forms":{},"tags":[]}
+]

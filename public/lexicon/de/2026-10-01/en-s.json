@@ -1,0 +1,4 @@
+[
+{"id":"de:Ensemble:noun:n","lemma":"Ensemble","pos":"noun","gender":"n","forms":{"acc.pl":["Ensembles"],"acc.sg":["Ensemble"],"dat.pl":["Ensembles"],"dat.sg":["Ensemble"],"gen.pl":["Ensembles"],"gen.sg":["Ensembles"],"nom.sg":["Ensemble"],"pl":["Ensembles"]},"tags":["strong"]},
+{"id":"de:Enstatit:noun:m","lemma":"Enstatit","pos":"noun","gender":"m","forms":{"acc.pl":["Enstatite"],"acc.sg":["Enstatit"],"dat.pl":["Enstatiten"],"dat.sg":["Enstatit"],"gen.pl":["Enstatite"],"gen.sg":["Enstatits"],"nom.sg":["Enstatit"],"pl":["Enstatite"]},"tags":["strong"]}
+]

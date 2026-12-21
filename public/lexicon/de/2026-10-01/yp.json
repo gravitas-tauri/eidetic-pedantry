@@ -1,0 +1,6 @@
+[
+{"id":"de:Ypecaharalle:noun:f","lemma":"Ypecaharalle","pos":"noun","gender":"f","forms":{"acc.pl":["Ypecaharallen"],"acc.sg":["Ypecaharalle"],"dat.pl":["Ypecaharallen"],"dat.sg":["Ypecaharalle"],"gen.pl":["Ypecaharallen"],"gen.sg":["Ypecaharalle"],"nom.sg":["Ypecaharalle"],"pl":["Ypecaharallen"]},"tags":[]},
+{"id":"de:Yperit:noun:n","lemma":"Yperit","pos":"noun","gender":"n","forms":{"acc.pl":["Yperite"],"acc.sg":["Yperit"],"dat.pl":["Yperiten"],"dat.sg":["Yperit"],"gen.pl":["Yperite"],"gen.sg":["Yperits"],"nom.sg":["Yperit"],"pl":["Yperite"]},"tags":["strong"]},
+{"id":"de:Ypernschlacht:noun:f","lemma":"Ypernschlacht","pos":"noun","gender":"f","forms":{"acc.pl":["Ypernschlachten"],"acc.sg":["Ypernschlacht"],"dat.pl":["Ypernschlachten"],"dat.sg":["Ypernschlacht"],"gen.pl":["Ypernschlachten"],"gen.sg":["Ypernschlacht"],"nom.sg":["Ypernschlacht"],"pl":["Ypernschlachten"]},"tags":[]},
+{"id":"de:Ypsilon:noun:n","lemma":"Ypsilon","pos":"noun","gender":"n","forms":{"acc.pl":["Ypsilons","Ypsilon","Ypsila"],"acc.sg":["Ypsilon"],"dat.pl":["Ypsilons","Ypsilon","Ypsila"],"dat.sg":["Ypsilon"],"gen.pl":["Ypsilons","Ypsilon","Ypsila"],"gen.sg":["Ypsilons","Ypsilon"],"nom.sg":["Ypsilon"],"pl":["Ypsilons","Ypsilon","Ypsila"]},"tags":["strong"]}
+]

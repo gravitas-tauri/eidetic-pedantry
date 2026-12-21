@@ -1,0 +1,6 @@
+[
+{"id":"de:K-Pop:noun:m","lemma":"K-Pop","pos":"noun","gender":"m","forms":{"acc.sg":["K-Pop"],"dat.sg":["K-Pop"],"gen.sg":["K-Pops","K-Pop"],"nom.sg":["K-Pop"]},"tags":["strong"]},
+{"id":"de:KP:noun:m","lemma":"KP","pos":"noun","gender":"m","forms":{"gen.sg":["Kaufpreises"],"pl":["Kaufpreise"]},"tags":[]},
+{"id":"de:KPTBS:noun:f","lemma":"KPTBS","pos":"noun","gender":"f","forms":{"acc.pl":["KPTBS"],"acc.sg":["KPTBS"],"dat.pl":["KPTBS"],"dat.sg":["KPTBS"],"gen.pl":["KPTBS"],"gen.sg":["KPTBS"],"nom.sg":["KPTBS"],"pl":["KPTBS"]},"tags":[]},
+{"id":"de:kPTBS:noun:f","lemma":"kPTBS","pos":"noun","gender":"f","forms":{"acc.pl":["kPTBS"],"acc.sg":["kPTBS"],"dat.pl":["kPTBS"],"dat.sg":["kPTBS"],"gen.pl":["kPTBS"],"gen.sg":["kPTBS"],"nom.sg":["kPTBS"],"pl":["kPTBS"]},"tags":[]}
+]

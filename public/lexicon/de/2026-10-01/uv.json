@@ -1,0 +1,7 @@
+[
+{"id":"de:UVP:noun:f","lemma":"UVP","pos":"noun","gender":"f","forms":{"acc.pl":["UVP","UVPs"],"acc.sg":["UVP"],"dat.pl":["UVP","UVPs"],"dat.sg":["UVP"],"gen.pl":["UVP","UVPs"],"gen.sg":["UVP"],"nom.sg":["UVP"],"pl":["UVP","UVPs"]},"tags":[]},
+{"id":"de:UVP:noun:m","lemma":"UVP","pos":"noun","gender":"m","forms":{"acc.pl":["UVP","UVPs"],"acc.sg":["UVP"],"dat.pl":["UVP","UVPs"],"dat.sg":["UVP"],"gen.pl":["UVP","UVPs"],"gen.sg":["UVPs","UVP"],"nom.sg":["UVP"],"pl":["UVP","UVPs"]},"tags":["strong"]},
+{"id":"de:Uvula:noun:f","lemma":"Uvula","pos":"noun","gender":"f","forms":{"gen.sg":["Uvula"],"pl":["Uvulae"]},"tags":[]},
+{"id":"de:Uvular:noun:m","lemma":"Uvular","pos":"noun","gender":"m","forms":{"acc.pl":["Uvulare"],"acc.sg":["Uvular"],"dat.pl":["Uvularen"],"dat.sg":["Uvular"],"gen.pl":["Uvulare"],"gen.sg":["Uvulars"],"nom.sg":["Uvular"],"pl":["Uvulare"]},"tags":["strong"]},
+{"id":"de:uvular:adj","lemma":"uvular","pos":"adj","forms":{"stem":["uvular"]},"tags":[]}
+]

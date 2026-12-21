@@ -1,21 +1,31 @@
-import type { Gender, Lexeme, PartOfSpeech } from '../lexicon'
+import type { Lexeme, PartOfSpeech } from '../lexicon'
+
+/** Optional persisted attributes. Only the pack defines their values and use. */
+export const nounFeatureKeys = ['gender'] as const
+export type NounFeatures = Partial<Record<typeof nounFeatureKeys[number], string>>
 
 /** The learner's description of this particular use, independent of any link. */
-export interface NoteGrammar {
+export interface NoteGrammar extends NounFeatures {
   pos?: PartOfSpeech
-  gender?: Gender
   number?: 'sg' | 'pl'
 }
 
-export interface GrammarField {
-  key: keyof NoteGrammar
+export interface NounClassField {
+  key: keyof NounFeatures
+  label: string
+  choices: Readonly<Record<string, string>>
+  abbreviations: Readonly<Record<string, string>>
+  compatible?(hint: string, value: string): boolean
+}
+
+export type GrammarField = NounClassField | {
+  key: Exclude<keyof NoteGrammar, keyof NounFeatures>
   label: string
   choices: Readonly<Record<string, string>>
 }
 
-export interface Hints {
+export interface Hints extends NounFeatures {
   pos?: PartOfSpeech
-  gender?: Gender
   plural?: boolean
   reflexive?: boolean
 }
@@ -36,6 +46,8 @@ export interface LanguagePack {
   clean(targetText: string, grammar?: NoteGrammar): CleanedText
   plurals(lexeme: Lexeme): readonly string[]
   fromWiktextract(record: unknown): Conversion
+  /** Compact only after all source entries with the same ID have been merged. */
+  compact?(lexeme: Lexeme): Lexeme
 }
 
 /** Why a Wiktextract record is not kept. */
@@ -45,7 +57,7 @@ export type SkipReason =
   | 'other-part-of-speech'
   | 'inflected-form'
   | 'multi-word'
-  | 'no-gender'
+  | 'missing-noun-class'
 
 export type Conversion =
   | { kind: 'kept'; lexeme: Lexeme; unmapped: string[] }

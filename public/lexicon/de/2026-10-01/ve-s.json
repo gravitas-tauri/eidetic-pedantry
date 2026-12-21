@@ -1,0 +1,9 @@
+[
+{"id":"de:Vesper:noun:f","lemma":"Vesper","pos":"noun","gender":"f","forms":{"acc.pl":["Vespern"],"acc.sg":["Vesper"],"dat.pl":["Vespern"],"dat.sg":["Vesper"],"gen.pl":["Vespern"],"gen.sg":["Vesper"],"nom.sg":["Vesper"],"pl":["Vespern"]},"tags":[]},
+{"id":"de:Veste:noun:f","lemma":"Veste","pos":"noun","gender":"f","forms":{"acc.pl":["Vesten"],"acc.sg":["Veste"],"dat.pl":["Vesten"],"dat.sg":["Veste"],"gen.pl":["Vesten"],"gen.sg":["Veste"],"nom.sg":["Veste"],"pl":["Vesten"]},"tags":[]},
+{"id":"de:Vestibül:noun:n","lemma":"Vestibül","pos":"noun","gender":"n","forms":{"acc.pl":["Vestibüle"],"acc.sg":["Vestibül"],"dat.pl":["Vestibülen"],"dat.sg":["Vestibül"],"gen.pl":["Vestibüle"],"gen.sg":["Vestibüls"],"nom.sg":["Vestibül"],"pl":["Vestibüle"]},"tags":["strong"]},
+{"id":"de:vesikulär:adj","lemma":"vesikulär","pos":"adj","forms":{"stem":["vesikulär"]},"tags":[]},
+{"id":"de:vest:adj","lemma":"vest","pos":"adj","forms":{},"tags":[]},
+{"id":"de:vestibulär:adj","lemma":"vestibulär","pos":"adj","forms":{"stem":["vestibulär"]},"tags":[]},
+{"id":"de:vestimentär:adj","lemma":"vestimentär","pos":"adj","forms":{"stem":["vestimentär"]},"tags":[]}
+]

@@ -1,0 +1,7 @@
+[
+{"id":"de:Gejammer:noun:n","lemma":"Gejammer","pos":"noun","gender":"n","forms":{"acc.sg":["Gejammer"],"dat.sg":["Gejammer"],"gen.sg":["Gejammers"],"nom.sg":["Gejammer"]},"tags":["strong"]},
+{"id":"de:Gejauchze:noun:n","lemma":"Gejauchze","pos":"noun","gender":"n","forms":{"acc.sg":["Gejauchze"],"dat.sg":["Gejauchze"],"gen.sg":["Gejauchzes"],"nom.sg":["Gejauchze"]},"tags":["strong"]},
+{"id":"de:Gejuchz:noun:n","lemma":"Gejuchz","pos":"noun","gender":"n","forms":{"acc.sg":["Gejuchz"],"dat.sg":["Gejuchz","Gejuchze"],"gen.sg":["Gejuchzes"],"nom.sg":["Gejuchz"]},"tags":["strong"]},
+{"id":"de:Gejuchze:noun:n","lemma":"Gejuchze","pos":"noun","gender":"n","forms":{"acc.sg":["Gejuchze"],"dat.sg":["Gejuchze"],"gen.sg":["Gejuchzes"],"nom.sg":["Gejuchze"]},"tags":["strong"]},
+{"id":"de:gejobbt:adj","lemma":"gejobbt","pos":"adj","forms":{"strong.nom.m.sg":["gejobbter"]},"tags":[]}
+]

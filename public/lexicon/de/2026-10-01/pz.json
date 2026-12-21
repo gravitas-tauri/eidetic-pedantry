@@ -1,0 +1,6 @@
+[
+{"id":"de:PZE:noun:f","lemma":"PZE","pos":"noun","gender":"f","forms":{},"tags":[]},
+{"id":"de:Pz:noun:m","lemma":"Pz","pos":"noun","gender":"m","forms":{"gen.sg":["Pzs"],"pl":["Pzs"]},"tags":["strong"]},
+{"id":"de:PzB:noun:f","lemma":"PzB","pos":"noun","gender":"f","forms":{"gen.sg":["PzB"],"pl":["PzBs"]},"tags":[]},
+{"id":"de:PzH:noun:f","lemma":"PzH","pos":"noun","gender":"f","forms":{},"tags":[]}
+]

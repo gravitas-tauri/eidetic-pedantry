@@ -1,0 +1,8 @@
+[
+{"id":"de:Hawaii-Mönchsrobbe:noun:f","lemma":"Hawaii-Mönchsrobbe","pos":"noun","gender":"f","forms":{"acc.pl":["Hawaii-Mönchsrobben"],"acc.sg":["Hawaii-Mönchsrobbe"],"dat.pl":["Hawaii-Mönchsrobben"],"dat.sg":["Hawaii-Mönchsrobbe"],"gen.pl":["Hawaii-Mönchsrobben"],"gen.sg":["Hawaii-Mönchsrobbe"],"nom.sg":["Hawaii-Mönchsrobbe"],"pl":["Hawaii-Mönchsrobben"]},"tags":[]},
+{"id":"de:Hawaiigitarre:noun:f","lemma":"Hawaiigitarre","pos":"noun","gender":"f","forms":{"acc.pl":["Hawaiigitarren"],"acc.sg":["Hawaiigitarre"],"dat.pl":["Hawaiigitarren"],"dat.sg":["Hawaiigitarre"],"gen.pl":["Hawaiigitarren"],"gen.sg":["Hawaiigitarre"],"nom.sg":["Hawaiigitarre"],"pl":["Hawaiigitarren"]},"tags":[]},
+{"id":"de:Hawara:noun:m","lemma":"Hawara","pos":"noun","gender":"m","forms":{"gen.sg":["Hawaras"],"pl":["Hawara"]},"tags":["strong"]},
+{"id":"de:hawaiianisch:adj","lemma":"hawaiianisch","pos":"adj","forms":{"comp":["hawaiianischer"],"comp.stem":["hawaiianischer"],"stem":["hawaiianisch"],"sup":["am hawaiianischsten"],"sup.stem":["hawaiianischst"]},"tags":[]},
+{"id":"de:hawaiisch:adj","lemma":"hawaiisch","pos":"adj","forms":{"comp":["hawaiischer"],"comp.stem":["hawaiischer"],"stem":["hawaiisch"],"sup":["am hawaiischsten"],"sup.stem":["hawaiischst"]},"tags":[]},
+{"id":"de:hawkish:adj","lemma":"hawkish","pos":"adj","forms":{"comp":["hawkisher"],"comp.stem":["hawkisher"],"stem":["hawkish"],"sup":["am hawkishsten"],"sup.stem":["hawkishst"]},"tags":[]}
+]

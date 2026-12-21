@@ -1,0 +1,6 @@
+[
+{"id":"de:P-vollständig:adj","lemma":"P-vollständig","pos":"adj","forms":{"stem":["P-vollständig"]},"tags":[]},
+{"id":"de:PV:noun:f","lemma":"PV","pos":"noun","gender":"f","forms":{},"tags":[]},
+{"id":"de:PV:noun:m","lemma":"PV","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"de:PVC-Kunststoff:noun:m","lemma":"PVC-Kunststoff","pos":"noun","gender":"m","forms":{"acc.pl":["PVC-Kunststoffe"],"acc.sg":["PVC-Kunststoff"],"dat.pl":["PVC-Kunststoffen"],"dat.sg":["PVC-Kunststoff","PVC-Kunststoffe"],"gen.pl":["PVC-Kunststoffe"],"gen.sg":["PVC-Kunststoffes","PVC-Kunststoffs"],"nom.sg":["PVC-Kunststoff"],"pl":["PVC-Kunststoffe"]},"tags":["strong"]}
+]

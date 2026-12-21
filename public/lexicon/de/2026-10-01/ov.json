@@ -1,0 +1,19 @@
+[
+{"id":"de:Oval:noun:n","lemma":"Oval","pos":"noun","gender":"n","forms":{"gen.sg":["Ovals"],"pl":["Ovale"]},"tags":["strong"]},
+{"id":"de:Ovar:noun:n","lemma":"Ovar","pos":"noun","gender":"n","forms":{"acc.pl":["Ovare"],"acc.sg":["Ovar"],"dat.pl":["Ovaren"],"dat.sg":["Ovar"],"gen.pl":["Ovare"],"gen.sg":["Ovars"],"nom.sg":["Ovar"],"pl":["Ovare"]},"tags":["strong"]},
+{"id":"de:Ovarium:noun:n","lemma":"Ovarium","pos":"noun","gender":"n","forms":{"acc.pl":["Ovarien"],"acc.sg":["Ovarium"],"dat.pl":["Ovarien"],"dat.sg":["Ovarium"],"gen.pl":["Ovarien"],"gen.sg":["Ovariums"],"nom.sg":["Ovarium"],"pl":["Ovarien"]},"tags":["strong"]},
+{"id":"de:Ovation:noun:f","lemma":"Ovation","pos":"noun","gender":"f","forms":{"acc.pl":["Ovationen"],"acc.sg":["Ovation"],"dat.pl":["Ovationen"],"dat.sg":["Ovation"],"gen.pl":["Ovationen"],"gen.sg":["Ovation"],"nom.sg":["Ovation"],"pl":["Ovationen"]},"tags":[]},
+{"id":"de:Over-Ear-Kopfhörer:noun:m","lemma":"Over-Ear-Kopfhörer","pos":"noun","gender":"m","forms":{},"tags":["plural-only"]},
+{"id":"de:Overall:noun:m","lemma":"Overall","pos":"noun","gender":"m","forms":{"acc.pl":["Overalls"],"acc.sg":["Overall"],"dat.pl":["Overalls"],"dat.sg":["Overall"],"gen.pl":["Overalls"],"gen.sg":["Overalls"],"nom.sg":["Overall"],"pl":["Overalls"]},"tags":["strong"]},
+{"id":"de:Overather:adj","lemma":"Overather","pos":"adj","forms":{},"tags":[]},
+{"id":"de:Overather:noun:m","lemma":"Overather","pos":"noun","gender":"m","forms":{"acc.pl":["Overather"],"acc.sg":["Overather"],"dat.pl":["Overathern"],"dat.sg":["Overather"],"gen.pl":["Overather"],"gen.sg":["Overathers"],"nom.sg":["Overather"],"pl":["Overather"]},"tags":["strong"]},
+{"id":"de:Overheadprojektor:noun:m","lemma":"Overheadprojektor","pos":"noun","gender":"m","forms":{"acc.pl":["Overheadprojektoren"],"acc.sg":["Overheadprojektor"],"dat.pl":["Overheadprojektoren"],"dat.sg":["Overheadprojektor"],"gen.pl":["Overheadprojektoren"],"gen.sg":["Overheadprojektors"],"nom.sg":["Overheadprojektor"],"pl":["Overheadprojektoren"]},"tags":["mixed"]},
+{"id":"de:Overkill:noun:m","lemma":"Overkill","pos":"noun","gender":"m","forms":{"acc.sg":["Overkill"],"dat.sg":["Overkill"],"gen.sg":["Overkills"],"nom.sg":["Overkill"]},"tags":["strong"]},
+{"id":"de:Ovulation:noun:f","lemma":"Ovulation","pos":"noun","gender":"f","forms":{"acc.pl":["Ovulationen"],"acc.sg":["Ovulation"],"dat.pl":["Ovulationen"],"dat.sg":["Ovulation"],"gen.pl":["Ovulationen"],"gen.sg":["Ovulation"],"nom.sg":["Ovulation"],"pl":["Ovulationen"]},"tags":[]},
+{"id":"de:oval:adj","lemma":"oval","pos":"adj","forms":{"comp":["ovaler"],"strong.nom.m.sg":["ovaler"],"sup":["am ovalsten"]},"tags":[]},
+{"id":"de:ovarial:adj","lemma":"ovarial","pos":"adj","forms":{"stem":["ovarial"]},"tags":[]},
+{"id":"de:ovipar:adj","lemma":"ovipar","pos":"adj","forms":{"stem":["ovipar"]},"tags":[]},
+{"id":"de:ovovegetarisch:adj","lemma":"ovovegetarisch","pos":"adj","forms":{"stem":["ovovegetarisch"]},"tags":[]},
+{"id":"de:ovovivipar:adj","lemma":"ovovivipar","pos":"adj","forms":{"stem":["ovovivipar"]},"tags":[]},
+{"id":"de:ÖV:noun:m","lemma":"ÖV","pos":"noun","gender":"m","forms":{},"tags":[]}
+]

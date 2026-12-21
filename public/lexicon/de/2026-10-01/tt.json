@@ -1,0 +1,5 @@
+[
+{"id":"de:T*tt*:noun:f","lemma":"T*tt*","pos":"noun","gender":"f","forms":{"acc.pl":["T*tt*n"],"acc.sg":["T*tt"],"dat.pl":["T*tt*n"],"dat.sg":["T*tt"],"gen.pl":["T*tt*n"],"gen.sg":["T*tt*","T*tt"],"nom.sg":["T*tt"],"pl":["T*tt*n"]},"tags":[]},
+{"id":"de:T*tte:noun:f","lemma":"T*tte","pos":"noun","gender":"f","forms":{"acc.pl":["T*tten"],"acc.sg":["T*tte"],"dat.pl":["T*tten"],"dat.sg":["T*tte"],"gen.pl":["T*tten"],"gen.sg":["T*tte"],"nom.sg":["T*tte"],"pl":["T*tten"]},"tags":[]},
+{"id":"de:TTS:noun:m","lemma":"TTS","pos":"noun","gender":"m","forms":{},"tags":[]}
+]

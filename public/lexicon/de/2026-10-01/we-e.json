@@ -1,0 +1,6 @@
+[
+{"id":"de:Weed:noun:n","lemma":"Weed","pos":"noun","gender":"n","forms":{"acc.sg":["Weed"],"dat.sg":["Weed"],"gen.sg":["Weeds"],"nom.sg":["Weed"]},"tags":["strong"]},
+{"id":"de:Weekend:noun:n","lemma":"Weekend","pos":"noun","gender":"n","forms":{"acc.pl":["Weekends"],"acc.sg":["Weekend"],"dat.pl":["Weekends"],"dat.sg":["Weekend"],"gen.pl":["Weekends"],"gen.sg":["Weekends","Weekend"],"nom.sg":["Weekend"],"pl":["Weekends"]},"tags":["strong"]},
+{"id":"de:Weekender-Tasche:noun:f","lemma":"Weekender-Tasche","pos":"noun","gender":"f","forms":{"acc.pl":["Weekender-Taschen"],"acc.sg":["Weekender-Tasche"],"dat.pl":["Weekender-Taschen"],"dat.sg":["Weekender-Tasche"],"gen.pl":["Weekender-Taschen"],"gen.sg":["Weekender-Tasche"],"nom.sg":["Weekender-Tasche"],"pl":["Weekender-Taschen"]},"tags":[]},
+{"id":"de:Weezer:adj","lemma":"Weezer","pos":"adj","forms":{},"tags":[]}
+]

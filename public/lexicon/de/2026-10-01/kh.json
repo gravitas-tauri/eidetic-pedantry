@@ -1,0 +1,9 @@
+[
+{"id":"de:KHK:noun:m","lemma":"KHK","pos":"noun","gender":"m","forms":{"acc.pl":["KHK"],"acc.sg":["KHK"],"dat.pl":["KHK"],"dat.sg":["KHK"],"gen.pl":["KHK"],"gen.sg":["KHKs","KHK"],"nom.sg":["KHK"],"pl":["KHK"]},"tags":["strong"]},
+{"id":"de:Khan:noun:m","lemma":"Khan","pos":"noun","gender":"m","forms":{"acc.pl":["Khane"],"acc.sg":["Khan"],"dat.pl":["Khanen"],"dat.sg":["Khan"],"gen.pl":["Khane"],"gen.sg":["Khans"],"nom.sg":["Khan"],"pl":["Khane"]},"tags":["strong"]},
+{"id":"de:Khanat:noun:n","lemma":"Khanat","pos":"noun","gender":"n","forms":{"acc.pl":["Khanate"],"acc.sg":["Khanat"],"dat.pl":["Khanaten"],"dat.sg":["Khanat","Khanate"],"gen.pl":["Khanate"],"gen.sg":["Khanates","Khanats"],"nom.sg":["Khanat"],"pl":["Khanate"]},"tags":["strong"]},
+{"id":"de:Khmer:noun:n","lemma":"Khmer","pos":"noun","gender":"n","forms":{"acc.sg":["Khmer"],"dat.sg":["Khmer"],"gen.sg":["Khmer"],"nom.sg":["Khmer"]},"tags":["strong"]},
+{"id":"de:khaki:adj","lemma":"khaki","pos":"adj","forms":{},"tags":[]},
+{"id":"de:khakifarben:adj","lemma":"khakifarben","pos":"adj","forms":{"stem":["khakifarben"]},"tags":[]},
+{"id":"de:khot.:adj","lemma":"khot.","pos":"adj","forms":{},"tags":[]}
+]

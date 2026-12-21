@@ -1,0 +1,13 @@
+[
+{"id":"de:ICE:noun:m","lemma":"ICE","pos":"noun","gender":"m","forms":{"gen.sg":["ICEs","ICE"],"pl":["ICEs","ICE"]},"tags":["strong"]},
+{"id":"de:Ich-Laut:noun:m","lemma":"Ich-Laut","pos":"noun","gender":"m","forms":{"acc.pl":["Ich-Laute"],"acc.sg":["Ich-Laut"],"dat.pl":["Ich-Lauten"],"dat.sg":["Ich-Laut","Ich-Laute"],"gen.pl":["Ich-Laute"],"gen.sg":["Ich-Lauts","Ich-Lautes"],"nom.sg":["Ich-Laut"],"pl":["Ich-Laute"]},"tags":["strong"]},
+{"id":"de:Ich:noun:n","lemma":"Ich","pos":"noun","gender":"n","forms":{"acc.pl":["Ichs","Ich"],"acc.sg":["Ich"],"dat.pl":["Ichs","Ich"],"dat.sg":["Ich"],"gen.pl":["Ichs","Ich"],"gen.sg":["Ichs"],"nom.sg":["Ich"],"pl":["Ichs","Ich"]},"tags":["strong"]},
+{"id":"de:Ichbezogenheit:noun:f","lemma":"Ichbezogenheit","pos":"noun","gender":"f","forms":{"acc.sg":["Ichbezogenheit"],"dat.sg":["Ichbezogenheit"],"gen.sg":["Ichbezogenheit"],"nom.sg":["Ichbezogenheit"]},"tags":[]},
+{"id":"de:Ichlaut:noun:m","lemma":"Ichlaut","pos":"noun","gender":"m","forms":{"gen.sg":["Ichlauts","Ichlautes"],"pl":["Ichlaute"]},"tags":["strong"]},
+{"id":"de:Ichthyologe:noun:m","lemma":"Ichthyologe","pos":"noun","gender":"m","forms":{"acc.pl":["Ichthyologen"],"acc.sg":["Ichthyologen"],"dat.pl":["Ichthyologen"],"dat.sg":["Ichthyologen"],"gen.pl":["Ichthyologen"],"gen.sg":["Ichthyologen"],"nom.sg":["Ichthyologe"],"pl":["Ichthyologen"]},"tags":["weak"]},
+{"id":"de:Ichthyologie:noun:f","lemma":"Ichthyologie","pos":"noun","gender":"f","forms":{"acc.sg":["Ichthyologie"],"dat.sg":["Ichthyologie"],"gen.sg":["Ichthyologie"],"nom.sg":["Ichthyologie"]},"tags":[]},
+{"id":"de:Icon:noun:n","lemma":"Icon","pos":"noun","gender":"n","forms":{"acc.pl":["Icons"],"acc.sg":["Icon"],"dat.pl":["Icons"],"dat.sg":["Icon"],"gen.pl":["Icons"],"gen.sg":["Icons"],"nom.sg":["Icon"],"pl":["Icons"]},"tags":["strong"]},
+{"id":"de:ich-synton:adj","lemma":"ich-synton","pos":"adj","forms":{"comp":["ich-syntoner"],"comp.stem":["ich-syntoner"],"stem":["ich-synton"],"sup":["am ich-syntonsten"],"sup.stem":["ich-syntonst"]},"tags":[]},
+{"id":"de:ichbezogen:adj","lemma":"ichbezogen","pos":"adj","forms":{"stem":["ichbezogen"]},"tags":[]},
+{"id":"de:ichthyologisch:adj","lemma":"ichthyologisch","pos":"adj","forms":{"stem":["ichthyologisch"]},"tags":[]}
+]

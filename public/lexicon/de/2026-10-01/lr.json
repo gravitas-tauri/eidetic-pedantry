@@ -1,0 +1,5 @@
+[
+{"id":"de:LR:noun:m","lemma":"LR","pos":"noun","gender":"m","forms":{"acc.pl":["LR"],"acc.sg":["LR"],"dat.pl":["LR"],"dat.sg":["LR"],"gen.pl":["LR"],"gen.sg":["LRs","LR"],"nom.sg":["LR"],"pl":["LR"]},"tags":["strong"]},
+{"id":"de:LRA:noun:n","lemma":"LRA","pos":"noun","gender":"n","forms":{"acc.sg":["LRA"],"dat.sg":["LRA"],"gen.sg":["LRA"],"nom.sg":["LRA"]},"tags":["strong"]},
+{"id":"de:LRS:noun:f","lemma":"LRS","pos":"noun","gender":"f","forms":{"acc.sg":["LRS"],"dat.sg":["LRS"],"gen.sg":["LRS"],"nom.sg":["LRS"]},"tags":[]}
+]

@@ -1,0 +1,8 @@
+[
+{"id":"de:Napf:noun:m","lemma":"Napf","pos":"noun","gender":"m","forms":{"acc.pl":["Näpfe"],"acc.sg":["Napf"],"dat.pl":["Näpfen"],"dat.sg":["Napf","Napfe"],"gen.pl":["Näpfe"],"gen.sg":["Napfes","Napfs"],"nom.sg":["Napf"],"pl":["Näpfe"]},"tags":["strong"]},
+{"id":"de:Napfkuchen:noun:m","lemma":"Napfkuchen","pos":"noun","gender":"m","forms":{"acc.pl":["Napfkuchen"],"acc.sg":["Napfkuchen"],"dat.pl":["Napfkuchen"],"dat.sg":["Napfkuchen"],"gen.pl":["Napfkuchen"],"gen.sg":["Napfkuchens"],"nom.sg":["Napfkuchen"],"pl":["Napfkuchen"]},"tags":["strong"]},
+{"id":"de:Napfschnecke:noun:f","lemma":"Napfschnecke","pos":"noun","gender":"f","forms":{"acc.pl":["Napfschnecken"],"acc.sg":["Napfschnecke"],"dat.pl":["Napfschnecken"],"dat.sg":["Napfschnecke"],"gen.pl":["Napfschnecken"],"gen.sg":["Napfschnecke"],"nom.sg":["Napfschnecke"],"pl":["Napfschnecken"]},"tags":[]},
+{"id":"de:Nappa:noun:n","lemma":"Nappa","pos":"noun","gender":"n","forms":{"gen.sg":["Nappas","Nappa"],"pl":["Nappas"]},"tags":["strong"]},
+{"id":"de:Nappaleder:noun:n","lemma":"Nappaleder","pos":"noun","gender":"n","forms":{"acc.pl":["Nappaleder"],"acc.sg":["Nappaleder"],"dat.pl":["Nappaledern"],"dat.sg":["Nappaleder"],"gen.pl":["Nappaleder"],"gen.sg":["Nappaleders"],"nom.sg":["Nappaleder"],"pl":["Nappaleder"]},"tags":["strong"]},
+{"id":"de:napoleonisch:adj","lemma":"napoleonisch","pos":"adj","forms":{"stem":["napoleonisch"]},"tags":[]}
+]

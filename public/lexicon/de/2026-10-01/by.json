@@ -1,0 +1,6 @@
+[
+{"id":"de:Bypass:noun:m","lemma":"Bypass","pos":"noun","gender":"m","forms":{"acc.pl":["Bypässe"],"acc.sg":["Bypass"],"dat.pl":["Bypässen"],"dat.sg":["Bypass","Bypasse"],"gen.pl":["Bypässe"],"gen.sg":["Bypasses"],"nom.sg":["Bypass"],"pl":["Bypässe"]},"tags":["strong"]},
+{"id":"de:Byte:noun:n","lemma":"Byte","pos":"noun","gender":"n","forms":{"acc.pl":["Bytes","Byte"],"acc.sg":["Byte"],"dat.pl":["Bytes","Byte"],"dat.sg":["Byte"],"gen.pl":["Bytes","Byte"],"gen.sg":["Bytes","Byte"],"nom.sg":["Byte"],"pl":["Bytes","Byte"]},"tags":["strong"]},
+{"id":"de:byzantinisch:adj","lemma":"byzantinisch","pos":"adj","forms":{"stem":["byzantinisch"]},"tags":[]},
+{"id":"de:byzantinistisch:adj","lemma":"byzantinistisch","pos":"adj","forms":{"stem":["byzantinistisch"]},"tags":[]}
+]

@@ -1,0 +1,7 @@
+[
+{"id":"de:NP-vollständig:adj","lemma":"NP-vollständig","pos":"adj","forms":{"stem":["NP-vollständig"]},"tags":[]},
+{"id":"de:NP:noun:m","lemma":"NP","pos":"noun","gender":"m","forms":{"acc.sg":["NP"],"dat.sg":["NP"],"gen.sg":["NPs"],"nom.sg":["NP"]},"tags":["strong"]},
+{"id":"de:NPS:noun:f","lemma":"NPS","pos":"noun","gender":"f","forms":{"acc.pl":["NPS"],"acc.sg":["NPS"],"dat.pl":["NPS"],"dat.sg":["NPS"],"gen.pl":["NPS"],"gen.sg":["NPS"],"nom.sg":["NPS"],"pl":["NPS"]},"tags":[]},
+{"id":"de:np.:adj","lemma":"np.","pos":"adj","forms":{},"tags":[]},
+{"id":"de:npr.:adj","lemma":"npr.","pos":"adj","forms":{},"tags":[]}
+]

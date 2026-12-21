@@ -1,0 +1,5 @@
+[
+{"id":"de:GK:noun:f","lemma":"GK","pos":"noun","gender":"f","forms":{"acc.pl":["GKs","GKen"],"acc.sg":["GK"],"dat.pl":["GKs","GKen"],"dat.sg":["GK"],"gen.pl":["GKs","GKen"],"gen.sg":["GK"],"nom.sg":["GK"],"pl":["GKs","GKen"]},"tags":[]},
+{"id":"de:GK:noun:m","lemma":"GK","pos":"noun","gender":"m","forms":{"acc.pl":["GK"],"acc.sg":["GK"],"dat.pl":["GK"],"dat.sg":["GK"],"gen.pl":["GK"],"gen.sg":["GK"],"nom.sg":["GK"],"pl":["GK"]},"tags":["strong"]},
+{"id":"de:GK:noun:n","lemma":"GK","pos":"noun","gender":"n","forms":{"acc.pl":["GK"],"acc.sg":["GK"],"dat.pl":["GK"],"dat.sg":["GK"],"gen.pl":["GK"],"gen.sg":["GKs"],"nom.sg":["GK"],"pl":["GK"]},"tags":["strong"]}
+]

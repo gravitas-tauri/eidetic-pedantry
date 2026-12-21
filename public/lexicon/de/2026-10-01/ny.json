@@ -1,0 +1,12 @@
+[
+{"id":"de:Ny:noun:n","lemma":"Ny","pos":"noun","gender":"n","forms":{"acc.pl":["Nys"],"acc.sg":["Ny"],"dat.pl":["Nys"],"dat.sg":["Ny"],"gen.pl":["Nys"],"gen.sg":["Nys","Ny"],"nom.sg":["Ny"],"pl":["Nys"]},"tags":["strong"]},
+{"id":"de:Nykturie:noun:f","lemma":"Nykturie","pos":"noun","gender":"f","forms":{"acc.pl":["Nykturien"],"acc.sg":["Nykturie"],"dat.pl":["Nykturien"],"dat.sg":["Nykturie"],"gen.pl":["Nykturien"],"gen.sg":["Nykturie"],"nom.sg":["Nykturie"],"pl":["Nykturien"]},"tags":[]},
+{"id":"de:Nylon:noun:n","lemma":"Nylon","pos":"noun","gender":"n","forms":{"acc.pl":["Nylons"],"acc.sg":["Nylon"],"dat.pl":["Nylons"],"dat.sg":["Nylon"],"gen.pl":["Nylons"],"gen.sg":["Nylon","Nylons"],"nom.sg":["Nylon"],"pl":["Nylons"]},"tags":["strong"]},
+{"id":"de:Nymphe:noun:f","lemma":"Nymphe","pos":"noun","gender":"f","forms":{"acc.pl":["Nymphen"],"acc.sg":["Nymphe"],"dat.pl":["Nymphen"],"dat.sg":["Nymphe"],"gen.pl":["Nymphen"],"gen.sg":["Nymphe"],"nom.sg":["Nymphe"],"pl":["Nymphen"]},"tags":[]},
+{"id":"de:Nymphensittich:noun:m","lemma":"Nymphensittich","pos":"noun","gender":"m","forms":{"acc.pl":["Nymphensittiche"],"acc.sg":["Nymphensittich"],"dat.pl":["Nymphensittichen"],"dat.sg":["Nymphensittich","Nymphensittiche"],"gen.pl":["Nymphensittiche"],"gen.sg":["Nymphensittiches","Nymphensittichs"],"nom.sg":["Nymphensittich"],"pl":["Nymphensittiche"]},"tags":["strong"]},
+{"id":"de:Nymphomanie:noun:f","lemma":"Nymphomanie","pos":"noun","gender":"f","forms":{"acc.sg":["Nymphomanie"],"dat.sg":["Nymphomanie"],"gen.sg":["Nymphomanie"],"nom.sg":["Nymphomanie"]},"tags":[]},
+{"id":"de:Nymphomanin:noun:f","lemma":"Nymphomanin","pos":"noun","gender":"f","forms":{"acc.pl":["Nymphomaninnen"],"acc.sg":["Nymphomanin"],"dat.pl":["Nymphomaninnen"],"dat.sg":["Nymphomanin"],"gen.pl":["Nymphomaninnen"],"gen.sg":["Nymphomanin"],"nom.sg":["Nymphomanin"],"pl":["Nymphomaninnen"]},"tags":[]},
+{"id":"de:nymphenhaft:adj","lemma":"nymphenhaft","pos":"adj","forms":{"comp":["nymphenhafter"],"comp.stem":["nymphenhafter"],"stem":["nymphenhaft"],"sup":["am nymphenhaftesten"],"sup.stem":["nymphenhaftest"]},"tags":[]},
+{"id":"de:nymphoman:adj","lemma":"nymphoman","pos":"adj","forms":{"stem":["nymphoman"]},"tags":[]},
+{"id":"de:nymphomanisch:adj","lemma":"nymphomanisch","pos":"adj","forms":{"stem":["nymphomanisch"]},"tags":[]}
+]

@@ -1,0 +1,7 @@
+[
+{"id":"de:F*ck*n:noun:n","lemma":"F*ck*n","pos":"noun","gender":"n","forms":{"gen.sg":["F*ck*ns"]},"tags":["strong"]},
+{"id":"de:F*cken:noun:n","lemma":"F*cken","pos":"noun","gender":"n","forms":{"gen.sg":["F*ckens"]},"tags":["strong"]},
+{"id":"de:FC:noun:m","lemma":"FC","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"de:f*ck*n:verb","lemma":"f*ck*n","pos":"verb","forms":{},"tags":[]},
+{"id":"de:f*cken:verb","lemma":"f*cken","pos":"verb","forms":{"ind.pres.3.sg":["f*ckt"],"ptcp.past":["gef*ckt"]},"tags":["aux:haben","weak"]}
+]

@@ -1,0 +1,7 @@
+[
+{"id":"de:Ud:noun:f","lemma":"Ud","pos":"noun","gender":"f","forms":{"acc.pl":["Uds"],"acc.sg":["Ud"],"dat.pl":["Uds"],"dat.sg":["Ud"],"gen.pl":["Uds"],"gen.sg":["Ud"],"nom.sg":["Ud"],"pl":["Uds"]},"tags":[]},
+{"id":"de:Ud:noun:n","lemma":"Ud","pos":"noun","gender":"n","forms":{"acc.sg":["Ud"],"dat.sg":["Ud"],"gen.sg":["Uds"],"nom.sg":["Ud"]},"tags":["strong"]},
+{"id":"de:Udmurte:noun:m","lemma":"Udmurte","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"de:Udmurtin:noun:f","lemma":"Udmurtin","pos":"noun","gender":"f","forms":{"acc.pl":["Udmurtinnen"],"acc.sg":["Udmurtin"],"dat.pl":["Udmurtinnen"],"dat.sg":["Udmurtin"],"gen.pl":["Udmurtinnen"],"gen.sg":["Udmurtin"],"nom.sg":["Udmurtin"],"pl":["Udmurtinnen"]},"tags":[]},
+{"id":"de:udmurtisch:adj","lemma":"udmurtisch","pos":"adj","forms":{"stem":["udmurtisch"]},"tags":[]}
+]

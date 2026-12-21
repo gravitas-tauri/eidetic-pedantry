@@ -1,0 +1,4 @@
+[
+{"id":"de:Mappe:noun:f","lemma":"Mappe","pos":"noun","gender":"f","forms":{"acc.pl":["Mappen"],"acc.sg":["Mappe"],"dat.pl":["Mappen"],"dat.sg":["Mappe"],"gen.pl":["Mappen"],"gen.sg":["Mappe"],"nom.sg":["Mappe"],"pl":["Mappen"]},"tags":[]},
+{"id":"de:Mäppchen:noun:n","lemma":"Mäppchen","pos":"noun","gender":"n","forms":{"acc.pl":["Mäppchen"],"acc.sg":["Mäppchen"],"dat.pl":["Mäppchen"],"dat.sg":["Mäppchen"],"gen.pl":["Mäppchen"],"gen.sg":["Mäppchens"],"nom.sg":["Mäppchen"],"pl":["Mäppchen"]},"tags":["strong"]}
+]

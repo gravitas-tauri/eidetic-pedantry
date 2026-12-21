@@ -1,0 +1,8 @@
+[
+{"id":"de:DNA-Bindungsdomäne:noun:f","lemma":"DNA-Bindungsdomäne","pos":"noun","gender":"f","forms":{"acc.pl":["DNA-Bindungsdomänen"],"acc.sg":["DNA-Bindungsdomäne"],"dat.pl":["DNA-Bindungsdomänen"],"dat.sg":["DNA-Bindungsdomäne"],"gen.pl":["DNA-Bindungsdomänen"],"gen.sg":["DNA-Bindungsdomäne"],"nom.sg":["DNA-Bindungsdomäne"],"pl":["DNA-Bindungsdomänen"]},"tags":[]},
+{"id":"de:DNA:noun:f","lemma":"DNA","pos":"noun","gender":"f","forms":{"gen.sg":["DNA"]},"tags":[]},
+{"id":"de:Dnepr-Fluss:noun:m","lemma":"Dnepr-Fluss","pos":"noun","gender":"m","forms":{"acc.sg":["Dnepr-Fluss"],"dat.sg":["Dnepr-Fluss","Dnepr-Flusse"],"gen.sg":["Dnepr-Flusses"],"nom.sg":["Dnepr-Fluss"]},"tags":["strong"]},
+{"id":"de:Dneprfluss:noun:m","lemma":"Dneprfluss","pos":"noun","gender":"m","forms":{"acc.sg":["Dneprfluss"],"dat.sg":["Dneprfluss","Dneprflusse"],"gen.sg":["Dneprflusses"],"nom.sg":["Dneprfluss"]},"tags":["strong"]},
+{"id":"de:Dneprfluß:noun:m","lemma":"Dneprfluß","pos":"noun","gender":"m","forms":{"acc.sg":["Dneprfluß"],"dat.sg":["Dneprfluß","Dneprflusse"],"gen.sg":["Dneprflusses"],"nom.sg":["Dneprfluß"]},"tags":["strong"]},
+{"id":"de:Dnjeprfluss:noun:m","lemma":"Dnjeprfluss","pos":"noun","gender":"m","forms":{"acc.sg":["Dnjeprfluss"],"dat.sg":["Dnjeprfluss","Dnjeprflusse"],"gen.sg":["Dnjeprflusses"],"nom.sg":["Dnjeprfluss"]},"tags":["strong"]}
+]

@@ -1,10 +1,12 @@
 import type { LanguagePack, NoteGrammar, TargetContent } from './LanguagePack'
+import { german } from './de'
 import { french } from './fr'
 
 export type * from './LanguagePack'
+export { nounFeatureKeys } from './LanguagePack'
 
 // Register each pack once. Capture, editing, import and lookup share this registry.
-const packs: readonly LanguagePack[] = [french]
+const packs: readonly LanguagePack[] = [french, german]
 
 export function languagePack(code: string) {
   return packs.find(pack => pack.code === code)

@@ -1,0 +1,23 @@
+[
+{"id":"de:Unlesbarkeit:noun:f","lemma":"Unlesbarkeit","pos":"noun","gender":"f","forms":{"acc.sg":["Unlesbarkeit"],"dat.sg":["Unlesbarkeit"],"gen.sg":["Unlesbarkeit"],"nom.sg":["Unlesbarkeit"]},"tags":[]},
+{"id":"de:Unleserlichkeit:noun:f","lemma":"Unleserlichkeit","pos":"noun","gender":"f","forms":{"acc.sg":["Unleserlichkeit"],"dat.sg":["Unleserlichkeit"],"gen.sg":["Unleserlichkeit"],"nom.sg":["Unleserlichkeit"]},"tags":[]},
+{"id":"de:Unleugbarkeit:noun:f","lemma":"Unleugbarkeit","pos":"noun","gender":"f","forms":{"gen.sg":["Unleugbarkeit"],"pl":["Unleugbarkeiten"]},"tags":[]},
+{"id":"de:Unlust:noun:f","lemma":"Unlust","pos":"noun","gender":"f","forms":{"acc.sg":["Unlust"],"dat.sg":["Unlust"],"gen.sg":["Unlust"],"nom.sg":["Unlust"]},"tags":[]},
+{"id":"de:Unlöslichkeit:noun:f","lemma":"Unlöslichkeit","pos":"noun","gender":"f","forms":{"acc.pl":["Unlöslichkeiten"],"acc.sg":["Unlöslichkeit"],"dat.pl":["Unlöslichkeiten"],"dat.sg":["Unlöslichkeit"],"gen.pl":["Unlöslichkeiten"],"gen.sg":["Unlöslichkeit"],"nom.sg":["Unlöslichkeit"],"pl":["Unlöslichkeiten"]},"tags":[]},
+{"id":"de:unlauter:adj","lemma":"unlauter","pos":"adj","forms":{"comp":["unlauterer"],"comp.stem":["unlauterer"],"stem":["unlauter"],"sup":["am unlautersten"],"sup.stem":["unlauterst"]},"tags":[]},
+{"id":"de:unlegiert:adj","lemma":"unlegiert","pos":"adj","forms":{"stem":["unlegiert"]},"tags":[]},
+{"id":"de:unleidig:adj","lemma":"unleidig","pos":"adj","forms":{"comp":["unleidiger"],"comp.stem":["unleidiger"],"stem":["unleidig"],"sup":["am unleidigsten"],"sup.stem":["unleidigst"]},"tags":[]},
+{"id":"de:unleistbar:adj","lemma":"unleistbar","pos":"adj","forms":{"comp":["unleistbarer"],"comp.stem":["unleistbarer"],"stem":["unleistbar"],"sup":["am unleistbarsten"],"sup.stem":["unleistbarst"]},"tags":[]},
+{"id":"de:unlesbar:adj","lemma":"unlesbar","pos":"adj","forms":{"comp":["unlesbarer"],"comp.stem":["unlesbarer"],"stem":["unlesbar"],"sup":["am unlesbarsten"],"sup.stem":["unlesbarst"]},"tags":[]},
+{"id":"de:unleserlich:adj","lemma":"unleserlich","pos":"adj","forms":{"comp":["unleserlicher"],"comp.stem":["unleserlicher"],"stem":["unleserlich"],"sup":["am unleserlichsten"],"sup.stem":["unleserlichst"]},"tags":[]},
+{"id":"de:unleugbar:adj","lemma":"unleugbar","pos":"adj","forms":{"comp":["unleugbarer"],"comp.stem":["unleugbarer"],"stem":["unleugbar"],"sup":["am unleugbarsten"],"sup.stem":["unleugbarst"]},"tags":[]},
+{"id":"de:unlieb:adj","lemma":"unlieb","pos":"adj","forms":{"comp":["unlieber"],"comp.stem":["unlieber"],"stem":["unlieb"],"sup":["am unliebsten"],"sup.stem":["unliebst"]},"tags":[]},
+{"id":"de:unlimitiert:adj","lemma":"unlimitiert","pos":"adj","forms":{"stem":["unlimitiert"]},"tags":[]},
+{"id":"de:unliniert:adj","lemma":"unliniert","pos":"adj","forms":{"stem":["unliniert"]},"tags":[]},
+{"id":"de:unliniiert:adj","lemma":"unliniiert","pos":"adj","forms":{"stem":["unliniiert"]},"tags":[]},
+{"id":"de:unliterarisch:adj","lemma":"unliterarisch","pos":"adj","forms":{"comp":["unliterarischer"],"comp.stem":["unliterarischer"],"stem":["unliterarisch"],"sup":["am unliterarischsten"],"sup.stem":["unliterarischst"]},"tags":[]},
+{"id":"de:unlogisch:adj","lemma":"unlogisch","pos":"adj","forms":{"comp":["unlogischer"],"comp.stem":["unlogischer"],"stem":["unlogisch"],"sup":["am unlogischsten"],"sup.stem":["unlogischst"]},"tags":[]},
+{"id":"de:unlustig:adj","lemma":"unlustig","pos":"adj","forms":{"comp":["unlustiger"],"comp.stem":["unlustiger"],"stem":["unlustig"],"sup":["am unlustigsten"],"sup.stem":["unlustigst"]},"tags":[]},
+{"id":"de:unlösbar:adj","lemma":"unlösbar","pos":"adj","forms":{"comp.stem":["unlösbarer"],"stem":["unlösbar"],"sup.stem":["unlösbarst"]},"tags":[]},
+{"id":"de:unlöslich:adj","lemma":"unlöslich","pos":"adj","forms":{"stem":["unlöslich"]},"tags":[]}
+]

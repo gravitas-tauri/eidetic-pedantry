@@ -1,0 +1,10 @@
+[
+{"id":"de:GSG:noun:f","lemma":"GSG","pos":"noun","gender":"f","forms":{"gen.sg":["GSG"],"pl":["GSG"]},"tags":[]},
+{"id":"de:Gschaftlhuber:noun:m","lemma":"Gschaftlhuber","pos":"noun","gender":"m","forms":{"acc.pl":["Gschaftlhuber"],"acc.sg":["Gschaftlhuber"],"dat.pl":["Gschaftlhubern"],"dat.sg":["Gschaftlhuber"],"gen.pl":["Gschaftlhuber"],"gen.sg":["Gschaftlhubers"],"nom.sg":["Gschaftlhuber"],"pl":["Gschaftlhuber"]},"tags":["strong"]},
+{"id":"de:Gschisti-Gschasti:noun:n","lemma":"Gschisti-Gschasti","pos":"noun","gender":"n","forms":{"acc.sg":["Gschisti-Gschasti"],"dat.sg":["Gschisti-Gschasti"],"gen.sg":["Gschisti-Gschastis"],"nom.sg":["Gschisti-Gschasti"]},"tags":["strong"]},
+{"id":"de:Gsiberger:noun:m","lemma":"Gsiberger","pos":"noun","gender":"m","forms":{"acc.pl":["Gsiberger"],"acc.sg":["Gsiberger"],"dat.pl":["Gsibergern"],"dat.sg":["Gsiberger"],"gen.pl":["Gsiberger"],"gen.sg":["Gsibergers"],"nom.sg":["Gsiberger"],"pl":["Gsiberger"]},"tags":["strong"]},
+{"id":"de:Gspusi:noun:n","lemma":"Gspusi","pos":"noun","gender":"n","forms":{"acc.pl":["Gspusis"],"acc.sg":["Gspusi"],"dat.pl":["Gspusis"],"dat.sg":["Gspusi"],"gen.pl":["Gspusis"],"gen.sg":["Gspusis"],"nom.sg":["Gspusi"],"pl":["Gspusis"]},"tags":["strong"]},
+{"id":"de:gschamig:adj","lemma":"gschamig","pos":"adj","forms":{"comp":["gschamiger"],"comp.stem":["gschamiger"],"stem":["gschamig"],"sup":["am gschamigsten"],"sup.stem":["gschamigst"]},"tags":[]},
+{"id":"de:gschert:adj","lemma":"gschert","pos":"adj","forms":{"comp":["gscherter"],"comp.stem":["gscherter"],"stem":["gschert"],"sup":["am gschertsten"],"sup.stem":["gschertst"]},"tags":[]},
+{"id":"de:gschupft:adj","lemma":"gschupft","pos":"adj","forms":{"comp":["gschupfter"],"comp.stem":["gschupfter"],"stem":["gschupft"],"sup":["am gschupftesten"],"sup.stem":["gschupftest"]},"tags":[]}
+]

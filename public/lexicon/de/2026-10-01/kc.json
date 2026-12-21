@@ -1,0 +1,6 @@
+[
+{"id":"de:K*ck*:noun:f","lemma":"K*ck*","pos":"noun","gender":"f","forms":{"acc.sg":["K*ck"],"dat.sg":["K*ck"],"gen.sg":["K*ck*","K*ck"],"nom.sg":["K*ck"]},"tags":[]},
+{"id":"de:K*cke:noun:f","lemma":"K*cke","pos":"noun","gender":"f","forms":{"acc.sg":["K*cke"],"dat.sg":["K*cke"],"gen.sg":["K*cke"],"nom.sg":["K*cke"]},"tags":[]},
+{"id":"de:k*ck*n:verb","lemma":"k*ck*n","pos":"verb","forms":{},"tags":[]},
+{"id":"de:k*cken:verb","lemma":"k*cken","pos":"verb","forms":{"imp.pres.2.pl":["k*ckt"],"imp.pres.2.sg":["k*ck","k*cke"],"ind.pres.1.pl":["k*cken"],"ind.pres.1.sg":["k*cke"],"ind.pres.2.pl":["k*ckt"],"ind.pres.2.sg":["k*ckst"],"ind.pres.3.pl":["k*cken"],"ind.pres.3.sg":["k*ckt"],"ind.pret.1.pl":["k*ckten"],"ind.pret.1.sg":["k*ckte"],"ind.pret.2.pl":["k*cktet"],"ind.pret.2.sg":["k*cktest"],"ind.pret.3.pl":["k*ckten"],"ind.pret.3.sg":["k*ckte"],"inf":["k*cken"],"ptcp.past":["gek*ckt"],"ptcp.pres":["k*ckend"],"subj.i.1.pl":["k*cken"],"subj.i.1.sg":["k*cke"],"subj.i.2.pl":["k*cket"],"subj.i.2.sg":["k*ckest"],"subj.i.3.pl":["k*cken"],"subj.i.3.sg":["k*cke"],"subj.ii.1.pl":["k*ckten"],"subj.ii.1.sg":["k*ckte"],"subj.ii.2.pl":["k*cktet"],"subj.ii.2.sg":["k*cktest"],"subj.ii.3.pl":["k*ckten"],"subj.ii.3.sg":["k*ckte"]},"tags":["aux:haben","weak"]}
+]

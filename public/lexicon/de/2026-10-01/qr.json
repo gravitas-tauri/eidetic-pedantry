@@ -1,0 +1,6 @@
+[
+{"id":"de:QR-Code:noun:m","lemma":"QR-Code","pos":"noun","gender":"m","forms":{"acc.pl":["QR-Codes"],"acc.sg":["QR-Code"],"dat.pl":["QR-Codes"],"dat.sg":["QR-Code"],"gen.pl":["QR-Codes"],"gen.sg":["QR-Codes"],"nom.sg":["QR-Code"],"pl":["QR-Codes"]},"tags":["strong"]},
+{"id":"de:QRS-Gruppe:noun:f","lemma":"QRS-Gruppe","pos":"noun","gender":"f","forms":{"acc.pl":["QRS-Gruppen"],"acc.sg":["QRS-Gruppe"],"dat.pl":["QRS-Gruppen"],"dat.sg":["QRS-Gruppe"],"gen.pl":["QRS-Gruppen"],"gen.sg":["QRS-Gruppe"],"nom.sg":["QRS-Gruppe"],"pl":["QRS-Gruppen"]},"tags":[]},
+{"id":"de:QRS-Komplex:noun:m","lemma":"QRS-Komplex","pos":"noun","gender":"m","forms":{"acc.pl":["QRS-Komplexe"],"acc.sg":["QRS-Komplex"],"dat.pl":["QRS-Komplexen"],"dat.sg":["QRS-Komplex","QRS-Komplexe"],"gen.pl":["QRS-Komplexe"],"gen.sg":["QRS-Komplexes"],"nom.sg":["QRS-Komplex"],"pl":["QRS-Komplexe"]},"tags":["strong"]},
+{"id":"de:QRS:noun:n","lemma":"QRS","pos":"noun","gender":"n","forms":{"acc.sg":["QRS"],"dat.sg":["QRS"],"gen.sg":["QRS"],"nom.sg":["QRS"]},"tags":["strong"]}
+]

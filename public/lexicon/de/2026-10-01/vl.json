@@ -1,0 +1,5 @@
+[
+{"id":"de:VL:noun:f","lemma":"VL","pos":"noun","gender":"f","forms":{"acc.pl":["VLen"],"acc.sg":["VL"],"dat.pl":["VLen"],"dat.sg":["VL"],"gen.pl":["VLen"],"gen.sg":["VL"],"nom.sg":["VL"],"pl":["VLen"]},"tags":[]},
+{"id":"de:Vlies:noun:n","lemma":"Vlies","pos":"noun","gender":"n","forms":{"acc.pl":["Vliese"],"acc.sg":["Vlies"],"dat.pl":["Vliesen"],"dat.sg":["Vlies","Vliese"],"gen.pl":["Vliese"],"gen.sg":["Vlieses"],"nom.sg":["Vlies"],"pl":["Vliese"]},"tags":["strong"]},
+{"id":"de:Vliesstoff:noun:m","lemma":"Vliesstoff","pos":"noun","gender":"m","forms":{"acc.pl":["Vliesstoffe"],"acc.sg":["Vliesstoff"],"dat.pl":["Vliesstoffen"],"dat.sg":["Vliesstoff","Vliesstoffe"],"gen.pl":["Vliesstoffe"],"gen.sg":["Vliesstoffes","Vliesstoffs"],"nom.sg":["Vliesstoff"],"pl":["Vliesstoffe"]},"tags":["strong"]}
+]

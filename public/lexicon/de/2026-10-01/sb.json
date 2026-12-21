@@ -1,0 +1,9 @@
+[
+{"id":"de:S-Bahn:noun:f","lemma":"S-Bahn","pos":"noun","gender":"f","forms":{"acc.pl":["S-Bahnen"],"acc.sg":["S-Bahn"],"dat.pl":["S-Bahnen"],"dat.sg":["S-Bahn"],"gen.pl":["S-Bahnen"],"gen.sg":["S-Bahn"],"nom.sg":["S-Bahn"],"pl":["S-Bahnen"]},"tags":[]},
+{"id":"de:S-Boot:noun:n","lemma":"S-Boot","pos":"noun","gender":"n","forms":{"acc.pl":["S-Boote"],"acc.sg":["S-Boot"],"dat.pl":["S-Booten"],"dat.sg":["S-Boot","S-Boote"],"gen.pl":["S-Boote"],"gen.sg":["S-Bootes","S-Boots"],"nom.sg":["S-Boot"],"pl":["S-Boote"]},"tags":["strong"]},
+{"id":"de:SB-Kasse:noun:f","lemma":"SB-Kasse","pos":"noun","gender":"f","forms":{"gen.sg":["SB-Kasse"],"pl":["SB-Kassen"]},"tags":[]},
+{"id":"de:SB:noun:f","lemma":"SB","pos":"noun","gender":"f","forms":{"gen.sg":["SB"],"pl":["SBen"]},"tags":[]},
+{"id":"de:SBGG:noun:n","lemma":"SBGG","pos":"noun","gender":"n","forms":{"gen.sg":["SBGGs"]},"tags":["strong"]},
+{"id":"de:sbg.-sächs.:adj","lemma":"sbg.-sächs.","pos":"adj","forms":{},"tags":[]},
+{"id":"de:sbg.:adj","lemma":"sbg.","pos":"adj","forms":{},"tags":[]}
+]

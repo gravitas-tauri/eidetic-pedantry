@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, it, vi } from 'vitest'
 import { languagePack, targetContent } from '../src/core/grammar'
-import { matchesWord, pluralFiles } from '../src/core/lexicon'
+import { matchesWord, pluralFiles, validIdentity, validLexemeId, classifyCoverage } from '../src/core/lexicon'
 import { readNotes, writeNotes } from '../src/infra/importExport/csv'
 import { readJsonBackup, writeJsonBackup } from '../src/infra/importExport/json'
 import { readNoteFile } from '../src/infra/importExport/noteFile'
@@ -83,4 +83,28 @@ it('round trips grammar through a backup and rejects unknown values and fields',
   for (const bad of [text.replace('"mf"', '"unknown"'), text.replace('"gender"', '"unexpected"')]) {
     expect(() => readJsonBackup(bad)).toThrow()
   }
+})
+
+it('validates noun IDs and file entries against the language that owns them', () => {
+  const french = languagePack('fr')!
+  const german = languagePack('de')!
+  const neuter = makeLexeme({ id: 'de:Haus:noun:n', lemma: 'Haus', gender: 'n' })
+  expect(validIdentity(german, { ...neuter })).toBe(true)
+  expect(validIdentity(french, { ...neuter, id: 'fr:Haus:noun:n' })).toBe(false)
+  expect(validLexemeId('fr:livre:noun:n')).toBe(false)
+  expect(validLexemeId('de:Haus:noun:mf')).toBe(false)
+  expect(validLexemeId('fr:arabe:noun:mf')).toBe(true)
+  expect(validLexemeId('de:Haus:noun:n')).toBe(true)
+  expect(validLexemeId('de:gehen:verb:n')).toBe(false)
+  expect(classifyCoverage(german.clean('der Haus'), [neuter])).toEqual({
+    status: 'disagreement', detail: 'note says m., lexicon has noun n.',
+  })
+})
+
+it('uses a bare noun ID for a pack without noun classes', () => {
+  const pack = { ...languagePack('fr')!, code: 'en', fields: [] }
+  const noun = { id: 'en:house:noun', lemma: 'house', pos: 'noun' }
+  expect(validIdentity(pack, noun)).toBe(true)
+  expect(validIdentity(pack, { ...noun, gender: 'n' })).toBe(false)
+  expect(validIdentity(pack, { ...noun, id: 'en:house:noun:n' })).toBe(false)
 })

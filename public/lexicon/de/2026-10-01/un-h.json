@@ -1,0 +1,20 @@
+[
+{"id":"de:Unhaltbarkeit:noun:f","lemma":"Unhaltbarkeit","pos":"noun","gender":"f","forms":{"acc.pl":["Unhaltbarkeiten"],"acc.sg":["Unhaltbarkeit"],"dat.pl":["Unhaltbarkeiten"],"dat.sg":["Unhaltbarkeit"],"gen.pl":["Unhaltbarkeiten"],"gen.sg":["Unhaltbarkeit"],"nom.sg":["Unhaltbarkeit"],"pl":["Unhaltbarkeiten"]},"tags":[]},
+{"id":"de:Unhandlichkeit:noun:f","lemma":"Unhandlichkeit","pos":"noun","gender":"f","forms":{"acc.pl":["Unhandlichkeiten"],"acc.sg":["Unhandlichkeit"],"dat.pl":["Unhandlichkeiten"],"dat.sg":["Unhandlichkeit"],"gen.pl":["Unhandlichkeiten"],"gen.sg":["Unhandlichkeit"],"nom.sg":["Unhandlichkeit"],"pl":["Unhandlichkeiten"]},"tags":[]},
+{"id":"de:Unheil:noun:n","lemma":"Unheil","pos":"noun","gender":"n","forms":{"acc.sg":["Unheil"],"dat.sg":["Unheil"],"gen.sg":["Unheils"],"nom.sg":["Unheil"]},"tags":["strong"]},
+{"id":"de:Unheiligkeit:noun:f","lemma":"Unheiligkeit","pos":"noun","gender":"f","forms":{"acc.pl":["Unheiligkeiten"],"acc.sg":["Unheiligkeit"],"dat.pl":["Unheiligkeiten"],"dat.sg":["Unheiligkeit"],"gen.pl":["Unheiligkeiten"],"gen.sg":["Unheiligkeit"],"nom.sg":["Unheiligkeit"],"pl":["Unheiligkeiten"]},"tags":[]},
+{"id":"de:Unhold:noun:m","lemma":"Unhold","pos":"noun","gender":"m","forms":{"acc.pl":["Unholde"],"acc.sg":["Unhold"],"dat.pl":["Unholden"],"dat.sg":["Unhold","Unholde"],"gen.pl":["Unholde"],"gen.sg":["Unholdes","Unholds"],"nom.sg":["Unhold"],"pl":["Unholde"]},"tags":["strong"]},
+{"id":"de:Unhöflichkeit:noun:f","lemma":"Unhöflichkeit","pos":"noun","gender":"f","forms":{"acc.pl":["Unhöflichkeiten"],"acc.sg":["Unhöflichkeit"],"dat.pl":["Unhöflichkeiten"],"dat.sg":["Unhöflichkeit"],"gen.pl":["Unhöflichkeiten"],"gen.sg":["Unhöflichkeit"],"nom.sg":["Unhöflichkeit"],"pl":["Unhöflichkeiten"]},"tags":[]},
+{"id":"de:unhaltbar:adj","lemma":"unhaltbar","pos":"adj","forms":{"comp":["unhaltbarer"],"comp.stem":["unhaltbarer"],"stem":["unhaltbar"],"sup":["am unhaltbarsten"],"sup.stem":["unhaltbarst"]},"tags":[]},
+{"id":"de:unhandlich:adj","lemma":"unhandlich","pos":"adj","forms":{"comp":["unhandlicher"],"comp.stem":["unhandlicher"],"stem":["unhandlich"],"sup":["am unhandlichsten"],"sup.stem":["unhandlichst"]},"tags":[]},
+{"id":"de:unheilbar:adj","lemma":"unheilbar","pos":"adj","forms":{"stem":["unheilbar"]},"tags":[]},
+{"id":"de:unheilig:adj","lemma":"unheilig","pos":"adj","forms":{"comp":["unheiliger"],"comp.stem":["unheiliger"],"stem":["unheilig"],"sup":["am unheiligsten"],"sup.stem":["unheiligst"]},"tags":[]},
+{"id":"de:unheilvoll:adj","lemma":"unheilvoll","pos":"adj","forms":{"comp":["unheilvoller"],"comp.stem":["unheilvoller"],"stem":["unheilvoll"],"sup":["am unheilvollsten"],"sup.stem":["unheilvollst"]},"tags":[]},
+{"id":"de:unheimlich:adj","lemma":"unheimlich","pos":"adj","forms":{"comp":["unheimlicher"],"comp.stem":["unheimlicher"],"stem":["unheimlich"],"sup":["am unheimlichsten"],"sup.stem":["unheimlichst"]},"tags":[]},
+{"id":"de:unhintergehbar:adj","lemma":"unhintergehbar","pos":"adj","forms":{"comp":["unhintergehbarer"],"comp.stem":["unhintergehbarer"],"stem":["unhintergehbar"],"sup":["am unhintergehbarsten"],"sup.stem":["unhintergehbarst"]},"tags":[]},
+{"id":"de:unhistorisch:adj","lemma":"unhistorisch","pos":"adj","forms":{"comp":["unhistorischer"],"comp.stem":["unhistorischer"],"stem":["unhistorisch"],"sup":["am unhistorischsten"],"sup.stem":["unhistorischst"]},"tags":[]},
+{"id":"de:unhybridisiert:adj","lemma":"unhybridisiert","pos":"adj","forms":{"stem":["unhybridisiert"]},"tags":[]},
+{"id":"de:unhygienisch:adj","lemma":"unhygienisch","pos":"adj","forms":{"comp":["unhygienischer"],"comp.stem":["unhygienischer"],"stem":["unhygienisch"],"sup":["am unhygienischsten"],"sup.stem":["unhygienischst"]},"tags":[]},
+{"id":"de:unhöflich:adj","lemma":"unhöflich","pos":"adj","forms":{"comp":["unhöflicher"],"comp.stem":["unhöflicher"],"stem":["unhöflich"],"sup":["am unhöflichsten"],"sup.stem":["unhöflichst"]},"tags":[]},
+{"id":"de:unhörbar:adj","lemma":"unhörbar","pos":"adj","forms":{"comp":["unhörbarer"],"comp.stem":["unhörbarer"],"stem":["unhörbar"],"sup":["am unhörbarsten"],"sup.stem":["unhörbarst"]},"tags":[]}
+]

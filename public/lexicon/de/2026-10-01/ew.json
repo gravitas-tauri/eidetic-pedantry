@@ -1,0 +1,9 @@
+[
+{"id":"de:E-Werk:noun:n","lemma":"E-Werk","pos":"noun","gender":"n","forms":{"acc.pl":["E-Werke"],"acc.sg":["E-Werk"],"dat.pl":["E-Werken"],"dat.sg":["E-Werk","E-Werke"],"gen.pl":["E-Werke"],"gen.sg":["E-Werks","E-Werkes"],"nom.sg":["E-Werk"],"pl":["E-Werke"]},"tags":["strong"]},
+{"id":"de:EWSA:noun:n","lemma":"EWSA","pos":"noun","gender":"n","forms":{},"tags":[]},
+{"id":"de:EWSD:noun:n","lemma":"EWSD","pos":"noun","gender":"n","forms":{},"tags":[]},
+{"id":"de:Ewigkeit:noun:f","lemma":"Ewigkeit","pos":"noun","gender":"f","forms":{"acc.pl":["Ewigkeiten"],"acc.sg":["Ewigkeit"],"dat.pl":["Ewigkeiten"],"dat.sg":["Ewigkeit"],"gen.pl":["Ewigkeiten"],"gen.sg":["Ewigkeit"],"nom.sg":["Ewigkeit"],"pl":["Ewigkeiten"]},"tags":[]},
+{"id":"de:ewig:adj","lemma":"ewig","pos":"adj","forms":{"comp":["ewiger"],"comp.stem":["ewiger"],"stem":["ewig"],"sup":["am ewigsten"],"sup.stem":["ewigst"]},"tags":[]},
+{"id":"de:ewiggestrig:adj","lemma":"ewiggestrig","pos":"adj","forms":{"stem":["ewiggestrig"]},"tags":[]},
+{"id":"de:ewiglich:adj","lemma":"ewiglich","pos":"adj","forms":{"stem":["ewiglich"]},"tags":[]}
+]

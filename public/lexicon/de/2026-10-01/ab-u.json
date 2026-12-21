@@ -1,0 +1,6 @@
+[
+{"id":"de:Abulie:noun:f","lemma":"Abulie","pos":"noun","gender":"f","forms":{"acc.pl":["Abulien"],"acc.sg":["Abulie"],"dat.pl":["Abulien"],"dat.sg":["Abulie"],"gen.pl":["Abulien"],"gen.sg":["Abulie"],"nom.sg":["Abulie"],"pl":["Abulien"]},"tags":[]},
+{"id":"de:Aburteilung:noun:f","lemma":"Aburteilung","pos":"noun","gender":"f","forms":{"acc.pl":["Aburteilungen"],"acc.sg":["Aburteilung"],"dat.pl":["Aburteilungen"],"dat.sg":["Aburteilung"],"gen.pl":["Aburteilungen"],"gen.sg":["Aburteilung"],"nom.sg":["Aburteilung"],"pl":["Aburteilungen"]},"tags":[]},
+{"id":"de:abulg.:adj","lemma":"abulg.","pos":"adj","forms":{},"tags":[]},
+{"id":"de:abundant:adj","lemma":"abundant","pos":"adj","forms":{"comp":["abundanter"],"comp.stem":["abundanter"],"stem":["abundant"],"sup":["am abundantesten"],"sup.stem":["abundantest"]},"tags":[]}
+]

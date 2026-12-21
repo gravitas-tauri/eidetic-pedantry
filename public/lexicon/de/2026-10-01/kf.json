@@ -1,0 +1,10 @@
+[
+{"id":"de:K-Frage:noun:f","lemma":"K-Frage","pos":"noun","gender":"f","forms":{"acc.pl":["K-Fragen"],"acc.sg":["K-Frage"],"dat.pl":["K-Fragen"],"dat.sg":["K-Frage"],"gen.pl":["K-Fragen"],"gen.sg":["K-Frage"],"nom.sg":["K-Frage"],"pl":["K-Fragen"]},"tags":[]},
+{"id":"de:KFZ:noun:n","lemma":"KFZ","pos":"noun","gender":"n","forms":{"acc.pl":["KFZ","KFZs"],"acc.sg":["KFZ"],"dat.pl":["KFZ","KFZs"],"dat.sg":["KFZ"],"gen.pl":["KFZ","KFZs"],"gen.sg":["KFZs","KFZ"],"nom.sg":["KFZ"],"pl":["KFZ","KFZs"]},"tags":["strong"]},
+{"id":"de:Kfz-Haftpflichtversicherung:noun:f","lemma":"Kfz-Haftpflichtversicherung","pos":"noun","gender":"f","forms":{"acc.pl":["Kfz-Haftpflichtversicherungen"],"acc.sg":["Kfz-Haftpflichtversicherung"],"dat.pl":["Kfz-Haftpflichtversicherungen"],"dat.sg":["Kfz-Haftpflichtversicherung"],"gen.pl":["Kfz-Haftpflichtversicherungen"],"gen.sg":["Kfz-Haftpflichtversicherung"],"nom.sg":["Kfz-Haftpflichtversicherung"],"pl":["Kfz-Haftpflichtversicherungen"]},"tags":[]},
+{"id":"de:Kfz-Kennzeichen:noun:n","lemma":"Kfz-Kennzeichen","pos":"noun","gender":"n","forms":{"acc.pl":["Kfz-Kennzeichen"],"acc.sg":["Kfz-Kennzeichen"],"dat.pl":["Kfz-Kennzeichen"],"dat.sg":["Kfz-Kennzeichen"],"gen.pl":["Kfz-Kennzeichen"],"gen.sg":["Kfz-Kennzeichens"],"nom.sg":["Kfz-Kennzeichen"],"pl":["Kfz-Kennzeichen"]},"tags":["strong"]},
+{"id":"de:Kfz-Werkstatt:noun:f","lemma":"Kfz-Werkstatt","pos":"noun","gender":"f","forms":{"acc.pl":["Kfz-Werkstätten"],"acc.sg":["Kfz-Werkstatt"],"dat.pl":["Kfz-Werkstätten"],"dat.sg":["Kfz-Werkstatt"],"gen.pl":["Kfz-Werkstätten"],"gen.sg":["Kfz-Werkstatt"],"nom.sg":["Kfz-Werkstatt"],"pl":["Kfz-Werkstätten"]},"tags":[]},
+{"id":"de:Kfz-Werkstätte:noun:f","lemma":"Kfz-Werkstätte","pos":"noun","gender":"f","forms":{"acc.pl":["Kfz-Werkstätten"],"acc.sg":["Kfz-Werkstätte"],"dat.pl":["Kfz-Werkstätten"],"dat.sg":["Kfz-Werkstätte"],"gen.pl":["Kfz-Werkstätten"],"gen.sg":["Kfz-Werkstätte"],"nom.sg":["Kfz-Werkstätte"],"pl":["Kfz-Werkstätten"]},"tags":[]},
+{"id":"de:Kfz.:noun:n","lemma":"Kfz.","pos":"noun","gender":"n","forms":{},"tags":[]},
+{"id":"de:Kfz:noun:n","lemma":"Kfz","pos":"noun","gender":"n","forms":{},"tags":[]}
+]

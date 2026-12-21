@@ -1,0 +1,5 @@
+[
+{"id":"de:Wepse:noun:m","lemma":"Wepse","pos":"noun","gender":"m","forms":{"acc.pl":["Wepsen"],"acc.sg":["Wepsen"],"dat.pl":["Wepsen"],"dat.sg":["Wepsen"],"gen.pl":["Wepsen"],"gen.sg":["Wepsen"],"nom.sg":["Wepse"],"pl":["Wepsen"]},"tags":["weak"]},
+{"id":"de:Wepsin:noun:f","lemma":"Wepsin","pos":"noun","gender":"f","forms":{"acc.pl":["Wepsinnen"],"acc.sg":["Wepsin"],"dat.pl":["Wepsinnen"],"dat.sg":["Wepsin"],"gen.pl":["Wepsinnen"],"gen.sg":["Wepsin"],"nom.sg":["Wepsin"],"pl":["Wepsinnen"]},"tags":[]},
+{"id":"de:wepsisch:adj","lemma":"wepsisch","pos":"adj","forms":{"stem":["wepsisch"]},"tags":[]}
+]

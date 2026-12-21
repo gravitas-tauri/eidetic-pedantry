@@ -1,0 +1,8 @@
+[
+{"id":"de:SS-Mann:noun:m","lemma":"SS-Mann","pos":"noun","gender":"m","forms":{"acc.pl":["SS-Männer"],"acc.sg":["SS-Mann"],"dat.pl":["SS-Männern"],"dat.sg":["SS-Mann","SS-Manne"],"gen.pl":["SS-Männer"],"gen.sg":["SS-Mannes","SS-Manns"],"nom.sg":["SS-Mann"],"pl":["SS-Männer"]},"tags":["strong"]},
+{"id":"de:SS:noun:f","lemma":"SS","pos":"noun","gender":"f","forms":{"acc.sg":["SS"],"dat.sg":["SS"],"gen.sg":["SS"],"nom.sg":["SS"]},"tags":[]},
+{"id":"de:SS:noun:n","lemma":"SS","pos":"noun","gender":"n","forms":{},"tags":[]},
+{"id":"de:SSler:noun:m","lemma":"SSler","pos":"noun","gender":"m","forms":{"acc.pl":["SSler"],"acc.sg":["SSler"],"dat.pl":["SSlern"],"dat.sg":["SSler"],"gen.pl":["SSler"],"gen.sg":["SSlers"],"nom.sg":["SSler"],"pl":["SSler"]},"tags":["strong"]},
+{"id":"de:ß:noun:n","lemma":"ß","pos":"noun","gender":"n","forms":{"acc.pl":["ß"],"acc.sg":["ß"],"dat.pl":["ß"],"dat.sg":["ß"],"gen.pl":["ß"],"gen.sg":["ß"],"nom.sg":["ß"],"pl":["ß"]},"tags":["strong"]},
+{"id":"de:ẞ:noun:n","lemma":"ẞ","pos":"noun","gender":"n","forms":{"acc.pl":["ẞ"],"acc.sg":["ẞ"],"dat.pl":["ẞ"],"dat.sg":["ẞ"],"gen.pl":["ẞ"],"gen.sg":["ẞ"],"nom.sg":["ẞ"],"pl":["ẞ"]},"tags":["strong"]}
+]

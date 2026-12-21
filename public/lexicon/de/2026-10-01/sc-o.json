@@ -1,0 +1,4 @@
+[
+{"id":"de:Scoop:noun:m","lemma":"Scoop","pos":"noun","gender":"m","forms":{"acc.pl":["Scoops"],"acc.sg":["Scoop"],"dat.pl":["Scoops"],"dat.sg":["Scoop"],"gen.pl":["Scoops"],"gen.sg":["Scoops"],"nom.sg":["Scoop"],"pl":["Scoops"]},"tags":["strong"]},
+{"id":"de:Scooter:noun:m","lemma":"Scooter","pos":"noun","gender":"m","forms":{"acc.pl":["Scooter"],"acc.sg":["Scooter"],"dat.pl":["Scootern"],"dat.sg":["Scooter"],"gen.pl":["Scooter"],"gen.sg":["Scooters"],"nom.sg":["Scooter"],"pl":["Scooter"]},"tags":["strong"]}
+]

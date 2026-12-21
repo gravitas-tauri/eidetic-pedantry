@@ -1,0 +1,6 @@
+[
+{"id":"de:Hesperien:noun:n","lemma":"Hesperien","pos":"noun","gender":"n","forms":{"acc.sg":["Hesperien"],"dat.sg":["Hesperien"],"gen.sg":["Hesperiens"],"nom.sg":["Hesperien"]},"tags":["strong"]},
+{"id":"de:Hesse:noun:f","lemma":"Hesse","pos":"noun","gender":"f","forms":{"acc.pl":["Hessen"],"acc.sg":["Hesse"],"dat.pl":["Hessen"],"dat.sg":["Hesse"],"gen.pl":["Hessen"],"gen.sg":["Hesse"],"nom.sg":["Hesse"],"pl":["Hessen"]},"tags":[]},
+{"id":"de:Hesse:noun:m","lemma":"Hesse","pos":"noun","gender":"m","forms":{"acc.pl":["Hessen"],"acc.sg":["Hessen"],"dat.pl":["Hessen"],"dat.sg":["Hessen"],"gen.pl":["Hessen"],"gen.sg":["Hessen"],"nom.sg":["Hesse"],"pl":["Hessen"]},"tags":["weak"]},
+{"id":"de:hessisch:adj","lemma":"hessisch","pos":"adj","forms":{"stem":["hessisch"]},"tags":[]}
+]

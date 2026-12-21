@@ -1,0 +1,2506 @@
+{
+  "language": "de",
+  "version": "2026-10-01",
+  "source": "kaikki.org raw-wiktextract-data, enwiktionary dump 2026-10-01",
+  "licence": "CC BY-SA 4.0 (Wiktionary contributors, via Wiktextract and kaikki.org)",
+  "counts": {
+    "noun": 56558,
+    "verb": 9685,
+    "adj": 16604
+  },
+  "split": [
+    "ab",
+    "an",
+    "au",
+    "be",
+    "ei",
+    "en",
+    "er",
+    "ge",
+    "ha",
+    "he",
+    "hi",
+    "ka",
+    "ko",
+    "ma",
+    "mi",
+    "na",
+    "re",
+    "sc",
+    "sp",
+    "st",
+    "un",
+    "ve",
+    "vo",
+    "we",
+    "zu"
+  ],
+  "pluralFiles": {
+    "..en": [
+      "fr"
+    ],
+    "afarit": [
+      "if"
+    ],
+    "ani": [
+      "an-u"
+    ],
+    "as": [
+      "a_"
+    ],
+    "aser": [
+      "aa"
+    ],
+    "auen": [
+      "au-_"
+    ],
+    "auqaf": [
+      "wa"
+    ],
+    "awqaf": [
+      "wa"
+    ],
+    "befurchtungen": [
+      "fu"
+    ],
+    "bs": [
+      "b_"
+    ],
+    "cs": [
+      "c_"
+    ],
+    "die 1-jahrigen": [
+      "ja"
+    ],
+    "die 10-jahrigen": [
+      "ja"
+    ],
+    "die 11-jahrigen": [
+      "ja"
+    ],
+    "die 12-jahrigen": [
+      "ja"
+    ],
+    "die 13-jahrigen": [
+      "ja"
+    ],
+    "die 14-jahrigen": [
+      "ja"
+    ],
+    "die 15-jahrigen": [
+      "ja"
+    ],
+    "die 16-jahrigen": [
+      "ja"
+    ],
+    "die 17-jahrigen": [
+      "ja"
+    ],
+    "die 18-jahrigen": [
+      "ja"
+    ],
+    "die 19-jahrigen": [
+      "ja"
+    ],
+    "die 2-jahrigen": [
+      "ja"
+    ],
+    "die 20-jahrigen": [
+      "ja"
+    ],
+    "die 21-jahrigen": [
+      "ja"
+    ],
+    "die 22-jahrigen": [
+      "ja"
+    ],
+    "die 23-jahrigen": [
+      "ja"
+    ],
+    "die 24-jahrigen": [
+      "ja"
+    ],
+    "die 25-jahrigen": [
+      "ja"
+    ],
+    "die 26-jahrigen": [
+      "ja"
+    ],
+    "die 27-jahrigen": [
+      "ja"
+    ],
+    "die 28-jahrigen": [
+      "ja"
+    ],
+    "die 29-jahrigen": [
+      "ja"
+    ],
+    "die 3-jahrigen": [
+      "ja"
+    ],
+    "die 30-jahrigen": [
+      "ja"
+    ],
+    "die 31-jahrigen": [
+      "ja"
+    ],
+    "die 32-jahrigen": [
+      "ja"
+    ],
+    "die 33-jahrigen": [
+      "ja"
+    ],
+    "die 34-jahrigen": [
+      "ja"
+    ],
+    "die 35-jahrigen": [
+      "ja"
+    ],
+    "die 36-jahrigen": [
+      "ja"
+    ],
+    "die 37-jahrigen": [
+      "ja"
+    ],
+    "die 38-jahrigen": [
+      "ja"
+    ],
+    "die 39-jahrigen": [
+      "ja"
+    ],
+    "die 4-jahrigen": [
+      "ja"
+    ],
+    "die 40-jahrigen": [
+      "ja"
+    ],
+    "die 41-jahrigen": [
+      "ja"
+    ],
+    "die 42-jahrigen": [
+      "ja"
+    ],
+    "die 43-jahrigen": [
+      "ja"
+    ],
+    "die 44-jahrigen": [
+      "ja"
+    ],
+    "die 45-jahrigen": [
+      "ja"
+    ],
+    "die 46-jahrigen": [
+      "ja"
+    ],
+    "die 47-jahrigen": [
+      "ja"
+    ],
+    "die 48-jahrigen": [
+      "ja"
+    ],
+    "die 49-jahrigen": [
+      "ja"
+    ],
+    "die 5-jahrigen": [
+      "ja"
+    ],
+    "die 50-jahrigen": [
+      "ja"
+    ],
+    "die 51-jahrigen": [
+      "ja"
+    ],
+    "die 52-jahrigen": [
+      "ja"
+    ],
+    "die 53-jahrigen": [
+      "ja"
+    ],
+    "die 54-jahrigen": [
+      "ja"
+    ],
+    "die 55-jahrigen": [
+      "ja"
+    ],
+    "die 6-jahrigen": [
+      "ja"
+    ],
+    "die 7-jahrigen": [
+      "ja"
+    ],
+    "die 8-jahrigen": [
+      "ja"
+    ],
+    "die 9-jahrigen": [
+      "ja"
+    ],
+    "die a-prominenten": [
+      "ap"
+    ],
+    "die abgeordneten": [
+      "ab-g"
+    ],
+    "die abgesandten": [
+      "ab-g"
+    ],
+    "die abstimmungsverantwortlichen": [
+      "ab-s"
+    ],
+    "die achtjahrigen": [
+      "ac"
+    ],
+    "die achtunddreissigjahrigen": [
+      "ac"
+    ],
+    "die achtundvierzigjahrigen": [
+      "ac"
+    ],
+    "die achtundzwanzigjahrigen": [
+      "ac"
+    ],
+    "die achtzehnjahrigen": [
+      "ac"
+    ],
+    "die adeligen": [
+      "ad"
+    ],
+    "die adlerjungen": [
+      "ad"
+    ],
+    "die adligen": [
+      "ad"
+    ],
+    "die afrodeutschen": [
+      "af"
+    ],
+    "die aftergelehrten": [
+      "af"
+    ],
+    "die alkoholkranken": [
+      "al"
+    ],
+    "die alkoholsuchtigen": [
+      "al"
+    ],
+    "die alleinerziehenden": [
+      "al"
+    ],
+    "die alleinstehenden": [
+      "al"
+    ],
+    "die allerwertesten": [
+      "al"
+    ],
+    "die alliierten": [
+      "al"
+    ],
+    "die alten": [
+      "al"
+    ],
+    "die altesten": [
+      "al"
+    ],
+    "die altvorderen": [
+      "al"
+    ],
+    "die amischen": [
+      "am"
+    ],
+    "die amputierten": [
+      "am"
+    ],
+    "die anderen": [
+      "an-d"
+    ],
+    "die andersdenkenden": [
+      "an-d"
+    ],
+    "die angehorigen": [
+      "an-g"
+    ],
+    "die angeklagten": [
+      "an-g"
+    ],
+    "die angeschmierten": [
+      "an-g"
+    ],
+    "die angesprochenen": [
+      "an-g"
+    ],
+    "die angestellten": [
+      "an-g"
+    ],
+    "die anklagenden": [
+      "an-k"
+    ],
+    "die anwesenden": [
+      "an-w"
+    ],
+    "die arbeitenden": [
+      "ar"
+    ],
+    "die arbeitslosen": [
+      "ar"
+    ],
+    "die arbeitspflichtigen": [
+      "ar"
+    ],
+    "die arbeitssuchenden": [
+      "ar"
+    ],
+    "die arbeitsuchenden": [
+      "ar"
+    ],
+    "die armen": [
+      "ar"
+    ],
+    "die asozialen": [
+      "as"
+    ],
+    "die asylsuchenden": [
+      "as"
+    ],
+    "die aufstandischen": [
+      "au-f"
+    ],
+    "die ausgestossenen": [
+      "au-s"
+    ],
+    "die auslandsdeutschen": [
+      "au-s"
+    ],
+    "die aussenbeauftragten": [
+      "au-s"
+    ],
+    "die aussenstehenden": [
+      "au-s"
+    ],
+    "die ausserirdischen": [
+      "au-s"
+    ],
+    "die auszubildenden": [
+      "au-s"
+    ],
+    "die bankangestellten": [
+      "ba"
+    ],
+    "die barenjungen": [
+      "ba"
+    ],
+    "die beamten": [
+      "be-a"
+    ],
+    "die beauftragenden": [
+      "be-a"
+    ],
+    "die beauftragten": [
+      "be-a"
+    ],
+    "die bediensteten": [
+      "be-d"
+    ],
+    "die befragenden": [
+      "be-f"
+    ],
+    "die befragten": [
+      "be-f"
+    ],
+    "die begabten": [
+      "be-g"
+    ],
+    "die begunstigten": [
+      "be-g"
+    ],
+    "die behinderten": [
+      "be-h"
+    ],
+    "die beigeordneten": [
+      "be-i"
+    ],
+    "die beihilfeleistenden": [
+      "be-i"
+    ],
+    "die bekannten": [
+      "be-k"
+    ],
+    "die beklagten": [
+      "be-k"
+    ],
+    "die benachteiligten": [
+      "be-n"
+    ],
+    "die berechtigten": [
+      "be-r"
+    ],
+    "die berittenen": [
+      "be-r"
+    ],
+    "die berufsjugendlichen": [
+      "be-r"
+    ],
+    "die beschaftigten": [
+      "be-s"
+    ],
+    "die bessarabiendeutschen": [
+      "be-s"
+    ],
+    "die besten": [
+      "be-s"
+    ],
+    "die beteiligten": [
+      "be-t"
+    ],
+    "die betrauten": [
+      "be-t"
+    ],
+    "die betreuten": [
+      "be-t"
+    ],
+    "die betroffenen": [
+      "be-t"
+    ],
+    "die bevollmachtigten": [
+      "be-v"
+    ],
+    "die biodeutschen": [
+      "bi"
+    ],
+    "die blauen": [
+      "bl"
+    ],
+    "die blinden": [
+      "bl"
+    ],
+    "die blutsverwandten": [
+      "bl"
+    ],
+    "die braunen": [
+      "br"
+    ],
+    "die brunetten": [
+      "br"
+    ],
+    "die bundesfreiwilligendienstleistenden": [
+      "bu"
+    ],
+    "die bundestagsabgeordneten": [
+      "bu"
+    ],
+    "die dachverbandsvorsitzenden": [
+      "da"
+    ],
+    "die datenschutzbeauftragten": [
+      "da"
+    ],
+    "die delegierten": [
+      "de"
+    ],
+    "die deutschen": [
+      "de"
+    ],
+    "die deutschnationalen": [
+      "de"
+    ],
+    "die dreijahrigen": [
+      "dr"
+    ],
+    "die dreissigjahrigen": [
+      "dr"
+    ],
+    "die dreiunddreissigjahrigen": [
+      "dr"
+    ],
+    "die dreiundfunfzigjahrigen": [
+      "dr"
+    ],
+    "die dreiundvierzigjahrigen": [
+      "dr"
+    ],
+    "die dreiundzwanzigjahrigen": [
+      "dr"
+    ],
+    "die dreizehnjahrigen": [
+      "dr"
+    ],
+    "die drogenabhangigen": [
+      "dr"
+    ],
+    "die drogenbeauftragten": [
+      "dr"
+    ],
+    "die drogensuchtigen": [
+      "dr"
+    ],
+    "die dummen": [
+      "du"
+    ],
+    "die durchreisenden": [
+      "du"
+    ],
+    "die eingeborenen": [
+      "ei-n"
+    ],
+    "die eingeweihten": [
+      "ei-n"
+    ],
+    "die einheimischen": [
+      "ei-n"
+    ],
+    "die einjahrigen": [
+      "ei-n"
+    ],
+    "die einunddreissigjahrigen": [
+      "ei-n"
+    ],
+    "die einundfunfzigjahrigen": [
+      "ei-n"
+    ],
+    "die einundvierzigjahrigen": [
+      "ei-n"
+    ],
+    "die einundzwanzigjahrigen": [
+      "ei-n"
+    ],
+    "die einzelnen": [
+      "ei-n"
+    ],
+    "die eisheiligen": [
+      "ei-s"
+    ],
+    "die elektrischen": [
+      "el"
+    ],
+    "die elfjahrigen": [
+      "el"
+    ],
+    "die ersten": [
+      "er-s"
+    ],
+    "die erwachsenen": [
+      "er-w"
+    ],
+    "die erwerbslosen": [
+      "er-w"
+    ],
+    "die erziehungsberechtigten": [
+      "er-z"
+    ],
+    "die eu-aussenbeauftragten": [
+      "eu"
+    ],
+    "die fahnenfluchtigen": [
+      "fa"
+    ],
+    "die falben": [
+      "fa"
+    ],
+    "die familienangehorigen": [
+      "fa"
+    ],
+    "die farbigen": [
+      "fa"
+    ],
+    "die federweissen": [
+      "fe"
+    ],
+    "die feigen": [
+      "fe"
+    ],
+    "die forschenden": [
+      "fo"
+    ],
+    "die forschungsreisenden": [
+      "fo"
+    ],
+    "die fraktionsvorsitzenden": [
+      "fr"
+    ],
+    "die frauenbeauftragten": [
+      "fr"
+    ],
+    "die freigelassenen": [
+      "fr"
+    ],
+    "die freischaffenden": [
+      "fr"
+    ],
+    "die freiwilligen": [
+      "fr"
+    ],
+    "die fremden": [
+      "fr"
+    ],
+    "die fruhgeborenen": [
+      "fr"
+    ],
+    "die funfjahrigen": [
+      "fu"
+    ],
+    "die funfunddreissigjahrigen": [
+      "fu"
+    ],
+    "die funfundfunfzigjahrigen": [
+      "fu"
+    ],
+    "die funfundvierzigjahrigen": [
+      "fu"
+    ],
+    "die funfundzwanzigjahrigen": [
+      "fu"
+    ],
+    "die funfzehnjahrigen": [
+      "fu"
+    ],
+    "die funfzigjahrigen": [
+      "fu"
+    ],
+    "die ganzen": [
+      "ga"
+    ],
+    "die gefahrten": [
+      "ge-f"
+    ],
+    "die gefallenen": [
+      "ge-f"
+    ],
+    "die gefangenen": [
+      "ge-f"
+    ],
+    "die gefluchteten": [
+      "ge-f"
+    ],
+    "die gefreiten": [
+      "ge-f"
+    ],
+    "die geheimen": [
+      "ge-h"
+    ],
+    "die geimpften": [
+      "ge-i"
+    ],
+    "die geistesgestorten": [
+      "ge-i"
+    ],
+    "die geisteskranken": [
+      "ge-i"
+    ],
+    "die geistesverwandten": [
+      "ge-i"
+    ],
+    "die geistlichen": [
+      "ge-i"
+    ],
+    "die gelackmeierten": [
+      "ge-l"
+    ],
+    "die gelahmten": [
+      "ge-l"
+    ],
+    "die gelben": [
+      "ge-l"
+    ],
+    "die gelehrten": [
+      "ge-l"
+    ],
+    "die geliebten": [
+      "ge-l"
+    ],
+    "die genesenden": [
+      "ge-n"
+    ],
+    "die gerichtsbeamten": [
+      "ge-r"
+    ],
+    "die gesandten": [
+      "ge-s"
+    ],
+    "die geschworenen": [
+      "ge-s"
+    ],
+    "die gesetzlosen": [
+      "ge-s"
+    ],
+    "die getreuen": [
+      "ge-t"
+    ],
+    "die gitterkonstanten": [
+      "gi"
+    ],
+    "die glaubigen": [
+      "gl"
+    ],
+    "die gleichen": [
+      "gl"
+    ],
+    "die gleichgesinnten": [
+      "gl"
+    ],
+    "die gleichstellungsbeauftragten": [
+      "gl"
+    ],
+    "die grossen": [
+      "gr"
+    ],
+    "die grossenwahnsinnigen": [
+      "gr"
+    ],
+    "die grunen": [
+      "gr"
+    ],
+    "die guten": [
+      "gu"
+    ],
+    "die halben": [
+      "ha-l"
+    ],
+    "die halbgeraden": [
+      "ha-l"
+    ],
+    "die halbstarken": [
+      "ha-l"
+    ],
+    "die halbwuchsigen": [
+      "ha-l"
+    ],
+    "die handelsreisenden": [
+      "ha-n"
+    ],
+    "die handlungsbevollmachtigten": [
+      "ha-n"
+    ],
+    "die handlungsreisenden": [
+      "ha-n"
+    ],
+    "die hasenjungen": [
+      "ha-s"
+    ],
+    "die hauptverdachtigen": [
+      "ha-u"
+    ],
+    "die hausangestellten": [
+      "ha-u"
+    ],
+    "die hausarmen": [
+      "ha-u"
+    ],
+    "die hausbediensteten": [
+      "ha-u"
+    ],
+    "die heiligen": [
+      "he-i"
+    ],
+    "die heimatvertriebenen": [
+      "he-i"
+    ],
+    "die hellen": [
+      "he-l"
+    ],
+    "die heranwachsenden": [
+      "he-r"
+    ],
+    "die herkunftsdeutschen": [
+      "he-r"
+    ],
+    "die heterosexuellen": [
+      "he-t"
+    ],
+    "die heurigen": [
+      "he-u"
+    ],
+    "die hilfswilligen": [
+      "hi-l"
+    ],
+    "die hinterbliebenen": [
+      "hi-n"
+    ],
+    "die hochbegabten": [
+      "ho"
+    ],
+    "die hochstbietenden": [
+      "ho"
+    ],
+    "die homosexualen": [
+      "ho"
+    ],
+    "die homosexuellen": [
+      "ho"
+    ],
+    "die hundskopfigen": [
+      "hu"
+    ],
+    "die illegalen": [
+      "il"
+    ],
+    "die immateriellen": [
+      "im"
+    ],
+    "die indigenen": [
+      "in"
+    ],
+    "die industriellen": [
+      "in"
+    ],
+    "die infizierten": [
+      "in"
+    ],
+    "die inhaftierten": [
+      "in"
+    ],
+    "die inneren": [
+      "in"
+    ],
+    "die innersten": [
+      "in"
+    ],
+    "die instanzvariablen": [
+      "in"
+    ],
+    "die intellektuellen": [
+      "in"
+    ],
+    "die internen": [
+      "in"
+    ],
+    "die internierten": [
+      "in"
+    ],
+    "die invaliden": [
+      "in"
+    ],
+    "die irren": [
+      "ir"
+    ],
+    "die jugendlichen": [
+      "ju"
+    ],
+    "die jungen": [
+      "ju"
+    ],
+    "die kandidierenden": [
+      "ka-n"
+    ],
+    "die kartoffeldeutschen": [
+      "ka-r"
+    ],
+    "die katzenjungen": [
+      "ka-t"
+    ],
+    "die klassenvariablen": [
+      "kl"
+    ],
+    "die kleinen": [
+      "kl"
+    ],
+    "die konservativen": [
+      "ko-n"
+    ],
+    "die konstanten": [
+      "ko-n"
+    ],
+    "die kranken": [
+      "kr"
+    ],
+    "die kriegsgefangenen": [
+      "kr"
+    ],
+    "die kriegsversehrten": [
+      "kr"
+    ],
+    "die kriminellen": [
+      "kr"
+    ],
+    "die kunstschaffenden": [
+      "ku"
+    ],
+    "die kurzen": [
+      "ku"
+    ],
+    "die kurzsichtigen": [
+      "ku"
+    ],
+    "die lebendigen": [
+      "le"
+    ],
+    "die lehrenden": [
+      "le"
+    ],
+    "die leibeigenen": [
+      "le"
+    ],
+    "die leistungsberechtigten": [
+      "le"
+    ],
+    "die lernenden": [
+      "le"
+    ],
+    "die letzten": [
+      "le"
+    ],
+    "die letzteren": [
+      "le"
+    ],
+    "die liberalen": [
+      "li"
+    ],
+    "die lieben": [
+      "li"
+    ],
+    "die liebenden": [
+      "li"
+    ],
+    "die linken": [
+      "li"
+    ],
+    "die linksradikalen": [
+      "li"
+    ],
+    "die luftwaffenangehorigen": [
+      "lu"
+    ],
+    "die magistratsbeamten": [
+      "ma-g"
+    ],
+    "die maximalpigmentierten": [
+      "ma-x"
+    ],
+    "die membervariablen": [
+      "me"
+    ],
+    "die miesen": [
+      "mi-e"
+    ],
+    "die militarangehorigen": [
+      "mi-l"
+    ],
+    "die minderjahrigen": [
+      "mi-n"
+    ],
+    "die mitschuldigen": [
+      "mi-t"
+    ],
+    "die neugeborenen": [
+      "ne"
+    ],
+    "die neunjahrigen": [
+      "ne"
+    ],
+    "die neunmalklugen": [
+      "ne"
+    ],
+    "die neununddreissigjahrigen": [
+      "ne"
+    ],
+    "die neunundvierzigjahrigen": [
+      "ne"
+    ],
+    "die neunundzwanzigjahrigen": [
+      "ne"
+    ],
+    "die neunzehnjahrigen": [
+      "ne"
+    ],
+    "die norddeutschen": [
+      "no"
+    ],
+    "die normalgewichtigen": [
+      "no"
+    ],
+    "die normalsterblichen": [
+      "no"
+    ],
+    "die obdachlosen": [
+      "ob"
+    ],
+    "die oppositionellen": [
+      "op"
+    ],
+    "die ostdeutschen": [
+      "os"
+    ],
+    "die padophilen": [
+      "pa"
+    ],
+    "die parteivorsitzenden": [
+      "pa"
+    ],
+    "die passdeutschen": [
+      "pa"
+    ],
+    "die polizeibeamten": [
+      "po"
+    ],
+    "die polyglotten": [
+      "po"
+    ],
+    "die professionellen": [
+      "pr"
+    ],
+    "die prominenten": [
+      "pr"
+    ],
+    "die prostituierten": [
+      "pr"
+    ],
+    "die prostituirten": [
+      "pr"
+    ],
+    "die pygmaen": [
+      "py"
+    ],
+    "die querschnittsgelahmten": [
+      "qu"
+    ],
+    "die quotenschwarzen": [
+      "qu"
+    ],
+    "die radikalen": [
+      "ra"
+    ],
+    "die rauschgiftsuchtigen": [
+      "ra"
+    ],
+    "die rechten": [
+      "re-c"
+    ],
+    "die rechtsgelehrten": [
+      "re-c"
+    ],
+    "die rechtsradikalen": [
+      "re-c"
+    ],
+    "die regierungsbeamten": [
+      "re-g"
+    ],
+    "die reichen": [
+      "re-i"
+    ],
+    "die reichsdeutschen": [
+      "re-i"
+    ],
+    "die reisenden": [
+      "re-i"
+    ],
+    "die reisigen": [
+      "re-i"
+    ],
+    "die rotblutigen": [
+      "ro"
+    ],
+    "die rothaarigen": [
+      "ro"
+    ],
+    "die russlanddeutschen": [
+      "ru"
+    ],
+    "die sachverstandigen": [
+      "sa"
+    ],
+    "die saulenheiligen": [
+      "sa"
+    ],
+    "die saurekonstanten": [
+      "sa"
+    ],
+    "die schaulustigen": [
+      "sc-h"
+    ],
+    "die scheininvaliden": [
+      "sc-h"
+    ],
+    "die schiffbruchigen": [
+      "sc-h"
+    ],
+    "die schriftgelehrten": [
+      "sc-h"
+    ],
+    "die schuldigen": [
+      "sc-h"
+    ],
+    "die schutzheiligen": [
+      "sc-h"
+    ],
+    "die schwanenjungen": [
+      "sc-h"
+    ],
+    "die schwangeren": [
+      "sc-h"
+    ],
+    "die schwarzen": [
+      "sc-h"
+    ],
+    "die schwerstbehinderten": [
+      "sc-h"
+    ],
+    "die schwerstverletzten": [
+      "sc-h"
+    ],
+    "die schwulen": [
+      "sc-h"
+    ],
+    "die sechsjahrigen": [
+      "se"
+    ],
+    "die sechsunddreissigjahrigen": [
+      "se"
+    ],
+    "die sechsundvierzigjahrigen": [
+      "se"
+    ],
+    "die sechsundzwanzigjahrigen": [
+      "se"
+    ],
+    "die sechzehnjahrigen": [
+      "se"
+    ],
+    "die seelenverwandten": [
+      "se"
+    ],
+    "die seichten": [
+      "se"
+    ],
+    "die selbstandigen": [
+      "se"
+    ],
+    "die selbststandigen": [
+      "se"
+    ],
+    "die sexsuchtigen": [
+      "se"
+    ],
+    "die siebenjahrigen": [
+      "si"
+    ],
+    "die siebenunddreissigjahrigen": [
+      "si"
+    ],
+    "die siebenundvierzigjahrigen": [
+      "si"
+    ],
+    "die siebenundzwanzigjahrigen": [
+      "si"
+    ],
+    "die siebzehnjahrigen": [
+      "si"
+    ],
+    "die sonderbeauftragten": [
+      "so"
+    ],
+    "die sorgeberechtigten": [
+      "so"
+    ],
+    "die spitzenbeamten": [
+      "sp-i"
+    ],
+    "die sprachkundigen": [
+      "sp-r"
+    ],
+    "die staatenlosen": [
+      "st-a"
+    ],
+    "die staatsangehorigen": [
+      "st-a"
+    ],
+    "die sterblichen": [
+      "st-e"
+    ],
+    "die sterninneren": [
+      "st-e"
+    ],
+    "die studierenden": [
+      "st-u"
+    ],
+    "die stummen": [
+      "st-u"
+    ],
+    "die suchtigen": [
+      "su"
+    ],
+    "die suddeutschen": [
+      "su"
+    ],
+    "die superreichen": [
+      "su"
+    ],
+    "die sussen": [
+      "su"
+    ],
+    "die suzeranen": [
+      "su"
+    ],
+    "die suzeraneren": [
+      "su"
+    ],
+    "die suzeransten": [
+      "su"
+    ],
+    "die tauben": [
+      "ta"
+    ],
+    "die toten": [
+      "to"
+    ],
+    "die transsexuellen": [
+      "tr"
+    ],
+    "die trauernden": [
+      "tr"
+    ],
+    "die trunksuchtigen": [
+      "tr"
+    ],
+    "die uberlebenden": [
+      "ub"
+    ],
+    "die umgekehrten": [
+      "um"
+    ],
+    "die umgekommenen": [
+      "um"
+    ],
+    "die unbekannten": [
+      "un-b"
+    ],
+    "die unentschlossenen": [
+      "un-e"
+    ],
+    "die unentwegten": [
+      "un-e"
+    ],
+    "die ungeimpften": [
+      "un-g"
+    ],
+    "die unglaubigen": [
+      "un-g"
+    ],
+    "die unglucklichen": [
+      "un-g"
+    ],
+    "die uniformierten": [
+      "un-i"
+    ],
+    "die universalgelehrten": [
+      "un-i"
+    ],
+    "die unparteiischen": [
+      "un-p"
+    ],
+    "die unterlegenen": [
+      "un-t"
+    ],
+    "die untoten": [
+      "un-t"
+    ],
+    "die variablen": [
+      "va"
+    ],
+    "die verantwortlichen": [
+      "ve-r"
+    ],
+    "die verbindungsbeamten": [
+      "ve-r"
+    ],
+    "die verbundeten": [
+      "ve-r"
+    ],
+    "die verdachtigen": [
+      "ve-r"
+    ],
+    "die verflossenen": [
+      "ve-r"
+    ],
+    "die verhafteten": [
+      "ve-r"
+    ],
+    "die verlangerten": [
+      "ve-r"
+    ],
+    "die verletzten": [
+      "ve-r"
+    ],
+    "die verlobten": [
+      "ve-r"
+    ],
+    "die vermissten": [
+      "ve-r"
+    ],
+    "die verruckten": [
+      "ve-r"
+    ],
+    "die versehrten": [
+      "ve-r"
+    ],
+    "die versicherten": [
+      "ve-r"
+    ],
+    "die verstorbenen": [
+      "ve-r"
+    ],
+    "die vertrauten": [
+      "ve-r"
+    ],
+    "die vertriebenen": [
+      "ve-r"
+    ],
+    "die verwandten": [
+      "ve-r"
+    ],
+    "die vielfachen": [
+      "vi"
+    ],
+    "die vierjahrigen": [
+      "vi"
+    ],
+    "die vierunddreissigjahrigen": [
+      "vi"
+    ],
+    "die vierundfunfzigjahrigen": [
+      "vi"
+    ],
+    "die vierundvierzigjahrigen": [
+      "vi"
+    ],
+    "die vierundzwanzigjahrigen": [
+      "vi"
+    ],
+    "die vierzehnjahrigen": [
+      "vi"
+    ],
+    "die vierzigjahrigen": [
+      "vi"
+    ],
+    "die volksdeutschen": [
+      "vo-l"
+    ],
+    "die vorgesetzten": [
+      "vo-r"
+    ],
+    "die vorsitzenden": [
+      "vo-r"
+    ],
+    "die vorstandsvorsitzenden": [
+      "vo-r"
+    ],
+    "die wachhabenden": [
+      "wa"
+    ],
+    "die wahlberechtigten": [
+      "wa"
+    ],
+    "die weisen": [
+      "we-i"
+    ],
+    "die weissblutigen": [
+      "we-i"
+    ],
+    "die weissen": [
+      "we-i"
+    ],
+    "die welschen": [
+      "we-l"
+    ],
+    "die weltkriegsgefreiten": [
+      "we-l"
+    ],
+    "die weltranglistenersten": [
+      "we-l"
+    ],
+    "die westdeutschen": [
+      "we-s"
+    ],
+    "die wilden": [
+      "wi"
+    ],
+    "die windischen": [
+      "wi"
+    ],
+    "die wirtschaftsweisen": [
+      "wi"
+    ],
+    "die woken": [
+      "wo"
+    ],
+    "die wolhyniendeutschen": [
+      "wo"
+    ],
+    "die zehnjahrigen": [
+      "ze"
+    ],
+    "die zeitreisenden": [
+      "ze"
+    ],
+    "die zielgeraden": [
+      "zi"
+    ],
+    "die zivildienstleistenden": [
+      "zi"
+    ],
+    "die zollbeamten": [
+      "zo"
+    ],
+    "die zugereisten": [
+      "zu-g"
+    ],
+    "die zwanzigjahrigen": [
+      "zw"
+    ],
+    "die zweijahrigen": [
+      "zw"
+    ],
+    "die zweiten": [
+      "zw"
+    ],
+    "die zweiunddreissigjahrigen": [
+      "zw"
+    ],
+    "die zweiundfunfzigjahrigen": [
+      "zw"
+    ],
+    "die zweiundvierzigjahrigen": [
+      "zw"
+    ],
+    "die zweiundzwanzigjahrigen": [
+      "zw"
+    ],
+    "die zwolfjahrigen": [
+      "zw"
+    ],
+    "ds": [
+      "d_"
+    ],
+    "durus": [
+      "da"
+    ],
+    "eier": [
+      "ei-_"
+    ],
+    "es": [
+      "e_"
+    ],
+    "fs": [
+      "f_"
+    ],
+    "gs": [
+      "g_"
+    ],
+    "hs": [
+      "h_"
+    ],
+    "is": [
+      "i_"
+    ],
+    "js": [
+      "j_"
+    ],
+    "kaufpreise": [
+      "kp"
+    ],
+    "keine suzeranen": [
+      "su"
+    ],
+    "keine suzeraneren": [
+      "su"
+    ],
+    "keine suzeransten": [
+      "su"
+    ],
+    "koge": [
+      "ko-o"
+    ],
+    "ks": [
+      "k_"
+    ],
+    "kuffar": [
+      "ka-f"
+    ],
+    "ls": [
+      "l_"
+    ],
+    "mantel": [
+      "bo"
+    ],
+    "mauler": [
+      "mo"
+    ],
+    "mesdames": [
+      "ma-d"
+    ],
+    "mice": [
+      "mo"
+    ],
+    "ms": [
+      "m_"
+    ],
+    "ns": [
+      "n_"
+    ],
+    "ora": [
+      "os"
+    ],
+    "os": [
+      "o_"
+    ],
+    "ps": [
+      "p_"
+    ],
+    "qs": [
+      "q_"
+    ],
+    "reis": [
+      "re-a"
+    ],
+    "rs": [
+      "r_"
+    ],
+    "seldom": [
+      "el",
+      "va"
+    ],
+    "sie sind am suzeransten": [
+      "su"
+    ],
+    "sie sind suzeran": [
+      "su"
+    ],
+    "sie sind suzeraner": [
+      "su"
+    ],
+    "ts": [
+      "t_"
+    ],
+    "us": [
+      "u_"
+    ],
+    "v-leute": [
+      "vm"
+    ],
+    "voen": [
+      "vo-_"
+    ],
+    "volumina": [
+      "he-r",
+      "sc-h"
+    ],
+    "vs": [
+      "v_"
+    ],
+    "wirtschaftszyklen": [
+      "ar"
+    ],
+    "ws": [
+      "w_"
+    ],
+    "ys": [
+      "y_"
+    ],
+    "zs": [
+      "z_"
+    ]
+  },
+  "files": {
+    "__": 3525,
+    "a_": 769,
+    "aa": 17311,
+    "ab-_": 152,
+    "ab-a": 15990,
+    "ab-b": 67608,
+    "ab-c": 4505,
+    "ab-d": 32799,
+    "ab-e": 29499,
+    "ab-f": 53062,
+    "ab-g": 33648,
+    "ab-h": 29489,
+    "ab-i": 5041,
+    "ab-j": 1370,
+    "ab-k": 48921,
+    "ab-l": 36277,
+    "ab-m": 20601,
+    "ab-n": 15306,
+    "ab-o": 5780,
+    "ab-p": 13058,
+    "ab-q": 1439,
+    "ab-r": 36752,
+    "ab-s": 208806,
+    "ab-t": 33845,
+    "ab-u": 831,
+    "ab-v": 1410,
+    "ab-w": 43240,
+    "ab-z": 22629,
+    "ac": 62886,
+    "ad": 43129,
+    "ae": 5753,
+    "af": 21450,
+    "ag": 23563,
+    "ah": 14346,
+    "ai": 4089,
+    "aj": 1283,
+    "ak": 50592,
+    "al": 163447,
+    "am": 66503,
+    "an-_": 231,
+    "an-a": 20722,
+    "an-b": 37608,
+    "an-c": 868,
+    "an-d": 26351,
+    "an-e": 15204,
+    "an-f": 37779,
+    "an-g": 58473,
+    "an-h": 31954,
+    "an-i": 6658,
+    "an-k": 45000,
+    "an-l": 35089,
+    "an-m": 14650,
+    "an-n": 10453,
+    "an-o": 8511,
+    "an-p": 17757,
+    "an-q": 1439,
+    "an-r": 27253,
+    "an-s": 118611,
+    "an-t": 77457,
+    "an-u": 233,
+    "an-v": 2772,
+    "an-w": 20387,
+    "an-x": 314,
+    "an-z": 18932,
+    "ao": 1817,
+    "ap": 57038,
+    "aq": 8468,
+    "ar": 150789,
+    "as": 52515,
+    "at": 52137,
+    "au-_": 217,
+    "au-b": 401,
+    "au-d": 4505,
+    "au-e": 1970,
+    "au-f": 454564,
+    "au-g": 18247,
+    "au-j": 223,
+    "au-k": 1389,
+    "au-l": 1259,
+    "au-p": 272,
+    "au-r": 1240,
+    "au-s": 604652,
+    "au-t": 47789,
+    "au-x": 773,
+    "av": 8086,
+    "aw": 1038,
+    "ax": 2447,
+    "ay": 852,
+    "az": 7194,
+    "b_": 451,
+    "ba": 274176,
+    "bd": 184,
+    "be-_": 157,
+    "be-a": 29020,
+    "be-b": 4839,
+    "be-c": 4804,
+    "be-d": 35618,
+    "be-e": 20809,
+    "be-f": 53173,
+    "be-g": 44895,
+    "be-h": 43004,
+    "be-i": 82080,
+    "be-j": 3522,
+    "be-k": 32798,
+    "be-l": 49776,
+    "be-m": 13929,
+    "be-n": 30302,
+    "be-o": 4239,
+    "be-p": 2001,
+    "be-q": 3419,
+    "be-r": 97502,
+    "be-s": 179953,
+    "be-t": 79829,
+    "be-u": 17149,
+    "be-v": 8938,
+    "be-w": 48020,
+    "be-y": 23538,
+    "be-z": 24904,
+    "bg": 607,
+    "bh": 992,
+    "bi": 145616,
+    "bk": 387,
+    "bl": 175523,
+    "bm": 146,
+    "bn": 88,
+    "bo": 120106,
+    "bp": 219,
+    "br": 222622,
+    "bs": 333,
+    "bt": 1045,
+    "bu": 174701,
+    "bw": 724,
+    "by": 779,
+    "c_": 519,
+    "ca": 55311,
+    "cd": 1214,
+    "ce": 9041,
+    "cf": 403,
+    "ch": 111253,
+    "ci": 7782,
+    "cl": 11485,
+    "co": 76918,
+    "cp": 254,
+    "cr": 14587,
+    "cs": 238,
+    "cu": 8924,
+    "cy": 9953,
+    "cz": 507,
+    "d_": 451,
+    "da": 203499,
+    "db": 234,
+    "de": 221830,
+    "df": 107,
+    "dh": 106,
+    "di": 184000,
+    "dj": 417,
+    "dm": 2735,
+    "dn": 1370,
+    "do": 105592,
+    "dp": 167,
+    "dr": 164159,
+    "ds": 2336,
+    "dt": 71,
+    "du": 276562,
+    "dv": 529,
+    "dw": 119,
+    "dy": 5808,
+    "dz": 382,
+    "e_": 607,
+    "ea": 292,
+    "eb": 8622,
+    "ec": 19922,
+    "ed": 11916,
+    "ef": 6040,
+    "eg": 5141,
+    "eh": 24083,
+    "ei-_": 240,
+    "ei-b": 3668,
+    "ei-c": 7726,
+    "ei-d": 4364,
+    "ei-e": 9930,
+    "ei-f": 3851,
+    "ei-g": 20780,
+    "ei-h": 273,
+    "ei-k": 258,
+    "ei-l": 4065,
+    "ei-m": 249,
+    "ei-n": 527842,
+    "ei-s": 42870,
+    "ei-t": 3097,
+    "ei-w": 2754,
+    "ei-z": 263,
+    "ej": 1882,
+    "ek": 6800,
+    "el": 78267,
+    "em": 65708,
+    "en-a": 663,
+    "en-b": 242,
+    "en-d": 19013,
+    "en-e": 16735,
+    "en-g": 13188,
+    "en-i": 222,
+    "en-k": 1304,
+    "en-n": 115,
+    "en-o": 628,
+    "en-q": 263,
+    "en-r": 1221,
+    "en-s": 562,
+    "en-t": 304380,
+    "en-z": 3949,
+    "eo": 253,
+    "ep": 16448,
+    "eq": 934,
+    "er-_": 804,
+    "er-a": 3004,
+    "er-b": 34074,
+    "er-d": 35287,
+    "er-e": 8723,
+    "er-f": 26193,
+    "er-g": 22038,
+    "er-h": 20100,
+    "er-i": 5568,
+    "er-k": 18555,
+    "er-l": 27094,
+    "er-m": 18544,
+    "er-n": 17936,
+    "er-o": 8088,
+    "er-p": 5232,
+    "er-q": 1162,
+    "er-r": 10091,
+    "er-s": 77954,
+    "er-t": 18634,
+    "er-u": 2542,
+    "er-w": 30222,
+    "er-y": 1024,
+    "er-z": 21897,
+    "es": 31669,
+    "et": 29835,
+    "eu": 29821,
+    "ev": 11205,
+    "ew": 1105,
+    "ex": 73992,
+    "ey": 755,
+    "ez": 303,
+    "f_": 615,
+    "fa": 199066,
+    "fc": 543,
+    "fd": 259,
+    "fe": 267922,
+    "ff": 186,
+    "fi": 128001,
+    "fj": 145,
+    "fk": 155,
+    "fl": 215805,
+    "fm": 217,
+    "fo": 133756,
+    "fr": 241988,
+    "ft": 808,
+    "fu": 173361,
+    "g_": 451,
+    "ga": 125206,
+    "ge-a": 1687,
+    "ge-b": 46449,
+    "ge-c": 1604,
+    "ge-d": 17365,
+    "ge-e": 781,
+    "ge-f": 39388,
+    "ge-g": 37079,
+    "ge-h": 34076,
+    "ge-i": 29867,
+    "ge-j": 886,
+    "ge-k": 3259,
+    "ge-l": 50903,
+    "ge-m": 28659,
+    "ge-n": 52849,
+    "ge-o": 11402,
+    "ge-p": 6001,
+    "ge-q": 492,
+    "ge-r": 58455,
+    "ge-s": 131971,
+    "ge-t": 13515,
+    "ge-u": 424,
+    "ge-v": 1586,
+    "ge-w": 57758,
+    "ge-y": 284,
+    "ge-z": 4486,
+    "gf": 946,
+    "gg": 368,
+    "gh": 3650,
+    "gi": 40335,
+    "gk": 670,
+    "gl": 137810,
+    "gm": 269,
+    "gn": 7687,
+    "go": 62340,
+    "gp": 433,
+    "gr": 240008,
+    "gs": 1822,
+    "gu": 57817,
+    "gv": 139,
+    "gw": 359,
+    "gy": 4735,
+    "h_": 517,
+    "ha-a": 11656,
+    "ha-b": 7823,
+    "ha-c": 8755,
+    "ha-d": 1786,
+    "ha-e": 263,
+    "ha-f": 13632,
+    "ha-g": 4557,
+    "ha-h": 5666,
+    "ha-i": 2822,
+    "ha-k": 4066,
+    "ha-l": 59227,
+    "ha-m": 17371,
+    "ha-n": 62434,
+    "ha-p": 3718,
+    "ha-r": 33761,
+    "ha-s": 22448,
+    "ha-t": 3859,
+    "ha-u": 101624,
+    "ha-v": 2025,
+    "ha-w": 1460,
+    "ha-x": 233,
+    "hb": 263,
+    "hd": 433,
+    "he-a": 1528,
+    "he-b": 5519,
+    "he-c": 6591,
+    "he-d": 2396,
+    "he-e": 1829,
+    "he-f": 4567,
+    "he-g": 1862,
+    "he-h": 1524,
+    "he-i": 83267,
+    "he-k": 2224,
+    "he-l": 24917,
+    "he-m": 5758,
+    "he-n": 4868,
+    "he-p": 4585,
+    "he-r": 406891,
+    "he-s": 786,
+    "he-t": 8864,
+    "he-u": 13105,
+    "he-x": 12772,
+    "he-y": 2971,
+    "hg": 88,
+    "hh": 71,
+    "hi-a": 338,
+    "hi-b": 528,
+    "hi-c": 887,
+    "hi-d": 1589,
+    "hi-e": 11767,
+    "hi-g": 830,
+    "hi-j": 284,
+    "hi-k": 353,
+    "hi-l": 10433,
+    "hi-m": 12673,
+    "hi-n": 232361,
+    "hi-o": 337,
+    "hi-p": 2258,
+    "hi-r": 16400,
+    "hi-s": 4594,
+    "hi-t": 7613,
+    "hi-w": 242,
+    "hl": 71,
+    "hm": 179,
+    "hn": 278,
+    "ho": 235169,
+    "hp": 219,
+    "hr": 322,
+    "hs": 251,
+    "hu": 97749,
+    "hy": 44708,
+    "i_": 227,
+    "ia": 1140,
+    "ib": 914,
+    "ic": 2251,
+    "id": 19027,
+    "if": 403,
+    "ig": 3203,
+    "ih": 994,
+    "ii": 73,
+    "ik": 2643,
+    "il": 8438,
+    "im": 48860,
+    "in": 261229,
+    "io": 10592,
+    "ip": 1046,
+    "ir": 27303,
+    "is": 21958,
+    "it": 5240,
+    "iv": 356,
+    "ix": 315,
+    "j_": 451,
+    "ja": 82614,
+    "je": 8717,
+    "ji": 2810,
+    "jo": 26230,
+    "jp": 269,
+    "ju": 56146,
+    "jv": 88,
+    "k_": 451,
+    "ka-a": 167,
+    "ka-b": 11669,
+    "ka-c": 4004,
+    "ka-d": 3083,
+    "ka-f": 13151,
+    "ka-h": 3761,
+    "ka-i": 10435,
+    "ka-j": 1632,
+    "ka-k": 6375,
+    "ka-l": 47582,
+    "ka-m": 30775,
+    "ka-n": 33608,
+    "ka-o": 462,
+    "ka-p": 45561,
+    "ka-r": 63316,
+    "ka-s": 32027,
+    "ka-t": 35608,
+    "ka-u": 19326,
+    "ka-v": 3192,
+    "ka-w": 340,
+    "ka-y": 628,
+    "ka-z": 262,
+    "kc": 1264,
+    "kd": 312,
+    "ke": 91014,
+    "kf": 2171,
+    "kg": 313,
+    "kh": 1177,
+    "ki": 101778,
+    "kj": 109,
+    "kk": 239,
+    "kl": 177008,
+    "km": 262,
+    "kn": 87294,
+    "ko-_": 101,
+    "ko-a": 5112,
+    "ko-b": 3918,
+    "ko-c": 9997,
+    "ko-d": 5064,
+    "ko-e": 2471,
+    "ko-f": 2885,
+    "ko-g": 2084,
+    "ko-h": 24861,
+    "ko-i": 2044,
+    "ko-j": 492,
+    "ko-k": 9913,
+    "ko-l": 32246,
+    "ko-m": 64965,
+    "ko-n": 159723,
+    "ko-o": 6850,
+    "ko-p": 38929,
+    "ko-r": 49195,
+    "ko-s": 14506,
+    "ko-t": 7177,
+    "ko-v": 100,
+    "ko-z": 242,
+    "kp": 783,
+    "kr": 239922,
+    "ks": 196,
+    "ku": 207443,
+    "kv": 104,
+    "kw": 860,
+    "ky": 1744,
+    "kz": 133,
+    "l_": 666,
+    "la": 236763,
+    "le": 228789,
+    "lf": 103,
+    "li": 143204,
+    "lk": 629,
+    "ln": 112,
+    "lo": 132369,
+    "lp": 357,
+    "lr": 535,
+    "ls": 353,
+    "lu": 91130,
+    "lv": 217,
+    "lw": 95,
+    "ly": 5979,
+    "m_": 657,
+    "ma-a": 2457,
+    "ma-b": 97,
+    "ma-c": 15307,
+    "ma-d": 8132,
+    "ma-f": 1517,
+    "ma-g": 29355,
+    "ma-h": 10673,
+    "ma-i": 9807,
+    "ma-j": 3379,
+    "ma-k": 9523,
+    "ma-l": 21260,
+    "ma-m": 3890,
+    "ma-n": 55955,
+    "ma-o": 902,
+    "ma-p": 528,
+    "ma-r": 76858,
+    "ma-s": 67488,
+    "ma-t": 21767,
+    "ma-u": 31579,
+    "ma-x": 3041,
+    "ma-y": 3222,
+    "ma-z": 2485,
+    "mb": 77,
+    "md": 274,
+    "me": 226787,
+    "mf": 213,
+    "mg": 445,
+    "mh": 73,
+    "mi-_": 71,
+    "mi-a": 1414,
+    "mi-c": 3261,
+    "mi-d": 221,
+    "mi-e": 10981,
+    "mi-f": 313,
+    "mi-g": 3229,
+    "mi-k": 17566,
+    "mi-l": 39794,
+    "mi-m": 2514,
+    "mi-n": 51876,
+    "mi-o": 223,
+    "mi-r": 1158,
+    "mi-s": 88515,
+    "mi-t": 115798,
+    "mi-x": 2027,
+    "mi-z": 263,
+    "mk": 77,
+    "ml": 75,
+    "mm": 86,
+    "mn": 461,
+    "mo": 171122,
+    "mp": 519,
+    "mr": 229,
+    "ms": 998,
+    "mt": 260,
+    "mu": 136866,
+    "mv": 223,
+    "my": 14256,
+    "n_": 227,
+    "na-b": 1620,
+    "na-c": 204657,
+    "na-d": 4833,
+    "na-f": 284,
+    "na-g": 7141,
+    "na-h": 33600,
+    "na-i": 641,
+    "na-k": 507,
+    "na-m": 7670,
+    "na-n": 12904,
+    "na-p": 1414,
+    "na-r": 9962,
+    "na-s": 18213,
+    "na-t": 41036,
+    "na-u": 2090,
+    "na-v": 1707,
+    "na-w": 255,
+    "na-z": 4243,
+    "nc": 133,
+    "nd": 71,
+    "ne": 155736,
+    "ng": 495,
+    "nh": 73,
+    "ni": 131342,
+    "nj": 145,
+    "nl": 143,
+    "nn": 147,
+    "no": 81127,
+    "np": 630,
+    "nr": 88,
+    "ns": 475,
+    "nt": 243,
+    "nu": 52622,
+    "ny": 2322,
+    "nz": 242,
+    "o_": 927,
+    "oa": 233,
+    "ob": 60368,
+    "oc": 7100,
+    "od": 3588,
+    "oe": 3052,
+    "of": 23767,
+    "og": 1117,
+    "oh": 13135,
+    "ok": 14216,
+    "ol": 25147,
+    "om": 6006,
+    "on": 12779,
+    "oo": 788,
+    "op": 25973,
+    "or": 60231,
+    "os": 30063,
+    "ot": 5362,
+    "ou": 5117,
+    "ov": 3138,
+    "ox": 11509,
+    "oz": 3362,
+    "p_": 451,
+    "pa": 242126,
+    "pb": 222,
+    "pc": 348,
+    "pd": 566,
+    "pe": 119232,
+    "pf": 81693,
+    "pg": 223,
+    "ph": 67662,
+    "pi": 69940,
+    "pj": 649,
+    "pk": 509,
+    "pl": 111027,
+    "pm": 233,
+    "pn": 3292,
+    "po": 158025,
+    "pp": 1080,
+    "pr": 272960,
+    "ps": 18667,
+    "pt": 1096,
+    "pu": 71919,
+    "pv": 661,
+    "py": 10263,
+    "pz": 408,
+    "q_": 451,
+    "qa": 252,
+    "qi": 94,
+    "qk": 88,
+    "qr": 1048,
+    "qu": 95378,
+    "r_": 451,
+    "ra": 245675,
+    "rd": 90,
+    "re-a": 26837,
+    "re-b": 5531,
+    "re-c": 49183,
+    "re-d": 14701,
+    "re-e": 4025,
+    "re-f": 18142,
+    "re-g": 52841,
+    "re-h": 3880,
+    "re-i": 110691,
+    "re-k": 21021,
+    "re-l": 13767,
+    "re-m": 3682,
+    "re-n": 19846,
+    "re-p": 20819,
+    "re-q": 2792,
+    "re-s": 29552,
+    "re-t": 31689,
+    "re-u": 4457,
+    "re-v": 14523,
+    "re-y": 428,
+    "re-z": 6361,
+    "rg": 344,
+    "rh": 19251,
+    "ri": 74375,
+    "rk": 88,
+    "rn": 205,
+    "ro": 145281,
+    "rp": 122,
+    "rs": 587,
+    "ru": 212777,
+    "rw": 158,
+    "rz": 122,
+    "s_": 547,
+    "sa": 215749,
+    "sb": 1054,
+    "sc-a": 3146,
+    "sc-e": 135,
+    "sc-h": 1062716,
+    "sc-i": 2383,
+    "sc-k": 243,
+    "sc-l": 262,
+    "sc-o": 518,
+    "sc-r": 2177,
+    "sc-t": 73,
+    "sd": 71,
+    "se": 266285,
+    "sf": 203,
+    "sh": 8308,
+    "si": 167943,
+    "sk": 31466,
+    "sl": 5474,
+    "sm": 4601,
+    "sn": 2588,
+    "so": 136959,
+    "sp-a": 49019,
+    "sp-d": 346,
+    "sp-e": 60768,
+    "sp-h": 1198,
+    "sp-i": 71965,
+    "sp-l": 6674,
+    "sp-n": 104,
+    "sp-o": 25308,
+    "sp-r": 68701,
+    "sp-s": 219,
+    "sp-u": 18292,
+    "sq": 784,
+    "sr": 112,
+    "ss": 1217,
+    "st-_": 139,
+    "st-a": 164993,
+    "st-b": 450,
+    "st-e": 117745,
+    "st-g": 243,
+    "st-h": 103,
+    "st-i": 82423,
+    "st-o": 56857,
+    "st-p": 375,
+    "st-r": 184076,
+    "st-u": 57305,
+    "st-v": 90,
+    "st-w": 88,
+    "st-y": 2990,
+    "su": 127549,
+    "sv": 382,
+    "sw": 4692,
+    "sx": 171,
+    "sy": 35391,
+    "sz": 3769,
+    "t_": 451,
+    "ta": 161756,
+    "tb": 228,
+    "te": 141219,
+    "tg": 155,
+    "th": 60508,
+    "ti": 68700,
+    "tk": 69,
+    "tm": 365,
+    "to": 131854,
+    "tr": 261844,
+    "ts": 10690,
+    "tt": 572,
+    "tu": 71061,
+    "tv": 119,
+    "tw": 4370,
+    "ty": 9865,
+    "u_": 997,
+    "ua": 663,
+    "ub": 268187,
+    "uc": 243,
+    "ud": 842,
+    "ue": 317,
+    "uf": 2344,
+    "ug": 924,
+    "uh": 4327,
+    "ui": 935,
+    "uk": 1851,
+    "ul": 9340,
+    "um": 220784,
+    "un-a": 14850,
+    "un-b": 20958,
+    "un-c": 329,
+    "un-d": 6454,
+    "un-e": 17216,
+    "un-f": 8554,
+    "un-g": 31673,
+    "un-h": 4132,
+    "un-i": 13468,
+    "un-k": 8990,
+    "un-l": 3810,
+    "un-m": 6103,
+    "un-n": 1828,
+    "un-o": 631,
+    "un-p": 5220,
+    "un-r": 9452,
+    "un-s": 14125,
+    "un-t": 153844,
+    "un-u": 4698,
+    "un-v": 18908,
+    "un-w": 10060,
+    "un-z": 8713,
+    "up": 3958,
+    "ur": 45051,
+    "us": 6006,
+    "ut": 2668,
+    "uv": 980,
+    "uw": 435,
+    "uz": 223,
+    "v_": 451,
+    "va": 38180,
+    "vb": 297,
+    "ve-b": 164,
+    "ve-c": 315,
+    "ve-d": 167,
+    "ve-f": 308,
+    "ve-g": 3011,
+    "ve-h": 983,
+    "ve-i": 2068,
+    "ve-k": 2218,
+    "ve-l": 5299,
+    "ve-n": 7602,
+    "ve-r": 1171304,
+    "ve-s": 1171,
+    "ve-t": 2535,
+    "ve-x": 524,
+    "vf": 255,
+    "vg": 1301,
+    "vh": 210,
+    "vi": 98595,
+    "vk": 221,
+    "vl": 806,
+    "vm": 333,
+    "vn": 86,
+    "vo-_": 217,
+    "vo-c": 429,
+    "vo-g": 11720,
+    "vo-k": 2957,
+    "vo-l": 80789,
+    "vo-m": 918,
+    "vo-n": 2047,
+    "vo-p": 487,
+    "vo-r": 273583,
+    "vo-t": 1690,
+    "vo-y": 982,
+    "vo-z": 918,
+    "vp": 277,
+    "vu": 7790,
+    "vw": 612,
+    "w_": 585,
+    "wa": 283291,
+    "wb": 526,
+    "wc": 361,
+    "we-a": 282,
+    "we-b": 5826,
+    "we-c": 13624,
+    "we-d": 1279,
+    "we-e": 873,
+    "we-g": 120206,
+    "we-h": 13038,
+    "we-i": 152795,
+    "we-l": 45116,
+    "we-m": 950,
+    "we-n": 6682,
+    "we-p": 607,
+    "we-r": 46333,
+    "we-s": 17568,
+    "we-t": 19114,
+    "wf": 263,
+    "wg": 283,
+    "wh": 3953,
+    "wi": 225967,
+    "wk": 118,
+    "wl": 249,
+    "wm": 288,
+    "wo": 84268,
+    "wp": 443,
+    "wr": 1883,
+    "wu": 76843,
+    "wv": 217,
+    "x_": 411,
+    "xa": 1046,
+    "xb": 203,
+    "xe": 5177,
+    "xf": 194,
+    "xi": 227,
+    "xn": 309,
+    "xo": 299,
+    "xs": 310,
+    "xt": 84,
+    "xx": 170,
+    "xy": 1600,
+    "y_": 451,
+    "ya": 1554,
+    "ye": 506,
+    "yf": 203,
+    "yl": 552,
+    "yo": 2721,
+    "yp": 1252,
+    "yr": 194,
+    "ys": 260,
+    "yt": 3936,
+    "yu": 1142,
+    "z_": 534,
+    "za": 66940,
+    "ze": 234947,
+    "zh": 222,
+    "zi": 116237,
+    "zk": 127,
+    "zl": 292,
+    "zo": 23247,
+    "zp": 117,
+    "zu-_": 69,
+    "zu-a": 1387,
+    "zu-b": 12883,
+    "zu-c": 19946,
+    "zu-d": 7029,
+    "zu-e": 7213,
+    "zu-f": 23029,
+    "zu-g": 27560,
+    "zu-h": 7190,
+    "zu-j": 1428,
+    "zu-k": 13481,
+    "zu-l": 14450,
+    "zu-m": 5964,
+    "zu-n": 18362,
+    "zu-o": 1663,
+    "zu-p": 9870,
+    "zu-r": 139904,
+    "zu-s": 203588,
+    "zu-t": 14616,
+    "zu-v": 5660,
+    "zu-w": 14196,
+    "zu-z": 7132,
+    "zw": 125067,
+    "zy": 13608
+  }
+}

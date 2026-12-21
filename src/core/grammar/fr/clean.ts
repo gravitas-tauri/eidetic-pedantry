@@ -1,4 +1,3 @@
-import type { Gender } from '../../lexicon'
 import type { CleanedText, Hints, NoteGrammar } from '../LanguagePack'
 
 const valency = new Set(['qn', 'qc', 'qn/qc', 'qc/qn'])
@@ -23,7 +22,7 @@ export function cleanFrench(targetText: string, grammar?: NoteGrammar): CleanedT
   for (const [, annotation = ''] of first.matchAll(/\(([^)]*)\)/g)) {
     const note = annotation.toLowerCase()
     if (/\bpl\./.test(note)) hints.plural = true
-    const gender: Gender | undefined = /\bm\.\s*\/\s*f\./.test(note) ? 'mf' : /\bm\./.test(note) ? 'm' : /\bf\./.test(note) ? 'f' : undefined
+    const gender = /\bm\.\s*\/\s*f\./.test(note) ? 'mf' : /\bm\./.test(note) ? 'm' : /\bf\./.test(note) ? 'f' : undefined
     if (gender && hints.pos !== 'adj') {
       hints.gender = gender
       hints.pos ??= 'noun'

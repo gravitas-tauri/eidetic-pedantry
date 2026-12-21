@@ -1,0 +1,15 @@
+[
+{"id":"de:Utensil:noun:n","lemma":"Utensil","pos":"noun","gender":"n","forms":{"gen.sg":["Utensils"],"pl":["Utensilien"]},"tags":["strong"]},
+{"id":"de:Uterus:noun:m","lemma":"Uterus","pos":"noun","gender":"m","forms":{"acc.pl":["Uteri"],"acc.sg":["Uterus"],"dat.pl":["Uteri"],"dat.sg":["Uterus"],"gen.pl":["Uteri"],"gen.sg":["Uterus"],"nom.sg":["Uterus"],"pl":["Uteri"]},"tags":["strong"]},
+{"id":"de:Utilitarismus:noun:m","lemma":"Utilitarismus","pos":"noun","gender":"m","forms":{"acc.sg":["Utilitarismus"],"dat.sg":["Utilitarismus"],"gen.sg":["Utilitarismus"],"nom.sg":["Utilitarismus"]},"tags":["strong"]},
+{"id":"de:Utopie:noun:f","lemma":"Utopie","pos":"noun","gender":"f","forms":{"acc.pl":["Utopien"],"acc.sg":["Utopie"],"dat.pl":["Utopien"],"dat.sg":["Utopie"],"gen.pl":["Utopien"],"gen.sg":["Utopie"],"nom.sg":["Utopie"],"pl":["Utopien"]},"tags":[]},
+{"id":"de:Utopismus:noun:m","lemma":"Utopismus","pos":"noun","gender":"m","forms":{"acc.pl":["Utopismen"],"acc.sg":["Utopismus"],"dat.pl":["Utopismen"],"dat.sg":["Utopismus"],"gen.pl":["Utopismen"],"gen.sg":["Utopismus"],"nom.sg":["Utopismus"],"pl":["Utopismen"]},"tags":["strong"]},
+{"id":"de:Utopist:noun:m","lemma":"Utopist","pos":"noun","gender":"m","forms":{"acc.pl":["Utopisten"],"acc.sg":["Utopisten"],"dat.pl":["Utopisten"],"dat.sg":["Utopisten"],"gen.pl":["Utopisten"],"gen.sg":["Utopisten"],"nom.sg":["Utopist"],"pl":["Utopisten"]},"tags":["weak"]},
+{"id":"de:Utrechter:adj","lemma":"Utrechter","pos":"adj","forms":{},"tags":[]},
+{"id":"de:Utrechter:noun:m","lemma":"Utrechter","pos":"noun","gender":"m","forms":{"acc.pl":["Utrechter"],"acc.sg":["Utrechter"],"dat.pl":["Utrechtern"],"dat.sg":["Utrechter"],"gen.pl":["Utrechter"],"gen.sg":["Utrechters"],"nom.sg":["Utrechter"],"pl":["Utrechter"]},"tags":["strong"]},
+{"id":"de:Utrum:noun:n","lemma":"Utrum","pos":"noun","gender":"n","forms":{"acc.pl":["Utra"],"acc.sg":["Utrum"],"dat.pl":["Utra"],"dat.sg":["Utrum"],"gen.pl":["Utra"],"gen.sg":["Utrums"],"nom.sg":["Utrum"],"pl":["Utra"]},"tags":["strong"]},
+{"id":"de:uterin:adj","lemma":"uterin","pos":"adj","forms":{"stem":["uterin"]},"tags":[]},
+{"id":"de:utilitaristisch:adj","lemma":"utilitaristisch","pos":"adj","forms":{"comp":["utilitaristischer"],"comp.stem":["utilitaristischer"],"stem":["utilitaristisch"],"sup":["am utilitaristischsten"],"sup.stem":["utilitaristischst"]},"tags":[]},
+{"id":"de:utilitär:adj","lemma":"utilitär","pos":"adj","forms":{"stem":["utilitär"]},"tags":[]},
+{"id":"de:utopisch:adj","lemma":"utopisch","pos":"adj","forms":{"comp":["utopischer"],"comp.stem":["utopischer"],"stem":["utopisch"],"sup":["am utopischsten"],"sup.stem":["utopischst"]},"tags":[]}
+]

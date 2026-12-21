@@ -1,0 +1,5 @@
+[
+{"id":"de:Squash:noun:n","lemma":"Squash","pos":"noun","gender":"n","forms":{"acc.sg":["Squash"],"dat.sg":["Squash"],"gen.sg":["Squashs"],"nom.sg":["Squash"]},"tags":["strong"]},
+{"id":"de:Squasher:noun:m","lemma":"Squasher","pos":"noun","gender":"m","forms":{"acc.pl":["Squasher"],"acc.sg":["Squasher"],"dat.pl":["Squashern"],"dat.sg":["Squasher"],"gen.pl":["Squasher"],"gen.sg":["Squashers"],"nom.sg":["Squasher"],"pl":["Squasher"]},"tags":["strong"]},
+{"id":"de:Squashspieler:noun:m","lemma":"Squashspieler","pos":"noun","gender":"m","forms":{"acc.pl":["Squashspieler"],"acc.sg":["Squashspieler"],"dat.pl":["Squashspielern"],"dat.sg":["Squashspieler"],"gen.pl":["Squashspieler"],"gen.sg":["Squashspielers"],"nom.sg":["Squashspieler"],"pl":["Squashspieler"]},"tags":["strong"]}
+]

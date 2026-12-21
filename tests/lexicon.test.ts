@@ -149,7 +149,7 @@ describe('fromWiktextract', () => {
     [{ word: 'livre', pos: 'verb', lang_code: 'fr', senses: [{ tags: ['form-of'], form_of: [{ word: 'livrer' }] }] }, { kind: 'skipped', reason: 'inflected-form' }],
     [{ word: 'accusé', pos: 'verb', lang_code: 'fr', head_templates: [{ name: 'fr-past participle' }], senses: [{ tags: ['form-of'], form_of: [{ word: 'accuser' }] }, { glosses: ['marked'] }] }, { kind: 'skipped', reason: 'inflected-form' }],
     [noun('faire partie', 'f'), { kind: 'skipped', reason: 'multi-word' }],
-    [{ word: 'chose', pos: 'noun', lang_code: 'fr', senses: [{}] }, { kind: 'skipped', reason: 'no-gender' }],
+    [{ word: 'chose', pos: 'noun', lang_code: 'fr', senses: [{}] }, { kind: 'skipped', reason: 'missing-noun-class' }],
     [{ title: 'Oasis', redirect: 'oasis' }, { kind: 'skipped', reason: 'not-an-entry' }],
     [{ pos: 'noun', lang_code: 'fr' }, { kind: 'bad', reason: 'no word' }],
     [{ word: 'oasis', lang_code: 'fr' }, { kind: 'bad', reason: 'no part of speech' }],

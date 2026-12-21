@@ -1,0 +1,4 @@
+[
+{"id":"de:G-Punkt:noun:m","lemma":"G-Punkt","pos":"noun","gender":"m","forms":{"acc.pl":["G-Punkte"],"acc.sg":["G-Punkt"],"dat.pl":["G-Punkten"],"dat.sg":["G-Punkt"],"gen.pl":["G-Punkte"],"gen.sg":["G-Punkts"],"nom.sg":["G-Punkt"],"pl":["G-Punkte"]},"tags":["strong"]},
+{"id":"de:GPS:noun:n","lemma":"GPS","pos":"noun","gender":"n","forms":{"acc.sg":["GPS"],"dat.sg":["GPS"],"gen.sg":["GPS"],"nom.sg":["GPS"]},"tags":["strong"]}
+]

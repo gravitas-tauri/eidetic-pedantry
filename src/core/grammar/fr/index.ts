@@ -26,7 +26,12 @@ export const french: LanguagePack = {
   code: 'fr',
   fields: [
     { key: 'pos', label: 'Part of speech', choices: { noun: 'Noun', verb: 'Verb', adj: 'Adjective' } },
-    { key: 'gender', label: 'Gender', choices: { m: 'Masculine', f: 'Feminine', mf: 'Masculine or feminine' } },
+    {
+      key: 'gender', label: 'Gender',
+      choices: { m: 'Masculine', f: 'Feminine', mf: 'Masculine or feminine' },
+      abbreviations: { m: 'm.', f: 'f.', mf: 'm./f.' },
+      compatible: (hint, value) => hint === value || hint === 'mf' || value === 'mf',
+    },
     { key: 'number', label: 'Grammatical number', choices: { sg: 'Singular', pl: 'Plural' } },
   ],
   extract,

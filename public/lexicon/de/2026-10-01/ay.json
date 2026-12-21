@@ -1,0 +1,8 @@
+[
+{"id":"de:Ayahuasca:noun:n","lemma":"Ayahuasca","pos":"noun","gender":"n","forms":{"acc.sg":["Ayahuasca"],"dat.sg":["Ayahuasca"],"gen.sg":["Ayahuascas","Ayahuasca"],"nom.sg":["Ayahuasca"]},"tags":["strong"]},
+{"id":"de:Ayghen:noun:n","lemma":"Ayghen","pos":"noun","gender":"n","forms":{"acc.sg":["Ayghen"],"dat.sg":["Ayghen"],"gen.sg":["Ayghens","Ayghen"],"nom.sg":["Ayghen"]},"tags":[]},
+{"id":"de:Ayyubide:noun:m","lemma":"Ayyubide","pos":"noun","gender":"m","forms":{"gen.sg":["Ayyubiden"],"pl":["Ayyubiden"]},"tags":["weak"]},
+{"id":"de:ayurvedisch:adj","lemma":"ayurvedisch","pos":"adj","forms":{"stem":["ayurvedisch"]},"tags":[]},
+{"id":"de:ayurwedisch:adj","lemma":"ayurwedisch","pos":"adj","forms":{"stem":["ayurwedisch"]},"tags":[]},
+{"id":"de:ayyubidisch:adj","lemma":"ayyubidisch","pos":"adj","forms":{"stem":["ayyubidisch"]},"tags":[]}
+]

@@ -1,7 +1,9 @@
 // Import directly because the lexicon index re-exports this grammar pack.
 // noinspection ES6PreferShortImport
-import { lexemeId, type Gender, type PartOfSpeech } from '../../lexicon/lexeme'
+import { lexemeId, type PartOfSpeech } from '../../lexicon/lexeme'
 import type { Conversion } from '../LanguagePack'
+
+type Gender = 'm' | 'f' | 'mf'
 
 const partsOfSpeech: Record<string, PartOfSpeech> = { noun: 'noun', verb: 'verb', adj: 'adj' }
 
@@ -52,7 +54,7 @@ export function fromWiktextract(record: unknown, language: string): Conversion {
   let gender: Gender | undefined
   if (partOfSpeech === 'noun') {
     const found = nounGender(record, senseTags)
-    if (!found) return { kind: 'skipped', reason: 'no-gender' }
+    if (!found) return { kind: 'skipped', reason: 'missing-noun-class' }
     gender = found.gender
     if (found.pluralOnly) tags.push('plural-only')
     for (const form of forms) {

@@ -1,0 +1,5 @@
+[
+{"id":"de:MG:noun:n","lemma":"MG","pos":"noun","gender":"n","forms":{"acc.pl":["MGs","MG"],"acc.sg":["MG"],"dat.pl":["MGs","MG"],"dat.sg":["MG"],"gen.pl":["MGs","MG"],"gen.sg":["MGs","MG"],"nom.sg":["MG"],"pl":["MGs","MG"]},"tags":["strong"]},
+{"id":"de:mGrW:noun:m","lemma":"mGrW","pos":"noun","gender":"m","forms":{"gen.sg":["mGrWs"],"pl":["mGrWe"]},"tags":["strong"]},
+{"id":"de:mgr.:adj","lemma":"mgr.","pos":"adj","forms":{},"tags":[]}
+]

@@ -1,0 +1,6 @@
+[
+{"id":"de:iahen:verb","lemma":"iahen","pos":"verb","forms":{"imp.pres.2.pl":["iaht"],"imp.pres.2.sg":["iah","iahe"],"ind.pres.1.pl":["iahen"],"ind.pres.1.sg":["iahe"],"ind.pres.2.pl":["iaht"],"ind.pres.2.sg":["iahst"],"ind.pres.3.pl":["iahen"],"ind.pres.3.sg":["iaht"],"ind.pret.1.pl":["iahten"],"ind.pret.1.sg":["iahte"],"ind.pret.2.pl":["iahtet"],"ind.pret.2.sg":["iahtest"],"ind.pret.3.pl":["iahten"],"ind.pret.3.sg":["iahte"],"inf":["iahen"],"ptcp.past":["geiaht"],"ptcp.pres":["iahend"],"subj.i.1.pl":["iahen"],"subj.i.1.sg":["iahe"],"subj.i.2.pl":["iahet"],"subj.i.2.sg":["iahest"],"subj.i.3.pl":["iahen"],"subj.i.3.sg":["iahe"],"subj.ii.1.pl":["iahten"],"subj.ii.1.sg":["iahte"],"subj.ii.2.pl":["iahtet"],"subj.ii.2.sg":["iahtest"],"subj.ii.3.pl":["iahten"],"subj.ii.3.sg":["iahte"]},"tags":["aux:haben","weak"]},
+{"id":"de:iamblichisch:adj","lemma":"iamblichisch","pos":"adj","forms":{"strong.nom.m.sg":["iamblichischer"]},"tags":[]},
+{"id":"de:iatrisch:adj","lemma":"iatrisch","pos":"adj","forms":{"stem":["iatrisch"]},"tags":[]},
+{"id":"de:iatrogen:adj","lemma":"iatrogen","pos":"adj","forms":{"stem":["iatrogen"]},"tags":[]}
+]

@@ -1,0 +1,6 @@
+[
+{"id":"de:Higgs-Boson:noun:n","lemma":"Higgs-Boson","pos":"noun","gender":"n","forms":{"gen.sg":["Higgs-Bosons"],"pl":["Higgs-Bosonen"]},"tags":["mixed"]},
+{"id":"de:High-Snobiety:noun:f","lemma":"High-Snobiety","pos":"noun","gender":"f","forms":{"acc.sg":["High-Snobiety"],"dat.sg":["High-Snobiety"],"gen.sg":["High-Snobiety"],"nom.sg":["High-Snobiety"]},"tags":[]},
+{"id":"de:Highlight:noun:n","lemma":"Highlight","pos":"noun","gender":"n","forms":{"acc.pl":["Highlights"],"acc.sg":["Highlight"],"dat.pl":["Highlights"],"dat.sg":["Highlight"],"gen.pl":["Highlights"],"gen.sg":["Highlights"],"nom.sg":["Highlight"],"pl":["Highlights"]},"tags":["strong"]},
+{"id":"de:high:adj","lemma":"high","pos":"adj","forms":{"comp":["higher"],"comp.stem":["higher"],"stem":["high"],"sup":["am highsten"],"sup.stem":["highst"]},"tags":[]}
+]

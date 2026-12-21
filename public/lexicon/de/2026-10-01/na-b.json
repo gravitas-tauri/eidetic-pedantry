@@ -1,0 +1,8 @@
+[
+{"id":"de:Nabatäer:noun:m","lemma":"Nabatäer","pos":"noun","gender":"m","forms":{"acc.pl":["Nabatäer"],"acc.sg":["Nabatäer"],"dat.pl":["Nabatäern"],"dat.sg":["Nabatäer"],"gen.pl":["Nabatäer"],"gen.sg":["Nabatäers"],"nom.sg":["Nabatäer"],"pl":["Nabatäer"]},"tags":["strong"]},
+{"id":"de:Nabe:noun:f","lemma":"Nabe","pos":"noun","gender":"f","forms":{"acc.pl":["Naben"],"acc.sg":["Nabe"],"dat.pl":["Naben"],"dat.sg":["Nabe"],"gen.pl":["Naben"],"gen.sg":["Nabe"],"nom.sg":["Nabe"],"pl":["Naben"]},"tags":[]},
+{"id":"de:Nabel:noun:m","lemma":"Nabel","pos":"noun","gender":"m","forms":{"acc.pl":["Nabel"],"acc.sg":["Nabel"],"dat.pl":["Nabeln"],"dat.sg":["Nabel"],"gen.pl":["Nabel"],"gen.sg":["Nabels"],"nom.sg":["Nabel"],"pl":["Nabel"]},"tags":["strong"]},
+{"id":"de:Nabelschau:noun:f","lemma":"Nabelschau","pos":"noun","gender":"f","forms":{"acc.pl":["Nabelschauen"],"acc.sg":["Nabelschau"],"dat.pl":["Nabelschauen"],"dat.sg":["Nabelschau"],"gen.pl":["Nabelschauen"],"gen.sg":["Nabelschau"],"nom.sg":["Nabelschau"],"pl":["Nabelschauen"]},"tags":[]},
+{"id":"de:Nabelschnur:noun:f","lemma":"Nabelschnur","pos":"noun","gender":"f","forms":{"acc.pl":["Nabelschnüre"],"acc.sg":["Nabelschnur"],"dat.pl":["Nabelschnüren"],"dat.sg":["Nabelschnur"],"gen.pl":["Nabelschnüre"],"gen.sg":["Nabelschnur"],"nom.sg":["Nabelschnur"],"pl":["Nabelschnüre"]},"tags":[]},
+{"id":"de:Näber:noun:m","lemma":"Näber","pos":"noun","gender":"m","forms":{"acc.pl":["Näber"],"acc.sg":["Näber"],"dat.pl":["Näbern"],"dat.sg":["Näber"],"gen.pl":["Näber"],"gen.sg":["Näbers"],"nom.sg":["Näber"],"pl":["Näber"]},"tags":["strong"]}
+]

@@ -24,6 +24,7 @@ import {
   lexiconLanguages,
   LexiconBuilder,
   normaliseLemma,
+  nounClass,
   partitionLexemes,
   serialiseManifest,
   byteLength,
@@ -96,7 +97,7 @@ export async function updateLexicon(options: UpdateOptions): Promise<UpdateResul
   const name = languageName(language) ?? language
   const totalBytes = Object.values(manifest.files).reduce((sum, size) => sum + size, 0)
   log(`${name} lexicon ${version}: ${number(manifest.counts.noun)} nouns, ${number(manifest.counts.verb)} verbs, ${number(manifest.counts.adj)} adjectives in ${number(files.size)} files, ${megabytes(totalBytes)}.`)
-  log(`Skipped: ${describeSkips(read.skipped)}.`)
+  log(`Skipped: ${describeSkips(read.skipped, pack)}.`)
   if (split.length) log(`Split by a third letter: ${split.join(', ')}.`)
   if (read.bad.count) log(`Unreadable lines: ${number(read.bad.count)}. ${read.bad.examples.join('; ')}`)
   if (read.unmapped.size) {
@@ -375,12 +376,15 @@ const skipLabels: Record<SkipReason, string> = {
   'other-part-of-speech': 'other parts of speech',
   'inflected-form': 'inflected-form entries',
   'multi-word': 'phrases',
-  'no-gender': 'nouns with no gender',
+  'missing-noun-class': 'nouns with no class',
   'not-an-entry': 'redirects',
 }
 
-function describeSkips(skipped: ReadonlyMap<SkipReason, number>): string {
-  const parts = (Object.keys(skipLabels) as SkipReason[]).filter((reason) => skipped.get(reason)).map((reason) => `${number(skipped.get(reason)!)} ${skipLabels[reason]}`)
+function describeSkips(skipped: ReadonlyMap<SkipReason, number>, pack: LanguagePack): string {
+  const labels = { ...skipLabels }
+  const field = nounClass(pack)
+  if (field) labels['missing-noun-class'] = 'nouns with no ' + field.label.toLowerCase()
+  const parts = (Object.keys(skipLabels) as SkipReason[]).filter((reason) => skipped.get(reason)).map((reason) => `${number(skipped.get(reason)!)} ${labels[reason]}`)
   return parts.length ? parts.join(', ') : 'nothing'
 }
 

@@ -1,0 +1,5 @@
+[
+{"id":"de:Z.:noun:f","lemma":"Z.","pos":"noun","gender":"f","forms":{},"tags":[]},
+{"id":"de:Z:noun:n","lemma":"Z","pos":"noun","gender":"n","forms":{"acc.pl":["Z","Zs"],"acc.sg":["Z"],"dat.pl":["Z","Zs"],"dat.sg":["Z"],"gen.pl":["Z","Zs"],"gen.sg":["Z"],"nom.sg":["Z"],"pl":["Z","Zs"]},"tags":["strong"]},
+{"id":"de:z:noun:n","lemma":"z","pos":"noun","gender":"n","forms":{"acc.pl":["z","zs"],"acc.sg":["z"],"dat.pl":["z","zs"],"dat.sg":["z"],"gen.pl":["z","zs"],"gen.sg":["z"],"nom.sg":["z"],"pl":["z","zs"]},"tags":["strong"]}
+]
