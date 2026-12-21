@@ -9,8 +9,8 @@ import { checkImport, type LinkPreview } from './linking'
 import { planImport, swapLanguages } from './index'
 import type { ImportRow } from './index'
 import LanguageChoices from '../../shared/LanguageChoices.vue'
-import { DeckConflict } from '../../core/storage'
-import { languages, languageName, samePair, validPair, DEFAULT_DECK_ID, type LanguagePair, type Note } from '../../core/model'
+import { DeckConflict, StaleDeckError, deckNameTaken } from '../../core/storage'
+import { languages, languageName, samePair, validPair, DEFAULT_DECK_ID, type Deck, type LanguagePair, type Note } from '../../core/model'
 import { reportError } from '../../shared/reportError'
 
 type Delimiter = ',' | '\t' | ';'
@@ -23,6 +23,11 @@ const props = defineProps<{
 const bytes = ref<Uint8Array | null>(null)
 const file = ref<FileData | null>(null)
 const existing = ref<readonly Note[]>([])
+const decks = shallowRef<readonly Deck[]>([])
+const destination = ref<string>(DEFAULT_DECK_ID)
+const newName = ref('')
+const selectedDeck = computed(() => decks.value.find(deck => deck.id === destination.value))
+const invalidName = computed(() => !destination.value && (!newName.value.trim() || deckNameTaken(decks.value, newName.value)))
 const deckLanguage = ref<LanguagePair | null>(null)
 const language = ref<LanguagePair>({ targetLanguageCode: '', baseLanguageCode: '' })
 const state = ref<'idle' | 'reading' | 'preview' | 'saving' | 'saved' | 'error'>('idle')
@@ -39,6 +44,7 @@ const checkbox = ref<HTMLInputElement>()
 const confirmButton = ref<HTMLButtonElement>()
 const resultPanel = ref<HTMLElement>()
 const picker = ref<HTMLInputElement>()
+const nameInput = ref<HTMLInputElement>()
 const delimiterSelect = ref<HTMLSelectElement>()
 let request: AbortController | undefined
 
@@ -63,7 +69,10 @@ function reconnect() {
 
 watch(language, cancelCheck, { flush: 'sync' })
 watch(state, (value, previous) => {
-  if (value === 'preview' && previous === 'reading') delimiterSelect.value?.focus()
+  if (value === 'preview' && previous === 'reading') {
+    if (invalidName.value) nameInput.value?.focus()
+    else delimiterSelect.value?.focus()
+  }
   if (value === 'error' || value === 'idle') picker.value?.focus()
 }, { flush: 'post' })
 window.addEventListener('offline', disconnect)
@@ -104,7 +113,14 @@ async function read(delimiter?: Delimiter) {
   try {
     const library = await props.services.storage.readLibrary()
     notes = library.notes
-    currentLanguage = library.decks.find(deck => deck.id === DEFAULT_DECK_ID) ?? null
+    decks.value = library.decks
+    if (destination.value && destination.value !== DEFAULT_DECK_ID && !selectedDeck.value) {
+      destination.value = DEFAULT_DECK_ID
+      message.value = 'Deck unavailable. Check the deck and name.'
+      state.value = 'error'
+      return false
+    }
+    currentLanguage = selectedDeck.value ?? null
   } catch (error) {
     reportError('Load notes for import', error)
     message.value = 'Could not load notes. Please try again.'
@@ -119,7 +135,7 @@ async function read(delimiter?: Delimiter) {
       state.value = 'error'
       return false
     }
-    existing.value = notes.filter(note => note.deckId === DEFAULT_DECK_ID)
+    existing.value = notes.filter(note => note.deckId === destination.value)
     deckLanguage.value = currentLanguage
     file.value = parsed
     language.value = currentLanguage ? { targetLanguageCode: currentLanguage.targetLanguageCode, baseLanguageCode: currentLanguage.baseLanguageCode } : pair ?? { targetLanguageCode: '', baseLanguageCode: '' }
@@ -137,6 +153,7 @@ async function choose(event: Event) {
   const selected = (event.target as HTMLInputElement).files?.[0]
   if (!selected) return
   bytes.value = null
+  file.value = null
   state.value = 'reading'
   try {
     bytes.value = new Uint8Array(await selected.arrayBuffer())
@@ -149,7 +166,7 @@ async function choose(event: Event) {
 }
 
 async function save() {
-  if (checking.value || !props.services || !plan.value || !validPair(language.value) || !plan.value.notes.length || state.value !== 'preview') return
+  if (invalidName.value || checking.value || !props.services || !plan.value || !validPair(language.value) || !plan.value.notes.length || state.value !== 'preview') return
   const current = plan.value
   const links = preview.value
   const selectedLanguage = language.value
@@ -161,7 +178,10 @@ async function save() {
       targetText: row.targetText, grammar: row.grammar, meaning: row.meaning, context: row.context ?? '', source: row.source ?? '',
       tags: row.tags, check: links?.checks.get(row.number),
     }))
-    await addNotes(inputs, props.services)
+    const deck = selectedDeck.value
+    await addNotes(inputs, props.services, !destination.value
+      ? { kind: 'new', name: newName.value }
+      : deck ? { kind: 'existing', deck } : undefined)
     result.value = { linked: links?.linked, added: current.notes.length, duplicates: current.duplicates, problems: current.problems.length }
     state.value = 'saved'
     cancelCheck()
@@ -169,6 +189,10 @@ async function save() {
     resultPanel.value?.focus()
   } catch (error) {
     message.value = ''
+    if (error instanceof StaleDeckError) {
+      if (await read(file.value?.delimiter)) message.value = 'Deck unavailable. Check the deck and name.'
+      return
+    }
     if (error instanceof DeckConflict) {
       if (await read(file.value?.delimiter)) message.value = 'Deck languages were chosen in another window. Check the updated preview.'
       return
@@ -182,6 +206,8 @@ async function save() {
 }
 
 function reset() {
+  if (!destination.value) destination.value = DEFAULT_DECK_ID
+  newName.value = ''
   cancelCheck()
   bytes.value = null
   file.value = null
@@ -196,6 +222,40 @@ function reset() {
     or use two language codes or names such as fr,de or French,German.
     App note files are also supported. Files stay on this device.
   </p>
+  <div
+    v-if="bytes && state !== 'saved'"
+    class="form-panel"
+  >
+    <label>Deck
+      <select
+        v-model="destination"
+        aria-label="Deck"
+        :disabled="state === 'reading' || state === 'saving'"
+        @change="read(file?.delimiter)"
+      >
+        <option :value="DEFAULT_DECK_ID">Default</option>
+        <option
+          v-for="deck in decks.filter(item => item.id !== DEFAULT_DECK_ID)"
+          :key="deck.id"
+          :value="deck.id"
+        >
+          {{ deck.name }}
+        </option>
+        <option value="">New deck</option>
+      </select>
+    </label>
+    <label v-if="!destination">Deck name
+      <input
+        ref="nameInput"
+        v-model="newName"
+        required
+        :disabled="state === 'saving'"
+        :aria-invalid="invalidName"
+        aria-describedby="deck-name-help"
+      >
+      <span id="deck-name-help">{{ newName.trim() && invalidName ? 'Choose a different deck name.' : 'Use a unique name other than Default.' }}</span>
+    </label>
+  </div>
   <div aria-live="polite">
     <p v-if="state === 'reading'">
       Reading file…
@@ -316,7 +376,7 @@ function reset() {
         ref="confirmButton"
         type="button"
         class="button-primary"
-        :disabled="checking || !validPair(language)"
+        :disabled="invalidName || checking || !validPair(language)"
         @click="save"
       >
         Import {{ plan.notes.length }} notes<span v-if="plan.problems.length">, skip {{ plan.problems.length }} rows</span>

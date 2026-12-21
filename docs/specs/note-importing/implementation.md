@@ -1,6 +1,6 @@
 # Note import: implementation notes
 
-Status: current for [BUG-03 #106](https://github.com/gravitas-tauri/eidetic-pedantry/issues/106) and [UC-41 #102](https://github.com/gravitas-tauri/eidetic-pedantry/issues/102). Ordinary import covers [UC-05 #30](https://github.com/gravitas-tauri/eidetic-pedantry/issues/30). This is a companion to the [functional specification](behaviour.md).
+Status: current for [#116](https://github.com/gravitas-tauri/eidetic-pedantry/issues/116), [BUG-03 #106](https://github.com/gravitas-tauri/eidetic-pedantry/issues/106) and [UC-41 #102](https://github.com/gravitas-tauri/eidetic-pedantry/issues/102). Ordinary import covers [UC-05 #30](https://github.com/gravitas-tauri/eidetic-pedantry/issues/30). This is a companion to the [functional specification](behaviour.md).
 
 ## Boundaries
 
@@ -42,9 +42,9 @@ The existing notes come from one `Storage.readLibrary()` call when the file is r
 
 `addNotes(inputs, services)` in `capture` saves a batch; `addNote` calls it with one input so that there is one event-building path:
 
-1. Build the provisional deck and each note and recognition card in file order. Assign sorted event IDs and copy grammar and tags from planned rows.
+1. Build the provisional deck for Default, the selected ID or a fresh ID with the trimmed name and each note and recognition card in file order. Assign sorted event IDs and copy grammar and tags from planned rows.
 2. For J2, map results to the assigned note IDs. Emit `noteLinked` with `side: 'target'` and `via: 'import'` after each corresponding note and card. Collect saved lexemes by ID and versioned checks for every looked-up word so offline changes and confirmation work without another lookup.
-3. Call `appendEvents` once with the expected pair. The adapter replays the stored log under its write lock, reuses a matching deck and rejects a conflict.
+3. Call `appendEvents` once with the expected pair. The adapter replays the stored log under its write lock, checks the selected ID and pair, rejects missing existing decks and validates named creation with the deck command rules (J1, E3).
 4. Set a common timestamp later than the log maximum as needed. Validate by replaying the combined log before committing. Replay derives initial schedules. Commit events, saved lexemes and checks together in IndexedDB. Stage all three before publishing in memory. Preserve newer saved lexemes and roll back all writes on error.
 
 For N notes and L links the batch adds 2N + L events (and one for a new deck). Later reads replay them; see the [scheduling spec](../scheduling/implementation.md) on replay cost.
@@ -67,6 +67,6 @@ Keep [import behaviour](behaviour.md) and [linking J4](../linking-notes-to-lexem
 - **Parsing:** each delimiter; quoting, line breaks and doubled quotes; LF and CRLF; bare carriage return; unterminated and stray quotes with the right row number.
 - **Layouts (17–19):** role and language orders, codes and names, alias collisions, mixed headers, deck mismatch, swap, cancellation and save; header matching by case and space; missing and repeated columns; short and long rows; a `writeNotes` file in both delimiters; each kind of structural fault in an app file.
 - **Planning:** valid, problem and duplicate precedence; NFC; first row wins; existing notes; language changes.
-- **Saving:** one `appendEvents` call; file order; each note before its card; atomic failure; deck language conflict; new IDs; tags kept. Run the same tests on the memory adapter and on concurrent IndexedDB connections.
+- **Saving:** destination switching, scoped duplicates, deleted decks and concurrent name collisions (8a–8b); one `appendEvents` call; file order; each note before its card; atomic failure; deck language conflict; new IDs; tags kept. Run the same tests on the memory adapter and on concurrent IndexedDB connections.
 - **Page:** each state, keyboard use, announcements, and recovery after a conflict.
 - **Size:** a 5,000-row file in a real browser or `fake-indexeddb`, checking the time taken and that the main thread stays responsive.

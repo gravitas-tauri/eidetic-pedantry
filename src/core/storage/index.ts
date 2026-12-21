@@ -124,7 +124,7 @@ export interface Storage {
   appendEvent(event: Event): Promise<void>
   /** Append atomically. Capture supplies its expected pair and a provisional
    * deck creation as the first event, omitted when a matching deck exists. */
-  appendEvents(events: readonly Event[], capturePair?: LanguagePair, lexicon?: ImportLexiconData): Promise<void>
+  appendEvents(events: readonly Event[], capturePair?: CapturePair, lexicon?: ImportLexiconData): Promise<void>
   appendDeckChange(command: DeckCommand, eventId: string, now: string): Promise<void>
   /** Atomically append an edit if the complete current note matches expected. */
   appendNoteEdit(expected: Note, edited: Note, eventId: string, now: string): Promise<void>
@@ -163,23 +163,32 @@ export interface PurgeableStorage extends Storage {
   purge(): Promise<void>
 }
 
+export type CapturePair = LanguagePair & { destination?: 'existing' | 'new' }
+
 export class DeckConflict extends Error {
   constructor(readonly deck: Deck) {
-    super('Languages must match the default deck')
+    super('Languages must match the selected deck')
   }
 }
 
 /** Recheck the capture snapshot under the adapter's exclusive write lock. */
-export function prepareAppend(log: readonly Event[], batch: readonly Event[], scheduler: Scheduler, pair?: LanguagePair) {
+export function prepareAppend(log: readonly Event[], batch: readonly Event[], scheduler: Scheduler, pair?: CapturePair) {
   let pending = batch
   if (pair) {
-    const deck = reduceEvents(log, scheduler).decks.find(item => item.id === DEFAULT_DECK_ID)
-    if (deck && !samePair(deck, pair)) throw new DeckConflict(deck)
     const creation = batch[0]
-    if (creation?.type !== 'deckChanged' || creation.deck.id !== DEFAULT_DECK_ID || !samePair(creation.deck, pair)) {
-      throw new Error('Expected a matching default deck')
+    if (creation?.type !== 'deckChanged' || !samePair(creation.deck, pair) ||
+        (!pair.destination && creation.deck.id !== DEFAULT_DECK_ID)) {
+      throw new Error('Expected a matching deck')
     }
-    if (deck) pending = batch.slice(1)
+    if (pair.destination === 'new') {
+      const checked = prepareDeckChange(log, { kind: 'create', deck: creation.deck }, creation.id, creation.timestamp, scheduler)
+      pending = [{ ...checked, timestamp: creation.timestamp }, ...batch.slice(1)]
+    } else {
+      const deck = reduceEvents(log, scheduler).decks.find(item => item.id === creation.deck.id)
+      if (!deck && pair.destination === 'existing') throw new StaleDeckError()
+      if (deck && !samePair(deck, pair)) throw new DeckConflict(deck)
+      if (deck) pending = batch.slice(1)
+    }
     const latest = log.reduce((max, event) => event.timestamp > max ? event.timestamp : max, '')
     if (pending.length && latest >= pending[0]!.timestamp) {
       if (latest === '9999-12-31T23:59:59.999Z') throw new Error('Cannot advance event timestamp')
