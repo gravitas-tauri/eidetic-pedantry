@@ -71,6 +71,12 @@ it('keeps blocked deletion pending, ignores repeats and focuses completion', asy
   await flush()
   expect(element.textContent).toContain('Local data removed from this device.')
   expect(document.activeElement?.textContent).toContain('Local data removed')
+  const links = element.querySelectorAll<HTMLAnchorElement>('nav[aria-label="After removing local data"] a')
+  expect(Array.from(links, link => [link.textContent, link.getAttribute('href')])).toEqual([
+    ['Study', router.resolve({ name: 'study' }).href],
+    ['Import notes', router.resolve({ name: 'note-import' }).href],
+    ['Restore backup', router.resolve({ name: 'restore' }).href],
+  ])
 })
 
 it('requires a new confirmation after deletion fails', async () => {

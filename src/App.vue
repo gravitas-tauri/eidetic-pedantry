@@ -223,9 +223,23 @@ async function retry() {
         >
           Local data removed from this device.
         </p>
-        <RouterLink :to="{ name: 'study' }">Study</RouterLink>
-        <RouterLink :to="{ name: 'note-import' }">Import notes</RouterLink>
-        <RouterLink :to="{ name: 'restore' }">Restore backup</RouterLink>
+        <nav
+          class="form-actions"
+          aria-label="After removing local data"
+        >
+          <RouterLink
+            class="button"
+            :to="{ name: 'study' }"
+          >Study</RouterLink>
+          <RouterLink
+            class="button"
+            :to="{ name: 'note-import' }"
+          >Import notes</RouterLink>
+          <RouterLink
+            class="button"
+            :to="{ name: 'restore' }"
+          >Restore backup</RouterLink>
+        </nav>
       </template>
     </section>
     <div
