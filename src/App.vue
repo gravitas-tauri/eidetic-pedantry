@@ -35,6 +35,7 @@ const title = computed(() => {
 })
 
 function invalidate() {
+  services.value?.lexicons?.stop()
   services.value = null
   invalidated.value = true
 }
@@ -42,6 +43,7 @@ function invalidate() {
 async function openStorage() {
   try {
     services.value = await createServices(invalidate)
+    void services.value.lexicons?.check()
     incompatible.value = false
     storageError.value = false
   } catch (cause) {

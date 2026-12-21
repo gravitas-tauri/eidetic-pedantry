@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { inject } from 'vue'
+import { servicesKey } from './providers'
 /* global __BUILD_TIMESTAMP__ */
 import AppIcon from '../shared/ui/AppIcon.vue'
 import type { IconName } from '../shared/ui/AppIcon.vue'
 
+const lexicons = inject(servicesKey)?.value?.lexicons
 const buildTimestamp = __BUILD_TIMESTAMP__
 
 const tools: readonly { to: string, icon: IconName, title: string, description: string, danger?: true }[] = [
@@ -39,6 +42,40 @@ const tools: readonly { to: string, icon: IconName, title: string, description: 
       </RouterLink>
     </li>
   </ul>
+  <section
+    v-if="lexicons && (lexicons.statuses.length || lexicons.failed)"
+    class="panel"
+    aria-labelledby="lexicons-heading"
+  >
+    <h2
+      id="lexicons-heading"
+      class="panel-heading"
+    >
+      Lexicons
+    </h2>
+    <div role="status">
+      <p v-if="lexicons.failed">
+        Could not check local lexicon data. Try again.
+      </p>
+      <div
+        v-for="item in lexicons.statuses"
+        :key="item.language"
+      >
+        <p>{{ item.name }}: {{ item.updated ? 'updated to ' : '' }}{{ item.version ? item.version + '. ' : '' }}{{ lexicons.busy ? 'Checking…' : item.message }}</p>
+        <p class="muted">
+          {{ item.credit }}
+        </p>
+      </div>
+    </div>
+    <button
+      type="button"
+      class="button"
+      :aria-disabled="lexicons.busy"
+      @click="lexicons.check()"
+    >
+      Check now
+    </button>
+  </section>
   <p class="muted build">
     Build: <time :datetime="buildTimestamp">{{ buildTimestamp }}</time>
   </p>

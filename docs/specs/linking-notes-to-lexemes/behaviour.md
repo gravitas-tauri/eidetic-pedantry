@@ -152,6 +152,8 @@ flowchart TD
 2. **App** refreshes the 61 saved lexemes from the new files and re-checks the 22 notes that had no match.
 3. **App** shows on Data, under "Lexicons": "French: updated to 2027-04-01. 2 linked words changed. 1 more note can be linked."
 
+Data lists each supported target language under “Lexicons” with the Wiktionary credit and **Check now**. The result stays visible for the session. While a check runs, the button stays in place and ignores repeat presses. A first failed check shows “Could not check for updates.” without a version when none is known.
+
 **End.** Saved lexemes and checks use `2027-04-01`. Links, notes and the event log are unchanged.
 
 **Paths that leave this journey.** E14 (J6.2), E15 (J6.1–J6.2).
@@ -342,7 +344,7 @@ Before matching, the target text is cleaned. The rules for each language are par
 - Annotations in brackets are removed and kept as hints.
 - *qn*, *qc* and *qn/qc* mark a verb.
 - For *a/b*, the first word is used.
-- Anything still containing a space or `...` is not a word and is never checked.
+- Anything still containing a space or `...` is not a word and is never looked up. When an edit turns a word into a phrase, the next successful check discards its old candidates.
 - Matching is exact on the cleaned lemma, ignoring case and accents. Hints rank the choices and preselect one; they never hide a choice.
 
 ### Link states
