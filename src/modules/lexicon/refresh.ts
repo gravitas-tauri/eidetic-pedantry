@@ -1,12 +1,10 @@
 import { canonicalLexeme, cleaningRules } from '../../core/lexicon'
 import type { Note } from '../../core/model'
 import type { Lexicon } from '../../core/ports/Lexicon'
-import type { LexiconStore } from '../../core/ports/LexiconStore'
+import type { LexiconStore, RefreshCounts } from '../../core/ports/LexiconStore'
 
-export interface RefreshResult {
+export interface RefreshResult extends RefreshCounts {
   complete: boolean
-  changed: number
-  newlyMatched: number
 }
 
 /** A file failure leaves its records untouched. Completed transactions survive a retry. */

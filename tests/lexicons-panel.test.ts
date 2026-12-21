@@ -21,6 +21,7 @@ async function mount(targetLanguageCode: string) {
   const lexicon = fetchLexicon({ baseUrl: '/', online, fetch, reportError: vi.fn() })
   const storage = { readLibrary: async () => ({ decks: [makeDeck({ targetLanguageCode })], cards: [], notes: [] }) }
   const store = {
+    recordRefresh: async () => ({ changed: 0, newlyMatched: 0 }),
     checks: async () => new Map(), savedLexemes: async () => [], saveCheck: vi.fn(), discardCheck: vi.fn(), saveLexeme: vi.fn(),
   }
   const lexicons = backgroundChecks(storage, store, lexicon)

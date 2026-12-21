@@ -11,10 +11,10 @@ const old = '2026-10-01'
 const current = '2027-04-01'
 const oasis = makeLexeme({ forms: { pl: ['oasis'] } })
 
-function manifest(version: string) {
+function manifest(version: string, files: Record<string, number> = { oa: 150 }) {
   return Response.json({
     language: 'fr', version, source: 'test', licence: 'Wiktionary contributors ' + version,
-    counts: { noun: 1, verb: 0, adj: 0 }, files: { oa: 150 }, split: [],
+    counts: { noun: Object.keys(files).length, verb: 0, adj: 0 }, files, split: [],
   })
 }
 
@@ -123,6 +123,74 @@ it('rechecks edits, drops old candidates for phrases and leaves the event log al
     expect((await store.checks()).get('n')?.candidateIds).toEqual([oasis.id])
     expect(fetch).toHaveBeenCalledTimes(2)
     expect(await storage.readEvents()).toHaveLength(5)
+  } finally {
+    services.closeStorage?.()
+  }
+})
+
+it.each(['Check now', 'reopen', 'new version'])('reports earlier changes once for the same update via %s', async retry => {
+  const { services, storage, store, background, fetch, idle } = await setup()
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const book = makeLexeme({ lemma: 'livre', gender: 'm' })
+  const files = { li: 120, oa: 150 }
+  const next = retry === 'new version' ? '2027-05-01' : current
+  let active = services
+  try {
+    await store.saveLexeme({ lexeme: { ...book, forms: {} }, version: old, inLexicon: true })
+    await store.saveLexeme({ lexeme: oasis, version: old, inLexicon: true })
+    fetch.mockResolvedValueOnce(manifest(current, files))
+      .mockResolvedValueOnce(Response.json([book]))
+      .mockResolvedValueOnce(new Response(null, { status: 500 }))
+      .mockResolvedValueOnce(manifest(next, files))
+    if (next !== current) fetch.mockResolvedValueOnce(Response.json([book]))
+    fetch.mockResolvedValueOnce(Response.json([oasis])).mockResolvedValueOnce(manifest(next, files))
+    await storage.appendEvent(makeDeckEvent())
+    await idle()
+    expect(background.statuses[0]?.message).toBe('Could not check for updates.')
+    expect((await store.savedLexemes()).map(item => item.version)).toEqual([current, old])
+    if (retry === 'reopen') {
+      services.closeStorage?.()
+      active = await createServices()
+    }
+    const checker = active.lexicons!
+    await checker.check()
+    expect(checker.statuses[0]).toMatchObject({
+      version: next,
+      message: next === current ? '1 linked word changed. 0 more notes can be linked.' : 'Up to date.',
+    })
+    await checker.check()
+    expect(checker.statuses[0]?.message).toBe('Up to date.')
+    expect(await active.storage.readSettings()).toEqual({})
+  } finally {
+    active.closeStorage?.()
+  }
+})
+
+it('combines newly matched notes from both sides of a failed download', async () => {
+  const { services, storage, store, background, fetch, idle } = await setup()
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const book = makeLexeme({ lemma: 'livre', gender: 'm' })
+  const files = { li: 120, oa: 150 }
+  try {
+    fetch.mockResolvedValueOnce(manifest(old, { zz: 100 }))
+    await storage.appendEvents([
+      makeDeckEvent(),
+      ...makeNoteEvents({ note: { targetText: 'livre' } }),
+      ...makeNoteEvents({
+        note: { id: 'n2', targetText: 'oasis' }, card: { id: 'c2' }, noteEventId: '3', cardEventId: '4',
+      }),
+    ])
+    await idle()
+    expect([...await store.checks()].map(([, check]) => check.candidateIds)).toEqual([[], []])
+    fetch.mockResolvedValueOnce(manifest(current, files))
+      .mockResolvedValueOnce(Response.json([book]))
+      .mockResolvedValueOnce(new Response(null, { status: 500 }))
+      .mockResolvedValueOnce(manifest(current, files))
+      .mockResolvedValueOnce(Response.json([oasis]))
+    await background.check()
+    expect(background.statuses[0]?.message).toBe('Could not check for updates.')
+    await background.check()
+    expect(background.statuses[0]?.message).toContain('2 more notes can be linked.')
   } finally {
     services.closeStorage?.()
   }

@@ -279,7 +279,7 @@ Data lists each supported target language under “Lexicons” with the Wiktiona
 - **Branches from:** J6.1–J6.2. **When:** The device is offline, or a manifest or file cannot be fetched.
 - **Path:**
   1. **App** keeps every saved lexeme and its version. Data shows "French: 2026-10-01. Could not check for updates." with **Check now**.
-- **Ends:** J6.1 at the next online start, or after **Check now**. Lexemes already refreshed keep their new version.
+- **Ends:** J6.1 at the next online start, or after **Check now**. Lexemes already refreshed keep their new version. The final counts include changes saved on earlier attempts for the same language and version. A different version starts its own counts.
 
 ### E16: Linked word not found
 
@@ -402,7 +402,7 @@ For each row of a sample CSV, the coverage check cleans `fr` and looks it up. It
 | 14 | E8, E9 | A failing write, or a link changed in another window, saves nothing and keeps or refreshes the shown state. |
 | 15 | E10, E11 | Undo after Link and after Not this word restores the previous state. A declined note is not offered again until Find a word. |
 | 16 | E13, E14, E16 | Each case keeps the link, shows the message and lists the note under "Check links". |
-| 17 | E15 | A refresh that fails part-way keeps old versions where not refreshed and finishes at the next online start. |
+| 17 | E15 | A refresh that fails part-way keeps old versions where not refreshed and finishes at the next online start. Retrying through **Check now** or reopening includes earlier changes once, even when the remaining words are unchanged. |
 | 18 | E17 | A Spanish deck shows no linking anywhere. |
 
 ## Open questions

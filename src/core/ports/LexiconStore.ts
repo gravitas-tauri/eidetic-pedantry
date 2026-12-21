@@ -12,7 +12,14 @@ export interface LexiconCheck {
   candidateIds: string[]
 }
 
+export interface RefreshCounts {
+  changed: number
+  newlyMatched: number
+}
+
 export interface LexiconStore {
+  /** Accumulate deferred attempts and consume the totals on completion. */
+  recordRefresh(language: string, version: string, result: RefreshCounts & { complete: boolean }): Promise<RefreshCounts>
   savedLexemes(): Promise<SavedLexeme[]>
   checks(): Promise<Map<string, LexiconCheck>>
   /** False means another window has already written a newer version. */

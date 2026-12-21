@@ -1,7 +1,7 @@
 import { reduceEvents, type Event } from '../../core/events'
 import { cleaningRules, type CleanedText } from '../../core/lexicon'
 import type { Scheduler } from '../../core/scheduler'
-import type { LexiconCheck, LexiconStore, SavedLexeme } from '../../core/ports/LexiconStore'
+import type { LexiconCheck, LexiconStore, RefreshCounts, SavedLexeme } from '../../core/ports/LexiconStore'
 
 const saved = 'savedLexemes'
 const checks = 'lexiconChecks'
@@ -11,7 +11,7 @@ export function upgradeLexiconStores(db: IDBDatabase) {
   db.createObjectStore(checks)
 }
 
-export function createLexiconStore(db: IDBDatabase, events: string, scheduler: Scheduler): LexiconStore {
+export function createLexiconStore(db: IDBDatabase, events: string, settings: string, scheduler: Scheduler): LexiconStore {
   // The log is append-only. Check its length under the write lock so a batch
   // of lookups can reuse one projection until any window commits an event.
   let snapshot: { count: number, inputs: Map<string, CleanedText> } | undefined
@@ -67,6 +67,32 @@ export function createLexiconStore(db: IDBDatabase, events: string, scheduler: S
   }
 
   return {
+    recordRefresh(language, version, { changed, newlyMatched, complete }) {
+      // Only incomplete updates need a record. Use a separate key so pending
+      // counts survive reopening without entering settings exports.
+      const key = ['lexiconRefresh', language]
+      return new Promise((resolve, reject) => {
+        const transaction = db.transaction(settings, 'readwrite')
+        const store = transaction.objectStore(settings)
+        const read = store.get(key)
+        const totals = { changed, newlyMatched }
+        read.onsuccess = () => {
+          const pending: (RefreshCounts & { version: string }) | undefined = read.result
+          if (pending && pending.version > version) return
+          if (pending?.version === version) {
+            totals.changed += pending.changed
+            totals.newlyMatched += pending.newlyMatched
+          }
+          if (!complete && (totals.changed || totals.newlyMatched)) {
+            store.put({ version, ...totals }, key)
+          } else if (pending) {
+            store.delete(key)
+          }
+        }
+        transaction.oncomplete = () => resolve(totals)
+        transaction.onabort = () => reject(transaction.error ?? new Error('Lexicon refresh count write aborted'))
+      })
+    },
     savedLexemes() {
       return new Promise((resolve, reject) => {
         const transaction = db.transaction(saved)

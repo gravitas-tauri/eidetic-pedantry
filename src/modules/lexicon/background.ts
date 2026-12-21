@@ -58,12 +58,15 @@ export function backgroundChecks(storage: Pick<Storage, 'readLibrary'>, store: L
       const index = lexicon.currentManifest(language)
       if (!index || (status.version && index.version < status.version)) return defer(status)
       const result = await refreshLexicon(language, index.version, notes, lexicon, store)
+      const counts = updating || pass > 0
+        ? await store.recordRefresh(language, index.version, result)
+        : result
       if (!result.complete) {
         if (lexicon.currentManifest(language)?.version !== index.version) continue
         return defer(status)
       }
       if (updating || pass > 0) {
-        const { changed, newlyMatched } = result
+        const { changed, newlyMatched } = counts
         status.updated = !!status.version && status.version < index.version
         status.message = changed || newlyMatched
           ? `${changed} linked word${changed === 1 ? '' : 's'} changed. ${newlyMatched} more note${newlyMatched === 1 ? '' : 's'} can be linked.`
