@@ -1,0 +1,5 @@
+[
+{"id":"fr:NP-complet:adj","lemma":"NP-complet","pos":"adj","forms":{"f.pl":["NP-complètes"],"f.sg":["NP-complète"],"m.pl":["NP-complets"]},"tags":[]},
+{"id":"fr:NP-complétude:noun:f","lemma":"NP-complétude","pos":"noun","gender":"f","forms":{},"tags":[]},
+{"id":"fr:NP-difficile:adj","lemma":"NP-difficile","pos":"adj","forms":{"pl":["NP-difficiles"]},"tags":[]}
+]

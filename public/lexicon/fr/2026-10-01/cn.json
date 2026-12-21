@@ -1,0 +1,8 @@
+[
+{"id":"fr:c*nnard:noun:m","lemma":"c*nnard","pos":"noun","gender":"m","forms":{"pl":["c*nnards"]},"tags":[]},
+{"id":"fr:cnidaire:noun:m","lemma":"cnidaire","pos":"noun","gender":"m","forms":{"pl":["cnidaires"]},"tags":[]},
+{"id":"fr:cnidoblaste:noun:m","lemma":"cnidoblaste","pos":"noun","gender":"m","forms":{"pl":["cnidoblastes"]},"tags":[]},
+{"id":"fr:cnidoblastique:adj","lemma":"cnidoblastique","pos":"adj","forms":{"pl":["cnidoblastiques"]},"tags":[]},
+{"id":"fr:cnoïdal:adj","lemma":"cnoïdal","pos":"adj","forms":{"f.pl":["cnoïdales"],"f.sg":["cnoïdale"],"m.pl":["cnoïdaux"]},"tags":[]},
+{"id":"fr:cnémide:noun:f","lemma":"cnémide","pos":"noun","gender":"f","forms":{"pl":["cnémides"]},"tags":[]}
+]

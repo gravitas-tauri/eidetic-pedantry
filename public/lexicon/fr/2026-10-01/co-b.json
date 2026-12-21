@@ -1,0 +1,15 @@
+[
+{"id":"fr:cobaea:noun:f","lemma":"cobaea","pos":"noun","gender":"f","forms":{"pl":["cobaeas"]},"tags":[]},
+{"id":"fr:cobalt:noun:m","lemma":"cobalt","pos":"noun","gender":"m","forms":{"pl":["cobalts"]},"tags":[]},
+{"id":"fr:cobalticinium:noun:m","lemma":"cobalticinium","pos":"noun","gender":"m","forms":{"pl":["cobalticiniums"]},"tags":[]},
+{"id":"fr:cobaltide:noun:m","lemma":"cobaltide","pos":"noun","gender":"m","forms":{"pl":["cobaltides"]},"tags":[]},
+{"id":"fr:cobaltocène:noun:m","lemma":"cobaltocène","pos":"noun","gender":"m","forms":{"pl":["cobaltocènes"]},"tags":[]},
+{"id":"fr:cobaltothérapie:noun:f","lemma":"cobaltothérapie","pos":"noun","gender":"f","forms":{"pl":["cobaltothérapies"]},"tags":[]},
+{"id":"fr:cobaye:noun:m","lemma":"cobaye","pos":"noun","gender":"m","forms":{"pl":["cobayes"]},"tags":[]},
+{"id":"fr:cobaye:noun:mf","lemma":"cobaye","pos":"noun","gender":"mf","forms":{"pl":["cobayes"]},"tags":[]},
+{"id":"fr:cobelligérance:noun:f","lemma":"cobelligérance","pos":"noun","gender":"f","forms":{"pl":["cobelligérances"]},"tags":[]},
+{"id":"fr:cobelligérant:adj","lemma":"cobelligérant","pos":"adj","forms":{"f.pl":["cobelligérantes"],"f.sg":["cobelligérante"],"m.pl":["cobelligérants"]},"tags":[]},
+{"id":"fr:cobelligérant:noun:m","lemma":"cobelligérant","pos":"noun","gender":"m","forms":{"pl":["cobelligérants"]},"tags":[]},
+{"id":"fr:cobra:noun:m","lemma":"cobra","pos":"noun","gender":"m","forms":{"pl":["cobras"]},"tags":[]},
+{"id":"fr:cobée:noun:f","lemma":"cobée","pos":"noun","gender":"f","forms":{"pl":["cobées"]},"tags":[]}
+]

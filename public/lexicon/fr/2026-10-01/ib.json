@@ -1,0 +1,16 @@
+[
+{"id":"fr:Ibère:noun:mf","lemma":"Ibère","pos":"noun","gender":"mf","forms":{"pl":["Ibères"]},"tags":[]},
+{"id":"fr:Ibérien:noun:m","lemma":"Ibérien","pos":"noun","gender":"m","forms":{"pl":["Ibériens"]},"tags":[]},
+{"id":"fr:ibadisme:noun:m","lemma":"ibadisme","pos":"noun","gender":"m","forms":{"pl":["ibadismes"]},"tags":[]},
+{"id":"fr:ibadite:adj","lemma":"ibadite","pos":"adj","forms":{"pl":["ibadites"]},"tags":[]},
+{"id":"fr:ibadite:noun:mf","lemma":"ibadite","pos":"noun","gender":"mf","forms":{"pl":["ibadites"]},"tags":[]},
+{"id":"fr:ibijau:noun:m","lemma":"ibijau","pos":"noun","gender":"m","forms":{"pl":["ibijaux"]},"tags":[]},
+{"id":"fr:ibis:noun:m","lemma":"ibis","pos":"noun","gender":"m","forms":{"pl":["ibis"]},"tags":[]},
+{"id":"fr:ibuprofène:noun:m","lemma":"ibuprofène","pos":"noun","gender":"m","forms":{"pl":["ibuprofènes"]},"tags":[]},
+{"id":"fr:ibère:adj","lemma":"ibère","pos":"adj","forms":{"pl":["ibères"]},"tags":[]},
+{"id":"fr:ibéride:noun:f","lemma":"ibéride","pos":"noun","gender":"f","forms":{"pl":["ibérides"]},"tags":[]},
+{"id":"fr:ibérien:adj","lemma":"ibérien","pos":"adj","forms":{"f.pl":["ibériennes"],"f.sg":["ibérienne"],"m.pl":["ibériens"]},"tags":[]},
+{"id":"fr:ibérique:adj","lemma":"ibérique","pos":"adj","forms":{"pl":["ibériques"]},"tags":[]},
+{"id":"fr:ibéro-américain:adj","lemma":"ibéro-américain","pos":"adj","forms":{"f.pl":["ibéro-américaines"],"f.sg":["ibéro-américaine"],"m.pl":["ibéro-américains"]},"tags":[]},
+{"id":"fr:ibéromaurusien:adj","lemma":"ibéromaurusien","pos":"adj","forms":{"f.pl":["ibéromaurusiennes"],"f.sg":["ibéromaurusienne"],"m.pl":["ibéromaurusiens"]},"tags":[]}
+]

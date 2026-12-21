@@ -1,0 +1,11 @@
+[
+{"id":"fr:wheeling:noun:m","lemma":"wheeling","pos":"noun","gender":"m","forms":{"pl":["wheelings"]},"tags":[]},
+{"id":"fr:whig:noun:m","lemma":"whig","pos":"noun","gender":"m","forms":{"pl":["whigs"]},"tags":[]},
+{"id":"fr:whippin:noun:m","lemma":"whippin","pos":"noun","gender":"m","forms":{"pl":["whippins"]},"tags":[]},
+{"id":"fr:whippin:verb","lemma":"whippin","pos":"verb","forms":{},"tags":[]},
+{"id":"fr:whiskey:noun:m","lemma":"whiskey","pos":"noun","gender":"m","forms":{"pl":["whiskeys"]},"tags":[]},
+{"id":"fr:whisky:noun:m","lemma":"whisky","pos":"noun","gender":"m","forms":{"pl":["whiskies","whiskys"]},"tags":[]},
+{"id":"fr:whist:noun:m","lemma":"whist","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:white-spirit:noun:m","lemma":"white-spirit","pos":"noun","gender":"m","forms":{"pl":["white-spirit"]},"tags":[]},
+{"id":"fr:whitmanien:adj","lemma":"whitmanien","pos":"adj","forms":{"f.pl":["whitmaniennes"],"f.sg":["whitmanienne"],"m.pl":["whitmaniens"]},"tags":[]}
+]

@@ -1,0 +1,11 @@
+[
+{"id":"fr:Aymara:noun:mf","lemma":"Aymara","pos":"noun","gender":"mf","forms":{"pl":["Aymaras"]},"tags":[]},
+{"id":"fr:ayahuasca:noun:m","lemma":"ayahuasca","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:ayant:noun:m","lemma":"ayant","pos":"noun","gender":"m","forms":{"pl":["ayants"]},"tags":[]},
+{"id":"fr:ayatollah:noun:m","lemma":"ayatollah","pos":"noun","gender":"m","forms":{"pl":["ayatollahs"]},"tags":[]},
+{"id":"fr:ayez:verb","lemma":"ayez","pos":"verb","forms":{},"tags":[]},
+{"id":"fr:aymara:noun:m","lemma":"aymara","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:ayons:verb","lemma":"ayons","pos":"verb","forms":{},"tags":[]},
+{"id":"fr:ayurvédique:adj","lemma":"ayurvédique","pos":"adj","forms":{"pl":["ayurvédiques"]},"tags":[]},
+{"id":"fr:ayyoubide:adj","lemma":"ayyoubide","pos":"adj","forms":{"pl":["ayyoubides"]},"tags":[]}
+]

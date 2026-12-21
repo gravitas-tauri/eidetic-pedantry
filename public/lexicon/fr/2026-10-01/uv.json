@@ -1,0 +1,12 @@
+[
+{"id":"fr:UVC:noun:f","lemma":"UVC","pos":"noun","gender":"f","forms":{"pl":["UVCs"]},"tags":[]},
+{"id":"fr:uval:adj","lemma":"uval","pos":"adj","forms":{"f.pl":["uvales"],"f.sg":["uvale"],"m.pl":["uvaux"]},"tags":[]},
+{"id":"fr:uvarovite:noun:f","lemma":"uvarovite","pos":"noun","gender":"f","forms":{"pl":["uvarovites"]},"tags":[]},
+{"id":"fr:uvique:adj","lemma":"uvique","pos":"adj","forms":{"pl":["uviques"]},"tags":[]},
+{"id":"fr:uvre:noun:f","lemma":"uvre","pos":"noun","gender":"f","forms":{"pl":["uvres"]},"tags":[]},
+{"id":"fr:uvula:noun:f","lemma":"uvula","pos":"noun","gender":"f","forms":{"pl":["uvulas"]},"tags":[]},
+{"id":"fr:uvulaire:adj","lemma":"uvulaire","pos":"adj","forms":{"pl":["uvulaires"]},"tags":[]},
+{"id":"fr:uvule:noun:f","lemma":"uvule","pos":"noun","gender":"f","forms":{"pl":["uvules"]},"tags":[]},
+{"id":"fr:uvée:noun:f","lemma":"uvée","pos":"noun","gender":"f","forms":{"pl":["uvées"]},"tags":[]},
+{"id":"fr:uvéite:noun:f","lemma":"uvéite","pos":"noun","gender":"f","forms":{"pl":["uvéites"]},"tags":[]}
+]

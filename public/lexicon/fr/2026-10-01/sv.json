@@ -1,0 +1,6 @@
+[
+{"id":"fr:SV:noun:m","lemma":"SV","pos":"noun","gender":"m","forms":{"pl":["SV"]},"tags":[]},
+{"id":"fr:svastika:noun:m","lemma":"svastika","pos":"noun","gender":"m","forms":{"pl":["svastikas"]},"tags":[]},
+{"id":"fr:svelte:adj","lemma":"svelte","pos":"adj","forms":{"pl":["sveltes"]},"tags":[]},
+{"id":"fr:sveltesse:noun:f","lemma":"sveltesse","pos":"noun","gender":"f","forms":{"pl":["sveltesses"]},"tags":[]}
+]

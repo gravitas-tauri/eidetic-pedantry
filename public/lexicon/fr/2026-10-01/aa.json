@@ -1,0 +1,12 @@
+[
+{"id":"fr:AAAAA:noun:m","lemma":"AAAAA","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:Aalandais:noun:m","lemma":"Aalandais","pos":"noun","gender":"m","forms":{"pl":["Aalandais"]},"tags":[]},
+{"id":"fr:aa:noun:m","lemma":"aa","pos":"noun","gender":"m","forms":{"pl":["aas"]},"tags":[]},
+{"id":"fr:aalandais:adj","lemma":"aalandais","pos":"adj","forms":{"f.pl":["aalandaises"],"f.sg":["aalandaise"],"m.pl":["aalandais"]},"tags":[]},
+{"id":"fr:aalandais:noun:m","lemma":"aalandais","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:aalénien:adj","lemma":"aalénien","pos":"adj","forms":{"f.pl":["aaléniennes"],"f.sg":["aalénienne"],"m.pl":["aaléniens"]},"tags":[]},
+{"id":"fr:aaronais:adj","lemma":"aaronais","pos":"adj","forms":{"f.pl":["aaronaises"],"f.sg":["aaronaise"],"m.pl":["aaronais"]},"tags":[]},
+{"id":"fr:aaronique:adj","lemma":"aaronique","pos":"adj","forms":{"pl":["aaroniques"]},"tags":[]},
+{"id":"fr:aastais:adj","lemma":"aastais","pos":"adj","forms":{"f.pl":["aastaises"],"f.sg":["aastaise"],"m.pl":["aastais"]},"tags":[]},
+{"id":"fr:aâda:noun:f","lemma":"aâda","pos":"noun","gender":"f","forms":{},"tags":[]}
+]

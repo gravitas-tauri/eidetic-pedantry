@@ -1,0 +1,10 @@
+[
+{"id":"fr:maffia:noun:f","lemma":"maffia","pos":"noun","gender":"f","forms":{"pl":["maffias"]},"tags":[]},
+{"id":"fr:maffioso:noun:m","lemma":"maffioso","pos":"noun","gender":"m","forms":{"pl":["maffiosos"]},"tags":[]},
+{"id":"fr:mafflu:adj","lemma":"mafflu","pos":"adj","forms":{"f.pl":["mafflues"],"f.sg":["mafflue"],"m.pl":["mafflus"]},"tags":[]},
+{"id":"fr:mafia:noun:f","lemma":"mafia","pos":"noun","gender":"f","forms":{"pl":["mafias"]},"tags":[]},
+{"id":"fr:mafieux:adj","lemma":"mafieux","pos":"adj","forms":{"f.pl":["mafieuses"],"f.sg":["mafieuse"],"m.pl":["mafieux"]},"tags":[]},
+{"id":"fr:mafieux:noun:m","lemma":"mafieux","pos":"noun","gender":"m","forms":{"pl":["mafieux"]},"tags":[]},
+{"id":"fr:mafioso:noun:m","lemma":"mafioso","pos":"noun","gender":"m","forms":{"pl":["mafiosos"]},"tags":[]},
+{"id":"fr:mafé:noun:m","lemma":"mafé","pos":"noun","gender":"m","forms":{"pl":["mafés"]},"tags":[]}
+]

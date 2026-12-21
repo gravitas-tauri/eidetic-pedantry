@@ -1,0 +1,8 @@
+[
+{"id":"fr:BD:noun:f","lemma":"BD","pos":"noun","gender":"f","forms":{"pl":["BD"]},"tags":[]},
+{"id":"fr:bd.:noun:m","lemma":"bd.","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:bd:noun:m","lemma":"bd","pos":"noun","gender":"m","forms":{"pl":["bᵈˢ"]},"tags":[]},
+{"id":"fr:bdellomètre:noun:m","lemma":"bdellomètre","pos":"noun","gender":"m","forms":{"pl":["bdellomètres"]},"tags":[]},
+{"id":"fr:bdelloïde:adj","lemma":"bdelloïde","pos":"adj","forms":{"pl":["bdelloïdes"]},"tags":[]},
+{"id":"fr:bdelloïde:noun:m","lemma":"bdelloïde","pos":"noun","gender":"m","forms":{"pl":["bdelloïdes"]},"tags":[]}
+]

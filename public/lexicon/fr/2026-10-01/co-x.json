@@ -1,0 +1,6 @@
+[
+{"id":"fr:coxal:adj","lemma":"coxal","pos":"adj","forms":{"f.pl":["coxales"],"f.sg":["coxale"],"m.pl":["coxaux"]},"tags":[]},
+{"id":"fr:coxalgie:noun:f","lemma":"coxalgie","pos":"noun","gender":"f","forms":{"pl":["coxalgies"]},"tags":[]},
+{"id":"fr:coxalgique:adj","lemma":"coxalgique","pos":"adj","forms":{"pl":["coxalgiques"]},"tags":[]},
+{"id":"fr:coxarthrose:noun:f","lemma":"coxarthrose","pos":"noun","gender":"f","forms":{"pl":["coxarthroses"]},"tags":[]}
+]

@@ -1,0 +1,12 @@
+[
+{"id":"fr:déicide:adj","lemma":"déicide","pos":"adj","forms":{"pl":["déicides"]},"tags":[]},
+{"id":"fr:déicide:noun:m","lemma":"déicide","pos":"noun","gender":"m","forms":{"pl":["déicides"]},"tags":[]},
+{"id":"fr:déictique:adj","lemma":"déictique","pos":"adj","forms":{"pl":["déictiques"]},"tags":[]},
+{"id":"fr:déification:noun:f","lemma":"déification","pos":"noun","gender":"f","forms":{"pl":["déifications"]},"tags":[]},
+{"id":"fr:déifier:verb","lemma":"déifier","pos":"verb","forms":{"cond.pres.1.pl":["déifierions"],"cond.pres.1.sg":["déifierais"],"cond.pres.2.pl":["déifieriez"],"cond.pres.2.sg":["déifierais"],"cond.pres.3.pl":["déifieraient"],"cond.pres.3.sg":["déifierait"],"imp.pres.1.pl":["déifions"],"imp.pres.2.pl":["déifiez"],"imp.pres.2.sg":["déifie"],"ind.fut.1.pl":["déifierons"],"ind.fut.1.sg":["déifierai"],"ind.fut.2.pl":["déifierez"],"ind.fut.2.sg":["déifieras"],"ind.fut.3.pl":["déifieront"],"ind.fut.3.sg":["déifiera"],"ind.impf.1.pl":["déifiions"],"ind.impf.1.sg":["déifiais"],"ind.impf.2.pl":["déifiiez"],"ind.impf.2.sg":["déifiais"],"ind.impf.3.pl":["déifiaient"],"ind.impf.3.sg":["déifiait"],"ind.phist.1.pl":["déifiâmes"],"ind.phist.1.sg":["déifiai"],"ind.phist.2.pl":["déifiâtes"],"ind.phist.2.sg":["déifias"],"ind.phist.3.pl":["déifièrent"],"ind.phist.3.sg":["déifia"],"ind.pres.1.pl":["déifions"],"ind.pres.1.sg":["déifie"],"ind.pres.2.pl":["déifiez"],"ind.pres.2.sg":["déifies"],"ind.pres.3.pl":["déifient"],"ind.pres.3.sg":["déifie"],"ptcp.past":["déifié"],"ptcp.pres":["déifiant"],"sub.impf.1.pl":["déifiassions"],"sub.impf.1.sg":["déifiasse"],"sub.impf.2.pl":["déifiassiez"],"sub.impf.2.sg":["déifiasses"],"sub.impf.3.pl":["déifiassent"],"sub.impf.3.sg":["déifiât"],"sub.pres.1.pl":["déifiions"],"sub.pres.1.sg":["déifie"],"sub.pres.2.pl":["déifiiez"],"sub.pres.2.sg":["déifies"],"sub.pres.3.pl":["déifient"],"sub.pres.3.sg":["déifie"]},"tags":["aux:avoir"]},
+{"id":"fr:déifique:adj","lemma":"déifique","pos":"adj","forms":{"pl":["déifiques"]},"tags":[]},
+{"id":"fr:déisme:noun:m","lemma":"déisme","pos":"noun","gender":"m","forms":{"pl":["déismes"]},"tags":[]},
+{"id":"fr:déiste:adj","lemma":"déiste","pos":"adj","forms":{"pl":["déistes"]},"tags":[]},
+{"id":"fr:déiste:noun:mf","lemma":"déiste","pos":"noun","gender":"mf","forms":{"pl":["déistes"]},"tags":[]},
+{"id":"fr:déité:noun:f","lemma":"déité","pos":"noun","gender":"f","forms":{"pl":["déités"]},"tags":[]}
+]

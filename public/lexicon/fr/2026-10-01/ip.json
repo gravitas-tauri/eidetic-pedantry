@@ -1,0 +1,13 @@
+[
+{"id":"fr:IPC:adj","lemma":"IPC","pos":"adj","forms":{},"tags":[]},
+{"id":"fr:IPS:noun:f","lemma":"IPS","pos":"noun","gender":"f","forms":{"pl":["IPSs"]},"tags":[]},
+{"id":"fr:iPad:noun:m","lemma":"iPad","pos":"noun","gender":"m","forms":{"pl":["iPads"]},"tags":[]},
+{"id":"fr:iPhone:noun:m","lemma":"iPhone","pos":"noun","gender":"m","forms":{"pl":["iPhones"]},"tags":[]},
+{"id":"fr:iPod:noun:m","lemma":"iPod","pos":"noun","gender":"m","forms":{"pl":["iPods"]},"tags":[]},
+{"id":"fr:ipomée:noun:f","lemma":"ipomée","pos":"noun","gender":"f","forms":{"pl":["ipomées"]},"tags":[]},
+{"id":"fr:ippon:noun:m","lemma":"ippon","pos":"noun","gender":"m","forms":{"pl":["ippons"]},"tags":[]},
+{"id":"fr:ipsilatéral:adj","lemma":"ipsilatéral","pos":"adj","forms":{"f.pl":["ipsilatérales"],"f.sg":["ipsilatérale"],"m.pl":["ipsilatéraux"]},"tags":[]},
+{"id":"fr:ipséité:noun:f","lemma":"ipséité","pos":"noun","gender":"f","forms":{"pl":["ipséités"]},"tags":[]},
+{"id":"fr:ipé:noun:m","lemma":"ipé","pos":"noun","gender":"m","forms":{"pl":["ipés"]},"tags":[]},
+{"id":"fr:ipéca:noun:m","lemma":"ipéca","pos":"noun","gender":"m","forms":{"pl":["ipécas"]},"tags":[]}
+]

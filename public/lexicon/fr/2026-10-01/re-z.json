@@ -1,0 +1,7 @@
+[
+{"id":"fr:rez-de-chaussée:noun:m","lemma":"rez-de-chaussée","pos":"noun","gender":"m","forms":{"pl":["rez-de-chaussée"]},"tags":[]},
+{"id":"fr:rez-de-cour:noun:m","lemma":"rez-de-cour","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:rez-de-jardin:noun:m","lemma":"rez-de-jardin","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:rez:noun:m","lemma":"rez","pos":"noun","gender":"m","forms":{"pl":["rez"]},"tags":[]},
+{"id":"fr:rezzou:noun:m","lemma":"rezzou","pos":"noun","gender":"m","forms":{"pl":["rezzous"]},"tags":[]}
+]

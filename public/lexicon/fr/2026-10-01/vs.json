@@ -1,0 +1,5 @@
+[
+{"id":"fr:VSA:noun:f","lemma":"VSA","pos":"noun","gender":"f","forms":{},"tags":[]},
+{"id":"fr:VSP:noun:f","lemma":"VSP","pos":"noun","gender":"f","forms":{"pl":["VSP"]},"tags":[]},
+{"id":"fr:VSS:noun:f","lemma":"VSS","pos":"noun","gender":"f","forms":{},"tags":["plural-only"]}
+]

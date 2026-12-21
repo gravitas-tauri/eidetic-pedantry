@@ -1,0 +1,11 @@
+[
+{"id":"fr:Maori:noun:m","lemma":"Maori","pos":"noun","gender":"m","forms":{"pl":["Maori","Maoris"]},"tags":[]},
+{"id":"fr:mao-spontex:noun:m","lemma":"mao-spontex","pos":"noun","gender":"m","forms":{"pl":["maos-spontex"]},"tags":[]},
+{"id":"fr:maori:adj","lemma":"maori","pos":"adj","forms":{"f.pl":["maories"],"f.sg":["maorie"],"m.pl":["maoris"]},"tags":[]},
+{"id":"fr:maori:noun:m","lemma":"maori","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:maous:adj","lemma":"maous","pos":"adj","forms":{"f.pl":["maousses"],"f.sg":["maousse"],"m.pl":["maous"]},"tags":[]},
+{"id":"fr:maous:noun:m","lemma":"maous","pos":"noun","gender":"m","forms":{"pl":["maous"]},"tags":[]},
+{"id":"fr:maoïsme:noun:m","lemma":"maoïsme","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:maoïste:adj","lemma":"maoïste","pos":"adj","forms":{"pl":["maoïstes"]},"tags":[]},
+{"id":"fr:maoïste:noun:mf","lemma":"maoïste","pos":"noun","gender":"mf","forms":{"pl":["maoïstes"]},"tags":[]}
+]

@@ -1,0 +1,10 @@
+[
+{"id":"fr:ji:noun:m","lemma":"ji","pos":"noun","gender":"m","forms":{"pl":["jis"]},"tags":[]},
+{"id":"fr:jihad:noun:m","lemma":"jihad","pos":"noun","gender":"m","forms":{"pl":["jihads"]},"tags":[]},
+{"id":"fr:jihadisme:noun:m","lemma":"jihadisme","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:jihadiste:noun:mf","lemma":"jihadiste","pos":"noun","gender":"mf","forms":{"pl":["jihadistes"]},"tags":[]},
+{"id":"fr:jingle:noun:m","lemma":"jingle","pos":"noun","gender":"m","forms":{"pl":["jingles"]},"tags":[]},
+{"id":"fr:jinisme:noun:m","lemma":"jinisme","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:jiu-jitsu:noun:m","lemma":"jiu-jitsu","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:jivaro:adj","lemma":"jivaro","pos":"adj","forms":{"f.pl":["jivaros"],"f.sg":["jivaro"],"m.pl":["jivaros"]},"tags":[]}
+]

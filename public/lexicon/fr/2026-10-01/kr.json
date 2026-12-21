@@ -1,0 +1,15 @@
+[
+{"id":"fr:Kro:noun:f","lemma":"Kro","pos":"noun","gender":"f","forms":{},"tags":[]},
+{"id":"fr:krach:noun:m","lemma":"krach","pos":"noun","gender":"m","forms":{"pl":["krachs"]},"tags":[]},
+{"id":"fr:kraftwerkien:adj","lemma":"kraftwerkien","pos":"adj","forms":{"f.pl":["kraftwerkiennes"],"f.sg":["kraftwerkienne"],"m.pl":["kraftwerkiens"]},"tags":[]},
+{"id":"fr:krak:noun:m","lemma":"krak","pos":"noun","gender":"m","forms":{"pl":["kraks"]},"tags":[]},
+{"id":"fr:kraken:noun:m","lemma":"kraken","pos":"noun","gender":"m","forms":{"pl":["krakens"]},"tags":[]},
+{"id":"fr:kraï:noun:m","lemma":"kraï","pos":"noun","gender":"m","forms":{"pl":["kraïs"]},"tags":[]},
+{"id":"fr:kremlinologie:noun:f","lemma":"kremlinologie","pos":"noun","gender":"f","forms":{"pl":["kremlinologies"]},"tags":[]},
+{"id":"fr:kremlinologue:noun:mf","lemma":"kremlinologue","pos":"noun","gender":"mf","forms":{"pl":["kremlinologues"]},"tags":[]},
+{"id":"fr:kreuzer:noun:m","lemma":"kreuzer","pos":"noun","gender":"m","forms":{"pl":["kreuzers"]},"tags":[]},
+{"id":"fr:krewe:noun:m","lemma":"krewe","pos":"noun","gender":"m","forms":{"pl":["krewes"]},"tags":[]},
+{"id":"fr:krill:noun:m","lemma":"krill","pos":"noun","gender":"m","forms":{"pl":["krills"]},"tags":[]},
+{"id":"fr:kronprinz:noun:m","lemma":"kronprinz","pos":"noun","gender":"m","forms":{"pl":["kronprinz"]},"tags":[]},
+{"id":"fr:krypton:noun:m","lemma":"krypton","pos":"noun","gender":"m","forms":{},"tags":[]}
+]

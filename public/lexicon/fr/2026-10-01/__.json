@@ -1,0 +1,14 @@
+[
+{"id":"fr:06:noun:m","lemma":"06","pos":"noun","gender":"m","forms":{"pl":["06"]},"tags":[]},
+{"id":"fr:3615:noun:m","lemma":"3615","pos":"noun","gender":"m","forms":{"pl":["3615"]},"tags":[]},
+{"id":"fr:404:noun:f","lemma":"404","pos":"noun","gender":"f","forms":{"pl":["404"]},"tags":[]},
+{"id":"fr:5@7:noun:m","lemma":"5@7","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:67:adj","lemma":"67","pos":"adj","forms":{},"tags":[]},
+{"id":"fr:67:noun:mf","lemma":"67","pos":"noun","gender":"mf","forms":{"pl":["67"]},"tags":[]},
+{"id":"fr:69:noun:m","lemma":"69","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:810:noun:m","lemma":"810","pos":"noun","gender":"m","forms":{"pl":["810"]},"tags":[]},
+{"id":"fr:9-3:noun:m","lemma":"9-3","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:ȼ:noun:f","lemma":"ȼ","pos":"noun","gender":"f","forms":{},"tags":[]},
+{"id":"fr:🟣:noun:m","lemma":"🟣","pos":"noun","gender":"m","forms":{"pl":["🟣"]},"tags":[]},
+{"id":"fr:🟣:verb","lemma":"🟣","pos":"verb","forms":{},"tags":[]}
+]

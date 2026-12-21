@@ -1,0 +1,7 @@
+[
+{"id":"fr:B/P:noun:m","lemma":"B/P","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:BP:noun:f","lemma":"BP","pos":"noun","gender":"f","forms":{"pl":["BPs"]},"tags":[]},
+{"id":"fr:BPA:noun:m","lemma":"BPA","pos":"noun","gender":"m","forms":{"pl":["BPA"]},"tags":[]},
+{"id":"fr:BPC:noun:m","lemma":"BPC","pos":"noun","gender":"m","forms":{"pl":["BPCs"]},"tags":[]},
+{"id":"fr:BPCO:noun:f","lemma":"BPCO","pos":"noun","gender":"f","forms":{},"tags":[]}
+]

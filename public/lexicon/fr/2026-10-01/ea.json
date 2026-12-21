@@ -1,0 +1,9 @@
+[
+{"id":"fr:EARL:noun:f","lemma":"EARL","pos":"noun","gender":"f","forms":{"pl":["EARL"]},"tags":[]},
+{"id":"fr:e-athlète:noun:mf","lemma":"e-athlète","pos":"noun","gender":"mf","forms":{"pl":["e-athlètes"]},"tags":[]},
+{"id":"fr:eagle:noun:m","lemma":"eagle","pos":"noun","gender":"m","forms":{"pl":["eagles"]},"tags":[]},
+{"id":"fr:eastwoodien:adj","lemma":"eastwoodien","pos":"adj","forms":{"f.pl":["eastwoodiennes"],"f.sg":["eastwoodienne"],"m.pl":["eastwoodiens"]},"tags":[]},
+{"id":"fr:eau-de-vie:noun:f","lemma":"eau-de-vie","pos":"noun","gender":"f","forms":{"pl":["eaux-de-vie"]},"tags":[]},
+{"id":"fr:eau-forte:noun:f","lemma":"eau-forte","pos":"noun","gender":"f","forms":{"pl":["eaux-fortes"]},"tags":[]},
+{"id":"fr:eau:noun:f","lemma":"eau","pos":"noun","gender":"f","forms":{"pl":["eaux"]},"tags":[]}
+]

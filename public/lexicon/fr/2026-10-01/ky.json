@@ -1,0 +1,12 @@
+[
+{"id":"fr:kyat:noun:m","lemma":"kyat","pos":"noun","gender":"m","forms":{"pl":["kyats"]},"tags":[]},
+{"id":"fr:kyllopodie:noun:f","lemma":"kyllopodie","pos":"noun","gender":"f","forms":{"pl":["kyllopodies"]},"tags":[]},
+{"id":"fr:kymographe:noun:m","lemma":"kymographe","pos":"noun","gender":"m","forms":{"pl":["kymographes"]},"tags":[]},
+{"id":"fr:kymographie:noun:f","lemma":"kymographie","pos":"noun","gender":"f","forms":{"pl":["kymographies"]},"tags":[]},
+{"id":"fr:kymrique:adj","lemma":"kymrique","pos":"adj","forms":{"pl":["kymriques"]},"tags":[]},
+{"id":"fr:kymrique:noun:m","lemma":"kymrique","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:kyrie:noun:m","lemma":"kyrie","pos":"noun","gender":"m","forms":{"pl":["kyries"]},"tags":[]},
+{"id":"fr:kyrielle:noun:f","lemma":"kyrielle","pos":"noun","gender":"f","forms":{"pl":["kyrielles"]},"tags":[]},
+{"id":"fr:kyste:noun:m","lemma":"kyste","pos":"noun","gender":"m","forms":{"pl":["kystes"]},"tags":[]},
+{"id":"fr:kystique:adj","lemma":"kystique","pos":"adj","forms":{"pl":["kystiques"]},"tags":[]}
+]

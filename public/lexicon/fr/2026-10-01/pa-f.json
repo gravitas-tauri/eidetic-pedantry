@@ -1,0 +1,6 @@
+[
+{"id":"fr:PAF:noun:f","lemma":"PAF","pos":"noun","gender":"f","forms":{},"tags":[]},
+{"id":"fr:PAF:noun:m","lemma":"PAF","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:paf:adj","lemma":"paf","pos":"adj","forms":{},"tags":[]},
+{"id":"fr:paf:noun:m","lemma":"paf","pos":"noun","gender":"m","forms":{"pl":["pafs"]},"tags":[]}
+]

@@ -1,0 +1,7 @@
+[
+{"id":"fr:DVC:noun:f","lemma":"DVC","pos":"noun","gender":"f","forms":{},"tags":[]},
+{"id":"fr:DVD:noun:f","lemma":"DVD","pos":"noun","gender":"f","forms":{},"tags":[]},
+{"id":"fr:DVD:noun:m","lemma":"DVD","pos":"noun","gender":"m","forms":{"pl":["DVD"]},"tags":[]},
+{"id":"fr:DVG:noun:f","lemma":"DVG","pos":"noun","gender":"f","forms":{},"tags":[]},
+{"id":"fr:dvorakien:adj","lemma":"dvorakien","pos":"adj","forms":{"f.pl":["dvorakiennes"],"f.sg":["dvorakienne"],"m.pl":["dvorakiens"]},"tags":[]}
+]

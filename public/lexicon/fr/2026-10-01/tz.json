@@ -1,0 +1,11 @@
+[
+{"id":"fr:tzar:noun:m","lemma":"tzar","pos":"noun","gender":"m","forms":{"pl":["tzars"]},"tags":[]},
+{"id":"fr:tzarine:noun:f","lemma":"tzarine","pos":"noun","gender":"f","forms":{"pl":["tzarines"]},"tags":[]},
+{"id":"fr:tzeltal:noun:m","lemma":"tzeltal","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:tzeltal:noun:mf","lemma":"tzeltal","pos":"noun","gender":"mf","forms":{"pl":["tzeltals"]},"tags":[]},
+{"id":"fr:tzigane:adj","lemma":"tzigane","pos":"adj","forms":{"pl":["tziganes"]},"tags":[]},
+{"id":"fr:tzigane:noun:mf","lemma":"tzigane","pos":"noun","gender":"mf","forms":{"pl":["tziganes"]},"tags":[]},
+{"id":"fr:tzompantli:noun:m","lemma":"tzompantli","pos":"noun","gender":"m","forms":{"pl":["tzompantlis"]},"tags":[]},
+{"id":"fr:tzotzil:noun:m","lemma":"tzotzil","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:tzotzil:noun:mf","lemma":"tzotzil","pos":"noun","gender":"mf","forms":{"pl":["tzotzils"]},"tags":[]}
+]

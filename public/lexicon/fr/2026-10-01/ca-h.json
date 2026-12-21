@@ -1,0 +1,13 @@
+[
+{"id":"fr:cahba:noun:f","lemma":"cahba","pos":"noun","gender":"f","forms":{"pl":["cahbas"]},"tags":[]},
+{"id":"fr:cahier:noun:m","lemma":"cahier","pos":"noun","gender":"m","forms":{"pl":["cahiers"]},"tags":[]},
+{"id":"fr:cahors:noun:m","lemma":"cahors","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:cahot:noun:m","lemma":"cahot","pos":"noun","gender":"m","forms":{"pl":["cahots"]},"tags":[]},
+{"id":"fr:cahotant:adj","lemma":"cahotant","pos":"adj","forms":{"f.pl":["cahotantes"],"f.sg":["cahotante"],"m.pl":["cahotants"]},"tags":[]},
+{"id":"fr:cahotement:noun:m","lemma":"cahotement","pos":"noun","gender":"m","forms":{"pl":["cahotements"]},"tags":[]},
+{"id":"fr:cahoter:verb","lemma":"cahoter","pos":"verb","forms":{"cond.pres.1.pl":["cahoterions"],"cond.pres.1.sg":["cahoterais"],"cond.pres.2.pl":["cahoteriez"],"cond.pres.2.sg":["cahoterais"],"cond.pres.3.pl":["cahoteraient"],"cond.pres.3.sg":["cahoterait"],"imp.pres.1.pl":["cahotons"],"imp.pres.2.pl":["cahotez"],"imp.pres.2.sg":["cahote"],"ind.fut.1.pl":["cahoterons"],"ind.fut.1.sg":["cahoterai"],"ind.fut.2.pl":["cahoterez"],"ind.fut.2.sg":["cahoteras"],"ind.fut.3.pl":["cahoteront"],"ind.fut.3.sg":["cahotera"],"ind.impf.1.pl":["cahotions"],"ind.impf.1.sg":["cahotais"],"ind.impf.2.pl":["cahotiez"],"ind.impf.2.sg":["cahotais"],"ind.impf.3.pl":["cahotaient"],"ind.impf.3.sg":["cahotait"],"ind.phist.1.pl":["cahotâmes"],"ind.phist.1.sg":["cahotai"],"ind.phist.2.pl":["cahotâtes"],"ind.phist.2.sg":["cahotas"],"ind.phist.3.pl":["cahotèrent"],"ind.phist.3.sg":["cahota"],"ind.pres.1.pl":["cahotons"],"ind.pres.1.sg":["cahote"],"ind.pres.2.pl":["cahotez"],"ind.pres.2.sg":["cahotes"],"ind.pres.3.pl":["cahotent"],"ind.pres.3.sg":["cahote"],"ptcp.past":["cahoté"],"ptcp.pres":["cahotant"],"sub.impf.1.pl":["cahotassions"],"sub.impf.1.sg":["cahotasse"],"sub.impf.2.pl":["cahotassiez"],"sub.impf.2.sg":["cahotasses"],"sub.impf.3.pl":["cahotassent"],"sub.impf.3.sg":["cahotât"],"sub.pres.1.pl":["cahotions"],"sub.pres.1.sg":["cahote"],"sub.pres.2.pl":["cahotiez"],"sub.pres.2.sg":["cahotes"],"sub.pres.3.pl":["cahotent"],"sub.pres.3.sg":["cahote"]},"tags":["aux:avoir"]},
+{"id":"fr:cahoteux:adj","lemma":"cahoteux","pos":"adj","forms":{"f.pl":["cahoteuses"],"f.sg":["cahoteuse"],"m.pl":["cahoteux"]},"tags":[]},
+{"id":"fr:cahoua:noun:m","lemma":"cahoua","pos":"noun","gender":"m","forms":{"pl":["cahouas"]},"tags":[]},
+{"id":"fr:cahute:noun:f","lemma":"cahute","pos":"noun","gender":"f","forms":{"pl":["cahutes"]},"tags":[]},
+{"id":"fr:cahutte:noun:f","lemma":"cahutte","pos":"noun","gender":"f","forms":{"pl":["cahuttes"]},"tags":[]}
+]

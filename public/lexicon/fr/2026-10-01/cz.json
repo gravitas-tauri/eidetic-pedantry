@@ -1,0 +1,6 @@
+[
+{"id":"fr:czar:noun:m","lemma":"czar","pos":"noun","gender":"m","forms":{"pl":["czars"]},"tags":[]},
+{"id":"fr:czarien:adj","lemma":"czarien","pos":"adj","forms":{"f.pl":["czariennes"],"f.sg":["czarienne"],"m.pl":["czariens"]},"tags":[]},
+{"id":"fr:czarine:noun:f","lemma":"czarine","pos":"noun","gender":"f","forms":{"pl":["czarines"]},"tags":[]},
+{"id":"fr:czimbalum:noun:m","lemma":"czimbalum","pos":"noun","gender":"m","forms":{"pl":["czimbalums"]},"tags":[]}
+]

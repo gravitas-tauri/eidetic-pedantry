@@ -1,0 +1,10 @@
+[
+{"id":"fr:yiable:noun:m","lemma":"yiable","pos":"noun","gender":"m","forms":{"pl":["yiables"]},"tags":[]},
+{"id":"fr:yiddisch:noun:m","lemma":"yiddisch","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:yiddish:adj","lemma":"yiddish","pos":"adj","forms":{"pl":["yiddishs"]},"tags":[]},
+{"id":"fr:yiddishophone:noun:mf","lemma":"yiddishophone","pos":"noun","gender":"mf","forms":{"pl":["yiddishophones"]},"tags":[]},
+{"id":"fr:yidiche:adj","lemma":"yidiche","pos":"adj","forms":{"pl":["yidiches"]},"tags":[]},
+{"id":"fr:yin-yang:noun:m","lemma":"yin-yang","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:yin:noun:m","lemma":"yin","pos":"noun","gender":"m","forms":{"pl":["yins"]},"tags":[]},
+{"id":"fr:yindjibarndi:noun:m","lemma":"yindjibarndi","pos":"noun","gender":"m","forms":{},"tags":[]}
+]

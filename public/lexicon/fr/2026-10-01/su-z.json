@@ -1,0 +1,6 @@
+[
+{"id":"fr:Suze:noun:f","lemma":"Suze","pos":"noun","gender":"f","forms":{"pl":["Suzes"]},"tags":[]},
+{"id":"fr:suzerain:adj","lemma":"suzerain","pos":"adj","forms":{"f.pl":["suzeraines"],"f.sg":["suzeraine"],"m.pl":["suzerains"]},"tags":[]},
+{"id":"fr:suzerain:noun:m","lemma":"suzerain","pos":"noun","gender":"m","forms":{"pl":["suzerains"]},"tags":[]},
+{"id":"fr:suzeraineté:noun:f","lemma":"suzeraineté","pos":"noun","gender":"f","forms":{"pl":["suzerainetés"]},"tags":[]}
+]
