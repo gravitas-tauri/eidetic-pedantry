@@ -1,10 +1,10 @@
 # Note import: functional specification
 
-Status: current. Issues: [BUG-05 #114](https://github.com/gravitas-tauri/eidetic-pedantry/issues/114), [BUG-03 #106](https://github.com/gravitas-tauri/eidetic-pedantry/issues/106), [UC-05 #30](https://github.com/gravitas-tauri/eidetic-pedantry/issues/30), [UC-41 #102](https://github.com/gravitas-tauri/eidetic-pedantry/issues/102). Design: [implementation](implementation.md).
+Status: current. Issues: [#116](https://github.com/gravitas-tauri/eidetic-pedantry/issues/116), [BUG-05 #114](https://github.com/gravitas-tauri/eidetic-pedantry/issues/114), [BUG-03 #106](https://github.com/gravitas-tauri/eidetic-pedantry/issues/106), [UC-05 #30](https://github.com/gravitas-tauri/eidetic-pedantry/issues/30), [UC-41 #102](https://github.com/gravitas-tauri/eidetic-pedantry/issues/102). Design: [implementation](implementation.md).
 
 ## Purpose
 
-Import adds many notes at once from a file on the person's device. It follows [note management](../note-editing/behaviour.md): the same validation, trimming, fixed default-deck language pair and atomic save as adding one note. The file stays on the device. After the app shell is cached, ordinary import works offline without an account. Optional lexeme linking needs a connection. It uses accessible labels, keyboard-operable controls and clear loading, success and error feedback on desktop and mobile.
+Import adds many notes at once from a file on the person's device. It follows [note management](../note-editing/behaviour.md): the same validation, trimming, fixed deck language pair and atomic save as adding one note. The file stays on the device. After the app shell is cached, ordinary import works offline without an account. Optional lexeme linking needs a connection. It uses accessible labels, keyboard-operable controls and clear loading, success and error feedback on desktop and mobile.
 
 Import only adds notes. It never changes or deletes existing notes, cards, scheduling state or the review log. Export, backup and restore, and sync are outside this scope.
 
@@ -17,7 +17,7 @@ flowchart TD
   J1s1["J1.1 Choose a file"] --> J1s2["J1.2 Read"] --> J1s4["J1.4 Preview"] --> J1s5["J1.5 Confirm"] --> J1s6["J1.6 Save"] --> J1s7["J1.7 Library"]
   J1s2 -->|read or format error| E1["E1 Cannot read"] --> J1s1
   J1s4 -->|no eligible rows| E2["E2 Nothing to add"] --> J1s1
-  J1s4 -->|change selection| E3["E3 Recalculate"] -->|delimiter| J1s2
+  J1s4 -->|change selection| E3["E3 Recalculate"] -->|deck or delimiter| J1s2
   E3 -->|file| J1s1
   E3 -->|languages| J1s4
   J1s4 -->|leave or reload| E4["E4 Exit without saving"]
@@ -39,7 +39,7 @@ flowchart TD
 **Start.** Data › Import notes.
 
 1. **Person** chooses the file under **Note file**.
-2. **App** reads the file and local library and shows the layout, delimiter and language choices.
+2. **App** reads the file and local library and shows “Deck” set to “Default”, the layout, delimiter and language choices.
 3. **Person** selects French as target and German as base.
 4. **App** announces the [preview](#import-preview) with 3 notes to add.
 5. **Person** leaves linking unticked and selects **Import 3 notes**.
@@ -84,10 +84,10 @@ flowchart TD
 
 ### E3: Change the preview
 
-- **Branches from:** J1.4, J2.1–J2.3. **When:** The person selects **Swap languages**, changes either language, the delimiter or the file.
+- **Branches from:** J1.4, J2.1–J2.3. **When:** The person selects **Swap languages**, changes either language, the deck, the delimiter or the file.
 - **Path:**
   1. **App** discards the check as in [linking E19](../linking-notes-to-lexemes/behaviour.md#e19-import-without-opting-in-or-discard-a-check).
-  2. **App** returns to the picker for another file, rereads for another delimiter or recalculates from loaded rows for language changes.
+  2. **App** returns to the picker for another file, rereads for another deck or delimiter or recalculates from loaded rows for language changes.
 - **Ends:** J1.1, J1.2 or J1.4 with linking unticked. Nothing saved.
 
 ### E4: Leave before confirming
@@ -171,13 +171,15 @@ A **row** is one record of the file. Numbers match a spreadsheet's, with the hea
 
 - A Simple layout row whose cells are all blank is ignored and not counted. A blank app-layout row is a file error under the strict app codec.
 - A **problem row** is a row that cannot be imported: blank target text or meaning after trimming, more cells than the header, or (app layout) a different target or base language.
-- A **duplicate note** is a row whose trimmed target text and meaning are equal to those of a note in the default deck, or to an earlier row that will be imported. The comparison is case-sensitive and uses Unicode NFC normalisation, so an accent typed as one character matches the same accent written as two. Context and source are not compared. The first row wins.
+- A **duplicate note** is a row whose trimmed target text and meaning are equal to those of a note in the selected deck, or to an earlier row that will be imported. The comparison is case-sensitive and uses Unicode NFC normalisation, so an accent typed as one character matches the same accent written as two. Context and source are not compared. The first row wins.
 - A row is never both: problems take precedence.
 - Saved text is trimmed but not normalised, as when adding one note. Blank optional fields are left out.
 
 ### Languages
 
-The default deck supplies the [target and base languages](../choosing-deck-languages/behaviour.md). Language headers must match both deck languages in either order. Map each value by language. A mismatch follows E1 before any rows are imported.
+The selected existing deck supplies the [target and base languages](../choosing-deck-languages/behaviour.md). Language headers must match both deck languages in either order. Map each value by language. A mismatch follows E1 before any rows are imported.
+
+After reading the file, “Deck” offers Default, all other existing decks and “New deck”. A mismatch still allows changing decks with the same file. “New deck” requires a trimmed, non-empty “Deck name” distinct from Default and existing names ignoring case. An invalid name blocks confirmation and receives focus on preview. A taken name shows “Choose a different deck name.” A deleted selection or a name taken during save stops the import with “Deck unavailable. Check the deck and name.” Choose again or correct the name and confirm a fresh preview. Nothing is saved until confirmation.
 
 For a new deck with language headers, show the first language column as target and the second as base. **Swap languages** exchanges the two labels and the corresponding text in every row, keeping context and source in place. Focus stays on the button. With role headers or an app file, the learner chooses both languages explicitly. Changing either choice recalculates the preview from the loaded rows. Saving the first batch fixes the pair. An unsupported app file version is a file error even with simple column names.
 
@@ -185,7 +187,7 @@ For a new deck with language headers, show the first language column as target a
 
 After reading the file, and before anything is saved, show:
 
-- The layout and delimiter, and both languages (with choices for a first deck).
+- The layout and delimiter, and both languages (with choices for a new deck).
 - How many notes will be added, how many duplicate notes are skipped, how many problem rows are skipped, and which columns are ignored.
 - The first 20 problem rows, each with its row number and reason, and the number of any others.
 
@@ -213,7 +215,7 @@ A file error stops everything and saves nothing. It states the reason and, where
 
 ### Confirm and save
 
-- Importing saves every note and its recognition card, and the default deck if needed, as one atomic batch. With linking selected, the same batch includes the confirmed single matches, their saved lexemes and the completed checks for all looked-up words. A failure leaves no partial import.
+- Importing saves every note and its recognition card, and the selected deck if needed, as one atomic batch. With linking selected, the same batch includes the confirmed single matches, their saved lexemes and the completed checks for all looked-up words. A failure leaves no partial import.
 - Confirmation fixes the batch. While saving, prevent duplicate submissions, changes and navigation. Losing connectivity after confirmation cannot strip links from the batch.
 - Notes keep file order. Cards are new at the recorded import time; session size and selection determine how many reach each session.
 - On failure, keep the file and the import preview and offer another attempt. If another window set a different pair, show both saved languages, re-read the file and ask the person to check the new import preview before importing.
@@ -242,6 +244,8 @@ Keep linking optional so an unavailable lexicon cannot block capture. A fresh pr
 | 5 | J2 | Of 5 rows, one blank target text, one existing duplicate and one repeated row leave 2 notes. Only those 2 enter lookup. Show the problem row number and retain both skipped counts on success. |
 | 6 | E2 | Reimport the file or supply only blank or problem rows. No linking control, lookup or write. |
 | 7 | J1, E1 | App files preserve grammar, tags and languages with fresh IDs. A structural fault aborts the whole file. |
+| 8a | J1, E3 | Switch from a mismatched Default to Travel. Only Travel duplicates count and only Travel receives notes. |
+| 8b | J1, E3 | Choose New deck, name it Travel and swap inferred languages. Save the displayed pair atomically. A taken name or deleted destination saves nothing. |
 | 8 | J1 | Require two distinct languages for the first deck. Reuse its fixed pair thereafter. |
 | 9 | J2, E7 | A conflicting deck forces a fresh preview with saved languages, no links selected and another confirmation. |
 | 10 | J1 | Import 5,000 rows as one batch. |

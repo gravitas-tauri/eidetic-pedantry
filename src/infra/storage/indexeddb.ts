@@ -5,7 +5,7 @@ import type { Event } from '../../core/events'
 import { restoredSettings, StaleRestoreError, verifyRestore } from '../../core/restore'
 import type { RestoreExpectation, RestoreSource } from '../../core/restore'
 import type { Scheduler } from '../../core/scheduler'
-import type { LanguagePair } from '../../core/model'
+import type { CapturePair } from '../../core/storage'
 import { prepareAppend, prepareDeckChange, prepareNoteDeletion, prepareNoteEdit, prepareSettingsRecovery } from '../../core/storage'
 import type { ImportLexiconData, Settings, SettingsRecoveryEntry, Storage } from '../../core/storage'
 
@@ -81,7 +81,7 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
     })
   }
 
-  async function appendEvents(events: readonly Event[], pair?: LanguagePair, lexicon?: ImportLexiconData): Promise<void> {
+  async function appendEvents(events: readonly Event[], pair?: CapturePair, lexicon?: ImportLexiconData): Promise<void> {
     const copy = structuredClone(events)
     const data = lexicon && structuredClone(lexicon)
     const expected = pair && { ...pair }

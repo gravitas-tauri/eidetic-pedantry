@@ -2,7 +2,7 @@ import { reduceEvents } from '../../core/events'
 import type { Event } from '../../core/events'
 import { restoredSettings, StaleRestoreError, verifyRestore } from '../../core/restore'
 import type { Scheduler } from '../../core/scheduler'
-import type { LanguagePair } from '../../core/model'
+import type { CapturePair } from '../../core/storage'
 import { prepareAppend, prepareDeckChange, prepareNoteDeletion, prepareNoteEdit, prepareSettingsRecovery } from '../../core/storage'
 import type { ImportLexiconData, PurgeableStorage, Settings, SettingsRecoveryEntry } from '../../core/storage'
 
@@ -13,7 +13,7 @@ export function createMemoryStorage(scheduler: Scheduler): PurgeableStorage & { 
   let settings: Settings = {}
   const recoveryLog: SettingsRecoveryEntry[] = []
 
-  async function appendEvents(batch: readonly Event[], pair?: LanguagePair, lexicon?: ImportLexiconData): Promise<void> {
+  async function appendEvents(batch: readonly Event[], pair?: CapturePair, lexicon?: ImportLexiconData): Promise<void> {
     const copy = structuredClone(batch)
     const additions = prepareAppend(events, copy, scheduler, pair)
     if (lexicon) {
