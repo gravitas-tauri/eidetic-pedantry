@@ -18,5 +18,6 @@ export interface LexiconStore {
   /** False means another window has already written a newer version. */
   saveLexeme(value: SavedLexeme): Promise<boolean>
   discardCheck(noteId: string, expected: LexiconCheck): Promise<void>
+  /** False if the note is gone, its lookup input changed or a newer version won. */
   saveCheck(noteId: string, value: LexiconCheck): Promise<boolean>
 }

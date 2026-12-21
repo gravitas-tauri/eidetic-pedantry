@@ -1,3 +1,6 @@
+import { reduceEvents, type Event } from '../../core/events'
+import { cleaningRules, type CleanedText } from '../../core/lexicon'
+import type { Scheduler } from '../../core/scheduler'
 import type { LexiconCheck, LexiconStore, SavedLexeme } from '../../core/ports/LexiconStore'
 
 const saved = 'savedLexemes'
@@ -8,21 +11,58 @@ export function upgradeLexiconStores(db: IDBDatabase) {
   db.createObjectStore(checks)
 }
 
-export function createLexiconStore(db: IDBDatabase): LexiconStore {
-  function put(storeName: string, key: string, value: SavedLexeme | LexiconCheck): Promise<boolean> {
-    const copy = structuredClone(value)
+export function createLexiconStore(db: IDBDatabase, events: string, scheduler: Scheduler): LexiconStore {
+  // The log is append-only. Check its length under the write lock so a batch
+  // of lookups can reuse one projection until any window commits an event.
+  let snapshot: { count: number, inputs: Map<string, CleanedText> } | undefined
+
+  function updateCheck(id: string, expected: LexiconCheck, discard: boolean): Promise<boolean> {
+    const copy = structuredClone(expected)
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction(storeName, 'readwrite')
-      const store = transaction.objectStore(storeName)
-      const current = store.get(key)
+      const transaction = db.transaction([events, checks], 'readwrite')
+      const log = transaction.objectStore(events)
+      const store = transaction.objectStore(checks)
+      const current = store.get(id)
+      const count = log.count()
       let written = false
-      current.onsuccess = () => {
-        if (current.result?.version > copy.version) return
-        store.put(copy, key)
+      let failure: unknown
+
+      function apply(input: CleanedText | undefined) {
+        if (discard) {
+          if (input?.kind !== 'not-a-word' || JSON.stringify(current.result) !== JSON.stringify(copy)) return
+          store.delete(id)
+        } else {
+          if (current.result?.version > copy.version || JSON.stringify(input) !== JSON.stringify(copy.cleanedText)) return
+          store.put(copy, id)
+        }
         written = true
       }
+
+      count.onsuccess = () => {
+        if (snapshot?.count === count.result) {
+          apply(snapshot.inputs.get(id))
+          return
+        }
+        const read = log.getAll()
+        read.onsuccess = () => {
+          try {
+            const { decks, notes } = reduceEvents(read.result as Event[], scheduler)
+            const rules = new Map(decks.map(deck => [deck.id, cleaningRules(deck.targetLanguageCode)]))
+            const inputs = new Map<string, CleanedText>()
+            for (const note of notes) {
+              const clean = rules.get(note.deckId)
+              if (clean) inputs.set(note.id, clean(note.targetText))
+            }
+            snapshot = { count: count.result, inputs }
+            apply(inputs.get(id))
+          } catch (error) {
+            failure = error
+            transaction.abort()
+          }
+        }
+      }
       transaction.oncomplete = () => resolve(written)
-      transaction.onabort = () => reject(transaction.error ?? new Error('Lexicon write aborted'))
+      transaction.onabort = () => reject(failure ?? transaction.error ?? new Error('Lexicon check write aborted'))
     })
   }
 
@@ -45,20 +85,25 @@ export function createLexiconStore(db: IDBDatabase): LexiconStore {
         transaction.onabort = () => reject(transaction.error ?? new Error('Lexicon check read aborted'))
       })
     },
-    discardCheck(id, expected) {
+    async discardCheck(id, expected) {
+      await updateCheck(id, expected, true)
+    },
+    saveCheck: (id, value) => updateCheck(id, value, false),
+    saveLexeme(value: SavedLexeme) {
+      const copy = structuredClone(value)
       return new Promise((resolve, reject) => {
-        const transaction = db.transaction(checks, 'readwrite')
-        const store = transaction.objectStore(checks)
-        const current = store.get(id)
+        const transaction = db.transaction(saved, 'readwrite')
+        const store = transaction.objectStore(saved)
+        const current = store.get(copy.lexeme.id)
+        let written = false
         current.onsuccess = () => {
-          // A different window may already have checked a subsequent edit.
-          if (JSON.stringify(current.result) === JSON.stringify(expected)) store.delete(id)
+          if (current.result?.version > copy.version) return
+          store.put(copy, copy.lexeme.id)
+          written = true
         }
-        transaction.oncomplete = () => resolve()
-        transaction.onabort = () => reject(transaction.error ?? new Error('Lexicon check removal aborted'))
+        transaction.oncomplete = () => resolve(written)
+        transaction.onabort = () => reject(transaction.error ?? new Error('Lexicon write aborted'))
       })
     },
-    saveLexeme: value => put(saved, value.lexeme.id, value),
-    saveCheck: (id, value) => put(checks, id, value),
   }
 }

@@ -45,7 +45,7 @@ export async function refreshLexicon(
     const result = await lexicon.candidates(language, cleanedText)
     if (result.kind !== 'ok' || result.version !== version) return progress
     const candidateIds = result.value.map(entry => entry.id)
-    if (!await store.saveCheck(note.id, { version, cleanedText, candidateIds })) return progress
+    if (!await store.saveCheck(note.id, { version, cleanedText, candidateIds })) continue
     if (unchanged && previous?.candidateIds.length === 0 && candidateIds.length) progress.newlyMatched++
   }
   progress.complete = true

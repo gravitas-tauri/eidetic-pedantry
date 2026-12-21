@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, it, vi } from 'vitest'
 import { makeDeckEvent, makeLexeme, makeNote, makeNoteEvents } from './fixtures'
+import type { LexiconCheck } from '../src/core/ports/LexiconStore'
 import { createIndexedDbStorage } from '../src/infra/storage/indexeddb'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { fetchLexicon } from '../src/infra/lexicon/fetchLexicon'
@@ -56,6 +57,8 @@ describe('local lexicon data', () => {
     const note = makeNote({ targetText: 'livre' })
     const run = () => refreshLexicon('fr', version, [note], lexicon, store)
     try {
+      const events = [makeDeckEvent(), ...makeNoteEvents({ note })]
+      await storage.appendEvents(events)
       for (const lexeme of [book, oasis]) await store.saveLexeme({ lexeme, version: old, inLexicon: true })
       await store.saveCheck(note.id, {
         version: old, cleanedText: { kind: 'word', lemma: 'livre', hints: {} }, candidateIds: [],
@@ -74,12 +77,45 @@ describe('local lexicon data', () => {
       const candidates = vi.spyOn(lexicon, 'candidates')
       await run()
       expect(candidates).not.toHaveBeenCalled()
-      await refreshLexicon('fr', version, [makeNote({ targetText: 'le livre' })], lexicon, store)
+      const edited = { ...note, targetText: 'le livre' }
+      await storage.appendNoteEdit(note, edited, 'edit', '2026-02-01T00:00:00.000Z')
+      const before = await storage.readEvents()
+      await refreshLexicon('fr', version, [edited], lexicon, store)
       expect(candidates).toHaveBeenCalledOnce()
-      expect(await storage.readEvents()).toEqual([])
+      expect((await store.checks()).get(note.id)?.cleanedText.hints.gender).toBe('m')
+      expect(await storage.readEvents()).toEqual(before)
       expect(await storage.readSettings()).toEqual({})
     } finally {
       storage.close()
     }
   })
+})
+
+it('rejects late same-version checks after another window edits or deletes the note', async () => {
+  const first = await createIndexedDbStorage(scheduler, 'lexicon-race')
+  const second = await createIndexedDbStorage(scheduler, 'lexicon-race')
+  try {
+    const note = makeNote({ targetText: 'livre' })
+    await first.appendEvents([makeDeckEvent(), ...makeNoteEvents({ note })])
+    const book: LexiconCheck = {
+      version, cleanedText: { kind: 'word', lemma: 'livre', hints: {} }, candidateIds: ['fr:livre:noun:m'],
+    }
+    const oasis: LexiconCheck = {
+      version, cleanedText: { kind: 'word', lemma: 'oasis', hints: {} }, candidateIds: ['fr:oasis:noun:f'],
+    }
+    expect(await first.lexiconStore.saveCheck(note.id, book)).toBe(true)
+    const edited = { ...note, targetText: 'oasis' }
+    await second.appendNoteEdit(note, edited, 'edit', '2026-02-01T00:00:00.000Z')
+    expect(await second.lexiconStore.saveCheck(note.id, oasis)).toBe(true)
+    expect(await first.lexiconStore.saveCheck(note.id, book)).toBe(false)
+    expect((await second.lexiconStore.checks()).get(note.id)).toEqual(oasis)
+
+    await first.lexiconStore.discardCheck(note.id, oasis)
+    expect((await second.lexiconStore.checks()).get(note.id)).toEqual(oasis)
+    await second.appendNoteDeletion(edited, 'delete', '2026-02-02T00:00:00.000Z')
+    expect(await first.lexiconStore.saveCheck(note.id, oasis)).toBe(false)
+  } finally {
+    first.close()
+    second.close()
+  }
 })
