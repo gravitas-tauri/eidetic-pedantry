@@ -29,7 +29,7 @@ flowchart TD
   J2s1["J2.1 Update with newer source"] --> J2s4["J2.4 Change report"] --> J2s5["J2.5 Commit"]
   J3s1["J3.1 Library: 23 notes can be linked"] --> J3s3["J3.3 Link words: l'oasis (f.)"] --> J3s4["J3.4 Link"] --> J3s5["J3.5 Linked. Undo"]
   J3s5 --> J3s6["J3.6 livre: choose one"]
-  J4s1["J4.1 Import preview"] --> J4s3["J4.3 Link 40 single matches"] --> J4s5["J4.5 Imported and linked"]
+  J4s1["J4.1 Import preview"] --> J4s3["J4.3 Check 71 notes"] --> J4s5["J4.5 Imported and linked"]
   J5s1["J5.1 Edit note: Linked to oasis"] --> J5s3["J5.3 Unlink"]
   J6s1["J6.1 Start online"] --> J6s3["J6.3 Lexicon updated"]
   J7s1["J7.1 Restore on new phone"] --> J7s3["J7.3 Links shown"]
@@ -45,7 +45,12 @@ flowchart TD
   J3s4 -->|other window changed link| E9["E9 Link changed elsewhere"]
   J3s4 -->|mispress| E10["E10 Undo"]
   J3s3 -->|Not this word| E11["E11 Declined"]
-  J4s3 -->|offline| E12["E12 Import without linking"]
+  J4s1 -->|no lexicon| E17
+  J4s1 -->|offline| E12["E12 Import without linking"]
+  J4s3 -->|connection lost| E12
+  J4s3 -->|lookup fails| E7
+  J4s3 -->|untick or change preview| E19["E19 Discard results"]
+  J4s1 -->|leave unticked| E19
   J5s1 -->|target text edited| E13["E13 Text changed"]
   J6s3 -->|linked lexeme removed| E14["E14 No longer in lexicon"]
   J6s1 -->|offline or fails| E15["E15 Update deferred"]
@@ -108,19 +113,19 @@ flowchart TD
 
 ## Journey J4: Import and link single matches
 
-**Who and when.** Alex imports `a-plus-2-unite-2.csv` into a new German–French deck while online.
+**Who and when.** Alex imports a copy of [the 71-row sample](../../../data/fr-de/a-plus-2-unite-2.csv) with the first two headers renamed from `fr,de` to `front,back`. The deck is empty, the target is French, the base is German and the published French lexicon is `2026-10-01`.
 
-**Start.** Data › Import notes, at the import preview.
+**Start.** Data › Import notes, online at the [import preview](../note-importing/behaviour.md#import-preview).
 
-1. **App** shows the usual [import preview](../note-importing/behaviour.md) and a checkbox, "Link words that have exactly one match in the French lexicon", unticked.
-2. **Alex** ticks it.
-3. **App** shows "Checking 71 words…", fetches the lexicon files it needs, then adds this to the preview: "40 will be linked. 9 have several matches and 22 have none. You can link those later from the Library."
-4. **Alex** selects **Import 71 notes**.
-5. **App** saves the notes, their cards and the 40 links in one batch and shows "71 notes added, 40 linked."
+1. **App** shows "Link words that have exactly one match in the French lexicon", unticked.
+2. **Person** ticks the checkbox.
+3. **App** disables **Import 71 notes**, announces "Checking 71 notes…" and fetches the lexicon files needed for the [eligible words](#import-counts). It announces "45 will be linked. 10 have several matches and 5 have none. 11 were skipped because they are not single words. You can link words later from the Library." It enables **Import 71 notes**.
+4. **Person** selects **Import 71 notes**.
+5. **App** saves the deck, notes, recognition cards, 45 links and their saved lexemes in one atomic batch and announces "71 notes added, 45 linked."
 
-**End.** 40 notes are linked and marked "linked on import". The 9 notes with several matches appear in "can be linked" (J3).
+**End.** Edit note marks the 45 links "linked on import". The 10 notes with several matches appear in "can be linked" (J3) without another online lookup. The other 16 notes stay unlinked.
 
-**Paths that leave this journey.** E7 (J4.3), E12 (J4.1–J4.3), and the import exception paths.
+**Paths that leave this journey.** E17 (J4.1), E7 (J4.3), E12 and E19 (J4.1–J4.4), and the [import exception paths](../note-importing/behaviour.md#exception-paths) for leaving, changing the preview or failing to save.
 
 ## Journey J5: Change, unlink or re-link a note
 
@@ -221,9 +226,9 @@ Data lists each supported target language under “Lexicons” with the Wiktiona
 
 ### E7: Lexicon unavailable
 
-- **Branches from:** J3.3, J4.3. **When:** A lexicon file returns an error or is not valid.
+- **Branches from:** J3.3, J4.3. **When:** A lexicon file returns an error, is invalid or the lexicon version changes during an import check.
 - **Path:**
-  1. **App** reports the failure for diagnosis. In Link words it shows "Could not load the French lexicon. **Retry**". In import it shows "Could not check words. Import without linking, or try again."
+  1. **App** reports unexpected failures for diagnosis. In Link words it shows "Could not load the French lexicon. **Retry**". In import it discards partial results, unticks the checkbox and shows "Could not check words. Import without linking, or try again." Ticking the box retries the entire check.
 - **Ends:** J3.3 after a retry, or J4.1 with the checkbox unticked. Nothing is saved.
 
 ### E8: Link not saved
@@ -256,10 +261,10 @@ Data lists each supported target language under “Lexicons” with the Wiktiona
 
 ### E12: Import without linking
 
-- **Branches from:** J4.1–J4.3. **When:** The device is offline.
+- **Branches from:** J4.1–J4.4. **When:** The device is offline before confirmation.
 - **Path:**
-  1. **App** disables the checkbox and shows "Linking needs a connection. You can link words later from the Library."
-- **Ends:** J4.4. Notes are imported unlinked and checked at the next online start.
+  1. **App** discards any results, ignores late replies, makes no further requests, unticks and disables the checkbox and shows "Linking needs a connection. You can link words later from the Library."
+- **Ends:** [Ordinary import](../note-importing/behaviour.md#journey-j1-import-notes) at J1.5. Nothing is saved until confirmation. Notes imported offline are checked at the next online start. Reconnecting enables the checkbox without selecting it.
 
 ### E13: Target text edited after linking
 
@@ -306,7 +311,22 @@ Data lists each supported target language under “Lexicons” with the Wiktiona
   4. **Alex** opens a note.
 - **Ends:** J5.1. No links or notes have changed.
 
+### E19: Import without opting in or discard a check
+
+- **Branches from:** J4.1–J4.4. **When:** The person leaves the box unticked, unticks it during or after checking, or changes the file, delimiter or either language.
+- **Path:**
+  1. **App** clears the counts and proposed links, ignores late results and errors, and leaves linking unticked. An unchanged preview permits ordinary import immediately.
+  2. **App** requires a fresh opt-in for each recalculated preview, including after a deck language conflict.
+- **Ends:** The [import preview](../note-importing/behaviour.md#import-preview) or file picker. Nothing is saved. Leaving the page also discards the check.
+
 ## Reference
+
+### Import counts
+
+Count each note due to be added once, even for the same word with different meanings. Exclude duplicate notes, problem rows and ignored rows before lookup. Skip entries the cleaning rules reject as words without fetching files for them. Count all candidates before ranking by hints. Only a single candidate consistent with the gender and part-of-speech hints qualifies. Count a conflicting single candidate separately as "1 needs confirmation" or "N need confirmation". Import the note unlinked and offer the candidate in the Library. The annotation or lexicon may be incomplete, so the person decides. Multiple candidates always count as several matches.
+
+The sample's 55 matches in J1 include the 10 with several candidates. The preview separates those from the 45 single matches. The 5 unsuccessful lookups and 11 skipped entries are distinct. All 71 notes are imported.
+
 
 ### Published files
 
@@ -376,7 +396,7 @@ Linked, declined and unlinked are the person's decisions. They are events, so th
 
 ### Coverage check
 
-For each row of a sample CSV, the coverage check cleans `fr` and looks it up. It reports one of: found (exactly one match), several matches, not a word, not found, or a disagreement, which means the note's gender or part-of-speech hint conflicts with every match. Hints never reduce the count: *la livre* has several matches, like the choices J3 offers, and would not be linked automatically by J4. It reports by row number, with the header as row 1.
+For each row of a sample CSV, the coverage check cleans `fr` and looks it up. The summary counts both single and several matches as found. Each row has one classification among single match, several matches, not a word, not found, or a disagreement, which means the note's gender or part-of-speech hint conflicts with every match. Hints never reduce the count: *la livre* has several matches, like the choices J3 offers, and would not be linked automatically by J4. It reports by row number, with the header as row 1.
 
 ### Backup and restore
 
@@ -391,7 +411,7 @@ For each row of a sample CSV, the coverage check cleans `fr` and looks it up. It
 - **Saved lexemes go in backups anyway.** Without them, a restore after a lexicon update could leave a link with no grammar data (E16). The cost is 1–2 kB per linked note.
 - **Never unlink automatically.** A removed or changed lexeme is flagged under "Check links". The person decides.
 - **Undo, Unlink and Find a word everywhere.** A mispress never permanently fixes or blocks a link.
-- **Auto-link at import is opt-in and only for single matches.** Ticking the box is the confirmation. Several matches always need a choice. Auto-linked notes are marked "linked on import" so they can be checked.
+- **Auto-link at import is opt-in and only for single matches.** Ticking the box is the confirmation. Several matches and contradictory hints always need a choice. Auto-linked notes are marked "linked on import" so they can be checked.
 - **The lexicon holds grammar, not meanings.** Meanings come from notes.
 - **Lexicon version, not lexeme history.** Nobody edits lexemes on a device. The version is only how a device knows its saved copies are older than the published lexicon.
 - **Updating the lexicon is a manual maintainer task.** The 2.9 GB download should not run in CI. The output is committed.
@@ -406,7 +426,7 @@ For each row of a sample CSV, the coverage check cleans `fr` and looks it up. It
 | 3 | J2 | An update that adds, removes and changes one lexeme reports exactly those. Unchanged lexemes are byte-identical, and the old version folder is gone. |
 | 4 | J3 | *l'oasis (f.)* offers one choice. *la livre* offers two, with the feminine one preselected. Link saves one event and one saved lexeme. The count drops by one. |
 | 5 | J3 | Keyboard only: Link, Not this word, Skip and Undo all work, and focus moves to the next note's **Link**. |
-| 6 | J4 | With the box ticked: 40 links are saved in the same batch as the notes. Unticked: no links. A failed save leaves neither notes nor links. |
+| 6 | J4 | With the box ticked: 45 links and saved lexemes commit with 71 notes. The 10 ambiguous notes appear in the Library. Unticked: no links. A failed save leaves neither notes nor links. |
 | 7 | J5 | Change, Unlink and Find a word each write one event. Cards and schedules are unchanged. |
 | 8 | J6 | After a lexicon update, saved lexemes carry the new version, changed counts are shown, and previously unmatched notes are re-checked. |
 | 9 | J7 | Restore the backup on an empty device while offline. Every link shows from its saved copy. |
@@ -421,10 +441,12 @@ For each row of a sample CSV, the coverage check cleans `fr` and looks it up. It
 | 18 | E17 | A Spanish deck shows no linking anywhere. |
 | 19 | E18 | With zero suggestions and a removed lexeme, Check links opens the flagged list from the Library. The note opens in Edit note with its link intact. |
 | 20 | J3 with E6 | Reopen Link words during checking. Matches appear without navigating away. Completing a check during a choice preserves that choice, and finishing the list reveals new matches without repeating skipped notes. |
+| 21 | E19 | Untick during lookup, then tick again. A late success or failure from the first check cannot change the second. Unticking after completion removes all proposed links. |
+| 22 | J4 with E12 | Disconnect during or after checking. The linking counts clear, ordinary import remains available and reconnecting does not restart lookup. |
+| 23 | J4 | A single candidate contradicting gender or part of speech needs confirmation. No link is written. Its candidate is available offline in the Library. |
 
 ## Open questions
 
 1. **Base-language side.** Linking *die Oase* to the German lexeme would let cards show *die Oasen*. Proposed: link the target side only in this spec, but include the side in the link event so the base side can be added without migrating data.
 2. **Proper nouns.** *le Maroc* has a gender worth drilling. Proposed: leave proper nouns out for now.
-3. **Default for the import checkbox.** Proposed: unticked, so linking stays an explicit choice.
-4. **Attribution.** Wiktionary is CC BY-SA. Proposed: record it in each manifest and in `data-src/README.md`, and show it on Data under "Lexicons".
+3. **Attribution.** Wiktionary is CC BY-SA. Proposed: record it in each manifest and in `data-src/README.md`, and show it on Data under "Lexicons".

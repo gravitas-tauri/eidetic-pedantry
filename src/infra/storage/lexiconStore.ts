@@ -1,4 +1,4 @@
-import { nextTimestamp } from '../../core/storage'
+import { nextTimestamp, type ImportLexiconData } from '../../core/storage'
 import { reduceEvents, type Event } from '../../core/events'
 import { cleaningRules, type CleanedText } from '../../core/lexicon'
 import type { Scheduler } from '../../core/scheduler'
@@ -6,6 +6,21 @@ import type { LexiconCheck, LexiconStore, RefreshCounts, SavedLexeme } from '../
 
 const saved = 'savedLexemes'
 const checks = 'lexiconChecks'
+
+export const lexiconStores = [saved, checks]
+
+/** Queue these writes inside the same transaction as the new notes. */
+export function writeImportLexicon(transaction: IDBTransaction, data: ImportLexiconData) {
+  const words = transaction.objectStore(saved)
+  const results = transaction.objectStore(checks)
+  for (const [id, check] of data.checks) results.add(check, id)
+  for (const [id, word] of data.saved) {
+    const current = words.get(id)
+    current.onsuccess = () => {
+      if (!current.result || current.result.version < word.version) words.put(word, id)
+    }
+  }
+}
 
 export function upgradeLexiconStores(db: IDBDatabase) {
   db.createObjectStore(saved)

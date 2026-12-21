@@ -1,4 +1,4 @@
-import { createLexiconStore, upgradeLexiconStores } from './lexiconStore'
+import { createLexiconStore, upgradeLexiconStores, lexiconStores, writeImportLexicon } from './lexiconStore'
 import type { LexiconStore } from '../../core/ports/LexiconStore'
 import { reduceEvents } from '../../core/events'
 import type { Event } from '../../core/events'
@@ -7,7 +7,7 @@ import type { RestoreExpectation, RestoreSource } from '../../core/restore'
 import type { Scheduler } from '../../core/scheduler'
 import type { LanguagePair } from '../../core/model'
 import { prepareAppend, prepareDeckChange, prepareNoteDeletion, prepareNoteEdit, prepareSettingsRecovery } from '../../core/storage'
-import type { Settings, SettingsRecoveryEntry, Storage } from '../../core/storage'
+import type { ImportLexiconData, Settings, SettingsRecoveryEntry, Storage } from '../../core/storage'
 
 const DATABASE_VERSION = 2
 const EVENTS = 'events'
@@ -81,17 +81,19 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
     })
   }
 
-  async function appendEvents(events: readonly Event[], pair?: LanguagePair): Promise<void> {
+  async function appendEvents(events: readonly Event[], pair?: LanguagePair, lexicon?: ImportLexiconData): Promise<void> {
     const copy = structuredClone(events)
+    const data = lexicon && structuredClone(lexicon)
     const expected = pair && { ...pair }
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction(EVENTS, 'readwrite')
+      const transaction = db.transaction(data ? [EVENTS, ...lexiconStores] : EVENTS, 'readwrite')
       const store = transaction.objectStore(EVENTS)
       const request = store.getAll()
       let validationError: unknown
       request.onsuccess = () => {
         try {
           for (const event of prepareAppend(request.result as Event[], copy, scheduler, expected)) store.add(event)
+          if (data) writeImportLexicon(transaction, data)
         } catch (error) {
           validationError = error
           transaction.abort()

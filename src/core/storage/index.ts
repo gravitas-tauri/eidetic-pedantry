@@ -1,9 +1,15 @@
+import type { LexiconCheck, SavedLexeme } from '../ports/LexiconStore'
 import { reduceEvents } from '../events'
 import type { Event, LinkEvent } from '../events'
 import { DEFAULT_DECK_ID, samePair, validPair } from '../model'
 import type { Card, Deck, JsonValue, LanguagePair, Note } from '../model'
 import type { Scheduler } from '../scheduler'
 import type { RestoreExpectation, RestoreSource } from '../restore'
+
+export interface ImportLexiconData {
+  saved: Map<string, SavedLexeme>
+  checks: Map<string, LexiconCheck>
+}
 
 /** JSON-compatible user settings; their concrete fields are defined by consumers. */
 export type Settings = { readonly [key: string]: JsonValue }
@@ -118,7 +124,7 @@ export interface Storage {
   appendEvent(event: Event): Promise<void>
   /** Append atomically. Capture supplies its expected pair and a provisional
    * deck creation as the first event, omitted when a matching deck exists. */
-  appendEvents(events: readonly Event[], capturePair?: LanguagePair): Promise<void>
+  appendEvents(events: readonly Event[], capturePair?: LanguagePair, lexicon?: ImportLexiconData): Promise<void>
   appendDeckChange(command: DeckCommand, eventId: string, now: string): Promise<void>
   /** Atomically append an edit if the complete current note matches expected. */
   appendNoteEdit(expected: Note, edited: Note, eventId: string, now: string): Promise<void>

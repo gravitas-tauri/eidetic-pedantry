@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { addNotes } from '../capture'
 import type { CaptureServices } from '../capture'
+import { cleaningRules } from '../../core/lexicon'
+import type { Lexicon } from '../../core/ports/Lexicon'
+import { checkImport, type LinkPreview } from './linking'
 import { planImport } from './index'
 import type { ImportRow } from './index'
 import LanguageChoices from '../../shared/LanguageChoices.vue'
@@ -13,7 +16,7 @@ import { reportError } from '../../shared/reportError'
 type Delimiter = ',' | '\t' | ';'
 interface FileData { layout: 'simple' | 'app'; delimiter: Delimiter; ignoredColumns: string[]; rows: ImportRow[] }
 const props = defineProps<{
-  services: CaptureServices | null
+  services: (CaptureServices & { lexicon?: Lexicon }) | null
   decodeNoteFile: (bytes: Uint8Array) => string
   readNoteFile: (text: string, delimiter?: Delimiter) => FileData
 }>()
@@ -24,12 +27,77 @@ const deckLanguage = ref<LanguagePair | null>(null)
 const language = ref<LanguagePair>({ targetLanguageCode: '', baseLanguageCode: '' })
 const state = ref<'idle' | 'reading' | 'preview' | 'saving' | 'saved' | 'error'>('idle')
 const message = ref('')
-const result = ref({ added: 0, duplicates: 0, problems: 0 })
+const result = ref({ added: 0, linked: undefined as number | undefined, duplicates: 0, problems: 0 })
 const plan = computed(() => file.value ? planImport(file.value.rows, existing.value, validPair(language.value) ? language.value : null) : null)
 onBeforeRouteLeave(() => state.value !== 'saving')
 
+const online = ref(navigator.onLine)
+const preview = shallowRef<LinkPreview>()
+const checking = ref(false)
+const failed = ref(false)
+const checkbox = ref<HTMLInputElement>()
+const confirmButton = ref<HTMLButtonElement>()
+const resultPanel = ref<HTMLElement>()
+const picker = ref<HTMLInputElement>()
+const delimiterSelect = ref<HTMLSelectElement>()
+let request: AbortController | undefined
+
+function cancelCheck() {
+  request?.abort()
+  request = undefined
+  checking.value = false
+  failed.value = false
+  preview.value = undefined
+}
+
+function disconnect() {
+  const focused = document.activeElement === checkbox.value
+  online.value = false
+  cancelCheck()
+  if (focused) void nextTick(() => confirmButton.value?.focus())
+}
+
+function reconnect() {
+  online.value = true
+}
+
+watch(language, cancelCheck, { flush: 'sync' })
+watch(state, (value, previous) => {
+  if (value === 'preview' && previous === 'reading') delimiterSelect.value?.focus()
+  if (value === 'error' || value === 'idle') picker.value?.focus()
+}, { flush: 'post' })
+window.addEventListener('offline', disconnect)
+window.addEventListener('online', reconnect)
+onUnmounted(() => {
+  cancelCheck()
+  window.removeEventListener('offline', disconnect)
+  window.removeEventListener('online', reconnect)
+})
+
+async function toggleLinks() {
+  cancelCheck()
+  if (!checkbox.value?.checked || !online.value || !props.services?.lexicon || !plan.value) return
+  request = new AbortController()
+  const { signal } = request
+  checking.value = true
+  try {
+    const checked = await checkImport(plan.value, language.value.targetLanguageCode, props.services.lexicon, signal)
+    if (signal.aborted) return
+    if (checked === 'offline') disconnect()
+    else if (checked === 'unavailable') failed.value = true
+    else preview.value = checked
+  } catch (error) {
+    if (signal.aborted) return
+    reportError('Check words for import', error)
+    failed.value = true
+  } finally {
+    if (!signal.aborted) checking.value = false
+  }
+}
+
 async function read(delimiter?: Delimiter) {
   if (!bytes.value || !props.services) return false
+  cancelCheck()
   state.value = 'reading'
   let notes: readonly Note[]
   let currentLanguage: LanguagePair | null
@@ -75,15 +143,24 @@ async function choose(event: Event) {
 }
 
 async function save() {
-  if (!props.services || !plan.value || !validPair(language.value) || !plan.value.notes.length || state.value !== 'preview') return
+  if (checking.value || !props.services || !plan.value || !validPair(language.value) || !plan.value.notes.length || state.value !== 'preview') return
   const current = plan.value
+  const links = preview.value
   const selectedLanguage = language.value
   message.value = ''
   state.value = 'saving'
   try {
-    await addNotes(current.notes.map(row => ({ targetText: row.targetText, meaning: row.meaning, context: row.context ?? '', source: row.source ?? '', tags: row.tags, ...selectedLanguage })), props.services)
-    result.value = { added: current.notes.length, duplicates: current.duplicates, problems: current.problems.length }
+    const inputs = current.notes.map(row => ({
+      ...selectedLanguage,
+      targetText: row.targetText, meaning: row.meaning, context: row.context ?? '', source: row.source ?? '',
+      tags: row.tags, check: links?.checks.get(row.number),
+    }))
+    await addNotes(inputs, props.services)
+    result.value = { linked: links?.linked, added: current.notes.length, duplicates: current.duplicates, problems: current.problems.length }
     state.value = 'saved'
+    cancelCheck()
+    await nextTick()
+    resultPanel.value?.focus()
   } catch (error) {
     message.value = ''
     if (error instanceof DeckConflict) {
@@ -93,10 +170,13 @@ async function save() {
     reportError('Import notes', error)
     message.value = 'Could not import notes. Your preview is still here; try again.'
     state.value = 'preview'
+    await nextTick()
+    confirmButton.value?.focus()
   }
 }
 
 function reset() {
+  cancelCheck()
   bytes.value = null
   file.value = null
   message.value = ''
@@ -120,9 +200,17 @@ function reset() {
     </p>
     <div
       v-if="state === 'saved'"
+      ref="resultPanel"
+      tabindex="-1"
       class="panel"
     >
-      <p>Added {{ result.added }} notes; skipped {{ result.duplicates }} duplicate notes and {{ result.problems }} problem rows.</p>
+      <p v-if="result.linked !== undefined">
+        {{ result.added }} notes added, {{ result.linked }} linked.
+        Skipped {{ result.duplicates }} duplicate notes and {{ result.problems }} problem rows.
+      </p>
+      <p v-else>
+        Added {{ result.added }} notes; skipped {{ result.duplicates }} duplicate notes and {{ result.problems }} problem rows.
+      </p>
       <p><RouterLink :to="{ name: 'library' }">View notes</RouterLink></p>
       <button
         type="button"
@@ -138,6 +226,7 @@ function reset() {
       <p>Layout: {{ file.layout }}. Ignored columns: {{ file.ignoredColumns.join(', ') || 'none' }}.</p>
       <label>Delimiter
         <select
+          ref="delimiterSelect"
           :value="file.delimiter"
           @change="read(($event.target as HTMLSelectElement).value as Delimiter)"
         >
@@ -180,11 +269,39 @@ function reset() {
       <p v-else-if="!plan.notes.length">
         All notes are duplicates.
       </p>
+      <template v-if="plan.notes.length && services?.lexicon && validPair(language) && cleaningRules(language.targetLanguageCode)">
+        <label class="link-option">
+          <input
+            ref="checkbox"
+            type="checkbox"
+            :disabled="!online"
+            :checked="checking || !!preview"
+            @change="toggleLinks"
+          >
+          Link words that have exactly one match in the {{ languageName(language.targetLanguageCode) }} lexicon
+        </label>
+        <p v-if="!online">
+          Linking needs a connection. You can link words later from the Library.
+        </p>
+        <p v-else-if="checking">
+          Checking {{ plan.notes.length }} {{ plan.notes.length === 1 ? 'note' : 'notes' }}…
+        </p>
+        <p v-else-if="failed">
+          Could not check words. Import without linking, or try again.
+        </p>
+        <p v-else-if="preview">
+          {{ preview.linked }} will be linked. {{ preview.several }} {{ preview.several === 1 ? 'has' : 'have' }} several matches and {{ preview.none }} {{ preview.none === 1 ? 'has' : 'have' }} none.
+          <span v-if="preview.confirmation">{{ preview.confirmation }} {{ preview.confirmation === 1 ? 'needs' : 'need' }} confirmation. </span>
+          <span v-if="preview.skipped">{{ preview.skipped }} {{ preview.skipped === 1 ? 'was skipped because it is not a single word' : 'were skipped because they are not single words' }}. </span>
+          You can link words later from the Library.
+        </p>
+      </template>
       <button
         v-if="plan.notes.length"
+        ref="confirmButton"
         type="button"
         class="button-primary"
-        :disabled="!validPair(language)"
+        :disabled="checking || !validPair(language)"
         @click="save"
       >
         Import {{ plan.notes.length }} notes<span v-if="plan.problems.length">, skip {{ plan.problems.length }} rows</span>
@@ -202,6 +319,7 @@ function reset() {
     class="file-picker"
   >Note file
     <input
+      ref="picker"
       type="file"
       accept=".csv,.tsv,.txt"
       @change="choose"
@@ -215,3 +333,12 @@ function reset() {
     Try again
   </button>
 </template>
+
+<style scoped>
+.form-panel .link-option {
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: var(--space-2);
+}
+.link-option input { width: 1.25rem; height: 1.25rem; min-height: 0; margin: 0; }
+</style>
