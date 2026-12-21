@@ -1,3 +1,4 @@
+import { nextTimestamp } from '../../core/storage'
 import { reduceEvents, type Event } from '../../core/events'
 import { cleaningRules, type CleanedText } from '../../core/lexicon'
 import type { Scheduler } from '../../core/scheduler'
@@ -67,6 +68,46 @@ export function createLexiconStore(db: IDBDatabase, events: string, settings: st
   }
 
   return {
+    writeLink(change) {
+      const { event, expectedId, targetText, version } = structuredClone(change)
+      return new Promise((resolve, reject) => {
+        const transaction = db.transaction([events, saved, checks], 'readwrite')
+        const log = transaction.objectStore(events)
+        const words = transaction.objectStore(saved)
+        const check = transaction.objectStore(checks).get(event.noteId)
+        const previous = event.type === 'noteLinked' ? words.get(event.lexemeId) : undefined
+        const read = log.getAll()
+        let written = false
+        let failure: unknown
+        read.onsuccess = () => {
+          try {
+            const history: Event[] = read.result
+            const { notes, links, decks } = reduceEvents(history, scheduler)
+            const note = notes.find(item => item.id === event.noteId)
+            if (!note || note.targetText !== targetText || links.get(note.id)?.id !== expectedId) return
+            if (event.type === 'noteLinked') {
+              const current: LexiconCheck | undefined = check.result
+              const lexeme = current?.candidates?.find(item => item.id === event.lexemeId)
+              const deck = decks.find(item => item.id === note.deckId)!
+              const input = cleaningRules(deck.targetLanguageCode)?.(targetText)
+              if (!lexeme || !current || current.version !== version || previous?.result?.version > current.version
+                || input?.kind !== 'word' || JSON.stringify(input) !== JSON.stringify(current.cleanedText)) return
+              words.put({ lexeme, version, inLexicon: true }, lexeme.id)
+            }
+            const timestamp = nextTimestamp(history, event.id, event.timestamp)
+            const addition = { ...event, timestamp }
+            reduceEvents([...history, addition], scheduler)
+            log.add(addition)
+            written = true
+          } catch (error) {
+            failure = error
+            transaction.abort()
+          }
+        }
+        transaction.oncomplete = () => resolve(written)
+        transaction.onabort = () => reject(failure ?? transaction.error ?? new Error('Link write aborted'))
+      })
+    },
     recordRefresh(language, version, { changed, newlyMatched, complete }) {
       // Only incomplete updates need a record. Use a separate key so pending
       // counts survive reopening without entering settings exports.

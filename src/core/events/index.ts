@@ -1,3 +1,4 @@
+import { validLexemeId } from '../lexicon'
 import { validPair, samePair } from '../model'
 import type { Card, CardRecord, Deck, Note, Review } from '../model'
 import type { Scheduler } from '../scheduler'
@@ -9,7 +10,13 @@ interface EventBase {
   readonly timestamp: string
 }
 
-export type Event = EventBase & (
+export type LinkEvent = EventBase & { readonly noteId: string } & (
+  | { readonly type: 'noteLinked'; readonly lexemeId: string; readonly side: 'target'; readonly via: 'person' | 'import' }
+  | { readonly type: 'noteUnlinked' }
+  | { readonly type: 'noteLinkDeclined' }
+)
+
+export type Event = LinkEvent | EventBase & (
   | { readonly type: 'noteAdded'; readonly note: Note }
   | { readonly type: 'noteEdited'; readonly note: Note }
   | { readonly type: 'noteDeleted'; readonly noteId: string }
@@ -20,6 +27,7 @@ export type Event = EventBase & (
 )
 
 export interface DerivedState {
+  readonly links: ReadonlyMap<string, LinkEvent>
   readonly notes: readonly Note[]
   readonly cards: readonly Card[]
   readonly decks: readonly Deck[]
@@ -117,6 +125,7 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
     }
   }
 
+  const links = new Map<string, LinkEvent>()
   const notes = new Map<string, Note>()
   const cards = new Map<string, Card>()
   const used = new Set<string>()
@@ -140,7 +149,19 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
         notes.set(note.id, structuredClone(note))
         break
       }
+      case 'noteLinked':
+      case 'noteLinkDeclined':
+      case 'noteUnlinked': {
+        const note = notes.get(event.noteId)
+        if (!note || (event.type === 'noteLinked' && (
+          event.side !== 'target' || !['person', 'import'].includes(event.via)
+          || !validLexemeId(event.lexemeId) || !event.lexemeId.startsWith(decks.get(note.deckId)!.targetLanguageCode + ':')
+        ))) throw new ReplayError('Invalid note link', 'invalidMetadata', event.id)
+        links.set(event.noteId, structuredClone(event))
+        break
+      }
       case 'noteDeleted':
+        links.delete(event.noteId)
         if (!notes.delete(event.noteId)) throw new ReplayError('Note does not exist', 'deleteMissingNote', event.id)
         for (const [id, card] of cards) if (card.noteId === event.noteId) cards.delete(id)
         break
@@ -182,5 +203,5 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
         throw new ReplayError('Unknown event type', 'unknownType', (event as Event).id)
     }
   }
-  return { notes: [...notes.values()], cards: [...cards.values()], decks: [...decks.values()], reviews }
+  return { links, notes: [...notes.values()], cards: [...cards.values()], decks: [...decks.values()], reviews }
 }

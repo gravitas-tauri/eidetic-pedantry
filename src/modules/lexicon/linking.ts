@@ -1,0 +1,141 @@
+import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
+import type { LinkEvent } from '../../core/events'
+import { cleaningRules, normaliseLemma, type Lexeme } from '../../core/lexicon'
+import type { Note } from '../../core/model'
+import type { Clock } from '../../core/ports/Clock'
+import type { IdGenerator } from '../../core/ports/IdGenerator'
+import type { LexiconCheck, LexiconStore } from '../../core/ports/LexiconStore'
+import type { Storage } from '../../core/storage'
+import { reportError } from '../../shared/reportError'
+
+export interface Linking {
+  storage: Storage
+  store: LexiconStore
+  clock: Clock
+  ids: IdGenerator
+  background: { busy: boolean, check(): Promise<void> }
+}
+
+export interface Word {
+  note: Note
+  decision?: LinkEvent
+  check?: LexiconCheck
+  linked?: Lexeme
+  warning?: 'missing' | 'removed' | 'mismatch'
+  available: boolean
+}
+
+export function describe(word: Lexeme) {
+  const gender = word.gender && { m: 'masculine', f: 'feminine', mf: 'masculine or feminine' }[word.gender]
+  const plural = word.forms.pl?.join(', ')
+  return word.lemma + ': ' + (word.pos === 'adj' ? 'adjective' : word.pos)
+    + (gender ? ', ' + gender : '') + (plural ? ' · plural ' + plural : '')
+}
+
+async function readWords({ storage, store }: Linking) {
+  const [{ notes, decks, links }, checks, saved] = await Promise.all([
+    storage.readLibrary(), store.checks(), store.savedLexemes(),
+  ])
+  const rules = new Map(decks.map(deck => [deck.id, cleaningRules(deck.targetLanguageCode)]))
+  const copies = new Map(saved.map(item => [item.lexeme.id, item]))
+  const words: Word[] = []
+  for (const note of notes) {
+    const input = rules.get(note.deckId)?.(note.targetText)
+    const decision = links.get(note.id)
+    const id = decision?.type === 'noteLinked' ? decision.lexemeId : undefined
+    if (!input || (input.kind !== 'word' && !id)) continue
+    const cached = checks.get(note.id)
+    const check = cached && JSON.stringify(cached.cleanedText) === JSON.stringify(input) ? cached : undefined
+    const copy = id && copies.get(id)
+    const word: Word = { note, decision, check, available: !decision || decision.type === 'noteUnlinked' }
+    if (id) {
+      if (!copy) word.warning = 'missing'
+      else {
+        word.linked = copy.lexeme
+        if (!copy.inLexicon) word.warning = 'removed'
+        else if (input.kind !== 'word' || normaliseLemma(input.lemma) !== normaliseLemma(copy.lexeme.lemma)) {
+          word.warning = 'mismatch'
+        }
+      }
+    }
+    words.push(word)
+  }
+  return words
+}
+
+export function useWords(service: Linking, followChecks = true) {
+  const words = shallowRef<Word[]>([])
+  const loading = ref(true)
+  const pending = ref(false)
+  const error = ref('')
+  const failed = ref(false)
+  const suggestions = computed(() => words.value.filter(word => word.available && word.check?.candidates?.length))
+  const flagged = computed(() => words.value.filter(word => word.warning))
+  const unchecked = computed(() => words.value.filter(word => word.available &&
+    (!word.check || (word.check.candidateIds.length && !word.check.candidates))).length)
+  let generation = 0
+  onScopeDispose(() => { generation++ })
+
+  async function load() {
+    const request = ++generation
+    try {
+      const result = await readWords(service)
+      if (request !== generation) return
+      words.value = result
+      failed.value = false
+    } catch (cause) {
+      if (request === generation) {
+        reportError('Read note links', cause)
+        failed.value = true
+      }
+    } finally {
+      if (request === generation) loading.value = false
+    }
+  }
+
+  if (followChecks) watch(() => service.background.busy, busy => {
+    if (!busy && !pending.value) void load()
+  })
+
+  async function save(word: Word, action: 'link' | 'decline' | 'unlink', lexemeId?: string) {
+    if (pending.value) return
+    pending.value = true
+    error.value = ''
+    try {
+      const base = { id: service.ids.generate(), timestamp: service.clock.now(), schemaVersion: 1, noteId: word.note.id } as const
+      const event: LinkEvent = action === 'link'
+        ? { ...base, type: 'noteLinked', lexemeId: lexemeId!, side: 'target', via: 'person' }
+        : { ...base, type: action === 'decline' ? 'noteLinkDeclined' : 'noteUnlinked' }
+      const written = await service.store.writeLink({
+        event, expectedId: word.decision?.id, targetText: word.note.targetText, version: word.check?.version,
+      })
+      if (written) return event
+      await load()
+      const current = words.value.find(item => item.note.id === word.note.id)
+      error.value = "This note's link changed in another window. " + stateLabel(current)
+      return 'conflict'
+    } catch (cause) {
+      reportError('Save note link', cause)
+      error.value = 'Could not save the link. Try again.'
+    } finally {
+      pending.value = false
+    }
+  }
+
+  return { words, suggestions, flagged, unchecked, loading, pending, failed, error, load, save }
+}
+
+const warnings = {
+  missing: 'Word not found in the lexicon.',
+  removed: 'No longer in the lexicon.',
+  mismatch: 'This no longer matches the target text.',
+}
+
+export function stateLabel(word?: Word) {
+  if (!word) return 'Note no longer available for linking.'
+  const event = word.decision
+  if (event?.type === 'noteLinkDeclined') return "Not linked. You chose 'Not this word'."
+  if (event?.type !== 'noteLinked') return 'Not linked.'
+  return 'Linked to ' + (word.linked ? describe(word.linked) : event.lexemeId)
+    + (event.via === 'import' ? ' · linked on import' : '') + (word.warning ? '. ' + warnings[word.warning] : '')
+}

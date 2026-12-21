@@ -38,6 +38,7 @@ flowchart TD
   J1s1 -->|nothing found| E3["E3 No lexemes"]
   J1s6 -->|headwords missing| E4["E4 Coverage gaps"]
   J2s4 -->|lexemes removed| E5["E5 Removed lexemes"]
+  J3s1 -->|only flagged links| E18["E18 Check links"] --> J5s1
   J3s1 -->|offline| E6["E6 Not yet checked"]
   J3s3 -->|file fails| E7["E7 Lexicon unavailable"]
   J3s4 -->|write fails| E8["E8 Link not saved"]
@@ -103,7 +104,7 @@ flowchart TD
 
 **End.** 25 notes are linked: 4 before and 21 now. The 2 skipped notes stay in "can be linked". Each link is in the event log, and each linked lexeme is saved on this device.
 
-**Paths that leave this journey.** E6 and E17 (J3.1), E7 (J3.3), E8–E10 (J3.5), E11 (J3.4).
+**Paths that leave this journey.** E6, E17 and E18 (J3.1), E7 (J3.3), E8–E10 (J3.5), E11 (J3.4).
 
 ## Journey J4: Import and link single matches
 
@@ -295,6 +296,16 @@ Data lists each supported target language under “Lexicons” with the Wiktiona
   1. **App** shows no linking prompt in the Library, no checkbox in the import preview and no "Word" section on Edit note.
 - **Ends:** The Library or import, unchanged.
 
+### E18: Only flagged links remain
+
+- **Branches from:** J3.1. **When:** No notes can be linked and at least one link needs checking.
+- **Path:**
+  1. **App** shows **Check links** above the Library list.
+  2. **Alex** selects **Check links**.
+  3. **App** opens Link words directly at the flagged notes and shows why each needs checking.
+  4. **Alex** opens a note.
+- **Ends:** J5.1. No links or notes have changed.
+
 ## Reference
 
 ### Published files
@@ -347,6 +358,10 @@ Before matching, the target text is cleaned. The rules for each language are par
 - Anything still containing a space or `...` is not a word and is never looked up. When an edit turns a word into a phrase, the next successful check discards its old candidates.
 - Matching is exact on the cleaned lemma, ignoring case and accents. Hints rank the choices and preselect one; they never hide a choice.
 
+### Background checks during Link words
+
+When checking finishes, an empty or completed list shows newly matched notes and focuses **Link**. An active choice stays selected and keeps focus. New matches wait until the current list ends. Skipped notes stay skipped for this visit, and the last decision remains available to undo.
+
 ### Link states
 
 | State | Shown on Edit note | Listed in Link words |
@@ -397,13 +412,15 @@ For each row of a sample CSV, the coverage check cleans `fr` and looks it up. It
 | 9 | J7 | Restore the backup on an empty device while offline. Every link shows from its saved copy. |
 | 10 | E1–E3 | A failed download, a truncated gzip, too many bad lines and an unknown language each leave `public/lexicon/` unchanged. |
 | 11 | E4, E5 | Missing headwords and removed IDs are listed with row numbers or IDs. Phrases are counted as "not words". |
-| 12 | E6, E12 | Offline: the Library shows "not yet checked", and the import checkbox is disabled. Nothing is fetched or linked. |
+| 12 | E6, E12 | Offline: the Library shows "not yet checked", and the import checkbox is disabled. Already checked notes can be linked offline. Import fetches nothing and creates no links. |
 | 13 | E7 | A 500 response or malformed file is reported once. Retry works, and nothing is saved. |
 | 14 | E8, E9 | A failing write, or a link changed in another window, saves nothing and keeps or refreshes the shown state. |
 | 15 | E10, E11 | Undo after Link and after Not this word restores the previous state. A declined note is not offered again until Find a word. |
 | 16 | E13, E14, E16 | Each case keeps the link, shows the message and lists the note under "Check links". |
 | 17 | E15 | A refresh that fails part-way keeps old versions where not refreshed and finishes at the next online start. Retrying through **Check now** or reopening includes earlier changes once, even when the remaining words are unchanged. |
 | 18 | E17 | A Spanish deck shows no linking anywhere. |
+| 19 | E18 | With zero suggestions and a removed lexeme, Check links opens the flagged list from the Library. The note opens in Edit note with its link intact. |
+| 20 | J3 with E6 | Reopen Link words during checking. Matches appear without navigating away. Completing a check during a choice preserves that choice, and finishing the list reveals new matches without repeating skipped notes. |
 
 ## Open questions
 

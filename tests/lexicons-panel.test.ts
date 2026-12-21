@@ -19,9 +19,9 @@ async function mount(targetLanguageCode: string) {
     files: { oa: 120 }, split: [], counts: { noun: 1, adj: 0, verb: 0 },
   }))
   const lexicon = fetchLexicon({ baseUrl: '/', online, fetch, reportError: vi.fn() })
-  const storage = { readLibrary: async () => ({ decks: [makeDeck({ targetLanguageCode })], cards: [], notes: [] }) }
+  const storage = { readLibrary: async () => ({ decks: [makeDeck({ targetLanguageCode })], cards: [], notes: [], links: new Map() }) }
   const store = {
-    recordRefresh: async () => ({ changed: 0, newlyMatched: 0 }),
+    writeLink: vi.fn(), recordRefresh: async () => ({ changed: 0, newlyMatched: 0 }),
     checks: async () => new Map(), savedLexemes: async () => [], saveCheck: vi.fn(), discardCheck: vi.fn(), saveLexeme: vi.fn(),
   }
   const lexicons = backgroundChecks(storage, store, lexicon)

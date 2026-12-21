@@ -38,12 +38,12 @@ export async function refreshLexicon(
       continue
     }
     const unchanged = JSON.stringify(previous?.cleanedText) === JSON.stringify(cleanedText)
-    if (previous?.version === version && unchanged) continue
+    if (previous?.version === version && unchanged && (!previous.candidateIds.length || previous.candidates)) continue
 
     const result = await lexicon.candidates(language, cleanedText)
     if (result.kind !== 'ok' || result.version !== version) return progress
     const candidateIds = result.value.map(entry => entry.id)
-    if (!await store.saveCheck(note.id, { version, cleanedText, candidateIds })) continue
+    if (!await store.saveCheck(note.id, { version, cleanedText, candidateIds, candidates: result.value })) continue
     if (unchanged && previous?.candidateIds.length === 0 && candidateIds.length) progress.newlyMatched++
   }
   progress.complete = true
