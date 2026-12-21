@@ -8,7 +8,8 @@ export default defineConfig({
   plugins: [vue(), VitePWA({
     registerType: 'prompt',
     injectRegister: null,
-    workbox: { clientsClaim: true },
+    // Lexicon files are fetched only when a note needs them, never at install.
+    workbox: { clientsClaim: true, globIgnores: ['lexicon/**'] },
     includeAssets: ['icons/apple-touch-icon.png'],
     manifest: {
       name: 'Eidetic Pedantry',

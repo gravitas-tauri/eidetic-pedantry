@@ -1,6 +1,7 @@
 import type { Event } from '../src/core/events'
 import { DEFAULT_DECK_ID, type CardRecord, type Deck, type Note, type Review } from '../src/core/model'
 import type { CaptureInput } from '../src/modules/capture'
+import { lexemeId, type Lexeme } from '../src/core/lexicon'
 
 const defaultTime = '2026-01-01T12:00:00.000Z'
 
@@ -56,4 +57,17 @@ export function makeNoteEvents({
     { id: noteEventId, schemaVersion: 1, timestamp, type: 'noteAdded', note: content },
     { id: cardEventId, schemaVersion: 1, timestamp: cardTimestamp, type: 'cardAdded', card: makeCard({ ...card, noteId: content.id }) },
   ] satisfies [Event, Event]
+}
+
+/** A French noun lexeme. The ID follows the lemma, part of speech and gender unless overridden. */
+export function makeLexeme(overrides: Partial<Lexeme> = {}): Lexeme {
+  const lemma = overrides.lemma ?? 'oasis'
+  const pos = overrides.pos ?? 'noun'
+  const gender = 'gender' in overrides ? overrides.gender : pos === 'noun' ? 'f' : undefined
+  return {
+    id: overrides.id ?? lexemeId('fr', lemma, pos, gender),
+    lemma, pos, ...(gender && { gender }),
+    forms: structuredClone(overrides.forms ?? (pos === 'noun' ? { pl: [`${lemma}s`] } : {})),
+    tags: [...(overrides.tags ?? [])],
+  }
 }

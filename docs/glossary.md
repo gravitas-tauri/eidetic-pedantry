@@ -7,7 +7,7 @@ Draft v0.1. Terms used in the Rough Spec, `PROJECT_STRUCTURE.md` and the use cas
 - **Note**: one thing you want to remember (a word or phrase), in one deck, with target text, meaning, context, source and tags. Notes hold content, cards hold scheduling.
 - **Card**: one thing to test, created from a note. A card references its note and has a card type. The front and back shown in review are worked out from the note and the card type, not stored with the card. Replay derives its scheduling state. One note can have several cards.
 - **Card type**: the kind of question a card asks. Recognition (target language to base language), Production (base language to target language), Cloze (blank in a sentence), Gender/article, Conjugation, Declension, Listening.
-- **Phrase**: a note made of several words (for example "je m'en fous"). Phrases usually have no lexicon entry and no forms.
+- **Phrase**: a note made of several words (for example "je m'en fous"). Phrases have no lexeme and no forms.
 - **Deck**: a named group of notes with its own settings, target language and base language.
 - **Target language**: the language a deck teaches. A note’s target text is in this language.
 - **Base language**: the language the learner knows, used for meanings and production prompts. It differs from the target language.
@@ -55,8 +55,12 @@ Draft v0.1. Terms used in the Rough Spec, `PROJECT_STRUCTURE.md` and the use cas
 
 ## 4. Language data
 
-- **Lexicon**: the built-in, read-only reference data for each language: words, their parts of speech, genders and inflected forms. It ships with the app as static files, separate from the person's notes. Not a dictionary of meanings.
-- **Lexeme**: a word as an abstract unit: a lemma plus its part of speech and meaning (the verb *avoir*, not the form *ai*).
+- **Lexicon**: the read-only reference data for each language: lemmas, parts of speech, genders and inflected forms. The maintainer publishes it with the app as static files, which are fetched in parts when a note needs them. Separate from the person's notes. Not a dictionary of meanings. See [Linking notes to lexemes](specs/linking-notes-to-lexemes/behaviour.md).
+- **Lexeme**: a word as an abstract unit: a lemma plus its part of speech, and gender for nouns (the verb *avoir*, not the form *ai*). It carries no meaning; meanings belong to notes. Its ID, such as `fr:livre:noun:f`, stays the same across lexicon updates.
+- **Lexicon version**: the source date of a published lexicon, such as `2026-10-01`.
+- **Lexicon update**: publishing a newer lexicon version for a language, and devices refreshing to it. Not an app update.
+- **Link**: a note's connection to one lexeme, chosen by the person or by opt-in import. Linked, unlinked and declined are events.
+- **Saved lexeme**: a copy of a linked lexeme kept on the device and in backups, so the link works offline and survives a lexicon update.
 - **Lemma**: the dictionary headword a lexeme is listed under. See the table in section 5 for what it is per part of speech.
 - **Form** (inflected form): one concrete shape of a lexeme, such as *ai* or *avons* for *avoir*. Not to be confused with a UI form field.
 - **Inflection**: the changes a word undergoes for tense, person, number, gender or case.
@@ -73,7 +77,7 @@ Draft v0.1. Terms used in the Rough Spec, `PROJECT_STRUCTURE.md` and the use cas
 - **Person**: who does the action (first, second or third, singular or plural).
 - **Agreement**: adjectives matching the gender and number of the noun they describe.
 - **Irregular**: a word that doesn't follow the language's regular rules, so its forms need to be stored explicitly.
-- **Reflexive verb**: a verb used with a reflexive pronoun (*se laver*, *sich waschen*).
+- **Reflexive verb**: a verb used with a reflexive pronoun (*se laver*, *sich waschen*). French grammar calls these pronominal verbs; this app says reflexive throughout. A **reflexive-only** verb has no use without the pronoun (*s'évanouir*, *se fier à*).
 - **Separable verb**: a German verb whose prefix splits off in some constructions (*anrufen*: *ich rufe an*).
 - **Auxiliary verb**: the helper verb used to form compound tenses (*être/avoir*, *sein/haben*).
 
@@ -103,7 +107,7 @@ A lexeme's part of speech decides which features apply, what its lemma is, and w
 
 - **PWA** (progressive web app): a web app that can be installed to the Home Screen and run offline.
 - **Service worker**: a script the browser runs in the background that serves cached files, making offline use possible.
-- **Precache**: files saved up front when the app is installed. Here, the app shell. Language lexicon files are cached when first used instead.
+- **Precache**: files saved up front when the app is installed. Here, the app shell. Lexicon files are fetched when a note needs them instead.
 - **Offline-first / local-first**: the device holds the working copy of the data, and the app works without a connection. Sync is optional.
 - **IndexedDB / Dexie**: the browser's built-in database, and the library used to work with it.
 - **Sync**: copying the event log between devices through a sync adapter.
@@ -136,6 +140,4 @@ A lexeme's part of speech decides which features apply, what its lemma is, and w
 1. **Close versus grade.** Should the app suggest a grade from the typed-answer verdict (for example, close suggests Hard), or leave grading entirely to the person?
 2. **Maturity threshold.** When does a card count as mature? Anki's convention is an interval of 21 days or more. Pick a value, or leave it as a setting.
 3. **Target retention default.** FSRS commonly defaults to 90%. Confirm, and decide whether it's a user setting.
-4. **Lexicon versus dictionary.** The lexicon holds forms and grammar, not definitions. Is that the intended scope?
-5. **Phrases and the lexicon.** Can a phrase ever be linked to lexicon entries (for example the verb inside it), or only single words?
-6. **"Form".** Always say "inflected form" for grammar, so it isn't confused with a UI form.
+4. **"Form".** Always say "inflected form" for grammar, so it isn't confused with a UI form.
