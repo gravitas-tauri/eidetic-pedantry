@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { makeDeckEvent } from './fixtures'
+import type { Lexicon } from '../src/core/ports/Lexicon'
+import { makeDeckEvent, makeLexeme } from './fixtures'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, shallowRef } from 'vue'
 import { RouterView } from 'vue-router'
@@ -11,11 +12,11 @@ import { createMemoryStorage } from '../src/infra/storage/memory'
 let cleanup: (() => void) | undefined
 afterEach(() => { cleanup?.(); cleanup = undefined; vi.restoreAllMocks() })
 
-async function setup() {
+async function setup(lexicon?: Lexicon) {
   const scheduler = createFsrsScheduler()
   const storage = createMemoryStorage(scheduler)
   let id = 0
-  const services = { scheduler, storage, clock: { now: () => '2026-01-01T12:00:00.000Z' }, ids: { generate: () => `id-${String(++id).padStart(4, '0')}` } }
+  const services = { scheduler, storage, lexicon, clock: { now: () => '2026-01-01T12:00:00.000Z' }, ids: { generate: () => `id-${String(++id).padStart(4, '0')}` } }
   await router.push('/data/import')
   const container = document.createElement('div')
   document.body.append(container)
@@ -147,4 +148,150 @@ it('preserves refresh errors after a deck language conflict and allows retry', a
   const retry = [...container.querySelectorAll('button')].find(button => button.textContent?.includes('Try again'))!
   retry.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Target language: German'))
+})
+
+async function linkingPage(text = 'oasis,water', language = 'fr') {
+  const candidates = vi.fn<Lexicon['candidates']>().mockResolvedValue({
+    kind: 'ok', version: '2026-10-01', value: [makeLexeme()],
+  })
+  const { storage, container } = await setup({ candidates, manifest: vi.fn(), currentManifest: vi.fn(), lexeme: vi.fn() })
+  await storage.appendEvent(makeDeckEvent({ targetLanguageCode: language }))
+  await selectFile(container, 'front,back\n' + text)
+  const checkbox = container.querySelector<HTMLInputElement>('[type=checkbox]')!
+  const save = container.querySelector('button')!
+  return { checkbox, save, container, storage, candidates }
+}
+
+it('only checks eligible words and keeps conflicting hints for confirmation', async () => {
+  const { checkbox, save, container, storage, candidates } = await linkingPage(
+    'oasis,water\noasis,water\n,missing\noasis,place\nle oasis,gender\noasis (adj.),pos\nune grande oasis,phrase',
+  )
+  expect(checkbox.checked).toBe(false)
+  expect(candidates).not.toHaveBeenCalled()
+  checkbox.click()
+  await nextTick()
+  expect(save.disabled).toBe(true)
+  await vi.waitFor(() => expect(container.textContent).toContain('2 need confirmation'))
+  expect(container.textContent).toContain('2 will be linked')
+  expect(candidates).toHaveBeenCalledTimes(4)
+  expect(storage.readImportLexicon().checks.size).toBe(0)
+  save.click()
+  save.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('5 notes added, 2 linked'))
+  expect(document.activeElement?.textContent).toContain('View notes')
+  const { notes, links, cards } = await storage.readLibrary()
+  expect(cards).toHaveLength(5)
+  expect(links.size).toBe(2)
+  for (const note of notes.slice(0, 2)) {
+    expect(links.get(note.id)).toMatchObject({ type: 'noteLinked', via: 'import', side: 'target' })
+  }
+  const { saved, checks } = storage.readImportLexicon()
+  expect(saved.size).toBe(1)
+  for (const note of notes.slice(2, 4)) {
+    expect(links.has(note.id)).toBe(false)
+    expect(checks.get(note.id)?.candidates).toEqual([makeLexeme()])
+  }
+})
+
+it('discards late replies, recovers from lookup failure and allows cancellation after success', async () => {
+  const { checkbox, save, candidates, container, storage } = await linkingPage()
+  let reject!: (error: Error) => void
+  candidates.mockImplementationOnce(() => new Promise((_, fail) => { reject = fail }))
+    .mockResolvedValueOnce({ kind: 'unavailable' })
+  checkbox.click()
+  await nextTick()
+  checkbox.click()
+  await nextTick()
+  expect(save.disabled).toBe(false)
+  checkbox.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('Could not check words'))
+  expect(checkbox.checked).toBe(false)
+  expect(save.disabled).toBe(false)
+  checkbox.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('1 will be linked'))
+  reject(new Error('stale'))
+  await nextTick()
+  await nextTick()
+  expect(checkbox.checked).toBe(true)
+  checkbox.click()
+  await nextTick()
+  expect(container.textContent).not.toContain('will be linked')
+  save.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('Added 1 notes'))
+  expect((await storage.readLibrary()).links.size).toBe(0)
+})
+
+it('disables linking offline and returns focus to ordinary import without fetching', async () => {
+  const { checkbox, save, candidates, container } = await linkingPage()
+  checkbox.focus()
+  window.dispatchEvent(new Event('offline'))
+  await nextTick()
+  expect(checkbox.disabled).toBe(true)
+  expect(document.activeElement).toBe(save)
+  expect(container.textContent).toContain('Linking needs a connection')
+  checkbox.click()
+  expect(candidates).not.toHaveBeenCalled()
+  window.dispatchEvent(new Event('online'))
+  await nextTick()
+  expect(checkbox.disabled).toBe(false)
+  expect(checkbox.checked).toBe(false)
+})
+
+it('hides linking for an unsupported language', async () => {
+  const { checkbox, candidates } = await linkingPage('hola,hello', 'es')
+  expect(checkbox).toBeNull()
+  expect(candidates).not.toHaveBeenCalled()
+})
+
+it('requires a fresh opt-in after changing languages or rereading the file', async () => {
+  const candidates = vi.fn<Lexicon['candidates']>().mockResolvedValue({
+    kind: 'ok', version: '2026-10-01', value: [makeLexeme()],
+  })
+  const { container } = await setup({ candidates, manifest: vi.fn(), currentManifest: vi.fn(), lexeme: vi.fn() })
+  await selectFile(container, 'front,back\noasis,water')
+  const change = async (index: number, value: string) => {
+    const select = container.querySelectorAll('select')[index]!
+    select.value = value
+    select.dispatchEvent(new Event('change', { bubbles: true }))
+    await nextTick()
+  }
+  expect(document.activeElement).toBe(container.querySelector('select'))
+  await change(1, 'fr')
+  await change(2, 'de')
+  const checkbox = container.querySelector<HTMLInputElement>('[type=checkbox]')!
+  checkbox.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('1 will be linked'))
+  await change(2, 'en')
+  expect(checkbox.checked).toBe(false)
+  expect(container.textContent).not.toContain('will be linked')
+  checkbox.click()
+  await change(1, 'es')
+  expect(container.querySelector('[type=checkbox]')).toBeNull()
+  await change(1, 'fr')
+  expect(container.querySelector<HTMLInputElement>('[type=checkbox]')!.checked).toBe(false)
+  container.querySelector<HTMLInputElement>('[type=checkbox]')!.click()
+  await change(0, ',')
+  await vi.waitFor(() => expect(container.textContent).toContain('notes to add'))
+  expect(container.textContent).not.toContain('will be linked')
+})
+
+it('discards an unfinished check on disconnect and ignores its eventual success', async () => {
+  const { candidates, checkbox, save, container, storage } = await linkingPage('oasis,water\nlivre,book')
+  let finish!: () => void
+  candidates.mockImplementationOnce(() => new Promise(resolve => {
+    finish = () => resolve({ kind: 'ok', version: '2026-10-01', value: [makeLexeme()] })
+  }))
+  checkbox.click()
+  await nextTick()
+  window.dispatchEvent(new Event('offline'))
+  finish()
+  await nextTick()
+  window.dispatchEvent(new Event('online'))
+  await nextTick()
+  expect(candidates).toHaveBeenCalledTimes(1)
+  expect(checkbox.checked).toBe(false)
+  expect(container.textContent).not.toContain('will be linked')
+  save.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('Added 2 notes'))
+  expect((await storage.readLibrary()).links.size).toBe(0)
 })
