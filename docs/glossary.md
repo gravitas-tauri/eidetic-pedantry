@@ -149,7 +149,7 @@ A lexeme's part of speech decides which features apply, what its lemma is, and w
 - **Problem report**: the event, its position and the reason shown when a backup cannot be restored.
 - **Import / export**: moving data in and out of the app as CSV, JSON or (later) Anki files.
 - **Note file**: a CSV, TSV or semicolon-delimited text file of notes in a simple layout or app layout.
-- **Simple layout**: a note file layout with a header containing `front` and `back`, and optionally `context` and `source`.
+- **Simple layout**: a note file layout with a header containing `target` and `base` (or languages, eg. `fr`, `de`), and optionally `context` and `source`.
 - **App layout**: the note file layout written by the app's notes codec, headed `eidetic-notes-v2`.
 - **File error**: a fault that stops an import and saves nothing.
 - **Row**: one record of a note file, numbered with the header as row 1; a quoted cell with line breaks remains in one row.
