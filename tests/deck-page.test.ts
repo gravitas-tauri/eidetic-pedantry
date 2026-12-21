@@ -115,3 +115,41 @@ it('reloads after a stale delete and protects Default and populated decks', asyn
   await router.push('/library')
   expect((await storage.readLibrary()).decks[1]?.name).toBe('Travel')
 })
+
+it.each(['create', 'rename', 'delete'])('guards navigation and unload only during a pending %s (navigation E2)', async action => {
+  const storage = await setup()
+  const unloadAllowed = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+  if (action === 'create') {
+    await click('Create deck')
+    await enter('Travel')
+    for (const [index, select] of document.querySelectorAll('select').entries()) {
+      select.value = index ? 'fr' : 'de'
+      select.dispatchEvent(new Event('change'))
+      await nextTick()
+    }
+  } else {
+    await storage.appendEvent(makeDeckEvent({ id: 'travel', name: 'Travel' }))
+    await router.push('/library')
+    await router.push('/library/decks')
+    await shown('Travel')
+    await click(action === 'rename' ? 'Rename' : 'Delete')
+    if (action === 'rename') await enter('Berlin')
+  }
+  expect(unloadAllowed()).toBe(true)
+  let finish!: () => void
+  const pending = new Promise<void>(resolve => { finish = resolve })
+  const append = storage.appendDeckChange.bind(storage)
+  vi.spyOn(storage, 'appendDeckChange').mockImplementationOnce(async (...args) => {
+    await pending
+    return append(...args)
+  })
+  await click(action === 'delete' ? 'Delete deck' : 'Save')
+  await router.push('/library')
+  expect(router.currentRoute.value.name).toBe('decks')
+  expect(unloadAllowed()).toBe(false)
+  finish()
+  await shown(action === 'create' ? 'Deck created.' : action === 'rename' ? 'Deck renamed.' : 'Deck deleted.')
+  expect(unloadAllowed()).toBe(true)
+  await router.push('/library')
+  expect(router.currentRoute.value.name).toBe('library')
+})

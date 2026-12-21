@@ -24,9 +24,22 @@ const create = ref<HTMLButtonElement>()
 const retry = ref<HTMLButtonElement>()
 let opener: HTMLElement | null = null
 let active = true
-onBeforeUnmount(() => { active = false })
+
+function beforeUnload(event: BeforeUnloadEvent) {
+  if (!saving.value) return
+  event.preventDefault()
+  event.returnValue = ''
+}
+
+onBeforeUnmount(() => {
+  active = false
+  window.removeEventListener('beforeunload', beforeUnload)
+})
 onBeforeRouteLeave(() => !saving.value)
-onMounted(() => load(false))
+onMounted(() => {
+  window.addEventListener('beforeunload', beforeUnload)
+  void load(false)
+})
 
 async function load(focus = true) {
   state.value = 'loading'
