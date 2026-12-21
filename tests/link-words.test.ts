@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { cleanFrench } from '../src/core/grammar/fr/clean'
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -6,7 +7,7 @@ import { createApp, h, shallowRef } from 'vue'
 import { RouterView } from 'vue-router'
 import { router } from '../src/app/router'
 import { createServices, servicesKey } from '../src/app/providers'
-import { cleanFrench, rankCandidates } from '../src/core/lexicon'
+import { rankCandidates } from '../src/core/lexicon'
 import { readJsonBackup, writeJsonBackup } from '../src/infra/importExport/json'
 import { makeDeckEvent, makeLexeme, makeNoteEvents } from './fixtures'
 
@@ -228,4 +229,13 @@ it('preserves the active choice and shows new matches after Skip', async () => {
   await focus()
   click('Skip for now')
   await see('2 skipped')
+})
+
+it('rejects a stale choice when another window changes grammar without changing the text', async () => {
+  const { storage, click, see } = await setup()
+  const note = (await storage.readNotes()).find(item => item.id === 'n')!
+  await storage.appendNoteEdit(note, { ...note, grammar: { gender: 'f' } }, 'other', '2027-01-01T00:00:00.000Z')
+  click('Link')
+  await see('changed in another window')
+  expect((await storage.readLibrary()).links.size).toBe(0)
 })

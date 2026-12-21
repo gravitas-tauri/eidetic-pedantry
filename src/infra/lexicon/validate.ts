@@ -19,6 +19,11 @@ export function validManifest(data: unknown, language: string): data is LexiconM
     || !record(data.counts) || !count(data.counts.noun) || !count(data.counts.verb) || !count(data.counts.adj)
     || !strings(data.split) || !record(data.files)) return false
 
+  if (data.pluralFiles !== undefined) {
+    const files = data.files
+    if (!record(data.pluralFiles) || !Object.values(data.pluralFiles).every(keys =>
+      strings(keys) && keys.every(key => Object.prototype.hasOwnProperty.call(files, key)))) return false
+  }
   const split = new Set(data.split)
   const files = Object.entries(data.files)
   return files.length > 0 && data.split.every(key => /^[a-z_]{2}$/.test(key) && files.some(([name]) => name.startsWith(key + '-')))

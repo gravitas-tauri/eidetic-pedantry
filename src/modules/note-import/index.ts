@@ -1,6 +1,8 @@
+import { targetContent, type NoteGrammar } from '../../core/grammar'
 import { samePair, type Note, type LanguagePair } from '../../core/model'
 
 export interface ImportRow {
+  grammar?: NoteGrammar
   number: number
   targetText: string
   meaning: string
@@ -30,10 +32,11 @@ export function planImport(rows: readonly ImportRow[], existingNotes: readonly N
     const row = swap ? { ...input, targetText: input.meaning, meaning: input.targetText } : input
     const reason = row.problem || (!row.targetText.trim() || !row.meaning.trim() ? 'Target text and meaning are required' : '') || (pair && row.pair && !samePair(row.pair, pair) ? 'Language pair does not match the deck' : '')
     if (reason) { result.problems.push({ number: row.number, reason }); continue }
-    const value = key(row.targetText, row.meaning)
+    const content = pair && !row.pair ? targetContent(pair.targetLanguageCode, row.targetText, row.grammar) : { targetText: row.targetText.trim() }
+    const value = key(content.targetText, row.meaning)
     if (seen.has(value)) { result.duplicates++; continue }
     seen.add(value)
-    result.notes.push({ ...row, targetText: row.targetText.trim(), meaning: row.meaning.trim(), context: row.context?.trim() || undefined, source: row.source?.trim() || undefined })
+    result.notes.push({ ...row, ...content, meaning: row.meaning.trim(), context: row.context?.trim() || undefined, source: row.source?.trim() || undefined })
   }
   return result
 }

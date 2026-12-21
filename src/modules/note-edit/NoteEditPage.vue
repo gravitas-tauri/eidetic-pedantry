@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
+import { languagePack, sameGrammar } from '../../core/grammar'
+import GrammarFields from './GrammarFields.vue'
 import { languageName, type Deck } from '../../core/model'
 import { reportError } from '../../shared/reportError'
 import { StaleNoteError } from '../../core/storage'
@@ -28,13 +30,15 @@ const error = ref<string | null>(null)
 const conflict = ref(false)
 const attempted = ref(false)
 const saved = ref(false)
-const dirty = computed(() => !!baseline.value && (draft.targetText !== baseline.value.targetText || draft.meaning !== baseline.value.meaning || draft.context !== (baseline.value.context ?? '') || draft.source !== (baseline.value.source ?? '')))
+const pack = computed(() => languagePack(deck.value?.targetLanguageCode ?? ''))
+const wordChanged = computed(() => draft.targetText !== baseline.value?.targetText || !sameGrammar(draft.grammar, baseline.value?.grammar))
+const dirty = computed(() => !!baseline.value && (wordChanged.value || draft.meaning !== baseline.value.meaning || draft.context !== (baseline.value.context ?? '') || draft.source !== (baseline.value.source ?? '')))
 const targetInvalid = computed(() => attempted.value && !draft.targetText.trim())
 const meaningInvalid = computed(() => attempted.value && !draft.meaning.trim())
 
 function setBaseline(note: NoteSnapshot) {
   baseline.value = note
-  Object.assign(draft, { targetText: note.targetText, meaning: note.meaning, context: note.context ?? '', source: note.source ?? '' })
+  Object.assign(draft, { grammar: note.grammar, targetText: note.targetText, meaning: note.meaning, context: note.context ?? '', source: note.source ?? '' })
 }
 
 async function load(reload = false) {
@@ -77,7 +81,7 @@ async function save() {
   error.value = null
   saved.value = false
   try {
-    setBaseline(await saveNote(baseline.value, { ...draft }, props.services))
+    setBaseline(await saveNote(baseline.value, { ...draft }, props.services, deck.value?.targetLanguageCode))
     saved.value = true
   } catch (cause) {
     if (cause instanceof StaleNoteError) {
@@ -224,8 +228,13 @@ watch(() => route.params.noteId, () => {
           v-model="draft.source"
           type="text"
         ></label>
+        <GrammarFields
+          v-if="pack"
+          v-model="draft.grammar"
+          :fields="pack.fields"
+        />
         <WordSection
-          v-if="services?.linking && draft.targetText === baseline.targetText"
+          v-if="services?.linking && !wordChanged"
           :key="baseline.id"
           :service="services.linking"
           :note-id="baseline.id"

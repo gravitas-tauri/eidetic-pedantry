@@ -148,3 +148,17 @@ it('reuses a matching deck across connections and rejects a different base witho
     second.close()
   }
 })
+
+it('separates French grammar on capture and leaves other languages and prose alone', async () => {
+  const services = setup()
+  const targetText = 'les Touaregs (m./f. pl.)'
+  for (const text of [targetText, 'le désert (lieu)', 'les livres (m. pl. rare)', "l'artisan (m.) / l'artisane (f.)"]) {
+    await addNote({ ...input, targetText: text }, services)
+  }
+  const [first, ...others] = await services.storage.readNotes()
+  expect(first).toMatchObject({ targetText: 'les Touaregs', grammar: { pos: 'noun', gender: 'mf', number: 'pl' }, meaning: 'hello', context: 'greeting', source: 'book' })
+  expect(others.map(note => note.targetText)).toEqual(['le désert (lieu)', 'les livres (m. pl. rare)', "l'artisan (m.) / l'artisane (f.)"])
+  const german = setup()
+  await addNote({ ...input, targetText, targetLanguageCode: 'de' }, german)
+  expect((await german.storage.readNotes())[0]?.targetText).toBe(targetText)
+})

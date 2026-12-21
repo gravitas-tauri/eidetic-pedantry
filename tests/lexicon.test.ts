@@ -1,11 +1,10 @@
+import { cleanFrench } from '../src/core/grammar/fr/clean'
+import { fromWiktextract, adjectiveFeatureKey, verbFeatureKey } from '../src/core/grammar/fr/wiktextract'
 import { describe, expect, it } from 'vitest'
 import {
-  adjectiveFeatureKey,
   classifyCoverage,
-  cleanFrench,
   cleaningRules,
   diffLexicons,
-  fromWiktextract,
   lemmaKey,
   lexiconFileName,
   LexiconBuilder,
@@ -14,7 +13,6 @@ import {
   partitionLexemes,
   rankCandidates,
   serialiseLexemes,
-  verbFeatureKey,
   type CleanedText,
 } from '../src/core/lexicon'
 import { makeLexeme } from './fixtures'

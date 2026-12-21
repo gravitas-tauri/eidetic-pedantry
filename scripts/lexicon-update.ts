@@ -17,16 +17,17 @@ import { pathToFileURL } from 'node:url'
 import { createGunzip } from 'node:zlib'
 import {
   classifyCoverage,
-  cleaningRules,
   countByPartOfSpeech,
   diffLexicons,
-  fromWiktextract,
+  languagePack,
+  pluralFiles,
   lexiconLanguages,
   LexiconBuilder,
   normaliseLemma,
   partitionLexemes,
   serialiseManifest,
   byteLength,
+  type LanguagePack,
   type CoverageStatus,
   type Lexeme,
   type LexiconManifest,
@@ -63,8 +64,8 @@ export interface UpdateResult {
 export async function updateLexicon(options: UpdateOptions): Promise<UpdateResult> {
   const { language, root } = options
   const log = options.log ?? ((line: string) => console.log(line))
-  const rules = cleaningRules(language)
-  if (!rules) throw new UpdateError(`No lexicon for '${language}'. Supported: ${lexiconLanguages().join(', ')}`)
+  const pack = languagePack(language)
+  if (!pack) throw new UpdateError(`No lexicon for '${language}'. Supported: ${lexiconLanguages().join(', ')}`)
   if (options.file && !options.version) throw new UpdateError('--file needs --version, the source dump date (YYYY-MM-DD)')
   if (options.version && !/^\d{4}-\d{2}-\d{2}$/.test(options.version)) throw new UpdateError(`Version must be a date (YYYY-MM-DD), not '${options.version}'`)
 
@@ -72,7 +73,7 @@ export async function updateLexicon(options: UpdateOptions): Promise<UpdateResul
     ? { file: resolve(options.file), version: options.version! }
     : await downloadSource(root, log, options.fetch ?? fetch)
 
-  const read = await readExtract(file, language, log)
+  const read = await readExtract(file, pack, log)
   const lexemes = read.builder.lexemes()
   if (!lexemes.length) throw new UpdateError(`No ${language} lexemes found in ${file}`)
 
@@ -87,6 +88,7 @@ export async function updateLexicon(options: UpdateOptions): Promise<UpdateResul
     licence: LICENCE,
     counts: countByPartOfSpeech(lexemes),
     split,
+    pluralFiles: pluralFiles(lexemes, split, pack),
     files: Object.fromEntries([...files].map(([name, text]) => [name, byteLength(text)])),
   }
   await publish(lexiconRoot, language, version, files, serialiseManifest(manifest))
@@ -102,7 +104,7 @@ export async function updateLexicon(options: UpdateOptions): Promise<UpdateResul
     log(`Inflected forms with no feature key: ${number([...read.unmapped.values()].reduce((a, b) => a + b, 0))}. Most common: ${top.map(([tags, count]) => `${tags} ×${count}`).join('; ')}`)
   }
   if (previous) reportChanges(previous, lexemes, log)
-  await reportCoverage(root, language, lexemes, log)
+  await reportCoverage(root, pack, lexemes, log)
   return { manifest, outputDirectory }
 }
 
@@ -172,7 +174,8 @@ interface ReadResult {
 }
 
 /** Stream the gzipped JSON Lines extract and keep the language's lexemes. */
-async function readExtract(file: string, language: string, log: (line: string) => void): Promise<ReadResult> {
+async function readExtract(file: string, pack: LanguagePack, log: (line: string) => void): Promise<ReadResult> {
+  const { code: language } = pack
   const builder = new LexiconBuilder()
   const skipped = new Map<SkipReason, number>()
   const bad = { count: 0, examples: [] as string[] }
@@ -207,7 +210,7 @@ async function readExtract(file: string, language: string, log: (line: string) =
         } catch {
           record = undefined
         }
-        const result = record === undefined ? { kind: 'bad' as const, reason: 'not valid JSON' } : fromWiktextract(record, language)
+        const result = record === undefined ? { kind: 'bad' as const, reason: 'not valid JSON' } : pack.fromWiktextract(record)
         if (result.kind === 'bad') {
           bad.count++
           if (bad.examples.length < 10) bad.examples.push(`line ${lines}: ${result.reason}`)
@@ -305,12 +308,17 @@ const coverageLabels: Record<CoverageStatus, string> = {
 }
 
 /** Check every `data/<language>-*\/*.csv` against the new lexicon. Gaps are information only. */
-async function reportCoverage(root: string, language: string, lexemes: readonly Lexeme[], log: (line: string) => void): Promise<void> {
-  const rules = cleaningRules(language)!
+async function reportCoverage(root: string, pack: LanguagePack, lexemes: readonly Lexeme[], log: (line: string) => void): Promise<void> {
+  const { code: language } = pack
+  const plurals = new Map<string, Lexeme[]>()
   const index = new Map<string, Lexeme[]>()
   for (const lexeme of lexemes) {
     const key = normaliseLemma(lexeme.lemma)
     index.set(key, [...(index.get(key) ?? []), lexeme])
+    for (const form of pack.plurals(lexeme)) {
+      const plural = normaliseLemma(form)
+      plurals.set(plural, [...(plurals.get(plural) ?? []), lexeme])
+    }
   }
   const dataDirectory = join(root, 'data')
   const folders = (await readdir(dataDirectory, { withFileTypes: true }).catch(() => []))
@@ -341,9 +349,15 @@ async function reportCoverage(root: string, language: string, lexemes: readonly 
         const text = row[column]?.trim()
         if (index_ === 0 || !text) return
         total++
-        const cleaned = rules(text)
-        const candidates = cleaned.kind === 'word' ? index.get(normaliseLemma(cleaned.lemma)) ?? [] : []
-        const coverage = classifyCoverage(cleaned, candidates)
+        const content = pack.extract(text)
+        const cleaned = pack.clean(content.targetText, content.grammar)
+        const candidates = new Set<Lexeme>()
+        if (cleaned.kind === 'word') {
+          const key = normaliseLemma(cleaned.lemma)
+          for (const word of index.get(key) ?? []) candidates.add(word)
+          if (cleaned.hints.plural) for (const word of plurals.get(key) ?? []) candidates.add(word)
+        }
+        const coverage = classifyCoverage(cleaned, [...candidates])
         counts.set(coverage.status, (counts.get(coverage.status) ?? 0) + 1)
         if (coverage.status === 'not-found') details.push(`  row ${index_ + 1} ${text}: not found`)
         if (coverage.status === 'disagreement') details.push(`  row ${index_ + 1} ${text}: ${coverage.detail}`)

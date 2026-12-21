@@ -6,6 +6,14 @@ Status: create, list, edit and delete are implemented. See [implementation notes
 
 A note contains content; its cards have independent scheduling. Note management must work locally without an account or network once the app is available offline. Use accessible labels, keyboard-operable controls and clear loading, success and error feedback on desktop and mobile.
 
+## Note grammar ([BUG-05 #114](https://github.com/gravitas-tauri/eidetic-pedantry/issues/114))
+
+On capture, edit and Simple import, the target language recognises complete grammar annotations at the end of the text. French recognises gender (`m.`, `f.`, `m./f.`), number (`sg.`, `pl.`) and part of speech (`n.`, `adj.`, `v.`). Gender without an explicit part of speech indicates a noun. Keep unfamiliar or mixed prose, an annotation with no target text and annotations specific to separate alternatives intact.
+
+For example, saving *les Touaregs (m./f. pl.)* with meaning *die Tuareg* keeps **les Touaregs** as target text on the note and its cards. Edit note shows three optional choices under **Word**. Part of speech is noun, Gender is masculine or feminine and Grammatical number is plural. The article, capitalisation, meaning, context and source are preserved.
+
+Grammar belongs to the note, works offline and can be corrected or cleared even without a match. Explicit choices take precedence over annotations and inferred article hints. An article alone supplies lookup hints without filling the fields. Linking, changing or removing a link leaves grammar untouched. Saving only a grammar edit preserves scheduling and review history. Leaving with unsaved grammar prompts the same warning as other edits.
+
 ## Create a note
 
 - On Add note, opened with **+ Add** in the Library, enter target text and meaning, and optionally context and source. Target text and meaning must contain non-whitespace text; validation identifies missing fields without discarding input.
@@ -29,7 +37,7 @@ For adding notes from a file, see the [note import specification](../note-import
 ## Edit a note
 
 - Open a known note at `#/library/:noteId/edit`. Show loading, missing-note and retryable load-error states. Edit target text, meaning, context and source; require nonblank target text and meaning. Trim saved values and remove blank optional fields.
-- The [Word section](../linking-notes-to-lexemes/behaviour.md) uses the saved target text. It stays hidden while the target text has unsaved changes. Link decisions save independently of the note draft.
+- The [linking part of the Word section](../linking-notes-to-lexemes/behaviour.md) uses the saved target text. It stays hidden while the target text or grammar has unsaved changes. Link decisions save independently of the note draft.
 - Preserve identity, deck and tags; changing language or tags is out of scope. An edit does not change cards, their scheduling state or the review log. An unchanged normalized save writes nothing but reports success.
 - On success, show saved feedback only while the displayed draft is unchanged. While loading or saving, block conflicting actions and navigation. Warn before leaving an unsaved draft or reloading it; browser unload also requests a warning for a dirty or busy editor.
 - On save failure, retain the draft and allow retry. If the note changed or was deleted elsewhere, retain the draft, explain the conflict and disable save and deletion. Offer an explicit reload with confirmation; a failed reload or missing note retains the draft. A successful reload replaces it with the current note.

@@ -1,6 +1,5 @@
 export * from './lexeme'
 export * from './normalise'
-export * from './wiktextract'
 export * from './build'
-export * from './clean'
+export * from '../grammar'
 export * from './match'

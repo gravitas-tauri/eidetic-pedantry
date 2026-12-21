@@ -22,7 +22,8 @@ async function setup(path = '/library/n/edit', seed = true) {
       ...makeNoteEvents({ note, timestamp: time, noteEventId: 'add', cardEventId: 'card' }),
     ])
   }
-  const services = { scheduler, storage, clock: { now: () => time }, ids: { generate: () => 'edit' } }
+  let id = 0
+  const services = { scheduler, storage, clock: { now: () => time }, ids: { generate: () => 'edit-' + ++id } }
   await router.push(path)
   await router.isReady()
   const container = document.createElement('div')
@@ -215,4 +216,31 @@ it('blocks duplicate actions and navigation while deletion is in flight', async 
   expect(router.currentRoute.value.path).toBe('/library/n/edit')
   finish()
   await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'))
+})
+
+it('separates annotations on save and allows offline grammar corrections without changing cards', async () => {
+  const { container, storage } = await setup()
+  await vi.waitFor(() => expect(container.querySelector('form')).not.toBeNull())
+  const cards = await storage.readCards()
+  const target = container.querySelector('textarea')!
+  input(target, 'les Touaregs (m./f. pl.)')
+  submit(container)
+  await vi.waitFor(() => expect(target.value).toBe('les Touaregs'))
+  const fields = Array.from(container.querySelectorAll('select'))
+  expect(fields.map(field => field.value)).toEqual(['noun', 'mf', 'pl'])
+  const gender = fields[1]!
+  gender.value = 'm'
+  gender.dispatchEvent(new Event('change', { bubbles: true }))
+  await nextTick()
+  expect(container.textContent).not.toContain('Saved.')
+  submit(container)
+  await vi.waitFor(async () => expect((await storage.readNotes())[0]?.grammar?.gender).toBe('m'))
+  for (const field of fields) {
+    field.value = ''
+    field.dispatchEvent(new Event('change', { bubbles: true }))
+    await nextTick()
+  }
+  submit(container)
+  await vi.waitFor(async () => expect((await storage.readNotes())[0]).not.toHaveProperty('grammar'))
+  expect(await storage.readCards()).toEqual(cards)
 })

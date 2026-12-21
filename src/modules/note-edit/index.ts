@@ -1,3 +1,4 @@
+import { sameGrammar, targetContent, type NoteGrammar } from '../../core/grammar'
 import type { Linking } from '../lexicon'
 import type { Note } from '../../core/model'
 import type { Clock } from '../../core/ports/Clock'
@@ -13,6 +14,7 @@ export interface NoteEditServices {
 
 export interface NoteEditInput {
   targetText: string
+  grammar?: NoteGrammar
   meaning: string
   context: string
   source: string
@@ -45,20 +47,22 @@ export async function loadNote(noteId: string, services: NoteEditServices) {
 }
 
 /** Save supported fields against the baseline and return the new baseline. */
-export async function saveNote(original: NoteSnapshot, input: NoteEditInput, services: NoteEditServices): Promise<NoteSnapshot> {
-  const targetText = input.targetText.trim()
+export async function saveNote(original: NoteSnapshot, input: NoteEditInput, services: NoteEditServices, language = ''): Promise<NoteSnapshot> {
+  const { targetText, grammar } = targetContent(language, input.targetText, 'grammar' in input ? input.grammar : original.grammar)
   const meaning = input.meaning.trim()
   if (!targetText || !meaning) throw new Error('Target text and meaning are required')
   const context = input.context.trim()
   const source = input.source.trim()
   const expected = structuredClone(original) as Note
   const edited = { ...expected, targetText, meaning }
+  if (grammar) edited.grammar = grammar
+  else delete edited.grammar
   if (context) edited.context = context
   else delete edited.context
   if (source) edited.source = source
   else delete edited.source
 
-  if (targetText === original.targetText && meaning === original.meaning &&
+  if (sameGrammar(grammar, original.grammar) && targetText === original.targetText && meaning === original.meaning &&
       (context ? context === original.context : !Object.prototype.hasOwnProperty.call(original, 'context')) &&
       (source ? source === original.source : !Object.prototype.hasOwnProperty.call(original, 'source'))) return original
 

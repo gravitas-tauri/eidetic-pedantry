@@ -1,6 +1,6 @@
 import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import type { LinkEvent } from '../../core/events'
-import { cleaningRules, normaliseLemma, type Lexeme } from '../../core/lexicon'
+import { languagePack, matchesWord, type Lexeme } from '../../core/lexicon'
 import type { Note } from '../../core/model'
 import type { Clock } from '../../core/ports/Clock'
 import type { IdGenerator } from '../../core/ports/IdGenerator'
@@ -17,6 +17,7 @@ export interface Linking {
 }
 
 export interface Word {
+  language: string
   note: Note
   decision?: LinkEvent
   check?: LexiconCheck
@@ -36,24 +37,25 @@ async function readWords({ storage, store }: Linking) {
   const [{ notes, decks, links }, checks, saved] = await Promise.all([
     storage.readLibrary(), store.checks(), store.savedLexemes(),
   ])
-  const rules = new Map(decks.map(deck => [deck.id, cleaningRules(deck.targetLanguageCode)]))
+  const rules = new Map(decks.map(deck => [deck.id, languagePack(deck.targetLanguageCode)]))
   const copies = new Map(saved.map(item => [item.lexeme.id, item]))
   const words: Word[] = []
   for (const note of notes) {
-    const input = rules.get(note.deckId)?.(note.targetText)
+    const pack = rules.get(note.deckId)
+    const input = pack?.clean(note.targetText, note.grammar)
     const decision = links.get(note.id)
     const id = decision?.type === 'noteLinked' ? decision.lexemeId : undefined
-    if (!input || (input.kind !== 'word' && !id)) continue
+    if (!pack || !input || (input.kind !== 'word' && !id)) continue
     const cached = checks.get(note.id)
     const check = cached && JSON.stringify(cached.cleanedText) === JSON.stringify(input) ? cached : undefined
     const copy = id && copies.get(id)
-    const word: Word = { note, decision, check, available: !decision || decision.type === 'noteUnlinked' }
+    const word: Word = { language: pack.code, note, decision, check, available: !decision || decision.type === 'noteUnlinked' }
     if (id) {
       if (!copy) word.warning = 'missing'
       else {
         word.linked = copy.lexeme
         if (!copy.inLexicon) word.warning = 'removed'
-        else if (input.kind !== 'word' || normaliseLemma(input.lemma) !== normaliseLemma(copy.lexeme.lemma)) {
+        else if (input.kind !== 'word' || !matchesWord(copy.lexeme, pack, input)) {
           word.warning = 'mismatch'
         }
       }
@@ -107,12 +109,12 @@ export function useWords(service: Linking, followChecks = true) {
         ? { ...base, type: 'noteLinked', lexemeId: lexemeId!, side: 'target', via: 'person' }
         : { ...base, type: action === 'decline' ? 'noteLinkDeclined' : 'noteUnlinked' }
       const written = await service.store.writeLink({
-        event, expectedId: word.decision?.id, targetText: word.note.targetText, version: word.check?.version,
+        event, expectedId: word.decision?.id, targetText: word.note.targetText, grammar: word.note.grammar, version: word.check?.version,
       })
       if (written) return event
       await load()
       const current = words.value.find(item => item.note.id === word.note.id)
-      error.value = "This note's link changed in another window. " + stateLabel(current)
+      error.value = 'This note or its link changed in another window. ' + stateLabel(current)
       return 'conflict'
     } catch (cause) {
       reportError('Save note link', cause)

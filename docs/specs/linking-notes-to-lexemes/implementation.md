@@ -14,14 +14,15 @@ Each increment is one issue and one pull request, and leaves the app working. Th
 | 4 | [UC-41 #102](https://github.com/gravitas-tauri/eidetic-pedantry/issues/102) | Auto-link at import | J4, E7, E12, E17, E19 | current |
 | 5 | [FD-25 #101](https://github.com/gravitas-tauri/eidetic-pedantry/issues/101) | Saved lexemes in backup and restore, and purge | J7, E16 | planned |
 
-Each depends on the one before, except UC-41 and FD-25, which both depend only on UC-14.
+The [note grammar and plural lookup work (#114)](https://github.com/gravitas-tauri/eidetic-pedantry/issues/114) covers J1, J3–J5 and scenarios 24–25 independently of FD-25.
 
 ## Boundaries and design
 
 | Layer | Responsibility | Paths |
 | --- | --- | --- |
 | Script `scripts/lexicon-update.ts` | Run as `npm run lexicon:update -- <lang>`. Node 22.18 or later strips types itself, and `scripts/resolve-ts.mjs` resolves the app's extensionless imports, so the script reuses `core/lexicon`, `core/model` and the CSV parser without a new dependency. Reads the dump date from kaikki.org and downloads with resume to `data-src/`. Streams the gzip with `node:zlib` and `node:readline`, parsing only lines that mention the language, so memory holds only kept lexemes. Every other line must still be one whole JSON object (`{…}`) or it counts towards the 1% unreadable limit (E2), so a wrong or broken file cannot pass as other languages. gzip's checksum catches corrupted bytes (E1). Filters on `lang_code`, `pos`, form-of senses and spaces. Writes to a staging folder (`public/lexicon/.<lang>-new-<pid>`) and swaps it in only on success. Then diffs against the previous version and runs the coverage check on `data/<lang>-*/*.csv`. Never runs in `npm run build` or CI. | J1, J2, E1–E5 |
-| Core `core/lexicon` | Pure, shared by the script and the app. Covers the `Lexeme` type and feature keys, Wiktextract tag mapping, ID building and merging, lemma normalisation and file keys, version diffs, and the cleaning rules per language (`fr`, later `de`), which return the cleaned lemma and hints. Matching ranks candidates by hints. | J1–J5, E4, E13 |
+| Core `core/lexicon` | Pure, shared by the script and the app. Covers the `Lexeme` type and feature keys, ID building and merging, lemma normalisation and file keys, version diffs, and ranking by accent match, grammatical compatibility and ID. | J1–J5, E4, E13 |
+| Core `core/grammar` | Each pack implements `LanguagePack` in its own directory and registers once in `index.ts`. The French pack owns grammar choices, extraction, lookup cleaning, recorded plural keys and Wiktextract conversion. Future generators belong in that same directory. | J1–J5, E4, E13 |
 | Core events | `noteLinked { noteId, lexemeId, side: 'target', via: 'person' \| 'import' }`, `noteUnlinked { noteId }`, `noteLinkDeclined { noteId }`. Replay keeps the latest one per note, and deleting a note drops its link. Validation requires the note to exist and the lexeme ID to be well formed. It does not require the lexeme to be in the lexicon. Undo is the inverse event, so the log stays append-only. | J3–J5, E10, E11 |
 | Core port `core/ports/Lexicon.ts` | `manifest(lang)`, `candidates(lang, cleaned)` and `lexeme(id)` return a versioned `LexiconResult` or an expected `offline` or `unavailable` result. `currentManifest(lang)` reads the last validated manifest in memory. | J3, J4, J6, E6, E7 |
 | Infra `infra/lexicon` | A fetch adapter keeps the manifest per session and uses network first, falling back to the last one. It fetches files under the version path; on a 404 it refetches the manifest once and retries. If the retry finds a newer manifest, the checker restarts the pass once against that version, using the validated file already in memory. It validates file shape. Tests stub the network behind the same adapter. | J6, E7, E15 |
@@ -49,7 +50,7 @@ public/lexicon/fr/2026-10-01/oa.json
   ]
 ```
 
-`split` lists the two-letter keys whose file was split by the third letter, so the app knows which name to fetch (`lexiconFileName`). Each file holds one lexeme per line, so a lexicon update reads well as a diff.
+`split` lists the two-letter keys whose file was split by the third letter, so the app knows which name to fetch (`lexiconFileName`). The manifest maps only normalised plurals stored outside their usual file to additional file keys. The builder indexes recorded forms once. Plural lookup scans only the indicated files from one version and fails the whole lookup on an incomplete read. Each file holds one lexeme per line, so a lexicon update reads well as a diff.
 
 Feature keys:
 - **Nouns:** `pl`.
@@ -81,7 +82,7 @@ Output is deterministic: entries are sorted by ID, keys are sorted, and the only
 
 | Scenarios | Tests |
 | --- | --- |
-| 1–3, 10, 11 | `tests/lexicon.test.ts` covers mapping real-shaped Wiktextract records, feature keys, IDs, merging, file names, splitting, the diff, the cleaning rules on the sample CSV's cases, ranking and coverage. `tests/lexicon-update.test.ts` runs the script on small gzipped extracts written by each test. It checks exact output, byte-identical reruns, coverage lines, the change report, and downloading and resuming with a stubbed `fetch`. Each failure asserts `public/lexicon/` is unchanged. |
+| 1–3, 10, 11, 24, 25 | `tests/lexicon.test.ts` covers mapping real-shaped Wiktextract records, feature keys, IDs, merging, file names, splitting, the diff, the cleaning rules on the sample CSV's cases, ranking and coverage. `tests/lexicon-update.test.ts` runs the script on small gzipped extracts written by each test. It checks exact output, byte-identical reruns, coverage lines, the change report, and downloading and resuming with a stubbed `fetch`. Each failure asserts `public/lexicon/` is unchanged. |
 | 4, 5, 7, 14, 15, 19 | `tests/link-words.test.ts` checks replay, undo and deletion. Component tests for Link words and the Word section, keyboard only, covering the distinction between skipping for a visit and declining a note (E20, E11), focus after each action, failing writes and a second-window conflict. |
 | 6, 12, 13, 18, 21–23 | Exercise the [import scenarios](../note-importing/behaviour.md#acceptance-scenarios). Verify the sample counts, offline Library choices, stale replies and rollback of the entire batch. |
 | 8, 13, 16, 17 | `tests/fetch-lexicon.test.ts` and `tests/lexicon-refresh.test.ts` cover file selection and reuse, failed reads, the version 1 database upgrade, removed IDs and partial refreshes. |

@@ -1,4 +1,5 @@
-import type { CleanedText, Hints } from './clean'
+import { normaliseLemma } from './normalise'
+import type { CleanedText, Hints, LanguagePack } from '../grammar'
 import type { Gender, Lexeme } from './lexeme'
 import { compare } from './build'
 
@@ -12,12 +13,27 @@ function fits(lexeme: Lexeme, hints: Hints): boolean {
   return (!hints.pos || lexeme.pos === hints.pos) && (lexeme.pos !== 'noun' || compatibleGender(hints.gender, lexeme.gender))
 }
 
-/**
- * Order candidates so those that fit the hints come first, then by ID. Hints
- * rank choices; they never remove one.
- */
-export function rankCandidates(candidates: readonly Lexeme[], hints: Hints): Lexeme[] {
-  return [...candidates].sort((a, b) => Number(fits(b, hints)) - Number(fits(a, hints)) || compare(a.id, b.id))
+type Query = Extract<CleanedText, { kind: 'word' }>
+
+function spellings(lexeme: Lexeme, pack: LanguagePack, hints: Hints) {
+  return hints.plural ? [lexeme.lemma, ...pack.plurals(lexeme)] : [lexeme.lemma]
+}
+
+export function matchesWord(lexeme: Lexeme, pack: LanguagePack, query: Query): boolean {
+  const target = normaliseLemma(query.lemma)
+  return spellings(lexeme, pack, query.hints).some(text => normaliseLemma(text) === target)
+}
+
+/** Accents outrank grammatical hints. Never discard an alternative. */
+export function rankCandidates(candidates: readonly Lexeme[], hints: Hints, spelling?: { pack: LanguagePack, text: string }): Lexeme[] {
+  const exact = spelling?.text.normalize('NFC').toLowerCase()
+  const score = (word: Lexeme) => {
+    const forms = hints.plural && spelling ? spelling.pack.plurals(word) : []
+    const matches = [word.lemma, ...forms].some(text => text.normalize('NFC').toLowerCase() === exact)
+    const plural = exact && forms.some(form => normaliseLemma(form) === normaliseLemma(exact))
+    return (matches ? 4 : 0) + (fits(word, hints) ? 2 : 0) + (plural ? 1 : 0)
+  }
+  return [...candidates].sort((a, b) => score(b) - score(a) || compare(a.id, b.id))
 }
 
 export type CoverageStatus = 'found' | 'several' | 'not-a-word' | 'not-found' | 'disagreement'
@@ -29,8 +45,8 @@ export interface Coverage {
 }
 
 /**
- * How a note's cleaned target text fares against its candidates (every lexeme
- * whose normalised lemma matches). A disagreement means the note's part of
+ * How a note's cleaned target text fares against its candidates (every matching
+ * lemma or recorded plural). A disagreement means the note's part of
  * speech or gender conflicts with every candidate. Otherwise `found` means
  * exactly one candidate: hints rank candidates but never remove one, so *la
  * livre* has several matches even though its article points to one.

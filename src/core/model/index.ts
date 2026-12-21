@@ -1,3 +1,5 @@
+import type { NoteGrammar } from '../grammar'
+
 export const DEFAULT_DECK_ID = 'default' as const
 
 export type JsonValue = null | boolean | number | string | readonly JsonValue[] | { readonly [key: string]: JsonValue }
@@ -12,6 +14,7 @@ export interface Note {
   id: string
   schemaVersion: number
   targetText: string
+  grammar?: NoteGrammar
   meaning: string
   deckId: string
   context?: string

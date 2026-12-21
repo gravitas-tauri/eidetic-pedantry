@@ -1,3 +1,4 @@
+import { validGrammar } from '../../core/grammar'
 import type { Note, LanguagePair } from '../../core/model'
 import { validPair } from '../../core/model'
 
@@ -6,7 +7,8 @@ export type FileNote = Omit<Note, 'deckId'> & LanguagePair
 /** Supported cell separators. The caller must select the same separator for reading and writing. */
 export type NoteDelimiter = ',' | '\t'
 
-const header = ['eidetic-notes-v2', 'id', 'schemaVersion', 'targetText', 'meaning', 'targetLanguageCode', 'baseLanguageCode', 'context', 'source', 'tags']
+const previousHeader = ['eidetic-notes-v2', 'id', 'schemaVersion', 'targetText', 'meaning', 'targetLanguageCode', 'baseLanguageCode', 'context', 'source', 'tags']
+const header = ['eidetic-notes-v3', ...previousHeader.slice(1), 'grammar']
 const keys = new Set(header.slice(1))
 
 function checkDelimiter(delimiter: NoteDelimiter): void {
@@ -54,12 +56,13 @@ function encodeCell(value: string, delimiter: NoteDelimiter): string {
 function validateNote(note: FileNote): void {
   if (!note || typeof note !== 'object' || Array.isArray(note) || Reflect.ownKeys(note).some((key) => typeof key !== 'string' || !keys.has(key))) throw new Error('Invalid note fields')
   if (typeof note.id !== 'string' || typeof note.targetText !== 'string' || typeof note.meaning !== 'string' || !validPair(note) || typeof note.schemaVersion !== 'number' || !Number.isFinite(note.schemaVersion)) throw new Error('Invalid note values')
+  if ('grammar' in note && !validGrammar(note.grammar, note.targetLanguageCode)) throw new Error('Invalid note grammar')
   if (('context' in note && typeof note.context !== 'string') || ('source' in note && typeof note.source !== 'string') || !Array.isArray(note.tags) || !Array.from(note.tags).every((tag) => typeof tag === 'string')) throw new Error('Invalid optional fields or tags')
 }
 
 /**
- * Write notes as version 2 CSV (default) or TSV. The exact header is
- * `eidetic-notes-v2,id,schemaVersion,targetText,meaning,targetLanguageCode,baseLanguageCode,context,source,tags`
+ * Write notes as version 3 CSV (default) or TSV. The exact header is
+ * `eidetic-notes-v3,id,schemaVersion,targetText,meaning,targetLanguageCode,baseLanguageCode,context,source,tags,grammar`
  * (with the selected delimiter); the first cell of each data row is empty.
  * Optional strings are JSON strings or `null` when absent; tags are a JSON
  * string array. Schema versions use canonical JavaScript number spelling
@@ -74,13 +77,13 @@ export function writeNotes(notes: readonly FileNote[], delimiter: NoteDelimiter 
   const rows = [header]
   for (const note of notes) {
     validateNote(note)
-    rows.push(['', note.id, Object.is(note.schemaVersion, -0) ? '-0' : String(note.schemaVersion), note.targetText, note.meaning, note.targetLanguageCode, note.baseLanguageCode, JSON.stringify(note.context ?? null), JSON.stringify(note.source ?? null), JSON.stringify(note.tags)])
+    rows.push(['', note.id, Object.is(note.schemaVersion, -0) ? '-0' : String(note.schemaVersion), note.targetText, note.meaning, note.targetLanguageCode, note.baseLanguageCode, JSON.stringify(note.context ?? null), JSON.stringify(note.source ?? null), JSON.stringify(note.tags), JSON.stringify(note.grammar ?? null)])
   }
   return rows.map((row) => row.map((cell) => encodeCell(cell, delimiter)).join(delimiter)).join('\r\n') + '\r\n'
 }
 
 /**
- * Read the exact version 2 format produced by {@link writeNotes}; this is not
+ * Read the exact version 2 and 3 note formats; this is not
  * a generic spreadsheet importer. Accepts LF or CRLF records, with or without
  * a final terminator. Throws on malformed syntax, headers, rows or values;
  * syntax and record errors include the 1-based logical record number (header
@@ -92,11 +95,12 @@ export function writeNotes(notes: readonly FileNote[], delimiter: NoteDelimiter 
 export function readNotes(text: string, delimiter: NoteDelimiter = ','): FileNote[] {
   checkDelimiter(delimiter)
   const rows = parseRows(text, delimiter)
-  if (rows[0]?.length !== header.length || !header.every((value, i) => rows[0]?.[i] === value)) throw new Error('Invalid or unsupported note file header')
+  const expected = rows[0]?.[0] === previousHeader[0] ? previousHeader : header
+  if (rows[0]?.length !== expected.length || !expected.every((value, i) => rows[0]?.[i] === value)) throw new Error('Invalid or unsupported note file header')
   return rows.slice(1).map((row, index) => {
     let column: string | undefined
     try {
-      if (row.length !== header.length || row[0] !== '') {
+      if (row.length !== expected.length || row[0] !== '') {
         // noinspection ExceptionCaughtLocallyJS
         throw new Error('Invalid row')
       }
@@ -132,6 +136,17 @@ export function readNotes(text: string, delimiter: NoteDelimiter = ','): FileNot
       const note: FileNote = { id, schemaVersion, targetText, meaning, targetLanguageCode, baseLanguageCode, tags }
       if (context !== null) note.context = context
       if (source !== null) note.source = source
+      if (expected === header) {
+        column = 'grammar'
+        const grammar: unknown = JSON.parse(row[10]!)
+        if (grammar !== null) {
+          if (!validGrammar(grammar, targetLanguageCode)) {
+            // noinspection ExceptionCaughtLocallyJS
+            throw new Error('Invalid note grammar')
+          }
+          note.grammar = grammar
+        }
+      }
       column = undefined
       validateNote(note)
       return note

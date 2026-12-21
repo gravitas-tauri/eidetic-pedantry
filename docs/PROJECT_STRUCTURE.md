@@ -86,12 +86,12 @@ flashcards/
    │  │  ├─ SelectionPolicy.ts
    │  │  ├─ buildQueue.ts
    │  │  └─ filters.ts
-   │  ├─ lexicon/              # Lexeme type, Wiktextract mapping, IDs, files, cleaning rules, matching
+   │  ├─ lexicon/              # Shared lexeme types, IDs, files and candidate ranking
    │  ├─ grammar/              # Language packs (data-driven)
    │  │  ├─ LanguagePack.ts    # Interface
-   │  │  ├─ generators/        # Variant generators (conjugation, declension, gender)
-   │  │  ├─ de/ fr/ es/ it/    # Per-language config + rules
-   │  │  └─ index.ts
+   │  │  ├─ fr/                # French annotations, lookup, Wiktextract mapping and future generators
+   │  │  ├─ de/ es/ it/        # Future packs implement the same contract
+   │  │  └─ index.ts           # Register each pack here once
    │  ├─ matching/             # Typed-answer comparison (accents, typos, articles)
    │  │  └─ checkAnswer.ts
    │  └─ ports/                # Interfaces implemented by infra
@@ -174,8 +174,8 @@ Modules reach storage, sync, audio etc. via injected ports (provided in `app/pro
 | **events** | Append-only event definitions (`NoteAdded`, `NoteEdited`, `CardReviewed`, `DeckChanged`, ...). `reduce` rebuilds state. `merge` unions logs from multiple devices and dedupes by event ID. |
 | **scheduler** | `Scheduler` interface: given a card state, a grade and a time, return the next state and due date. FSRS adapter first. Others (SM-2) can be added without touching callers. |
 | **selection** | Decides what to test next. See 5.4. |
-| **lexicon** | The `Lexeme` type and feature keys, mapping Wiktextract records, lexeme IDs and lexicon files, cleaning rules per language, and matching a note's target text to lexemes. Shared by `scripts/lexicon-update.ts` and the app. |
-| **grammar** | `LanguagePack` per language: genders, cases, tense list, article tables, plural/agreement rules, and generators that turn a lexeme plus parameters into drill cards. |
+| **lexicon** | The `Lexeme` type and feature keys, lexeme IDs, lexicon files, matching and candidate ranking. Shared by `scripts/lexicon-update.ts` and the app. |
+| **grammar** | One [LanguagePack](../src/core/grammar/LanguagePack.ts) per supported lexicon. Each supplies its grammar fields, annotation parser, lookup rules, recorded plurals and Wiktextract conversion. |
 | **matching** | Typed-answer checking: accent-insensitive option, case rules (e.g. German nouns), article handling, typo tolerance returning `correct / close / wrong`. |
 | **ports** | Interfaces: `Storage`, `SyncAdapter`, `AudioPlayer`, `Clock`. |
 
@@ -266,21 +266,17 @@ interface SyncAdapter {
   pull(since?: SyncCursor): Promise<{ events: AppEvent[]; cursor: SyncCursor }>;
   push(events: AppEvent[]): Promise<SyncCursor>;
 }
-
-// core/grammar/LanguagePack.ts
-interface LanguagePack {
-  code: 'fr' | 'de' | 'es' | 'it';
-  genders: string[];
-  cases?: string[];
-  tenses: TenseSpec[];
-  articleFor(lexeme: Lexeme, opts: ArticleOpts): string | null;
-  conjugate(verb: Lexeme, tense: TenseSpec, person: Person): string | null;
-  decline?(word: Lexeme, features: CaseFeatures): string | null;
-  generateDrill(lexeme: Lexeme, spec: DrillSpec): DrillCard[];
-}
 ```
 
 Exact shapes will change as the data model settles; the principle is that features talk to interfaces.
+
+### 5.6 Adding a language pack
+
+1. Implement [LanguagePack](../src/core/grammar/LanguagePack.ts) in `src/core/grammar/<code>/index.ts`. The [French pack](../src/core/grammar/fr/index.ts) shows how the public entry point delegates to local files. Keep language-specific spellings, feature keys and future drill generators inside that directory.
+2. Register the pack in [the registry](../src/core/grammar/index.ts). The app can offer a deck language without a lexicon. Add its code to the deck language list only if missing.
+3. Build the language’s lexicon with `npm run lexicon:update -- <code>`. Check extraction, matching, sample coverage, backup and app-file round trips. Extend the shared grammar types and lexeme validation for genuinely new features such as grammatical case or neuter gender.
+
+The editor renders the registered fields. Capture, import, editing and background checking use the same rules. [FD-19](https://github.com/gravitas-tauri/eidetic-pedantry/issues/24) can extend the pack interface for generation without moving French rules into shared components.
 
 ## 6. PWA specifics
 

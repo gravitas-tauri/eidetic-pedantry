@@ -1,4 +1,4 @@
-import { validLexemeId } from '../../core/lexicon'
+import { validGrammar, validLexemeId } from '../../core/lexicon'
 import type { Event } from '../../core/events'
 import { BackupFormatError } from '../../core/restore'
 import type { Settings } from '../../core/storage'
@@ -71,10 +71,11 @@ function record(value: unknown, path: string, kind: 'note' | 'card' | 'deck' | '
     deck: ['name', 'targetLanguageCode', 'baseLanguageCode'],
     review: ['cardId', 'timestamp', 'grade'],
   }[kind]
-  fields(value, path, [...common, ...required], kind === 'note' ? ['context', 'source'] : kind === 'review' ? ['elapsedTimeMs'] : [])
+  fields(value, path, [...common, ...required], kind === 'note' ? ['context', 'source', 'grammar'] : kind === 'review' ? ['elapsedTimeMs'] : [])
   text(value.id, `${path}.id`, true)
   if (value.schemaVersion !== (kind === 'review' ? 1 : 2)) fail(`${path}.schemaVersion`)
   if (kind === 'note') {
+    if ('grammar' in value && !validGrammar(value.grammar)) fail(`${path}.grammar`)
     for (const key of ['targetText', 'meaning', 'deckId']) text(value[key], `${path}.${key}`)
     for (const key of ['context', 'source']) if (Object.prototype.hasOwnProperty.call(value, key)) text(value[key], `${path}.${key}`)
     if (!Array.isArray(value.tags)) fail(`${path}.tags`)

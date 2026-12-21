@@ -1,3 +1,4 @@
+import { targetContent, type NoteGrammar } from '../../core/grammar'
 import { reduceEvents } from '../../core/events'
 import type { Event } from '../../core/events'
 import type { LanguagePair } from '../../core/model'
@@ -17,6 +18,7 @@ export interface CaptureServices {
 
 export interface CaptureInput extends LanguagePair {
   targetText: string
+  grammar?: NoteGrammar
   meaning: string
   context: string
   source: string
@@ -30,7 +32,7 @@ export async function defaultDeck(services: CaptureServices) {
 
 /** Save a note and its initial recognition card as one atomic operation. */
 export async function addNote(input: CaptureInput, services: CaptureServices): Promise<void> {
-  return addNotes([input], services)
+  return addNotes([{ ...input, ...targetContent(input.targetLanguageCode, input.targetText, input.grammar) }], services)
 }
 
 export interface ImportCheck extends LexiconCheck {
@@ -59,6 +61,7 @@ export async function addNotes(inputs: readonly (CaptureInput & { check?: Import
     const { noteId, cardId } = identities[index]!
     events.push({ ...base(events.length), type: 'noteAdded', note: {
       id: noteId, schemaVersion: 2, targetText: input.targetText.trim(), meaning: input.meaning.trim(), deckId: DEFAULT_DECK_ID, tags: [...(input.tags ?? [])],
+      ...(input.grammar && { grammar: { ...input.grammar } }),
       ...(input.context.trim() ? { context: input.context.trim() } : {}),
       ...(input.source.trim() ? { source: input.source.trim() } : {}),
     } })
