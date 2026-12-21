@@ -190,7 +190,7 @@ E4, E5 and E6 show which event caused the problem and where it is, so the person
 | --- | --- |
 | Where | "In the backup", "On this device", or both for E5. |
 | Position | "event N of T", counting from 1 in backup file order or in the order events were added to this device. |
-| Event | The kind of event in words (note added, note edited, note deleted, card added, review, review undone, deck changed), its date and time in the person's time zone, and the first 4 characters of its ID followed by "…". |
+| Event | The kind of event in words (note added, note edited, note deleted, card added, review, review undone, deck changed, deck deleted), its date and time in the person's time zone, and the first 4 characters of its ID followed by "…". |
 | Reason | One of the reasons below. |
 
 | Reason shown |

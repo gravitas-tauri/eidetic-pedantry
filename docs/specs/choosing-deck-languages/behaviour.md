@@ -4,7 +4,7 @@ Status: current. Issue [FD-23 #97](https://github.com/gravitas-tauri/eidetic-ped
 
 ## Purpose
 
-A French speaker learning German wants to enter meanings in French and practise both directions. Each deck supplies the two languages for its notes and cards. This covers the language choices for [deck creation](https://github.com/gravitas-tauri/eidetic-pedantry/issues/34) and how to read an existing card. It excludes general deck management, non-language decks, linking translations across notes, translating the interface, generating cards or forms and importing or recovering earlier notes.
+A French speaker learning German wants to enter meanings in French and practise both directions. Each deck supplies the two languages for its notes and cards. This covers the language choices for [deck creation](../managing-decks/behaviour.md) and how to read an existing card. It excludes general deck management, non-language decks, linking translations across notes, translating the interface, generating cards or forms and importing or recovering earlier notes.
 
 ## Where it fits
 

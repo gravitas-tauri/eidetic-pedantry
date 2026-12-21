@@ -3,7 +3,7 @@ import type { Event } from '../../core/events'
 import { restoredSettings, StaleRestoreError, verifyRestore } from '../../core/restore'
 import type { Scheduler } from '../../core/scheduler'
 import type { LanguagePair } from '../../core/model'
-import { prepareAppend, prepareNoteDeletion, prepareNoteEdit, prepareSettingsRecovery } from '../../core/storage'
+import { prepareAppend, prepareDeckChange, prepareNoteDeletion, prepareNoteEdit, prepareSettingsRecovery } from '../../core/storage'
 import type { PurgeableStorage, Settings, SettingsRecoveryEntry } from '../../core/storage'
 
 /** Create isolated, non-persistent storage, primarily for tests. */
@@ -27,6 +27,9 @@ export function createMemoryStorage(scheduler: Scheduler): PurgeableStorage {
       return appendEvents([event])
     },
     appendEvents,
+    async appendDeckChange(command, eventId, now) {
+      events.push(prepareDeckChange(events, structuredClone(command), eventId, now, scheduler))
+    },
     async appendNoteEdit(expected, edited, eventId, now) {
       const [expectedCopy, editedCopy] = structuredClone([expected, edited])
       events.push(prepareNoteEdit(events, expectedCopy!, editedCopy!, eventId, now, scheduler))

@@ -57,6 +57,7 @@ const kinds: Record<Event['type'], string> = {
   cardReviewed: 'review',
   reviewUndone: 'review undone',
   deckChanged: 'deck changed',
+  deckDeleted: 'deck deleted',
 }
 
 

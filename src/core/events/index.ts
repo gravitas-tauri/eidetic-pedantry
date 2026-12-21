@@ -1,4 +1,4 @@
-import { validPair, samePair } from '../model'
+import { DEFAULT_DECK_ID, validPair, samePair } from '../model'
 import type { Card, CardRecord, Deck, Note, Review } from '../model'
 import type { Scheduler } from '../scheduler'
 
@@ -16,6 +16,7 @@ export type Event = EventBase & (
   | { readonly type: 'cardAdded'; readonly card: CardRecord }
   | { readonly type: 'cardReviewed'; readonly review: Review }
   | { readonly type: 'reviewUndone'; readonly reviewEventId: string }
+  | { readonly type: 'deckDeleted'; readonly deckId: string }
   | { readonly type: 'deckChanged'; readonly deck: Deck }
 )
 
@@ -119,6 +120,7 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
 
   const notes = new Map<string, Note>()
   const cards = new Map<string, Card>()
+  const retired = new Set<string>()
   const used = new Set<string>()
   const decks = new Map<string, Deck>()
   const reviews: Review[] = []
@@ -165,9 +167,18 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
       }
       case 'reviewUndone':
         break
+      case 'deckDeleted': {
+        const id = event.deckId
+        if (id === DEFAULT_DECK_ID || !decks.has(id) || [...notes.values()].some(note => note.deckId === id)) {
+          throw new ReplayError('Cannot delete deck', 'invalidDeck', event.id)
+        }
+        decks.delete(id)
+        retired.add(id)
+        break
+      }
       case 'deckChanged': {
         const deck = event.deck
-        if (!deck.id || deck.schemaVersion !== 2 || !validPair(deck) || 'languageCode' in deck) {
+        if (!deck.id || retired.has(deck.id) || deck.schemaVersion !== 2 || !validPair(deck) || 'languageCode' in deck) {
           throw new ReplayError('Invalid deck languages', 'invalidDeck', event.id)
         }
         const previous = decks.get(deck.id)

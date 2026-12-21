@@ -106,6 +106,7 @@ onMounted(async () => {
 </script>
 
 <template>
+  <RouterLink :to="{ name: 'decks' }">Manage decks</RouterLink>
   <p
     class="visually-hidden"
     role="status"
