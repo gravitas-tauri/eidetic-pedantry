@@ -110,7 +110,7 @@ describe('creating a lexicon (J1)', () => {
 
   it('reports coverage of the sample notes by row', async () => {
     await run({ file: await extract('source.jsonl.gz', records) })
-    expect(lines).toContain('Coverage data/fr-de/sample.csv: 4 of 7 found (0 several matches, 1 not words, 1 not found, 1 disagreements).')
+    expect(lines).toContain('Coverage data/fr-de/sample.csv: 4 of 7 found (2 several matches, 1 not words, 1 not found, 1 disagreements).')
     expect(lines).toContain('  row 5 le Maroc: not found')
     expect(lines).toContain('  row 8 l\'oasis (m.): note says m., lexicon has noun f.')
   })

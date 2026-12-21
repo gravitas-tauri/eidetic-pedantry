@@ -62,7 +62,7 @@ flowchart TD
 2. **Script** downloads `raw-wiktextract-data.jsonl.gz` (2.9 GB) from kaikki.org into `data-src/`, which git ignores, and shows progress. It skips the download if a file with the same source date is already there.
 3. **Script** reads the file line by line and keeps French single-word nouns, verbs and adjectives that are headwords. From each it keeps only the [lexeme fields](#lexemes): no meanings, pronunciation or etymology.
 4. **Script** writes [the published files](#published-files) to `public/lexicon/fr/`: `manifest.json` and one file per two-letter start, under `2026-10-01/`, for example `oa.json`, `pr.json`, `re-a.json`.
-5. **Script** shows a summary: "French lexicon 2026-10-01: 44,315 nouns, 7,908 verbs, 18,377 adjectives in 650 files, 19.2 MB. Skipped: 10,717,404 other languages, 19,044 other parts of speech, 300,268 inflected-form entries, 13,345 phrases, 241 nouns with no gender." It lists any inflected forms it could not map. It then runs the [coverage check](#coverage-check) on every CSV in `data/fr-*/` and shows "Coverage data/fr-de/a-plus-2-unite-2.csv: 55 of 71 found (3 several matches, 11 not words, 5 not found, 0 disagreements)." with the rows not found.
+5. **Script** shows a summary: "French lexicon 2026-10-01: 44,315 nouns, 7,908 verbs, 18,377 adjectives in 650 files, 19.2 MB. Skipped: 10,717,404 other languages, 19,044 other parts of speech, 300,268 inflected-form entries, 13,345 phrases, 241 nouns with no gender." It lists any inflected forms it could not map. It then runs the [coverage check](#coverage-check) on every CSV in `data/fr-*/` and shows "Coverage data/fr-de/a-plus-2-unite-2.csv: 55 of 71 found (10 several matches, 11 not words, 5 not found, 0 disagreements)." with the rows not found.
 6. **Maintainer** reads the coverage report and commits `public/lexicon/fr/`.
 
 **End.** The next deploy publishes French lexicon version `2026-10-01`. Devices start using it at their next online start (J6).
@@ -359,7 +359,7 @@ Linked, declined and unlinked are the person's decisions. They are events, so th
 
 ### Coverage check
 
-For each row of a sample CSV, the coverage check cleans `fr` and looks it up. It reports one of: found, several matches, not a word, not found, or a disagreement, which means the note's gender or part-of-speech hint conflicts with every match. It reports by row number, with the header as row 1.
+For each row of a sample CSV, the coverage check cleans `fr` and looks it up. It reports one of: found (exactly one match), several matches, not a word, not found, or a disagreement, which means the note's gender or part-of-speech hint conflicts with every match. Hints never reduce the count: *la livre* has several matches, like the choices J3 offers, and would not be linked automatically by J4. It reports by row number, with the header as row 1.
 
 ### Backup and restore
 

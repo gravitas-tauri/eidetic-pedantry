@@ -31,7 +31,9 @@ export interface Coverage {
 /**
  * How a note's cleaned target text fares against its candidates (every lexeme
  * whose normalised lemma matches). A disagreement means the note's part of
- * speech or gender conflicts with every candidate.
+ * speech or gender conflicts with every candidate. Otherwise `found` means
+ * exactly one candidate: hints rank candidates but never remove one, so *la
+ * livre* has several matches even though its article points to one.
  */
 export function classifyCoverage(cleaned: CleanedText, candidates: readonly Lexeme[]): Coverage {
   if (cleaned.kind === 'not-a-word') return { status: 'not-a-word' }
@@ -45,7 +47,7 @@ export function classifyCoverage(cleaned: CleanedText, candidates: readonly Lexe
   if (!fitting.length) {
     return { status: 'disagreement', detail: `note says ${genderLabel[hints.gender!]}, lexicon has ${describe(samePos)}` }
   }
-  return { status: fitting.length === 1 ? 'found' : 'several' }
+  return { status: candidates.length === 1 ? 'found' : 'several' }
 }
 
 function describe(lexemes: readonly Lexeme[]): string {
