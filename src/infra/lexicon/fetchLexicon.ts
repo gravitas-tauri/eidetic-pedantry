@@ -1,0 +1,138 @@
+import {
+  cleaningRules, lexiconFileName, normaliseLemma, rankCandidates,
+  type Lexeme, type LexiconManifest,
+} from '../../core/lexicon'
+import type { Lexicon, LexiconResult } from '../../core/ports/Lexicon'
+import { validFile, validManifest } from './validate'
+
+interface Options {
+  fetch: typeof fetch
+  online: () => boolean
+  reportError: (operation: string, cause: unknown) => void
+  baseUrl: string
+  cacheStorage?: CacheStorage
+}
+
+const unavailable = { kind: 'unavailable' } as const
+const offline = { kind: 'offline' } as const
+
+/** Share concurrent reads. Only validated files stay in the session cache. */
+export function fetchLexicon({ fetch, online, reportError, baseUrl, cacheStorage }: Options): Lexicon {
+  const manifests = new Map<string, LexiconManifest>()
+  const pending = new Map<string, Promise<LexiconResult<LexiconManifest>>>()
+  const files = new Map<string, Promise<LexiconResult<Lexeme[]> | 'missing'>>()
+
+  function failure(error: unknown) {
+    if (!online()) return offline
+    reportError('Load lexicon', error)
+    return unavailable
+  }
+
+  // Workbox can cache a malformed HTTP 200 before the app validates its body.
+  async function evict(path: string, olderThan?: string) {
+    if (!cacheStorage) return
+    try {
+      const cache = await cacheStorage.open('eidetic-lexicon-files')
+      const prefix = baseUrl + 'lexicon/' + path
+      if (!olderThan) {
+        await cache.delete(prefix)
+        return
+      }
+      for (const request of await cache.keys()) {
+        const name = new URL(request.url).pathname
+        if (name.startsWith(prefix) && name.slice(prefix.length, prefix.length + 10) < olderThan) {
+          await cache.delete(request)
+        }
+      }
+    } catch (error) {
+      reportError('Clean lexicon cache', error)
+    }
+  }
+
+  async function loadManifest(language: string): Promise<LexiconResult<LexiconManifest>> {
+    try {
+      const response = await fetch(`${baseUrl}lexicon/${language}/manifest.json`, { cache: 'no-cache' })
+      if (!response.ok) return failure(new Error(`Lexicon manifest HTTP ${response.status}`))
+      const value: unknown = await response.json()
+      if (!validManifest(value, language)) return failure(new Error('Invalid lexicon manifest'))
+      const previous = manifests.get(language)
+      if (previous && previous.version !== value.version) {
+        for (const path of files.keys()) if (path.startsWith(language + '/')) files.delete(path)
+      }
+      if (previous?.version !== value.version) void evict(language + '/', value.version)
+      manifests.set(language, value)
+      return { kind: 'ok', version: value.version, value }
+    } catch (error) {
+      return failure(error)
+    }
+  }
+
+  async function manifest(language: string): Promise<LexiconResult<LexiconManifest>> {
+    if (!cleaningRules(language)) return unavailable
+    if (!online()) return offline
+    const current = pending.get(language)
+    if (current) return current
+    const read = loadManifest(language).finally(() => pending.delete(language))
+    pending.set(language, read)
+    return read
+  }
+
+  async function loadFile(path: string, index: LexiconManifest, key: string) {
+    try {
+      const response = await fetch(baseUrl + 'lexicon/' + path)
+      if (response.status === 404) return 'missing' as const
+      if (!response.ok) return failure(new Error(`Lexicon file HTTP ${response.status}`))
+      const value: unknown = await response.json()
+      if (!validFile(value, index, key)) {
+        await evict(path)
+        return failure(new Error('Invalid lexicon file'))
+      }
+      return { kind: 'ok', version: index.version, value } as const
+    } catch (error) {
+      await evict(path)
+      return failure(error)
+    }
+  }
+
+  async function lookup(language: string, lemma: string, retry = false): Promise<LexiconResult<Lexeme[]>> {
+    if (!online()) return offline
+    let index = manifests.get(language)
+    if (!index || retry || pending.has(language)) {
+      const result = await manifest(language)
+      if (result.kind !== 'ok') return result
+      index = result.value
+    }
+    const key = lexiconFileName(lemma, new Set(index.split))
+    if (!Object.prototype.hasOwnProperty.call(index.files, key)) return { kind: 'ok', version: index.version, value: [] }
+    const path = `${language}/${index.version}/${key}.json`
+    const read = files.get(path) ?? loadFile(path, index, key)
+    files.set(path, read)
+    const result = await read
+    if (result === 'missing' || result.kind !== 'ok') {
+      if (files.get(path) === read) files.delete(path)
+      if (result !== 'missing') return result
+      return retry ? failure(new Error('Lexicon file HTTP 404')) : lookup(language, lemma, true)
+    }
+    const target = normaliseLemma(lemma)
+    const matches = result.value.filter(entry => normaliseLemma(entry.lemma) === target)
+    return { kind: 'ok', version: result.version, value: structuredClone(matches) }
+  }
+
+  return {
+    manifest,
+    currentManifest: language => manifests.get(language),
+    async candidates(language, cleaned) {
+      if (cleaned.kind !== 'word') return unavailable
+      const result = await lookup(language, cleaned.lemma)
+      if (result.kind !== 'ok') return result
+      return { ...result, value: rankCandidates(result.value, cleaned.hints) }
+    },
+    async lexeme(id) {
+      const [language, lemma] = id.split(':')
+      if (!language || !lemma) return unavailable
+      const result = await lookup(language, lemma)
+      if (result.kind !== 'ok') return result
+      return { ...result, value: result.value.find(entry => entry.id === id) ?? null }
+    },
+  }
+}

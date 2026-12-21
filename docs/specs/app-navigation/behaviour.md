@@ -41,7 +41,7 @@ flowchart TD
 6. **Person** corrects the back, selects **Save**, then selects the back button.
 7. **App** returns to the Library, where the list shows the saved change.
 8. **Person** selects the **Data** tab.
-9. **App** shows "Data" in the header and four panels: **Import notes**, **Back up data**, **Restore backup** and **Purge local data**. The purge panel uses the danger style.
+9. **App** shows "Data" in the header and four data tools: **Import notes**, **Back up data**, **Restore backup** and **Purge local data**. The purge panel uses the danger style. For supported target languages, Data also shows [Lexicons](../linking-notes-to-lexemes/behaviour.md#journey-j6-receive-a-lexicon-update) with version, update status, credit and **Check now**.
 
 **End.** The learner is on Data with the corrected note saved. Nothing else changed.
 
@@ -214,7 +214,7 @@ Any other address opens Study.
 
 | # | Path | Expected |
 | --- | --- | --- |
-| 1 | J1 | Each area page shows the icon, its title and the tabs with the right tab current. Library rows show target text, meaning and card count. Edit note shows "Back to Library" and **Library** current. Back returns to the Library with the saved change. Data shows four panels, with purge in the danger style. |
+| 1 | J1 | Each area page shows the icon, its title and the tabs with the right tab current. Library rows show target text, meaning and card count. Edit note shows "Back to Library" and **Library** current. Back returns to the Library with the saved change. Data shows four tools, with purge in the danger style. A French deck also shows Lexicons. A Spanish deck alone does not. |
 | 2 | J1 at 390 px and 1024 px | Under 768 px the tabs are at the bottom. At 1024 px they are in the header and the body is at most 880 px wide. No horizontal scrolling. |
 | 3 | J1 by keyboard | Every tab, back button and header action can be reached and activated by keyboard. Focus moves to the page title after each navigation. |
 | 4 | J2 | During the session there are no tabs and the header shows "Card *n* of *m*", **End session** and progress. The summary shows the tabs with **Study** current. |

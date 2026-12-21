@@ -9,7 +9,19 @@ export default defineConfig({
     registerType: 'prompt',
     injectRegister: null,
     // Lexicon files are fetched only when a note needs them, never at install.
-    workbox: { clientsClaim: true, globIgnores: ['lexicon/**'] },
+    workbox: {
+      clientsClaim: true,
+      globIgnores: ['lexicon/**'],
+      runtimeCaching: [{
+        urlPattern: /\/lexicon\/[a-z]+\/\d{4}-\d{2}-\d{2}\/[a-z_-]+\.json$/,
+        handler: 'CacheFirst',
+        options: { cacheName: 'eidetic-lexicon-files', cacheableResponse: { statuses: [200] } },
+      }, {
+        urlPattern: /\/lexicon\/[a-z]+\/manifest\.json$/,
+        handler: 'NetworkFirst',
+        options: { cacheName: 'eidetic-lexicon-manifests', cacheableResponse: { statuses: [200] } },
+      }],
+    },
     includeAssets: ['icons/apple-touch-icon.png'],
     manifest: {
       name: 'Eidetic Pedantry',

@@ -117,6 +117,7 @@ flashcards/
    │     └─ anki.ts            # Later
    │
    ├─ modules/                  # Feature modules (UI + feature logic)
+   │  ├─ lexicon/               # Background note checks and saved lexeme refreshes
    │  ├─ capture/               # Add / edit notes and cards
    │  ├─ review/                # Study session
    │  ├─ decks/                 # Decks, tags, browsing, search
@@ -194,6 +195,7 @@ Modules reach storage, sync, audio etc. via injected ports (provided in `app/pro
 
 | Module | Responsibility | Phase |
 |---|---|---|
+| **lexicon** | Checks notes against published lexicons and refreshes saved lexemes on the device. | 1 |
 | **capture** | Fast add form (target text, meaning, context, source, tags), edit and delete, optional suggestion hooks later. Emits note and card events. | 0 |
 | **review** | The study session: show prompt, reveal or type answer, grade, undo, end-of-session summary. Calls `selection` for the queue and `scheduler` for updates. | 0 |
 | **decks** | Create decks, assign tags, browse and search notes, bulk actions, per-deck settings. | 1 |

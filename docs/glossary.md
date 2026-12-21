@@ -2,16 +2,41 @@
 
 Draft v0.1. Terms used in the Rough Spec, `PROJECT_STRUCTURE.md` and the use cases. Items marked **(open)** are not yet decided and are collected at the end.
 
+## Choosing words for issue titles, specs and screens
+
+Name the object and the action. A title should make sense outside its project area.
+
+| Ambiguous wording | Use instead |
+| --- | --- |
+| Word type | **Part of speech** for noun, verb or adjective |
+| Type | **Card type** for the question asked, **event type** for what happened, **data type** in code |
+| Type an answer | **Enter an answer** for the action, **typed answer** for the answer being checked. Use **type** as a verb when the keyboard matters |
+| Form | **Inflected form** for grammar, **entry form** for a set of controls, **field** for one input |
+| Generate forms | **Generate inflected forms** for words, **generate drill cards** for questions. One question may accept several inflected forms |
+| Match | **Lexeme lookup** for finding words, **answer matching** for checking answers, **duplicate detection** for comparing notes |
+| Check | **Check notes against the lexicon** for lookup, **check for lexicon updates** for comparing versions |
+| Tag | **Note tag** for a learner’s label, **feature tag** for grammar |
+| Person, number, case | **Grammatical person**, **grammatical number**, **grammatical case** where a learner, count or letter case could also be meant |
+| Update | **Publish a lexicon** for the maintainer, **refresh saved lexemes** on the device, **update the app** for software |
+
+Examples of clearer issue titles
+
+- FD-19 “Generate inflected forms and drill cards using language packs”
+- FD-24 “Look up lexemes and refresh saved lexemes on the device”
+- UC-15 “View inflected forms of a linked word”
+- UC-16 “Choose inflected forms to practise and generate drill cards”
+- UC-18 “Correct an inflected form”
+
 ## 1. Notes, cards and study
 
 - **Note**: one thing you want to remember (a word or phrase), in one deck, with target text, meaning, context, source and tags. Notes hold content, cards hold scheduling.
 - **Card**: one thing to test, created from a note. A card references its note and has a card type. The front and back shown in review are worked out from the note and the card type, not stored with the card. Replay derives its scheduling state. One note can have several cards.
 - **Card type**: the kind of question a card asks. Recognition (target language to base language), Production (base language to target language), Cloze (blank in a sentence), Gender/article, Conjugation, Declension, Listening.
-- **Phrase**: a note made of several words (for example "je m'en fous"). Phrases have no lexeme and no forms.
+- **Phrase**: target text treated as a multi-word expression (for example "je m'en fous"). The app skips phrases during lexeme lookup. A reflexive pronoun with a verb can still identify one lexeme.
 - **Deck**: a named group of notes with its own settings, target language and base language.
 - **Target language**: the language a deck teaches. A note’s target text is in this language.
 - **Base language**: the language the learner knows, used for meanings and production prompts. It differs from the target language.
-- **Tag**: a free label on a note (source, topic, grammar point) used for filtering.
+- **Note tag**: a free label on a note (source, topic, grammar point) used for filtering.
 - **Review**: one card shown, answered and graded. "Doing a review" means answering and grading a single card.
 - **Session**: a sitting that works through a queue of cards, i.e. a run of reviews.
 - **Spaced-repetition session**: a session started by the learner with a fixed queue selected from due and new cards.
@@ -48,33 +73,36 @@ Draft v0.1. Terms used in the Rough Spec, `PROJECT_STRUCTURE.md` and the use cas
 
 ## 3. Answer checking
 
-- **Typed answer**: an answer entered by typing rather than revealing and self-grading.
-- **Matching**: comparing a typed answer to the expected one, with options for accents, capitalisation (such as German nouns), articles and typos.
+- **Typed answer**: text the learner enters for the app to check before grading the card.
+- **Answer matching**: comparing a typed answer to the expected one, with options for accents, capitalisation (such as German nouns), articles and typos.
 - **Strictness**: a setting for how exact matching must be.
+- **Answer verdict**: the app’s assessment of a typed answer. The learner chooses the review grade.
 - **Close**: a verdict for a typed answer that is nearly right, such as a minor typo or a missing accent. Flagged rather than failed. The three verdicts are **correct**, **close** and **wrong**. It's the app's verdict; the grade is still the person's choice **(open)**.
 
 ## 4. Language data
 
 - **Lexicon**: the read-only reference data for each language: lemmas, parts of speech, genders and inflected forms. The maintainer publishes it with the app as static files, which are fetched in parts when a note needs them. Separate from the person's notes. Not a dictionary of meanings. See [Linking notes to lexemes](specs/linking-notes-to-lexemes/behaviour.md).
-- **Lexeme**: a word as an abstract unit: a lemma plus its part of speech, and gender for nouns (the verb *avoir*, not the form *ai*). It carries no meaning; meanings belong to notes. Its ID, such as `fr:livre:noun:f`, stays the same across lexicon updates.
+- **Lexeme**: a word as an abstract unit: a lemma plus its part of speech, and gender for nouns (the verb *avoir*, distinct from the inflected form *ai*). It carries no meaning; meanings belong to notes. Its ID, such as `fr:livre:noun:f`, stays the same across lexicon updates.
+- **Lexeme lookup**: finding every lexeme whose lemma matches the cleaned target text, ignoring accents and capitalisation. Each result is a **candidate**. A lookup alone creates no link.
+- **Part of speech**: a grammatical category such as noun, verb or adjective.
 - **Lexicon version**: the source date of a published lexicon, such as `2026-10-01`.
-- **Lexicon update**: publishing a newer lexicon version for a language, and devices refreshing to it. Not an app update.
-- **Link**: a note's connection to one lexeme, chosen by the person or by opt-in import. Linked, unlinked and declined are events.
+- **Lexicon update**: a newer published version of a language’s reference data. Each device checks for it and refreshes saved lexemes separately.
+- **Lexeme link** (link in the context of a note): a note's connection to one lexeme, chosen by the person or by opt-in import. Linked, unlinked and declined are events.
 - **Saved lexeme**: a copy of a linked lexeme kept on the device and in backups, so the link works offline and survives a lexicon update.
 - **Lemma**: the dictionary headword a lexeme is listed under. See the table in section 5 for what it is per part of speech.
-- **Form** (inflected form): one concrete shape of a lexeme, such as *ai* or *avons* for *avoir*. Not to be confused with a UI form field.
+- **Inflected form**: one concrete shape of a lexeme, such as *ai* or *avons* for *avoir*.
 - **Inflection**: the changes a word undergoes for tense, person, number, gender or case.
-- **Feature tag**: a label on a form saying which grammatical feature it carries (tense, person, case, number).
+- **Feature tag**: a label on an inflected form saying which grammatical feature it carries (tense, person, case, number).
 - **Language pack**: the data and rules for one language: genders, cases, tenses, article tables, and the generators that produce drill cards.
-- **Variant generation**: producing a set of cards from one word, for example every tense of one verb.
+- **Drill card generation**: producing questions for selected grammatical features of a lexeme, for example each person of one verb in the present tense.
 - **Gender**: the grammatical gender of a noun (masculine, feminine, neuter, depending on language).
 - **Article**: the word that marks a noun's gender, number and case (*der/die/das*, *le/la*, *el/la*, *il/la*).
-- **Number**: singular or plural.
-- **Case**: the role a word plays in a sentence, marked by its form. German has nominative, accusative, dative and genitive.
+- **Grammatical number**: singular or plural.
+- **Grammatical case**: a feature marking the role of a word in a sentence. German has nominative, accusative, dative and genitive.
 - **Declension**: how nouns, adjectives and articles change by case, number and gender (a German focus), plus Romance plurals.
 - **Conjugation**: how a verb changes by tense, mood, person and number.
 - **Tense / mood**: when an action happens (present, imperfect, future) and the attitude of the verb (indicative, subjunctive, imperative, conditional).
-- **Person**: who does the action (first, second or third, singular or plural).
+- **Grammatical person**: first (I, we), second (you) or third (he, she, it, they). Singular and plural describe grammatical number.
 - **Agreement**: adjectives matching the gender and number of the noun they describe.
 - **Irregular**: a word that doesn't follow the language's regular rules, so its forms need to be stored explicitly.
 - **Reflexive verb**: a verb used with a reflexive pronoun (*se laver*, *sich waschen*). French grammar calls these pronominal verbs; this app says reflexive throughout. A **reflexive-only** verb has no use without the pronoun (*s'évanouir*, *se fier à*).
@@ -131,6 +159,8 @@ A lexeme's part of speech decides which features apply, what its lemma is, and w
 
 ## 8. Interface
 
+- **Entry form**: a group of controls for entering or editing data, such as the Add note screen.
+- **Field**: one input in an entry form, such as the target text.
 - **Area**: one of the app's three main parts, Study, Library and Data, each with a tab. See [App navigation](specs/app-navigation/behaviour.md).
 - **Library**: the area that lists the person's notes and where they add, edit and delete them.
 - **Sub-page**: a page within an area, reached from the area's page, with a back button to it.
@@ -140,4 +170,3 @@ A lexeme's part of speech decides which features apply, what its lemma is, and w
 1. **Close versus grade.** Should the app suggest a grade from the typed-answer verdict (for example, close suggests Hard), or leave grading entirely to the person?
 2. **Maturity threshold.** When does a card count as mature? Anki's convention is an interval of 21 days or more. Pick a value, or leave it as a setting.
 3. **Target retention default.** FSRS commonly defaults to 90%. Confirm, and decide whether it's a user setting.
-4. **"Form".** Always say "inflected form" for grammar, so it isn't confused with a UI form.

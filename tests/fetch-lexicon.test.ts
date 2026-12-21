@@ -1,0 +1,96 @@
+import { describe, expect, it, vi } from 'vitest'
+import { cleanFrench, type LexiconManifest } from '../src/core/lexicon'
+import { fetchLexicon } from '../src/infra/lexicon/fetchLexicon'
+import { makeLexeme } from './fixtures'
+
+function manifest(overrides: Partial<LexiconManifest> = {}): LexiconManifest {
+  return {
+    language: 'fr', version: '2026-10-01', source: 'test', licence: 'test',
+    counts: { noun: 1, verb: 0, adj: 0 }, files: { oa: 150 }, split: [], ...overrides,
+  }
+}
+
+function setup(...responses: unknown[]) {
+  const fetch = vi.fn<typeof globalThis.fetch>(async () => {
+    const next = responses.shift()
+    if (next instanceof Response) return next
+    return Response.json(next)
+  })
+  const online = vi.fn(() => true)
+  const reportError = vi.fn()
+  const lexicon = fetchLexicon({ baseUrl: '/app/', fetch, online, reportError })
+  return { fetch, online, reportError, lexicon }
+}
+
+const oasis = makeLexeme({ forms: { pl: ['oasis'] } })
+const missing = () => new Response(null, { status: 404 })
+
+describe('device lexicon lookup', () => {
+  it('shares reads, matches only the normalised lemma and ranks hints without excluding choices', async () => {
+    const male = makeLexeme({ lemma: 'livre', gender: 'm' })
+    const female = makeLexeme({ lemma: 'livre', gender: 'f' })
+    const other = makeLexeme({ lemma: 'livraison' })
+    const { fetch, lexicon } = setup(manifest({ files: { li: 300 } }), [female, male, other])
+    const [first, second] = await Promise.all([
+      lexicon.candidates('fr', cleanFrench('le LÍVRE')), lexicon.lexeme(other.id),
+    ])
+    expect(first).toEqual({ kind: 'ok', version: '2026-10-01', value: [male, female] })
+    expect(second).toMatchObject({ value: other })
+    expect(await lexicon.lexeme(female.id)).toMatchObject({ value: female })
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      '/app/lexicon/fr/manifest.json', '/app/lexicon/fr/2026-10-01/li.json',
+    ])
+  })
+
+  it('refetches the manifest once on 404 and recalculates the split path and version', async () => {
+    const update = manifest({ version: '2027-04-01', split: ['oa'], files: { 'oa-s': 120 } })
+    const { fetch, lexicon, reportError } = setup(manifest(), missing(), update, [oasis])
+    expect(await lexicon.lexeme(oasis.id)).toEqual({ kind: 'ok', version: update.version, value: oasis })
+    expect(fetch.mock.calls[3]?.[0]).toBe('/app/lexicon/fr/2027-04-01/oa-s.json')
+    expect(fetch).toHaveBeenCalledTimes(4)
+    expect(reportError).not.toHaveBeenCalled()
+  })
+
+  it('stops after the second 404', async () => {
+    const { lexicon, fetch, reportError } = setup(manifest(), missing(), manifest(), missing())
+    expect(await lexicon.lexeme(oasis.id)).toEqual({ kind: 'unavailable' })
+    expect(fetch).toHaveBeenCalledTimes(4)
+    expect(reportError).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['500', new Response(null, { status: 500 })],
+    ['invalid JSON', new Response('not JSON')],
+    ['wrong file', [makeLexeme({ lemma: 'livre' })]],
+    ['malformed entry', [{ ...oasis, forms: { pl: 'oasis' } }]],
+    ['empty file', []],
+  ] as const)('reports %s once and allows retry without treating the ID as removed', async (_, bad) => {
+    const { lexicon, reportError } = setup(manifest(), bad, [oasis])
+    expect(await lexicon.lexeme(oasis.id)).toEqual({ kind: 'unavailable' })
+    expect(await lexicon.lexeme(oasis.id)).toMatchObject({ value: oasis })
+    expect(reportError).toHaveBeenCalledTimes(1)
+  })
+
+  it('retains the last good manifest on failure and detects a removed ID after an update', async () => {
+    const update = manifest({ version: '2027-04-01' })
+    const { lexicon, reportError } = setup(manifest(), [oasis], manifest({ files: {} }), update, [makeLexeme({ lemma: 'oasien' })])
+    await lexicon.lexeme(oasis.id)
+    expect(await lexicon.manifest('fr')).toEqual({ kind: 'unavailable' })
+    expect(await lexicon.lexeme(oasis.id)).toMatchObject({ value: oasis })
+    expect(reportError).toHaveBeenCalledTimes(1)
+    await lexicon.manifest('fr')
+    expect(await lexicon.lexeme(oasis.id)).toEqual({ kind: 'ok', version: update.version, value: null })
+  })
+
+  it('skips absent prefixes, phrases, unsupported languages and offline reads', async () => {
+    const { lexicon, fetch, online, reportError } = setup(manifest())
+    expect(await lexicon.candidates('fr', cleanFrench('livre'))).toMatchObject({ value: [] })
+    await lexicon.candidates('fr', cleanFrench('à la maison'))
+    await lexicon.manifest('es')
+    online.mockReturnValue(false)
+    expect(await lexicon.manifest('fr')).toEqual({ kind: 'offline' })
+    expect(await lexicon.lexeme(oasis.id)).toEqual({ kind: 'offline' })
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(reportError).not.toHaveBeenCalled()
+  })
+})

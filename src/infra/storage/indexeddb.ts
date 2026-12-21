@@ -1,3 +1,5 @@
+import { createLexiconStore, upgradeLexiconStores } from './lexiconStore'
+import type { LexiconStore } from '../../core/ports/LexiconStore'
 import { reduceEvents } from '../../core/events'
 import type { Event } from '../../core/events'
 import { restoredSettings, StaleRestoreError, verifyRestore } from '../../core/restore'
@@ -7,12 +9,14 @@ import type { LanguagePair } from '../../core/model'
 import { prepareAppend, prepareNoteDeletion, prepareNoteEdit, prepareSettingsRecovery } from '../../core/storage'
 import type { Settings, SettingsRecoveryEntry, Storage } from '../../core/storage'
 
-const DATABASE_VERSION = 1
+const DATABASE_VERSION = 2
 const EVENTS = 'events'
 const SETTINGS = 'settings'
 const RECOVERY_LOG = 'recoveryLog'
 
 export interface IndexedDbStorage extends Storage {
+  onLibraryChange(listener: () => void): void
+  lexiconStore: LexiconStore
   /** Close this connection when it is no longer needed. */
   close(): void
 }
@@ -45,6 +49,7 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
         request.result.createObjectStore(EVENTS, { autoIncrement: true })
         request.result.createObjectStore(SETTINGS)
       }
+      if (event.oldVersion < 2) upgradeLexiconStores(request.result)
     }
     request.onblocked = () => {
       blocked = true
@@ -64,6 +69,8 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
       resolve(database)
     }
   })
+
+  let libraryChanged: (() => void) | undefined
 
   function readEvents(): Promise<Event[]> {
     return new Promise((resolve, reject) => {
@@ -90,7 +97,10 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
           transaction.abort()
         }
       }
-      transaction.oncomplete = () => resolve()
+      transaction.oncomplete = () => {
+        resolve()
+        if (copy.some(event => event.type === 'noteAdded' || event.type === 'noteEdited' || event.type === 'deckChanged')) libraryChanged?.()
+      }
       transaction.onabort = () => reject(validationError ?? transaction.error ?? new Error('IndexedDB append aborted'))
     })
   }
@@ -146,19 +156,25 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
   }
 
   return {
+    onLibraryChange(listener) { libraryChanged = listener },
+    lexiconStore: createLexiconStore(db, EVENTS, SETTINGS, scheduler),
     async appendEvent(event) {
       return appendEvents([event])
     },
     appendEvents,
     async appendNoteEdit(expected, edited, eventId, now) {
       const [expectedCopy, editedCopy] = structuredClone([expected, edited])
-      return appendNoteChange(events => prepareNoteEdit(events, expectedCopy!, editedCopy!, eventId, now, scheduler))
+      await appendNoteChange(events => prepareNoteEdit(events, expectedCopy!, editedCopy!, eventId, now, scheduler))
+      libraryChanged?.()
     },
     async appendNoteDeletion(expected, eventId, now) {
       const copy = structuredClone(expected)
       return appendNoteChange(events => prepareNoteDeletion(events, copy, eventId, now, scheduler))
     },
-    restoreBackup,
+    async restoreBackup(backup, expected) {
+      await restoreBackup(backup, expected)
+      libraryChanged?.()
+    },
     readEvents,
     async readLibrary() {
       const { notes, decks, cards } = reduceEvents(await readEvents(), scheduler)
