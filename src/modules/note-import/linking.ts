@@ -22,7 +22,7 @@ export async function checkImport(
   let version: string | undefined
   for (const row of plan.notes) {
     if (signal.aborted) return 'unavailable'
-    const cleanedText = clean(row.targetText)
+    const cleanedText = clean(row.targetText, row.grammar)
     if (cleanedText.kind !== 'word') {
       preview.skipped++
       continue

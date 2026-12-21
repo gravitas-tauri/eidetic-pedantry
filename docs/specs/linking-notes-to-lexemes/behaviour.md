@@ -1,6 +1,6 @@
 # Linking notes to lexemes
 
-Status: planned. Issues: [FD-18 #23](https://github.com/gravitas-tauri/eidetic-pedantry/issues/23), [FD-24 #100](https://github.com/gravitas-tauri/eidetic-pedantry/issues/100), [UC-14 #39](https://github.com/gravitas-tauri/eidetic-pedantry/issues/39), [UC-41 #102](https://github.com/gravitas-tauri/eidetic-pedantry/issues/102), [FD-25 #101](https://github.com/gravitas-tauri/eidetic-pedantry/issues/101). Feeds [FD-19 #24](https://github.com/gravitas-tauri/eidetic-pedantry/issues/24). See the [implementation](implementation.md).
+Status: planned. Issues: [BUG-05 #114](https://github.com/gravitas-tauri/eidetic-pedantry/issues/114), [FD-18 #23](https://github.com/gravitas-tauri/eidetic-pedantry/issues/23), [FD-24 #100](https://github.com/gravitas-tauri/eidetic-pedantry/issues/100), [UC-14 #39](https://github.com/gravitas-tauri/eidetic-pedantry/issues/39), [UC-41 #102](https://github.com/gravitas-tauri/eidetic-pedantry/issues/102), [FD-25 #101](https://github.com/gravitas-tauri/eidetic-pedantry/issues/101). Feeds [FD-19 #24](https://github.com/gravitas-tauri/eidetic-pedantry/issues/24). See the [implementation](implementation.md).
 
 ## Purpose
 
@@ -69,7 +69,7 @@ flowchart TD
 2. **Script** downloads `raw-wiktextract-data.jsonl.gz` (2.9 GB) from kaikki.org into `data-src/`, which git ignores, and shows progress. It skips the download if a file with the same source date is already there.
 3. **Script** reads the file line by line and keeps French single-word nouns, verbs and adjectives that are headwords. From each it keeps only the [lexeme fields](#lexemes): no meanings, pronunciation or etymology.
 4. **Script** writes [the published files](#published-files) to `public/lexicon/fr/`: `manifest.json` and one file per two-letter start, under `2026-10-01/`, for example `oa.json`, `pr.json`, `re-a.json`.
-5. **Script** shows a summary: "French lexicon 2026-10-01: 44,315 nouns, 7,908 verbs, 18,377 adjectives in 650 files, 19.2 MB. Skipped: 10,717,404 other languages, 19,044 other parts of speech, 300,268 inflected-form entries, 13,345 phrases, 241 nouns with no gender." It lists any inflected forms it could not map. It then runs the [coverage check](#coverage-check) on every CSV in `data/fr-*/` and shows "Coverage data/fr-de/a-plus-2-unite-2.csv: 55 of 71 found (10 several matches, 11 not words, 5 not found, 0 disagreements)." with the rows not found.
+5. **Script** shows a summary: "French lexicon 2026-10-01: 44,315 nouns, 7,908 verbs, 18,377 adjectives in 650 files, 19.2 MB. Skipped: 10,717,404 other languages, 19,044 other parts of speech, 300,268 inflected-form entries, 13,345 phrases, 241 nouns with no gender." It lists any inflected forms it could not map. It then runs the [coverage check](#coverage-check) on every CSV in `data/fr-*/` and shows "Coverage data/fr-de/a-plus-2-unite-2.csv: 57 of 71 found (13 several matches, 11 not words, 3 not found, 0 disagreements)." with the rows not found.
 6. **Maintainer** reads the coverage report and commits `public/lexicon/fr/`.
 
 **End.** The next deploy publishes French lexicon version `2026-10-01`. Devices start using it at their next online start (J6).
@@ -120,11 +120,11 @@ flowchart TD
 
 1. **App** shows "Link words that have exactly one match in the French lexicon", unticked.
 2. **Person** ticks the checkbox.
-3. **App** disables **Import 71 notes**, announces "Checking 71 notes…" and fetches the lexicon files needed for the [eligible words](#import-counts). It announces "45 will be linked. 10 have several matches and 5 have none. 11 were skipped because they are not single words. You can link words later from the Library." It enables **Import 71 notes**.
+3. **App** disables **Import 71 notes**, announces "Checking 71 notes…" and fetches the lexicon files needed for the [eligible words](#import-counts). It announces "44 will be linked. 13 have several matches and 3 have none. 11 were skipped because they are not single words. You can link words later from the Library." It enables **Import 71 notes**.
 4. **Person** selects **Import 71 notes**.
-5. **App** saves the deck, notes, recognition cards, 45 links and their saved lexemes in one atomic batch and announces "71 notes added, 45 linked."
+5. **App** saves the deck, notes, recognition cards, 44 links and their saved lexemes in one atomic batch and announces "71 notes added, 44 linked."
 
-**End.** Edit note marks the 45 links "linked on import". The 10 notes with several matches appear in "can be linked" (J3) without another online lookup. The other 16 notes stay unlinked.
+**End.** Edit note marks the 44 links "linked on import". The 13 notes with several matches appear in "can be linked" (J3) without another online lookup. The other 14 notes stay unlinked.
 
 **Paths that leave this journey.** E17 (J4.1), E7 (J4.3), E12 and E19 (J4.1–J4.4), and the [import exception paths](../note-importing/behaviour.md#exception-paths) for leaving, changing the preview or failing to save.
 
@@ -134,7 +134,7 @@ flowchart TD
 
 **Start.** Edit note for "la chaîne · die Kette".
 
-1. **App** shows a "Word" section under the fields: "Linked to *chaîne*: noun, feminine · plural *chaînes* · linked on import", with **Change** and **Unlink**.
+1. **App** shows the note grammar under "Word (optional)" and a "Lexeme link" section below it: "Linked to *chaîne*: noun, feminine · plural *chaînes* · linked on import", with **Change** and **Unlink**.
 2. **Alex** selects **Change**.
 3. **App** lists every match for *chaîne*, with the current one selected.
 4. **Alex** keeps it and closes the list. Nothing changes.
@@ -229,7 +229,7 @@ Data lists each supported target language under “Lexicons” with the Wiktiona
 
 - **Branches from:** J3.3, J4.3. **When:** A lexicon file returns an error, is invalid or the lexicon version changes during an import check.
 - **Path:**
-  1. **App** reports unexpected failures for diagnosis. In Link words it shows "Could not load the French lexicon. **Retry**". In import it discards partial results, unticks the checkbox and shows "Could not check words. Import without linking, or try again." Ticking the box retries the entire check.
+  1. **App** reports unexpected failures for diagnosis. In Link words it shows "Could not load the lexicon. **Retry**". In import it discards partial results, unticks the checkbox and shows "Could not check words. Import without linking, or try again." Ticking the box retries the entire check.
 - **Ends:** J3.3 after a retry, or J4.1 with the checkbox unticked. Nothing is saved.
 
 ### E8: Link not saved
@@ -241,9 +241,9 @@ Data lists each supported target language under “Lexicons” with the Wiktiona
 
 ### E9: Link changed in another window
 
-- **Branches from:** J3.5, J5.7, J5.10. **When:** Since the page loaded, another window linked, unlinked or declined the note, or deleted it.
+- **Branches from:** J3.5, J5.7, J5.10. **When:** Since the page loaded, another window linked, unlinked or declined the note, edited its target text or grammar, or deleted it.
 - **Path:**
-  1. **App** does not save and shows "This note's link changed in another window", followed by the current state.
+  1. **App** does not save and shows "This note or its link changed in another window", followed by the current state.
 - **Ends:** J3.6 for the next note, or J5.1 showing the current state. Nothing is saved.
 
 ### E10: Undo
@@ -333,7 +333,7 @@ Data lists each supported target language under “Lexicons” with the Wiktiona
 
 Count each note due to be added once, even for the same word with different meanings. Exclude duplicate notes, problem rows and ignored rows before lookup. Skip entries the cleaning rules reject as words without fetching files for them. Count all candidates before ranking by hints. Only a single candidate consistent with the gender and part-of-speech hints qualifies. Count a conflicting single candidate separately as "1 needs confirmation" or "N need confirmation". Import the note unlinked and offer the candidate in the Library. The annotation or lexicon may be incomplete, so the person decides. Multiple candidates always count as several matches.
 
-The sample's 55 matches in J1 include the 10 with several candidates. The preview separates those from the 45 single matches. The 5 unsuccessful lookups and 11 skipped entries are distinct. All 71 notes are imported.
+The sample's 57 matches in J1 include the 13 with several candidates. The preview separates those from the 44 single matches. The 3 unsuccessful lookups and 11 skipped entries are distinct. All 71 notes are imported.
 
 
 ### Published files
@@ -380,11 +380,12 @@ Before matching, the target text is cleaned. The rules for each language are par
 
 - Leading articles are removed: *le*, *la*, *l'*, *les*, *un*, *une*, *des*.
 - *se* and *s'* are removed and mark a reflexive verb.
-- Annotations in brackets are removed and kept as hints.
+- For lookup only, ignore parenthetical text and apply the [note grammar](../note-editing/behaviour.md#note-grammar-bug-05-114) before article hints.
 - *qn*, *qc* and *qn/qc* mark a verb.
 - For *a/b*, the first word is used.
 - Anything still containing a space or `...` is not a word and is never looked up. When an edit turns a word into a phrase, the next successful check discards its old candidates.
-- Matching is exact on the cleaned lemma, ignoring case and accents. Hints rank the choices and preselect one; they never hide a choice.
+- Match lemmas ignoring case and accents. For a plural, also match recorded noun and adjective plurals. Include a lexeme once even when both match. Never guess a singular. A linked plural remains a match.
+- Rank exact accents on the matching lemma or inflected form first, ignoring case and equivalent Unicode spellings. Then prefer compatible part of speech and gender. For a plural, prefer evidence of that plural among otherwise equal candidates. Break ties by lexeme ID. Preselect the first candidate and keep every alternative. Ranking cannot turn several candidates into an automatic link.
 
 ### Background checks during Link words
 
@@ -423,7 +424,7 @@ For each row of a sample CSV, the coverage check cleans `fr` and looks it up. Th
 - **The lexicon holds grammar, not meanings.** Meanings come from notes.
 - **Lexicon version, not lexeme history.** Nobody edits lexemes on a device. The version is only how a device knows its saved copies are older than the published lexicon.
 - **Updating the lexicon is a manual maintainer task.** The 2.9 GB download should not run in CI. The output is committed.
-- **Deferred:** other sources such as Lefff or Morphalou, and plural-only notes such as *les Touaregs*, whose lemma is singular. Revisit if coverage is poor.
+- **Deferred:** other sources such as Lefff or Morphalou. Revisit if coverage is poor.
 
 ## Acceptance scenarios
 
@@ -434,7 +435,7 @@ For each row of a sample CSV, the coverage check cleans `fr` and looks it up. Th
 | 3 | J2 | An update that adds, removes and changes one lexeme reports exactly those. Unchanged lexemes are byte-identical, and the old version folder is gone. |
 | 4 | J3 | *l'oasis (f.)* offers one choice. *la livre* offers two, with the feminine one preselected. Link saves one event and one saved lexeme. The count drops by one. |
 | 5 | J3, E20 | A skipped note returns on the next visit. Keyboard only: Link, Skip for now, Stop suggesting links for this note and Undo all work, and focus moves to the next note's **Link**. |
-| 6 | J4 | With the box ticked: 45 links and saved lexemes commit with 71 notes. The 10 ambiguous notes appear in the Library. Unticked: no links. A failed save leaves neither notes nor links. |
+| 6 | J4 | With the box ticked: 44 links and saved lexemes commit with 71 notes. The 13 ambiguous notes appear in the Library. Unticked: no links. A failed save leaves neither notes nor links. |
 | 7 | J5 | Change, Unlink and Find a word each write one event. Cards and schedules are unchanged. |
 | 8 | J6 | After a lexicon update, saved lexemes carry the new version, changed counts are shown, and previously unmatched notes are re-checked. |
 | 9 | J7 | Restore the backup on an empty device while offline. Every link shows from its saved copy. |
@@ -452,6 +453,8 @@ For each row of a sample CSV, the coverage check cleans `fr` and looks it up. Th
 | 21 | E19 | Untick during lookup, then tick again. A late success or failure from the first check cannot change the second. Unticking after completion removes all proposed links. |
 | 22 | J4 with E12 | Disconnect during or after checking. The linking counts clear, ordinary import remains available and reconnecting does not restart lookup. |
 | 23 | J4 | A single candidate contradicting gender or part of speech needs confirmation. No link is written. Its candidate is available offline in the Library. |
+| 24 | J3, J4, J5 | *les Touaregs* and *les Berbères* each offer the noun before the adjective. Neither links automatically. A recorded irregular plural remains linked after reopening. |
+| 25 | J3 | *café* ranks *café* before *cafe* even with a conflicting gender hint. Both remain available. |
 
 ## Open questions
 

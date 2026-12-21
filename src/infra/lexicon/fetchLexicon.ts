@@ -1,5 +1,6 @@
 import {
-  cleaningRules, lexiconFileName, normaliseLemma, rankCandidates,
+  cleaningRules, languagePack, lexiconFileName, matchesWord, normaliseLemma, rankCandidates,
+  type CleanedText,
   type Lexeme, type LexiconManifest,
 } from '../../core/lexicon'
 import type { Lexicon, LexiconResult } from '../../core/ports/Lexicon'
@@ -94,7 +95,7 @@ export function fetchLexicon({ fetch, online, reportError, baseUrl, cacheStorage
     }
   }
 
-  async function lookup(language: string, lemma: string, retry = false): Promise<LexiconResult<Lexeme[]>> {
+  async function lookup(language: string, query: Extract<CleanedText, { kind: 'word' }>, retry = false): Promise<LexiconResult<Lexeme[]>> {
     if (!online()) return offline
     let index = manifests.get(language)
     if (!index || retry || pending.has(language)) {
@@ -102,20 +103,27 @@ export function fetchLexicon({ fetch, online, reportError, baseUrl, cacheStorage
       if (result.kind !== 'ok') return result
       index = result.value
     }
-    const key = lexiconFileName(lemma, new Set(index.split))
-    if (!Object.prototype.hasOwnProperty.call(index.files, key)) return { kind: 'ok', version: index.version, value: [] }
-    const path = `${language}/${index.version}/${key}.json`
-    const read = files.get(path) ?? loadFile(path, index, key)
-    files.set(path, read)
-    const result = await read
-    if (result === 'missing' || result.kind !== 'ok') {
-      if (files.get(path) === read) files.delete(path)
-      if (result !== 'missing') return result
-      return retry ? failure(new Error('Lexicon file HTTP 404')) : lookup(language, lemma, true)
+    const pack = languagePack(language)!
+    const key = lexiconFileName(query.lemma, new Set(index.split))
+    const extra = query.hints.plural ? index.pluralFiles?.[normaliseLemma(query.lemma)] : undefined
+    const keys = new Set([key, ...(Array.isArray(extra) ? extra : [])])
+    const matches: Lexeme[] = []
+    for (const file of keys) {
+      if (!Object.prototype.hasOwnProperty.call(index.files, file)) continue
+      const path = `${language}/${index.version}/${file}.json`
+      const read = files.get(path) ?? loadFile(path, index, file)
+      files.set(path, read)
+      const result = await read
+      if (result === 'missing' || result.kind !== 'ok') {
+        if (files.get(path) === read) files.delete(path)
+        if (result !== 'missing') return result
+        // Restart the whole lookup so that partial matches never span versions.
+        return retry ? failure(new Error('Lexicon file HTTP 404')) : lookup(language, query, true)
+      }
+      for (const entry of result.value) if (matchesWord(entry, pack, query)) matches.push(entry)
     }
-    const target = normaliseLemma(lemma)
-    const matches = result.value.filter(entry => normaliseLemma(entry.lemma) === target)
-    return { kind: 'ok', version: result.version, value: structuredClone(matches) }
+    const ranked = rankCandidates(matches, query.hints, { pack, text: query.lemma })
+    return { kind: 'ok', version: index.version, value: structuredClone(ranked) }
   }
 
   return {
@@ -123,14 +131,12 @@ export function fetchLexicon({ fetch, online, reportError, baseUrl, cacheStorage
     currentManifest: language => manifests.get(language),
     async candidates(language, cleaned) {
       if (cleaned.kind !== 'word') return unavailable
-      const result = await lookup(language, cleaned.lemma)
-      if (result.kind !== 'ok') return result
-      return { ...result, value: rankCandidates(result.value, cleaned.hints) }
+      return lookup(language, cleaned)
     },
     async lexeme(id) {
       const [language, lemma] = id.split(':')
       if (!language || !lemma) return unavailable
-      const result = await lookup(language, lemma)
+      const result = await lookup(language, { kind: 'word', lemma, hints: {} })
       if (result.kind !== 'ok') return result
       return { ...result, value: result.value.find(entry => entry.id === id) ?? null }
     },

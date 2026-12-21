@@ -1,9 +1,11 @@
+import type { NoteGrammar } from '../../core/grammar'
 import { languages, type LanguagePair } from '../../core/model'
 import { parseRows, readNotes } from './csv'
 import type { NoteDelimiter } from './csv'
 
 export type ImportDelimiter = NoteDelimiter | ';'
 export interface ImportRow {
+  grammar?: NoteGrammar
   number: number
   targetText: string
   meaning: string
@@ -71,13 +73,13 @@ export function readNoteFile(text: string, selected?: ImportDelimiter): NoteFile
     try { rows = parseRows(text, delimiter) } catch (error) { syntaxError ??= error; continue }
     const header = rows[0]!
     if (header[0]?.trim().toLowerCase().startsWith('eidetic-notes-')) {
-      if (header[0] !== 'eidetic-notes-v2' || delimiter === ';') {
+      if ((header[0] !== 'eidetic-notes-v2' && header[0] !== 'eidetic-notes-v3') || delimiter === ';') {
         headerError = 'Invalid or unsupported note file header.'
         continue
       }
       if (rows.length === 1) throw new Error('The file has a header but no rows.')
       const notes = readNotes(text, delimiter)
-      return { layout: 'app', delimiter, ignoredColumns: ['id', 'schemaVersion'], rows: notes.map((note, i) => ({ number: i + 2, targetText: note.targetText, meaning: note.meaning, pair: { targetLanguageCode: note.targetLanguageCode, baseLanguageCode: note.baseLanguageCode }, context: note.context, source: note.source, tags: note.tags })) }
+      return { layout: 'app', delimiter, ignoredColumns: ['id', 'schemaVersion'], rows: notes.map((note, i) => ({ number: i + 2, targetText: note.targetText, grammar: note.grammar, meaning: note.meaning, pair: { targetLanguageCode: note.targetLanguageCode, baseLanguageCode: note.baseLanguageCode }, context: note.context, source: note.source, tags: note.tags })) }
     }
     const columns = simpleColumns(header)
     if ('error' in columns) {

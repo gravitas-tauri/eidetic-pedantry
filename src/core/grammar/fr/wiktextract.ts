@@ -1,18 +1,7 @@
-import { lexemeId, type Gender, type Lexeme, type PartOfSpeech } from './lexeme'
-
-/** Why a Wiktextract record is not kept. */
-export type SkipReason =
-  | 'not-an-entry'
-  | 'other-language'
-  | 'other-part-of-speech'
-  | 'inflected-form'
-  | 'multi-word'
-  | 'no-gender'
-
-export type Conversion =
-  | { kind: 'kept'; lexeme: Lexeme; unmapped: string[] }
-  | { kind: 'skipped'; reason: SkipReason }
-  | { kind: 'bad'; reason: string }
+// Import directly because the lexicon index re-exports this grammar pack.
+// noinspection ES6PreferShortImport
+import { lexemeId, type Gender, type PartOfSpeech } from '../../lexicon/lexeme'
+import type { Conversion } from '../LanguagePack'
 
 const partsOfSpeech: Record<string, PartOfSpeech> = { noun: 'noun', verb: 'verb', adj: 'adj' }
 
@@ -204,7 +193,8 @@ export function adjectiveFeatureKey(tags: readonly string[]): string | null {
   const set = new Set(tags)
   const vowel = set.delete('before-vowel')
   const gender = set.delete('masculine') ? 'm' : set.delete('feminine') ? 'f' : ''
-  const number = set.delete('plural') ? 'pl' : (set.delete('singular'), 'sg')
+  const number = set.delete('plural') ? 'pl' : 'sg'
+  if (number === 'sg') set.delete('singular')
   if (set.size) return null
   if (vowel) return gender === 'm' && number === 'sg' ? 'm.sg.vowel' : null
   if (!gender) return number === 'pl' ? 'pl' : null

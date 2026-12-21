@@ -1,6 +1,6 @@
 # Note import: functional specification
 
-Status: current. Issues: [BUG-03 #106](https://github.com/gravitas-tauri/eidetic-pedantry/issues/106), [UC-05 #30](https://github.com/gravitas-tauri/eidetic-pedantry/issues/30), [UC-41 #102](https://github.com/gravitas-tauri/eidetic-pedantry/issues/102). Design: [implementation](implementation.md).
+Status: current. Issues: [BUG-05 #114](https://github.com/gravitas-tauri/eidetic-pedantry/issues/114), [BUG-03 #106](https://github.com/gravitas-tauri/eidetic-pedantry/issues/106), [UC-05 #30](https://github.com/gravitas-tauri/eidetic-pedantry/issues/30), [UC-41 #102](https://github.com/gravitas-tauri/eidetic-pedantry/issues/102). Design: [implementation](implementation.md).
 
 ## Purpose
 
@@ -59,9 +59,9 @@ flowchart TD
 1. **Person** ticks "Link words that have exactly one match in the French lexicon".
 2. **App** disables import during lookup, announces the counts from linking J4.3 and enables confirmation.
 3. **Person** selects **Import 71 notes**.
-4. **App** saves the [complete batch](#confirm-and-save) and announces "71 notes added, 45 linked."
+4. **App** saves the [complete batch](#confirm-and-save) and announces "71 notes added, 44 linked."
 
-**End.** The result offers **View notes** and **Import another file**. The Library has 45 linked notes and 10 awaiting a choice.
+**End.** The result offers **View notes** and **Import another file**. The Library has 44 linked notes and 13 awaiting a choice.
 
 **Paths that leave this journey.** E3–E5 (J2.1–J2.3), E6–E7 (J2.4).
 
@@ -139,12 +139,12 @@ The header row is required. The layout is recognised from it.
 
 | | Simple layout | App layout |
 | --- | --- | --- |
-| Recognised by | `target` and `base`, or two distinct supported languages | A first header cell of `eidetic-notes-v2` |
-| Header | Any order; names matched ignoring case and surrounding spaces | Exactly `eidetic-notes-v2,id,schemaVersion,targetText,meaning,targetLanguageCode,baseLanguageCode,context,source,tags` |
+| Recognised by | `target` and `base`, or two distinct supported languages | A first header cell of `eidetic-notes-v3` or `eidetic-notes-v2` |
+| Header | Any order; names matched ignoring case and surrounding spaces | `eidetic-notes-v3,id,schemaVersion,targetText,meaning,targetLanguageCode,baseLanguageCode,context,source,tags,grammar`. Version 2 omits grammar. |
 | Delimiters | Comma, tab, semicolon | Comma, tab |
-| Used | Two text columns, optional `context`, optional `source` | `targetText`, `meaning`, `targetLanguageCode`, `baseLanguageCode`, `context`, `source`, `tags` |
+| Used | Two text columns, optional `context`, optional `source` | `targetText`, `meaning`, `targetLanguageCode`, `baseLanguageCode`, `context`, `source`, `tags`, `grammar` |
 | Ignored | Every other column, listed in the import preview | `id`, `schemaVersion` |
-| Cell values | Text, trimmed | As the app writes them: `context` and `source` are JSON strings or `null`, `tags` is a JSON array of strings |
+| Cell values | Text, trimmed | As the app writes them: `context` and `source` are JSON strings or `null`, `tags` is a JSON array of strings and `grammar` is a JSON object or `null` |
 | Language | `target` supplies target text and `base` supplies meaning, or match by language | Both codes must match the deck in order |
 
 The app layout is the notes export format, described in [file formats](../../file-formats.md). Importing it is not a restore:
@@ -152,6 +152,8 @@ The app layout is the notes export format, described in [file formats](../../fil
 - File IDs and schema versions are ignored and every note gets a new ID. Reusing IDs could make merged histories unreadable.
 - Cards, scheduling and history are not in the file. Each note gets a new recognition card.
 - Importing an app file on the device it came from adds nothing, because every note is a duplicate note.
+
+Simple import separates [target grammar](../note-editing/behaviour.md) after choosing the direction and before duplicate checks and lookup. Two rows differing only in grammar count as duplicates. Keep the first row. App files preserve structured grammar.
 
 Simple layout files have these further rules:
 
@@ -239,12 +241,12 @@ Keep linking optional so an unavailable lexicon cannot block capture. A fresh pr
 | 4 | E1 | Unreadable file or library, missing or repeated header, missing target column and unterminated quotes each prevent saving and permit recovery. |
 | 5 | J2 | Of 5 rows, one blank target text, one existing duplicate and one repeated row leave 2 notes. Only those 2 enter lookup. Show the problem row number and retain both skipped counts on success. |
 | 6 | E2 | Reimport the file or supply only blank or problem rows. No linking control, lookup or write. |
-| 7 | J1, E1 | App files preserve tags and languages with fresh IDs. A structural fault aborts the whole file. |
+| 7 | J1, E1 | App files preserve grammar, tags and languages with fresh IDs. A structural fault aborts the whole file. |
 | 8 | J1 | Require two distinct languages for the first deck. Reuse its fixed pair thereafter. |
 | 9 | J2, E7 | A conflicting deck forces a fresh preview with saved languages, no links selected and another confirmation. |
 | 10 | J1 | Import 5,000 rows as one batch. |
 | 11 | J1, J2 | Keyboard users can reach every control. Announce preview, lookup, errors and result on desktop and mobile. |
-| 12 | J2 | Verify the 71-note sample, 45 linked on import, 10 available for choice offline and no change to existing schedules. |
+| 12 | J2 | Verify the 71-note sample, 44 linked on import, 13 available for choice offline and no change to existing schedules. |
 | 13 | J2, E3, E4 | Replace the file, change delimiter or either language, leave or reload during lookup. Ignore late successes and failures. Repeat after lookup completes. |
 | 14 | E5 | Offline or unsupported previews fetch nothing. Unticking or a failed lookup permits unlinked import. Retry checks the current preview only. |
 | 15 | J1, J2, E6 | A failed final write leaves no new deck, notes, cards, links, saved lexemes or checks. Retry commits once even on repeated presses. |

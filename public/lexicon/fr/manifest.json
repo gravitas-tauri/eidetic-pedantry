@@ -21,6 +21,123 @@
     "su",
     "tr"
   ],
+  "pluralFiles": {
+    "1ʳᵉˢ": [
+      "er"
+    ],
+    "1ᵉʳˢ": [
+      "er"
+    ],
+    "aulx": [
+      "ai"
+    ],
+    "aurar": [
+      "ey"
+    ],
+    "bᵈˢ": [
+      "bd"
+    ],
+    "bᵗᵉˢ": [
+      "bt"
+    ],
+    "cas": [
+      "ca-_"
+    ],
+    "cⁱᵉˢ": [
+      "ci"
+    ],
+    "des": [
+      "de-_"
+    ],
+    "des likes": [
+      "li"
+    ],
+    "dʳˢ": [
+      "dr"
+    ],
+    "dʳˢ.": [
+      "dr"
+    ],
+    "dʳᵉˢ": [
+      "dr"
+    ],
+    "dʳᵉˢ.": [
+      "dr"
+    ],
+    "dˡˡᵉˢ": [
+      "dl"
+    ],
+    "dᵉˢ": [
+      "de-_"
+    ],
+    "gᵃᵘˣ": [
+      "ga"
+    ],
+    "iʳᵉˢ": [
+      "ie"
+    ],
+    "iᵉʳˢ": [
+      "ie"
+    ],
+    "kouffar": [
+      "ka"
+    ],
+    "l^": [
+      "lt"
+    ],
+    "m.16s": [
+      "m_"
+    ],
+    "m16s": [
+      "m_"
+    ],
+    "maux": [
+      "ma-l"
+    ],
+    "mesdames": [
+      "ma-d"
+    ],
+    "mesdamoiseaux": [
+      "mo"
+    ],
+    "mesdemoiselles": [
+      "ma-d"
+    ],
+    "messeigneurs": [
+      "mo"
+    ],
+    "messieurs": [
+      "mo"
+    ],
+    "mm.": [
+      "m_"
+    ],
+    "mᵉˢ.": [
+      "me"
+    ],
+    "nosseigneurs": [
+      "mo"
+    ],
+    "nouaib": [
+      "na"
+    ],
+    "nºs": [
+      "n_"
+    ],
+    "p": [
+      "ma-t",
+      "so"
+    ],
+    "pp.": [
+      "p_"
+    ],
+    "wazoungou": [
+      "mz"
+    ],
+    "yeux": [
+      "oe"
+    ]
+  },
   "files": {
     "__": 1061,
     "a_": 181,

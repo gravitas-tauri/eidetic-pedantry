@@ -29,7 +29,7 @@ Examples of clearer issue titles
 
 ## 1. Notes, cards and study
 
-- **Note**: one thing you want to remember (a word or phrase), in one deck, with target text, meaning, context, source and tags. Notes hold content, cards hold scheduling.
+- **Note**: one thing you want to remember (a word or phrase), in one deck, with target text, meaning, optional grammar, context, source and tags. Notes hold content, cards hold scheduling.
 - **Card**: one thing to test, created from a note. A card references its note and has a card type. The front and back shown in review are worked out from the note and the card type, not stored with the card. Replay derives its scheduling state. One note can have several cards.
 - **Card type**: the kind of question a card asks. Recognition (target language to base language), Production (base language to target language), Cloze (blank in a sentence), Gender/article, Conjugation, Declension, Listening.
 - **Phrase**: target text treated as a multi-word expression (for example "je m'en fous"). The app skips phrases during lexeme lookup. A reflexive pronoun with a verb can still identify one lexeme.
@@ -83,7 +83,7 @@ Examples of clearer issue titles
 
 - **Lexicon**: the read-only reference data for each language: lemmas, parts of speech, genders and inflected forms. The maintainer publishes it with the app as static files, which are fetched in parts when a note needs them. Separate from the person's notes. Not a dictionary of meanings. See [Linking notes to lexemes](specs/linking-notes-to-lexemes/behaviour.md).
 - **Lexeme**: a word as an abstract unit: a lemma plus its part of speech, and gender for nouns (the verb *avoir*, distinct from the inflected form *ai*). It carries no meaning; meanings belong to notes. Its ID, such as `fr:livre:noun:f`, stays the same across lexicon updates.
-- **Lexeme lookup**: finding every lexeme whose lemma matches the cleaned target text, ignoring accents and capitalisation. Each result is a **candidate**. A lookup alone creates no link.
+- **Lexeme lookup**: finding lexemes by lemma and, for plurals, recorded inflected forms. Lookup ignores case and accents but ranks exact accents first. Each result is a **candidate**. A lookup alone creates no link.
 - **Part of speech**: a grammatical category such as noun, verb or adjective.
 - **Lexicon version**: the source date of a published lexicon, such as `2026-10-01`.
 - **Lexicon update**: a newer published version of a language’s reference data. Each device checks for it and refreshes saved lexemes separately.
@@ -150,7 +150,7 @@ A lexeme's part of speech decides which features apply, what its lemma is, and w
 - **Import / export**: moving data in and out of the app as CSV, JSON or (later) Anki files.
 - **Note file**: a CSV, TSV or semicolon-delimited text file of notes in a simple layout or app layout.
 - **Simple layout**: a note file layout with a header containing `target` and `base` (or languages, eg. `fr`, `de`), and optionally `context` and `source`.
-- **App layout**: the note file layout written by the app's notes codec, headed `eidetic-notes-v2`.
+- **App layout**: the note file layout written by the app's notes codec, headed `eidetic-notes-v3`. Import also accepts `eidetic-notes-v2` without grammar.
 - **File error**: a fault that stops an import and saves nothing.
 - **Row**: one record of a note file, numbered with the header as row 1; a quoted cell with line breaks remains in one row.
 - **Problem row**: a row that cannot be imported and is skipped after confirmation.

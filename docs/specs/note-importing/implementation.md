@@ -11,14 +11,14 @@ Status: current for [BUG-03 #106](https://github.com/gravitas-tauri/eidetic-peda
 | `src/modules/capture` | A batch function that saves many notes in one append |
 | `src/app` | The `#/data/import` route and the link from the Data page |
 | Core and storage adapters | Extend the atomic append contract to accept saved lexemes and completed checks alongside events. Keep the existing capture path for ordinary imports. |
-| Lexicon | Reuse the [lookup port, cleaning, ranking and stored check format](../linking-notes-to-lexemes/implementation.md). No changes to the file codec, scheduling or restore. |
+| Lexicon | Reuse the [lookup port, cleaning, ranking and stored check format](../linking-notes-to-lexemes/implementation.md). Pass note grammar through planning, checks and atomic capture. |
 
 ## Reading a file
 
 - `decodeNoteFile(bytes)` looks for a UTF-8 or UTF-16 byte order mark, decodes with `TextDecoder` in fatal mode, strips the mark, and rejects text containing NUL, which means an unmarked UTF-16 file.
 - `parseRows` in `csv.ts` is an exported parser accepting comma, tab or semicolon, with strict syntax and row-numbered errors. `writeNotes` and `readNotes` retain their signatures and the two-value `NoteDelimiter`.
 - `readNoteFile(text, delimiter?)` tries comma, tab and semicolon in order unless a delimiter is given. It returns the layout, delimiter, ignored columns and rows, each with its row number and either its fields or a problem reason.
-- For the app layout it calls `readNotes()` for structure and maps its errors to file errors, so the format is read in one place. Rows are then checked as content, not structure. That layout is recognised only with comma or tab.
+- For the app layout (v3 with grammar or v2 without) it calls `readNotes()` for structure and maps its errors to file errors, so the format is read in one place. Rows are then checked as content, not structure. That layout is recognised only with comma or tab.
 - For the Simple layout it matches headers ignoring case and spaces, resolves roles or two distinct languages against the supported codes and names, retains the language pair in column order, pads short rows and marks long rows as problems.
 
 ## Planning an import
@@ -27,7 +27,7 @@ Status: current for [BUG-03 #106](https://github.com/gravitas-tauri/eidetic-peda
 
 - It marks problem rows, then duplicate notes, using a `Set` keyed on the NFC-normalised, trimmed target text and meaning, seeded from the existing notes.
 - It returns the notes to add, the duplicate count and the problem list.
-- For language headers, check the unordered pair against the deck before preview (E1). Use the first language as the initial target for a new deck. Orient the loaded rows before duplicate detection and linking (J1, E3). It is recalculated when the person changes either language, without re-reading the file.
+- For language headers, check the unordered pair against the deck before preview (E1). Use the first language as the initial target for a new deck. Orient the loaded rows and extract Simple target grammar through the language pack before duplicate detection and linking (J1, E3). It is recalculated when the person changes either language, without re-reading the file.
 
 The existing notes come from one `Storage.readLibrary()` call when the file is read.
 
@@ -42,7 +42,7 @@ The existing notes come from one `Storage.readLibrary()` call when the file is r
 
 `addNotes(inputs, services)` in `capture` saves a batch; `addNote` calls it with one input so that there is one event-building path:
 
-1. Build the provisional deck and each note and recognition card in file order. Assign sorted event IDs and copy tags from app rows.
+1. Build the provisional deck and each note and recognition card in file order. Assign sorted event IDs and copy grammar and tags from planned rows.
 2. For J2, map results to the assigned note IDs. Emit `noteLinked` with `side: 'target'` and `via: 'import'` after each corresponding note and card. Collect saved lexemes by ID and versioned checks for every looked-up word so offline changes and confirmation work without another lookup.
 3. Call `appendEvents` once with the expected pair. The adapter replays the stored log under its write lock, reuses a matching deck and rejects a conflict.
 4. Set a common timestamp later than the log maximum as needed. Validate by replaying the combined log before committing. Replay derives initial schedules. Commit events, saved lexemes and checks together in IndexedDB. Stage all three before publishing in memory. Preserve newer saved lexemes and roll back all writes on error.

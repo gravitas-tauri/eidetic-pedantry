@@ -10,6 +10,8 @@ The append-only event log is the source of truth. `reduceEvents` replays it to d
 
 ## Writes and ordering
 
+The target language pack separates recognised grammar before capture. The editor renders the pack’s field definitions, includes grammar in dirty and unchanged checks and copies values into the note event. Grammar is optional on schema 2 notes. Backups and app note files follow [file formats](../../file-formats.md). Test offline creation, manual correction, clearing, conflict protection and untouched card state.
+
 Capture prepares a provisional deck and a note and recognition card with sorted event IDs. In the write transaction the adapter compares the default deck’s language pair, omits a matching deck creation and rejects a conflicting pair. The batch timestamp advances past the latest stored timestamp as needed. Validation and append share the transaction.
 
 An edit sends a complete replacement note in `noteEdited`; deletion sends the note ID in `noteDeleted`. Both compare the entire loaded note snapshot with current derived state by canonical value inside the same IndexedDB readwrite transaction as validation and append. Missing or changed notes raise `StaleNoteError`; no event is appended. The memory adapter follows the same contract. Edits require matching IDs; unchanged normalized edits return without checking staleness or writing. A changed edit or deletion gets a valid unique event ID and a timestamp strictly later than the current log maximum when the supplied clock is not later; timestamp overflow fails atomically.

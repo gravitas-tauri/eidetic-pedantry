@@ -112,7 +112,7 @@ async function decide(action: 'link' | 'decline' | 'unlink', id?: string) {
     v-if="failed"
     role="alert"
   >
-    Could not load the French lexicon. <button
+    Could not load the lexicon. <button
       type="button"
       @click="start()"
     >

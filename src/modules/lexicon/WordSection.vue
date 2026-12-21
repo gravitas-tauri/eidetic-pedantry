@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
+import { languageName } from '../../core/model'
 import { describe, stateLabel, useWords, type Linking } from './linking'
 import WordChoices from './WordChoices.vue'
 
@@ -57,7 +58,7 @@ async function decide(action: 'link' | 'unlink', id?: string) {
       ref="heading"
       tabindex="-1"
     >
-      Word
+      Lexeme link
     </h2>
     <p
       v-if="failed"
@@ -104,25 +105,29 @@ async function decide(action: 'link' | 'unlink', id?: string) {
       </WordChoices>
       <template v-else>
         <p v-if="word.check && !word.check.candidateIds.length">
-          No match in the French lexicon {{ word.check.version }}
+          No match in the {{ languageName(word.language) }} lexicon {{ word.check.version }}
         </p>
-        <button
+        <div
           v-if="!word.available"
-          ref="change"
-          type="button"
-          :disabled="pending || !matches.length"
-          @click="toggle(true)"
+          class="form-actions"
         >
-          {{ linked ? (removed ? 'Change link' : 'Change') : 'Find a word' }}
-        </button>
-        <button
-          v-if="linked"
-          type="button"
-          :disabled="pending"
-          @click="decide('unlink')"
-        >
-          Unlink
-        </button>
+          <button
+            ref="change"
+            type="button"
+            :disabled="pending || !matches.length"
+            @click="toggle(true)"
+          >
+            {{ linked ? (removed ? 'Change link' : 'Change') : 'Find a word' }}
+          </button>
+          <button
+            v-if="linked"
+            type="button"
+            :disabled="pending"
+            @click="decide('unlink')"
+          >
+            Unlink
+          </button>
+        </div>
       </template>
     </template>
   </section>

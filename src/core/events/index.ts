@@ -1,4 +1,4 @@
-import { validLexemeId } from '../lexicon'
+import { validGrammar, validLexemeId } from '../lexicon'
 import { DEFAULT_DECK_ID, validPair, samePair } from '../model'
 import type { Card, CardRecord, Deck, Note, Review } from '../model'
 import type { Scheduler } from '../scheduler'
@@ -146,6 +146,9 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
         }
         if (!decks.has(note.deckId) || (current && current.deckId !== note.deckId)) {
           throw new ReplayError('Invalid note deck', 'invalidDeck', event.id)
+        }
+        if ('grammar' in note && !validGrammar(note.grammar, decks.get(note.deckId)!.targetLanguageCode)) {
+          throw new ReplayError('Invalid note grammar', 'invalidMetadata', event.id)
         }
         used.add(note.deckId)
         notes.set(note.id, structuredClone(note))

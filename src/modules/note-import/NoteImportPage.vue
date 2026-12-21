@@ -158,7 +158,7 @@ async function save() {
   try {
     const inputs = current.notes.map(row => ({
       ...selectedLanguage,
-      targetText: row.targetText, meaning: row.meaning, context: row.context ?? '', source: row.source ?? '',
+      targetText: row.targetText, grammar: row.grammar, meaning: row.meaning, context: row.context ?? '', source: row.source ?? '',
       tags: row.tags, check: links?.checks.get(row.number),
     }))
     await addNotes(inputs, props.services)

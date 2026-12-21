@@ -1,5 +1,6 @@
 import { canonicalLexeme, mergeLexemes, type Lexeme, type PartOfSpeech } from './lexeme'
-import { lemmaKey } from './normalise'
+import type { LanguagePack } from '../grammar'
+import { lemmaKey, lexiconFileName, normaliseLemma } from './normalise'
 
 /** Describes one published lexicon version. Written as `manifest.json`. */
 export interface LexiconManifest {
@@ -13,6 +14,24 @@ export interface LexiconManifest {
   split: string[]
   /** File name (without `.json`) to size in bytes. */
   files: Record<string, number>
+  /** Extra lemma files needed for a plural with a different file prefix. */
+  pluralFiles?: Record<string, string[]>
+}
+
+export function pluralFiles(lexemes: readonly Lexeme[], split: readonly string[], pack: LanguagePack) {
+  const keys = new Set(split)
+  const extra = new Map<string, Set<string>>()
+  for (const lexeme of lexemes) {
+    const file = lexiconFileName(lexeme.lemma, keys)
+    for (const form of pack.plurals(lexeme)) {
+      if (lexiconFileName(form, keys) === file) continue
+      const key = normaliseLemma(form)
+      if (!key) continue
+      if (!extra.has(key)) extra.set(key, new Set())
+      extra.get(key)!.add(file)
+    }
+  }
+  return Object.fromEntries([...extra].sort(([a], [b]) => compare(a, b)).map(([key, files]) => [key, [...files].sort(compare)]))
 }
 
 /** A file over this size is split by the lemma's third letter. */
@@ -105,6 +124,7 @@ export function serialiseManifest(manifest: LexiconManifest): string {
     licence: manifest.licence,
     counts: { noun: manifest.counts.noun, verb: manifest.counts.verb, adj: manifest.counts.adj },
     split: [...manifest.split].sort(compare),
+    ...(manifest.pluralFiles && Object.keys(manifest.pluralFiles).length && { pluralFiles: manifest.pluralFiles }),
     files: Object.fromEntries(Object.entries(manifest.files).sort(([a], [b]) => compare(a, b))),
   }
   return `${JSON.stringify(ordered, null, 2)}\n`
