@@ -2,6 +2,22 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-22 · Deck retry lacks page tests · Greptile P2 on #35
+
+**Verdict — Valid.** The service test rejects missing destinations, but the page test only saves to available decks. Neither checks the selection or draft after deletion.
+
+**Resolution.** Delete the selected deck through storage while Add or Edit is open. Check that the page removes the stale choice, restores Default on Add or the original deck on Edit, and keeps the draft for a retry in another deck.
+
+**Pre-PR check.** Run `npm test -- tests/note-edit-page.test.ts`. Check that the failed save appends nothing and retry saves the content and tags once.
+
+## 2026-12-22 · Moving a note hides Study · Greptile P1 on #35
+
+**Verdict — Valid.** The editor can see a deck created after Study started. Saving replaces the session note but leaves its destination missing from the deck map, so the current card cannot resolve its sides.
+
+**Resolution.** Pass the destination from the editor with the saved note and update both session maps before returning to the card.
+
+**Pre-PR check.** Run `npm test -- tests/start-session.test.ts`. Create a matching deck after revealing a card, move the note, check answer focus, grade it and reveal the queued sibling.
+
 ## 2026-12-22 · Forecast dates · Greptile P2 on #58
 
 **Forecast dates keep the old time zone**

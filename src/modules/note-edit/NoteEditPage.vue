@@ -5,18 +5,19 @@ import { languagePack, sameGrammar } from '../../core/grammar'
 import GrammarFields from './GrammarFields.vue'
 import { languageName, type Deck } from '../../core/model'
 import { reportError } from '../../shared/reportError'
-import { StaleNoteError } from '../../core/storage'
+import { StaleDeckError, StaleNoteError } from '../../core/storage'
 import { WordSection } from '../lexicon'
 import { loadNote, saveNote } from './index'
 import DeleteNoteDialog from './DeleteNoteDialog.vue'
 import type { NoteEditInput, NoteEditServices, NoteSnapshot } from './index'
 
 const props = defineProps<{ services: NoteEditServices | null, sessionNoteId?: string }>()
-const emit = defineEmits<{ finish: [note?: NoteSnapshot] }>()
+const emit = defineEmits<{ finish: [saved?: { note: NoteSnapshot, deck: Deck }] }>()
 const heading = ref<HTMLElement>()
 const route = useRoute()
 const router = useRouter()
 const deck = ref<Deck>()
+const destinations = ref<Deck[]>([])
 const baseline = ref<NoteSnapshot | null>(null)
 const draft = reactive<NoteEditInput>({ targetText: '', meaning: '', context: '', source: '' })
 const loading = ref(false)
@@ -34,13 +35,15 @@ const attempted = ref(false)
 const saved = ref(false)
 const pack = computed(() => languagePack(deck.value?.targetLanguageCode ?? ''))
 const wordChanged = computed(() => draft.targetText !== baseline.value?.targetText || !sameGrammar(draft.grammar, baseline.value?.grammar))
-const dirty = computed(() => !!baseline.value && (wordChanged.value || draft.meaning !== baseline.value.meaning || draft.context !== (baseline.value.context ?? '') || draft.source !== (baseline.value.source ?? '')))
+const dirty = computed(() => !!baseline.value && (
+  draft.deckId !== baseline.value.deckId || draft.tagText !== baseline.value.tags.join('\n') ||
+  wordChanged.value || draft.meaning !== baseline.value.meaning || draft.context !== (baseline.value.context ?? '') || draft.source !== (baseline.value.source ?? '')))
 const targetInvalid = computed(() => attempted.value && !draft.targetText.trim())
 const meaningInvalid = computed(() => attempted.value && !draft.meaning.trim())
 
 function setBaseline(note: NoteSnapshot) {
   baseline.value = note
-  Object.assign(draft, { grammar: note.grammar, targetText: note.targetText, meaning: note.meaning, context: note.context ?? '', source: note.source ?? '' })
+  Object.assign(draft, { deckId: note.deckId, tagText: note.tags.join('\n'), grammar: note.grammar, targetText: note.targetText, meaning: note.meaning, context: note.context ?? '', source: note.source ?? '' })
 }
 
 async function load(reload = false) {
@@ -61,6 +64,7 @@ async function load(reload = false) {
       return
     }
     deck.value = result.deck
+    destinations.value = result.destinations
     cardCount.value = result.cardCount
     setBaseline(result.note)
     missing.value = false
@@ -85,9 +89,17 @@ async function save() {
   try {
     setBaseline(await saveNote(baseline.value, { ...draft }, props.services, deck.value?.targetLanguageCode))
     saved.value = true
-    if (props.sessionNoteId) emit('finish', baseline.value)
+    if (props.sessionNoteId) {
+      // The editor can see decks created after the session started.
+      const destination = destinations.value.find(item => item.id === baseline.value?.deckId)!
+      emit('finish', { note: baseline.value, deck: destination })
+    }
   } catch (cause) {
-    if (cause instanceof StaleNoteError) {
+    if (cause instanceof StaleDeckError) {
+      destinations.value = destinations.value.filter(item => item.id !== draft.deckId)
+      draft.deckId = baseline.value.deckId
+      error.value = 'That deck is unavailable. Nothing was saved. Check the deck before saving again.'
+    } else if (cause instanceof StaleNoteError) {
       conflict.value = true
       error.value = 'This note changed or was deleted elsewhere. Your draft is still here. Reload to see the latest note.'
     } else {
@@ -207,6 +219,20 @@ watch(() => props.sessionNoteId ?? route.params.noteId, () => {
         <legend class="visually-hidden">
           Note content
         </legend>
+        <p v-if="destinations.length === 1">
+          Deck · {{ destinations[0]?.name }}
+        </p>
+        <label v-else-if="deck">Deck (same languages)
+          <select v-model="draft.deckId">
+            <option
+              v-for="item in destinations"
+              :key="item.id"
+              :value="item.id"
+            >
+              {{ item.name }}
+            </option>
+          </select>
+        </label>
         <label>Target text{{ deck ? ' (' + languageName(deck.targetLanguageCode) + ')' : '' }}
           <textarea
             v-model="draft.targetText"
@@ -246,6 +272,7 @@ watch(() => props.sessionNoteId ?? route.params.noteId, () => {
           v-model="draft.source"
           type="text"
         ></label>
+        <label>Note tags (one per line, optional) <textarea v-model="draft.tagText" /></label>
         <GrammarFields
           v-if="pack"
           v-model="draft.grammar"

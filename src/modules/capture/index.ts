@@ -25,14 +25,18 @@ export interface CaptureInput extends LanguagePair {
   tags?: string[]
 }
 
-export async function defaultDeck(services: CaptureServices) {
+export async function captureDecks(services: CaptureServices) {
   const state = reduceEvents(await services.storage.readEvents(), services.scheduler)
-  return state.decks.find(deck => deck.id === DEFAULT_DECK_ID) ?? null
+  return state.decks
+}
+
+export async function defaultDeck(services: CaptureServices) {
+  return (await captureDecks(services)).find(deck => deck.id === DEFAULT_DECK_ID) ?? null
 }
 
 /** Save a note and its initial recognition card as one atomic operation. */
-export async function addNote(input: CaptureInput, services: CaptureServices): Promise<void> {
-  return addNotes([{ ...input, ...targetContent(input.targetLanguageCode, input.targetText, input.grammar) }], services)
+export async function addNote(input: CaptureInput, services: CaptureServices, deck?: Deck): Promise<void> {
+  return addNotes([{ ...input, ...targetContent(input.targetLanguageCode, input.targetText, input.grammar) }], services, deck && { kind: 'existing', deck })
 }
 
 export interface ImportCheck extends LexiconCheck {

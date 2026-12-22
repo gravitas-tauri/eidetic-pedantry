@@ -74,9 +74,15 @@ export function prepareSettingsRecovery(settings: Settings, log: readonly Settin
   return { id, timestamp, reason: 'invalid-study-session-settings', original: settings.studySession!, replacement }
 }
 
-function prepareNoteChange(log: readonly Event[], expected: Note, eventId: string, now: string, scheduler: Scheduler) {
-  const current = reduceEvents(log, scheduler).notes.find(note => note.id === expected.id)
+function prepareNoteChange(log: readonly Event[], expected: Note, eventId: string, now: string, scheduler: Scheduler, destination?: string) {
+  const { notes, decks } = reduceEvents(log, scheduler)
+  const current = notes.find(note => note.id === expected.id)
   if (!current || canonical(current) !== canonical(expected)) throw new StaleNoteError()
+  if (destination && destination !== current.deckId) {
+    const source = decks.find(deck => deck.id === current.deckId)!
+    const target = decks.find(deck => deck.id === destination)
+    if (!target || !samePair(source, target)) throw new StaleDeckError()
+  }
   return {
     id: eventId, schemaVersion: 2 as const, timestamp: nextTimestamp(log, eventId, now),
     reportedAt: now, parentIds: visibleParent(log, 'note', expected.id),
@@ -131,7 +137,7 @@ export function prepareDeckChange(log: readonly Event[], command: DeckCommand, i
 /** Prepare and validate an edit against a log held exclusively by the adapter. */
 export function prepareNoteEdit(log: readonly Event[], expected: Note, edited: Note, eventId: string, now: string, scheduler: Scheduler): Event {
   if (expected.id !== edited.id) throw new Error('Note IDs must match')
-  const base = prepareNoteChange(log, expected, eventId, now, scheduler)
+  const base = prepareNoteChange(log, expected, eventId, now, scheduler, edited.deckId)
   const event: Event = { ...base, type: 'noteEdited', note: edited }
   reduceEvents([...log, event], scheduler)
   return event

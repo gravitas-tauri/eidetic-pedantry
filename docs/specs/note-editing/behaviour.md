@@ -1,12 +1,64 @@
 # Note management: functional specification
 
-Status: create, list, edit and delete are implemented. See [implementation notes](implementation.md) for persistence and concurrency details.
+Status: current. [UC-10 #35](https://github.com/gravitas-tauri/eidetic-pedantry/issues/35). See [implementation notes](implementation.md) for persistence and concurrency details.
 
-## Scope and principles
+## Purpose
 
 A note contains content; its cards have independent scheduling. Note management must work locally without an account or network once the app is available offline. Use accessible labels, keyboard-operable controls and clear loading, success and error feedback on desktop and mobile.
 
-## Note grammar ([BUG-05 #114](https://github.com/gravitas-tauri/eidetic-pedantry/issues/114))
+## Where it fits
+
+From the Library, add a note or open Edit. Both work offline and return to the Library.
+
+```mermaid
+flowchart TD
+  J1s1[J1 Add] --> J2s1[J2 Edit]
+  J1s1 -->|deck unavailable| E1[E1 Keep draft]
+  J2s1 -->|deck unavailable| E1
+  J2s1 -->|leave| E2[E2 Confirm discard]
+```
+
+## Journey J1: Organise a new note
+
+A learner has two decks and starts at **+ Add**.
+
+1. **Person** chooses Travel, enters bonjour and hello, enters greetings and day one on separate lines under Note tags and selects Save.
+2. **App** saves one note and one recognition card in Travel and shows “Saved.”
+
+**End.** Add stays on Travel with empty content and tags. E1 leaves step 2.
+
+## Journey J2: Move and retag a note
+
+A learner opens bonjour with one reviewed card in Edit.
+
+1. **Person** chooses School, clears Note tags and saves.
+2. **App** moves the note and all its cards together and clears its tags.
+
+**End.** The saved note retains its schedule and history. E1 leaves step 2 and E2 leaves step 1.
+
+## Exception paths
+
+### E1: Destination unavailable
+
+Branches from J1.2 and J2.2 when another window deletes the chosen deck or changes its languages.
+
+1. **App** rejects the write and retains the draft.
+2. **Person** checks the languages or selects another deck.
+
+Ends at J1.1 or J2.1 with nothing written.
+
+### E2: Leave a dirty editor
+
+Branches from J2.1 on navigation.
+
+1. **App** asks “Discard your unsaved changes?”
+2. **Person** confirms to leave without saving or cancels to resume J2.1.
+
+## Reference
+
+Add starts on Default and offers existing decks. Edit offers only decks with the same ordered language pair to preserve the meaning and grammar. Cards inherit the note’s deck as defined by [deck languages](../choosing-deck-languages/behaviour.md). Enter one note tag per line. Trim each entry, ignore blanks and keep the first occurrence of each exact label. Unedited tags survive other edits unchanged.
+
+### Note grammar ([BUG-05 #114](https://github.com/gravitas-tauri/eidetic-pedantry/issues/114))
 
 On capture, edit and Simple import, the target language recognises complete grammar annotations at the end of the text. French recognises gender (`m.`, `f.`, `m./f.`), number (`sg.`, `pl.`) and part of speech (`n.`, `adj.`, `v.`). Gender without an explicit part of speech indicates a noun. Keep unfamiliar or mixed prose, an annotation with no target text and annotations specific to separate alternatives intact.
 
@@ -17,8 +69,8 @@ Grammar belongs to the note, works offline and can be corrected or cleared even 
 ## Create a note
 
 - On Add note, opened with **+ Add** in the Library, enter target text and meaning, and optionally context and source. Target text and meaning must contain non-whitespace text; validation identifies missing fields without discarding input.
-- For the first note, choose [two distinct languages](../choosing-deck-languages/behaviour.md) for the default deck. Later notes use that fixed pair. Trim content on save; omit blank optional fields.
-- A successful save creates the note and one recognition card in the default deck together, clears the content fields and reports success. The initial default deck is created if needed.
+- For the first note in Default, choose [two distinct languages](../choosing-deck-languages/behaviour.md) for the default deck. Each selected deck supplies its own fixed pair. Trim content on save; omit blank optional fields.
+- A successful save creates the note and one recognition card in the selected deck together, clears the content fields and reports success. The initial default deck is created if needed.
 - While saving, prevent duplicate submissions. If loading the default deck fails, show an error and offer retry. If saving fails, retain entries and offer another attempt. If another window chose a different default deck pair, show the saved languages and ask the person to check their entries before retrying.
 
 Implemented in: UC-01
@@ -38,7 +90,7 @@ For adding notes from a file, see the [note import specification](../note-import
 
 - Open a known note at `#/library/:noteId/edit`. Show loading, missing-note and retryable load-error states. Edit target text, meaning, context and source; require nonblank target text and meaning. Trim saved values and remove blank optional fields.
 - The [linking part of the Word section](../linking-notes-to-lexemes/behaviour.md) uses the saved target text. It stays hidden while the target text or grammar has unsaved changes. Link decisions save independently of the note draft.
-- Preserve identity, deck and tags; changing language or tags is out of scope. An edit does not change cards, their scheduling state or the review log. An unchanged normalized save writes nothing but reports success.
+- Preserve identity and language pair. An edit does not change cards, their scheduling state or the review log. An unchanged normalized save writes nothing but reports success.
 - On success, show saved feedback only while the displayed draft is unchanged. While loading or saving, block conflicting actions and navigation. Warn before leaving an unsaved draft or reloading it; browser unload also requests a warning for a dirty or busy editor.
 - On save failure, retain the draft and allow retry. If the note changed or was deleted elsewhere, retain the draft, explain the conflict and disable save and deletion. Offer an explicit reload with confirmation; a failed reload or missing note retains the draft. A successful reload replaces it with the current note.
 
@@ -57,6 +109,14 @@ For adding notes from a file, see the [note import specification](../note-import
 After the app shell has been successfully loaded and cached, these local operations do not require a connection. Offline is not itself a save error and does not queue changes for a server. A first visit, uncached assets, unavailable local storage or browser eviction can prevent use; local persistence is not a backup. Drafts are held in the page, not durably saved, and can be lost on reload, tab closure or crash despite warnings. Retry is a deliberate user action, not an automatic background retry. Sync and cross-device conflict resolution are outside this scope.
 
 ## Acceptance scenarios
+
+| # | Path | Expected |
+| --- | --- | --- |
+| 1 | J1 | Travel owns the note and card. Repeated tags collapse and fields clear. |
+| 2 | J2 | School owns the same note with no tags. Reviews and schedules match. |
+| 3 | E1 | No partial save or deck recreation. Draft remains editable. |
+| 4 | E2 | Cancelling retains the draft. Discard writes nothing. |
+
 
 1. Create a valid note offline after caching: it and its recognition card survive reopening; a failed local write leaves the form intact and creates neither.
 2. List with no notes, with notes, and with an unavailable store: show distinct empty, populated and retryable error states; reopening after deletion excludes the deleted note.

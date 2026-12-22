@@ -153,7 +153,7 @@ Combined and filtered groups need separate membership rules because they can spa
 
 Default cannot be renamed or deleted, so learners can identify the destination for capture and import. The learner chooses both languages under [#97](../choosing-deck-languages/behaviour.md). English is optional so learners can keep meanings in their own language.
 
-Refusing deletion of populated decks avoids accidental loss and moving meanings into a deck with the wrong languages. Until assignment is available, a learner can prepare decks but cannot direct new notes to them.
+Refusing deletion of populated decks avoids accidental loss and moving meanings into a deck with the wrong languages. Learners can [move notes](../note-editing/behaviour.md) before deleting a deck.
 
 ## Acceptance scenarios
 

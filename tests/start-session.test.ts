@@ -520,7 +520,7 @@ it('keeps the answer on a failed burial and counts only grades after retry', asy
   expect((await view.storage.readEvents()).filter(event => event.type === 'cardReviewed')).toHaveLength(0)
 })
 
-it('uses a corrected note for the queued sibling and keeps its grade separate', async () => {
+it('keeps the answer and queued sibling usable after moving to a deck created during Study', async () => {
   const view = setup()
   const [note, card] = makeNoteEvents()
   await view.storage.appendEvents([
@@ -528,13 +528,19 @@ it('uses a corrected note for the queued sibling and keeps its grade separate', 
     { ...card, id: '3', card: { ...card.card, id: 'other', type: 'production' } },
   ])
   const button = await revealFirstCard(view)
+  await view.storage.appendEvents([makeDeckEvent({ id: 'travel', name: 'Travel' }, 'travel', view.services.clock.now())])
   button('Edit note').click()
   await vi.waitFor(() => expect(button('Save')).toBeDefined())
+  const destination = view.container.querySelector('select')!
+  destination.value = 'travel'
+  destination.dispatchEvent(new Event('change'))
   const target = view.container.querySelector('textarea')!
   target.value = 'salut'
   target.dispatchEvent(new Event('input'))
   button('Save').click()
   await vi.waitFor(() => expect(view.container.querySelector('.flashcard')?.textContent).toContain('salut'))
+  expect((await view.storage.readLibrary()).notes[0]?.deckId).toBe('travel')
+  expect(document.activeElement).toBe(view.container.querySelector('.answer'))
   button('Good').click()
   await vi.waitFor(() => expect(document.activeElement).toBe(button('Reveal answer')))
   button('Reveal answer').click()

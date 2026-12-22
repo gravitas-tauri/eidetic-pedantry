@@ -146,7 +146,7 @@ flowchart TD
 - **Path:**
   1. **App** opens [note editing](../note-editing/behaviour.md#edit-a-note) in place, without deletion or word linking. The same validation, draft, discard and conflict rules apply.
   2. **Person** saves a correction or cancels. Failed loads offer retry or return. Failed saves keep the draft.
-- **Ends:** J1.4 on the same side and position. A save updates the note for this and all queued siblings. Cancellation leaves the session snapshot intact.
+- **Ends:** J1.4 on the same side and position. A save updates the note and its deck for this card and all queued siblings, including moves to a deck created in another window during Study. Cancellation leaves the session snapshot intact.
 
 ### E13: Skip this card
 
@@ -204,6 +204,6 @@ The session size keeps a sitting manageable, while the minimum new-card selectio
 | 16 | E9 | A minimum exceeding the size, or an invalid numeric value, is explained; no session starts and saved defaults and history remain unchanged. |
 | 17 | E10 | Invalid saved defaults are recorded and atomically replaced by 10 and 5; a warning appears and studying remains available. |
 | 18 | E11 | Failed reads or recovery writes show retry without reporting a successful reset or changing data. |
-| 19 | E12 | Save a typo, reveal the corrected text and check a sibling. Cancel a second edit and retain the saved text and queue position. |
+| 19 | E12 | Correct a typo and move the note to a matching deck created after the session started. Check answer focus, grade the card and reveal the corrected sibling. Cancel a second edit and retain the saved text and queue position. |
 | 20 | E13 | Bury one card and suspend the last. Zero reviews are saved. Only the buried card returns at local midnight. |
 | 21 | E14 | Resume one suspended card and verify the other stays suspended. |

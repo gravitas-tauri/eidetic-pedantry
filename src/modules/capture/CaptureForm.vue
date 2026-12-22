@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { languages, languageName, validPair, type LanguagePair } from '../../core/model'
+import { parseNoteTags } from '../../core/model/noteTags'
 import LanguageChoices from '../../shared/LanguageChoices.vue'
 import type { CaptureInput } from './index'
 
@@ -19,10 +20,11 @@ const targetText = ref('')
 const meaning = ref('')
 const context = ref('')
 const source = ref('')
+const tags = ref('')
 const validationAttempted = ref(false)
 const targetInvalid = computed(() => validationAttempted.value && !targetText.value.trim())
 const meaningInvalid = computed(() => validationAttempted.value && !meaning.value.trim())
-const dirty = computed(() => Boolean(targetText.value || meaning.value || context.value || source.value ||
+const dirty = computed(() => Boolean(targetText.value || meaning.value || context.value || source.value || tags.value ||
   (!props.pair && (choices.value.targetLanguageCode || choices.value.baseLanguageCode))))
 
 watch(() => props.busy, busy => {
@@ -39,6 +41,7 @@ watch(() => props.saved, (saved, wasSaved) => {
     meaning.value = ''
     context.value = ''
     source.value = ''
+    tags.value = ''
   }
 })
 
@@ -55,7 +58,7 @@ function submit(event: Event) {
     form.querySelectorAll('textarea')[targetText.value.trim() ? 1 : 0]?.focus()
     return
   }
-  emit('submit', { targetText: targetText.value, meaning: meaning.value, targetLanguageCode, baseLanguageCode, context: context.value, source: source.value })
+  emit('submit', { targetText: targetText.value, meaning: meaning.value, targetLanguageCode, baseLanguageCode, context: context.value, source: source.value, ...(tags.value && { tags: parseNoteTags(tags.value) }) })
 }
 </script>
 
@@ -120,6 +123,7 @@ function submit(event: Event) {
         v-model="source"
         type="text"
       ></label>
+      <label>Note tags (one per line, optional) <textarea v-model="tags" /></label>
       <div class="form-actions">
         <button
           type="submit"
