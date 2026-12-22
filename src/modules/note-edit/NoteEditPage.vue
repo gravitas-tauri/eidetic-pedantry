@@ -12,7 +12,7 @@ import DeleteNoteDialog from './DeleteNoteDialog.vue'
 import type { NoteEditInput, NoteEditServices, NoteSnapshot } from './index'
 
 const props = defineProps<{ services: NoteEditServices | null, sessionNoteId?: string }>()
-const emit = defineEmits<{ finish: [note?: NoteSnapshot] }>()
+const emit = defineEmits<{ finish: [saved?: { note: NoteSnapshot, deck: Deck }] }>()
 const heading = ref<HTMLElement>()
 const route = useRoute()
 const router = useRouter()
@@ -89,7 +89,11 @@ async function save() {
   try {
     setBaseline(await saveNote(baseline.value, { ...draft }, props.services, deck.value?.targetLanguageCode))
     saved.value = true
-    if (props.sessionNoteId) emit('finish', baseline.value)
+    if (props.sessionNoteId) {
+      // The editor can see decks created after the session started.
+      const destination = destinations.value.find(item => item.id === baseline.value?.deckId)!
+      emit('finish', { note: baseline.value, deck: destination })
+    }
   } catch (cause) {
     if (cause instanceof StaleDeckError) {
       destinations.value = destinations.value.filter(item => item.id !== draft.deckId)

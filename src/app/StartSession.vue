@@ -219,8 +219,10 @@ function editNote() {
   editing.value = true
 }
 
-async function finishEdit(updated?: NoteSnapshot) {
-  if (updated) {
+async function finishEdit(saved?: { note: NoteSnapshot, deck: Deck }) {
+  if (saved) {
+    const { note: updated, deck } = saved
+    decks.value = new Map(decks.value).set(deck.id, deck)
     notes.value = new Map(notes.value).set(updated.id, { ...updated, tags: [...updated.tags] })
     notice.value = 'Note saved.'
   }
