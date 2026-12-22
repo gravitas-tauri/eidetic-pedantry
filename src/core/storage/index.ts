@@ -29,10 +29,13 @@ export interface SettingsHistory {
 }
 
 export type SettingUpdate =
+  | { key: `cardVisibility:${string}`, value: string }
   | { key: 'studySession', value: JsonValue }
   | { key: 'preferences', value: JsonValue, expected: JsonValue | undefined }
 
 export function updatedSettings(current: Settings, update: SettingUpdate): Settings | undefined {
+  // A stale session burying a card must never shorten a suspension.
+  if (current[update.key] === 'suspended' && update.key.startsWith('cardVisibility:') && update.value !== 'active') return undefined
   if (update.key === 'preferences' && canonical(current.preferences) !== canonical(update.expected)) return undefined
   return { ...current, [update.key]: update.value }
 }

@@ -96,7 +96,7 @@ flowchart TD
 
 ### Cards included
 
-All three sections cover the same cards: those matching the active languages and card types in [Settings](../changing-settings/behaviour.md), as on Study. Reviews of deleted cards are not counted. Undone reviews are not counted.
+All three sections cover the same cards: those matching the active languages and card types in [Settings](../changing-settings/behaviour.md). Suspended and buried cards still contribute because hiding a card leaves its schedule and history intact. Reviews of deleted cards are not counted. Undone reviews are not counted.
 
 ### Retention
 
@@ -151,7 +151,7 @@ Each section has a heading. Every bar's value is text, and the forecast is a tab
 | 2 | J1 retention | First reviews and gaps under 24 hours are left out. A gap of exactly 24 hours is measured. A review exactly 30 days old is measured, one 1 ms older is not. Undone reviews, reviews of deleted cards and reviews dated after now are not counted. |
 | 3 | J1 maturity | An interval of exactly 21 days is mature, 1 ms less is learning. An overdue mature card stays mature. A mature card graded Again is learning. A card whose only review was undone is new. |
 | 4 | J1 forecast | A card overdue by 10 days and one due at 23:59 count today. One due at midnight counts tomorrow. One due at the end of day 7 is in Later. Days stay correct across both clock changes. |
-| 5 | J1 with one language disabled | All three sections leave out its cards, and new plus learning plus mature equals the cards Study can select. |
+| 5 | J1 with one language disabled | All three sections leave out its cards, and new plus learning plus mature equals the number matching Settings, including hidden cards. |
 | 6 | J1 by keyboard, at 390 px and 1024 px | The link, back button and actions work by keyboard. Focus starts on the page title. There is no horizontal scrolling. |
 | 7 | E1 | A failed read shows no figures. A retry moves focus as described and shows the figures once it succeeds. |
 | 8 | E2 | With no cards, **Add a note** opens Add note. |

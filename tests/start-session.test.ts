@@ -482,3 +482,65 @@ it('returns focus to the chosen grade after a save fails and clears a clock mess
   await vi.waitFor(() => expect(view.container.querySelector('[role="alert"]')?.textContent?.trim()).toBe('Could not save your review. Please try again.'))
   await vi.waitFor(() => expect(document.activeElement).toBe(button('Good')))
 })
+
+it('edits the revealed note in place and cancels without grading', async () => {
+  const view = setup()
+  await addNote(makeCaptureInput(), view.services)
+  const button = await revealFirstCard(view)
+  button('Edit note').click()
+  await vi.waitFor(() => expect(button('Save')).toBeDefined())
+  const meaning = view.container.querySelectorAll('textarea')[1]!
+  meaning.value = 'Corrected'
+  meaning.dispatchEvent(new Event('input'))
+  button('Save').click()
+  await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe('Corrected'))
+  expect((await view.storage.readLibrary()).notes[0]?.meaning).toBe('Corrected')
+  button('Edit note').click()
+  await vi.waitFor(() => expect(button('Cancel')).toBeDefined())
+  button('Cancel').click()
+  await vi.waitFor(() => expect(document.activeElement).toBe(view.container.querySelector('.answer')))
+  expect((await view.storage.readEvents()).filter(event => event.type === 'cardReviewed')).toHaveLength(0)
+})
+
+it('keeps the answer on a failed burial and counts only grades after retry', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const view = setup()
+  await addNote(makeCaptureInput(), view.services)
+  await addNote(makeCaptureInput({ targetText: 'deux' }), view.services)
+  const button = await revealFirstCard(view)
+  vi.spyOn(view.storage, 'updateSetting').mockRejectedValueOnce(new Error('failed'))
+  button('Bury for today').click()
+  await vi.waitFor(() => expect(document.activeElement).toBe(button('Bury for today')))
+  expect(view.container.querySelector('.answer')).not.toBeNull()
+  button('Bury for today').click()
+  await vi.waitFor(() => expect(document.activeElement).toBe(button('Reveal answer')))
+  button('Suspend').click()
+  await vi.waitFor(() => expect(view.container.textContent).toContain('You reviewed 0 of 2 cards.'))
+  expect(document.activeElement).toBe(view.container.querySelector('.summary'))
+  expect((await view.storage.readEvents()).filter(event => event.type === 'cardReviewed')).toHaveLength(0)
+})
+
+it('uses a corrected note for the queued sibling and keeps its grade separate', async () => {
+  const view = setup()
+  const [note, card] = makeNoteEvents()
+  await view.storage.appendEvents([
+    makeDeckEvent(), note, card,
+    { ...card, id: '3', card: { ...card.card, id: 'other', type: 'production' } },
+  ])
+  const button = await revealFirstCard(view)
+  button('Edit note').click()
+  await vi.waitFor(() => expect(button('Save')).toBeDefined())
+  const target = view.container.querySelector('textarea')!
+  target.value = 'salut'
+  target.dispatchEvent(new Event('input'))
+  button('Save').click()
+  await vi.waitFor(() => expect(view.container.querySelector('.flashcard')?.textContent).toContain('salut'))
+  button('Good').click()
+  await vi.waitFor(() => expect(document.activeElement).toBe(button('Reveal answer')))
+  button('Reveal answer').click()
+  await nextTick()
+  expect(view.container.querySelector('.flashcard')?.textContent).toContain('salut')
+  button('Suspend').click()
+  await vi.waitFor(() => expect(view.container.textContent).toContain('You reviewed 1 of 2 cards.'))
+  expect((await view.storage.readEvents()).filter(event => event.type === 'cardReviewed')).toHaveLength(1)
+})

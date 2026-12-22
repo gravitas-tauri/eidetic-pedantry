@@ -30,9 +30,9 @@ function dayLabels(dates: readonly Date[]): string[] {
   })
 }
 
-/** Read the same cards Study uses and summarise them at one instant. */
+/** Read the cards matching Study preferences, including hidden cards and summarise them at one instant. */
 export async function loadStats(services: StudyServices): Promise<StatsReport> {
-  const { cards, reviews, now, hasStoredCards } = await loadStudySnapshot(services)
+  const { matchingCards: cards, reviews, now, hasStoredCards } = await loadStudySnapshot(services)
   const starts = midnights(now, FORECAST_DAYS + 1)
   return {
     empty: cards.length ? null : hasStoredCards ? 'noMatch' : 'noCards',

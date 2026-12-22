@@ -4,7 +4,8 @@ import type { Event } from '../src/core/events'
 import type { SchedulingState } from '../src/core/model'
 import type { Scheduler } from '../src/core/scheduler'
 import { createMemoryStorage } from '../src/infra/storage/memory'
-import { gradeCard, ReviewClockError, loadSessionSettings, loadStudySnapshot, saveSessionSettings, startSession } from '../src/modules/study'
+import { loadStats } from '../src/modules/stats/load'
+import { changeCardVisibility, gradeCard, ReviewClockError, loadSessionSettings, loadStudySnapshot, saveSessionSettings, startSession } from '../src/modules/study'
 
 const now = '2026-01-02T12:00:00.000Z'
 const earlier = '2026-01-01T12:00:00.000Z'
@@ -197,4 +198,26 @@ it('filters counts and queues by target and card type without touching history',
   await services.storage.writeSettings({ preferences: null })
   expect(await loadStudySnapshot(services)).toMatchObject({ dueNow: 1, newCards: 1 })
   expect(await services.storage.readEvents()).toEqual(events)
+})
+
+it('buries until local midnight and resumes suspensions independently without touching reviews', async () => {
+  const events = [...cardEvents('a'), ...cardEvents('b').slice(1), ...cardEvents('c').slice(1), review('a', 'review', earlier)]
+  const services = setup(events)
+  const append = vi.spyOn(services.storage, 'appendEvent')
+  const midnight = new Date(2026, 0, 3)
+  services.clock.now.mockReturnValue(new Date(midnight.getTime() - 1).toISOString())
+  await changeCardVisibility('a', 'bury', services)
+  await changeCardVisibility('b', 'suspend', services)
+  await changeCardVisibility('c', 'suspend', services)
+  expect(await changeCardVisibility('b', 'bury', services)).toBe(false)
+  expect(await startSession(services)).toEqual([])
+  services.clock.now.mockReturnValue(midnight.toISOString())
+  expect(await loadStudySnapshot(services)).toMatchObject({ dueNow: 1, newCards: 0 })
+  await changeCardVisibility('b', 'resume', services)
+  const snapshot = await loadStudySnapshot(services)
+  expect(snapshot.newCards).toBe(1)
+  expect((await loadStats(services)).stats.maturity.newCards).toBe(2)
+  expect(snapshot.suspended.map(card => card.id)).toEqual(['c'])
+  expect(snapshot.reviews).toHaveLength(1)
+  expect(append).not.toHaveBeenCalled()
 })
