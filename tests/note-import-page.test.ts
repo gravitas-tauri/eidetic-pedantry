@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { Lexicon } from '../src/core/ports/Lexicon'
-import { makeDeckEvent, makeLexeme } from './fixtures'
+import { makeDeckEvent, makeNoteEvents, makeLexeme } from './fixtures'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, shallowRef } from 'vue'
 import { RouterView } from 'vue-router'
@@ -37,14 +37,14 @@ async function selectFile(container: HTMLElement, text: string) {
 
 it('previews valid and problem rows before saving', async () => {
   const { container, storage } = await setup()
-  await selectFile(container, 'front,back\nbonjour,hello\n,missing')
+  await selectFile(container, 'target,base\nbonjour,hello\n,missing')
   expect(container.textContent).toContain('1 problem rows')
   expect(await storage.readNotes()).toHaveLength(0)
-  const language = container.querySelectorAll('select')[1]!
+  const language = container.querySelectorAll<HTMLSelectElement>('.panel select')[1]!
   language.value = 'fr'
   language.dispatchEvent(new Event('change', { bubbles: true }))
   await nextTick()
-  const baseLanguage = container.querySelectorAll('select')[2]!
+  const baseLanguage = container.querySelectorAll<HTMLSelectElement>('.panel select')[2]!
   baseLanguage.value = 'en'
   baseLanguage.dispatchEvent(new Event('change', { bubbles: true }))
   await vi.waitFor(() => expect(container.querySelector('button')!.disabled).toBe(false))
@@ -58,12 +58,12 @@ it('retains the preview after a failed save and permits retry', async () => {
   const { container, storage } = await setup()
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.spyOn(storage, 'appendEvents').mockRejectedValueOnce(new Error('private'))
-  await selectFile(container, 'front,back\na,b')
-  const language = container.querySelectorAll('select')[1]!
+  await selectFile(container, 'target,base\na,b')
+  const language = container.querySelectorAll<HTMLSelectElement>('.panel select')[1]!
   language.value = 'fr'
   language.dispatchEvent(new Event('change', { bubbles: true }))
   await nextTick()
-  const baseLanguage = container.querySelectorAll('select')[2]!
+  const baseLanguage = container.querySelectorAll<HTMLSelectElement>('.panel select')[2]!
   baseLanguage.value = 'en'
   baseLanguage.dispatchEvent(new Event('change', { bubbles: true }))
   await vi.waitFor(() => expect(container.querySelector('button')!.disabled).toBe(false))
@@ -80,7 +80,7 @@ it('does not retry a previous file when reading a new selection fails', async ()
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.spyOn(storage, 'readLibrary').mockRejectedValueOnce(new Error('storage unavailable'))
   let input = container.querySelector('input[type=file]')!
-  const bytes = new TextEncoder().encode('front,back\nold,old')
+  const bytes = new TextEncoder().encode('target,base\nold,old')
   Object.defineProperty(input, 'files', { configurable: true, value: [{ arrayBuffer: async () => bytes.buffer }] })
   input.dispatchEvent(new Event('change', { bubbles: true }))
   await vi.waitFor(() => expect(container.textContent).toContain('Could not load notes'))
@@ -92,12 +92,12 @@ it('does not retry a previous file when reading a new selection fails', async ()
   await vi.waitFor(() => expect(container.textContent).toContain('Could not read the file'))
   expect(container.textContent).not.toContain('Try again')
 
-  await selectFile(container, 'front,back\nnew,new')
-  const language = container.querySelectorAll('select')[1]!
+  await selectFile(container, 'target,base\nnew,new')
+  const language = container.querySelectorAll<HTMLSelectElement>('.panel select')[1]!
   language.value = 'fr'
   language.dispatchEvent(new Event('change', { bubbles: true }))
   await nextTick()
-  const baseLanguage = container.querySelectorAll('select')[2]!
+  const baseLanguage = container.querySelectorAll<HTMLSelectElement>('.panel select')[2]!
   baseLanguage.value = 'en'
   baseLanguage.dispatchEvent(new Event('change', { bubbles: true }))
   await vi.waitFor(() => expect(container.querySelector('button')!.disabled).toBe(false))
@@ -108,12 +108,12 @@ it('does not retry a previous file when reading a new selection fails', async ()
 
 it('recalculates the preview if another window chooses a deck language', async () => {
   const { container, storage } = await setup()
-  await selectFile(container, 'front,back\na,b')
-  const language = container.querySelectorAll('select')[1]!
+  await selectFile(container, 'target,base\na,b')
+  const language = container.querySelectorAll<HTMLSelectElement>('.panel select')[1]!
   language.value = 'fr'
   language.dispatchEvent(new Event('change', { bubbles: true }))
   await nextTick()
-  const baseLanguage = container.querySelectorAll('select')[2]!
+  const baseLanguage = container.querySelectorAll<HTMLSelectElement>('.panel select')[2]!
   baseLanguage.value = 'en'
   baseLanguage.dispatchEvent(new Event('change', { bubbles: true }))
   await storage.appendEvent(makeDeckEvent({ targetLanguageCode: 'de' }, 'outside', '2026-01-01T12:00:00.000Z'))
@@ -130,12 +130,12 @@ it('recalculates the preview if another window chooses a deck language', async (
 it('preserves refresh errors after a deck language conflict and allows retry', async () => {
   const { container, storage } = await setup()
   vi.spyOn(console, 'error').mockImplementation(() => {})
-  await selectFile(container, 'front,back\na,b')
-  const language = container.querySelectorAll('select')[1]!
+  await selectFile(container, 'target,base\na,b')
+  const language = container.querySelectorAll<HTMLSelectElement>('.panel select')[1]!
   language.value = 'fr'
   language.dispatchEvent(new Event('change', { bubbles: true }))
   await nextTick()
-  const baseLanguage = container.querySelectorAll('select')[2]!
+  const baseLanguage = container.querySelectorAll<HTMLSelectElement>('.panel select')[2]!
   baseLanguage.value = 'en'
   baseLanguage.dispatchEvent(new Event('change', { bubbles: true }))
   await storage.appendEvent(makeDeckEvent({ targetLanguageCode: 'de' }, 'outside', '2026-01-01T12:00:00.000Z'))
@@ -156,7 +156,7 @@ async function linkingPage(text = 'oasis,water', language = 'fr') {
   })
   const { storage, container } = await setup({ candidates, manifest: vi.fn(), currentManifest: vi.fn(), lexeme: vi.fn() })
   await storage.appendEvent(makeDeckEvent({ targetLanguageCode: language }))
-  await selectFile(container, 'front,back\n' + text)
+  await selectFile(container, 'target,base\n' + text)
   const checkbox = container.querySelector<HTMLInputElement>('[type=checkbox]')!
   const save = container.querySelector('button')!
   return { checkbox, save, container, storage, candidates }
@@ -248,14 +248,14 @@ it('requires a fresh opt-in after changing languages or rereading the file', asy
     kind: 'ok', version: '2026-10-01', value: [makeLexeme()],
   })
   const { container } = await setup({ candidates, manifest: vi.fn(), currentManifest: vi.fn(), lexeme: vi.fn() })
-  await selectFile(container, 'front,back\noasis,water')
+  await selectFile(container, 'target,base\noasis,water')
   const change = async (index: number, value: string) => {
-    const select = container.querySelectorAll('select')[index]!
+    const select = container.querySelectorAll<HTMLSelectElement>('.panel select')[index]!
     select.value = value
     select.dispatchEvent(new Event('change', { bubbles: true }))
     await nextTick()
   }
-  expect(document.activeElement).toBe(container.querySelector('select'))
+  expect(document.activeElement).toBe(container.querySelector('.panel select'))
   await change(1, 'fr')
   await change(2, 'de')
   const checkbox = container.querySelector<HTMLInputElement>('[type=checkbox]')!
@@ -294,4 +294,113 @@ it('discards an unfinished check on disconnect and ignores its eventual success'
   save.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Added 2 notes'))
   expect((await storage.readLibrary()).links.size).toBe(0)
+})
+
+it.each(['fr,de\nle livre,das Buch', 'German,FR\ndas Buch,le livre', 'base,target\ndas Buch,le livre'])('maps %s to the saved deck', async text => {
+  const { container, storage } = await setup()
+  await storage.appendEvent(makeDeckEvent({ targetLanguageCode: 'fr', baseLanguageCode: 'de' }))
+  await selectFile(container, text)
+  expect(container.textContent).not.toContain('Swap languages')
+  container.querySelector<HTMLButtonElement>('.button-primary')!.click()
+  await vi.waitFor(async () => expect(await storage.readNotes()).toMatchObject([{ targetText: 'le livre', meaning: 'das Buch' }]))
+})
+
+it('previews language headers, cancels without writing and saves the swapped direction', async () => {
+  const { container, storage } = await setup()
+  const text = 'German,FR,context,source\ndas Buch,le livre,example,book'
+  const button = (label: string) => Array.from(container.querySelectorAll('button')).find(b => b.textContent?.trim() === label)!
+  await selectFile(container, text)
+  expect(container.textContent).toContain('Target language: German · Base language: French')
+  button('Choose another file').click()
+  await nextTick()
+  expect((await storage.readLibrary()).decks).toHaveLength(0)
+  await selectFile(container, text)
+  const swap = button('Swap languages')
+  swap.focus()
+  swap.click()
+  await nextTick()
+  expect(document.activeElement).toBe(swap)
+  expect(container.textContent).toContain('Target language: French · Base language: German')
+  container.querySelector<HTMLButtonElement>('.button-primary')!.click()
+  await vi.waitFor(async () => expect(await storage.readNotes()).toMatchObject([{ targetText: 'le livre', meaning: 'das Buch', context: 'example', source: 'book' }]))
+  expect((await storage.readLibrary()).decks).toMatchObject([{ targetLanguageCode: 'fr', baseLanguageCode: 'de' }])
+})
+
+it('rejects a mismatched file on conflict and retry without writing', async () => {
+  const { container, storage } = await setup()
+  await selectFile(container, 'fr,en\nle livre,book')
+  await storage.appendEvent(makeDeckEvent({ targetLanguageCode: 'fr', baseLanguageCode: 'de' }))
+  const before = await storage.readLibrary()
+  container.querySelector<HTMLButtonElement>('.button-primary')!.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('Expected French and German. Found French and English.'))
+  expect(document.activeElement).toBe(container.querySelector('input[type=file]'))
+  container.querySelector('button')!.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('Expected French and German. Found French and English.'))
+  expect(await storage.readLibrary()).toEqual(before)
+})
+
+async function chooseDeck(container: HTMLElement, id: string) {
+  const select = container.querySelector<HTMLSelectElement>('[aria-label="Deck"]')!
+  select.value = id
+  select.dispatchEvent(new Event('change', { bubbles: true }))
+  await nextTick()
+  await vi.waitFor(() => expect(select.disabled).toBe(false))
+}
+
+it('rechecks duplicates in the selected deck and saves there only', async () => {
+  const { container, storage } = await setup()
+  await storage.appendEvents([
+    makeDeckEvent(),
+    makeDeckEvent({ id: 'travel', name: 'Travel' }, 'other'),
+    ...makeNoteEvents({ note: { targetText: 'bonjour', meaning: 'hello' } }),
+  ])
+  await selectFile(container, 'target,base\nbonjour,hello')
+  expect(container.textContent).toContain('All notes are duplicates')
+  await chooseDeck(container, 'travel')
+  await vi.waitFor(() => expect(container.textContent).toContain('1 notes to add'))
+  container.querySelector<HTMLButtonElement>('.button-primary')!.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('Added 1 notes'))
+  expect(await storage.readNotes()).toMatchObject([{ deckId: 'default' }, { deckId: 'travel' }])
+  expect((await storage.readLibrary()).decks).toHaveLength(2)
+})
+
+it.each([false, true])('infers a named deck and handles a concurrent name collision (%s)', async collision => {
+  const { container, storage } = await setup()
+  await storage.appendEvent(makeDeckEvent({ targetLanguageCode: 'fr', baseLanguageCode: 'en' }))
+  await selectFile(container, 'en,fr\nbook,livre')
+  await chooseDeck(container, '')
+  await vi.waitFor(() => expect(container.textContent).toContain('Swap languages'))
+  const save = container.querySelector<HTMLButtonElement>('.button-primary')!
+  expect(save.disabled).toBe(true)
+  const name = container.querySelector<HTMLInputElement>('input[required]')!
+  expect(document.activeElement).toBe(name)
+  name.value = ' Travel '
+  name.dispatchEvent(new Event('input'))
+  await nextTick()
+  expect((await storage.readLibrary()).decks).toHaveLength(1)
+  if (collision) await storage.appendEvent(makeDeckEvent({ id: 'other', name: 'travel' }, 'other'))
+  save.click()
+  if (collision) {
+    await vi.waitFor(() => expect(container.textContent).toContain('Deck unavailable'))
+    expect(await storage.readNotes()).toHaveLength(0)
+    expect(container.querySelector<HTMLButtonElement>('.button-primary')!.disabled).toBe(true)
+    return
+  }
+  await vi.waitFor(() => expect(container.textContent).toContain('Added 1 notes'))
+  const { decks, notes } = await storage.readLibrary()
+  const deck = decks.find(item => item.name === 'Travel')
+  expect(deck).toMatchObject({ targetLanguageCode: 'en', baseLanguageCode: 'fr' })
+  expect(notes).toMatchObject([{ deckId: deck!.id, targetText: 'book' }])
+})
+
+it('does not recreate a deck deleted during preview or save into Default', async () => {
+  const { container, storage } = await setup()
+  const event = makeDeckEvent({ id: 'travel', name: 'Travel' })
+  await storage.appendEvent(event)
+  await selectFile(container, 'target,base\nbonjour,hello')
+  await chooseDeck(container, 'travel')
+  await storage.appendDeckChange({ kind: 'delete', expected: event.deck }, 'delete', '2026-01-01T12:00:00.000Z')
+  container.querySelector<HTMLButtonElement>('.button-primary')!.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('Deck unavailable'))
+  expect(await storage.readLibrary()).toMatchObject({ decks: [], notes: [] })
 })

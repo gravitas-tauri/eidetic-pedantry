@@ -1,0 +1,4 @@
+[
+{"id":"de:Reykjaviker:adj","lemma":"Reykjaviker","pos":"adj","forms":{"strong.nom.m.sg":["Reykjavikerer"]},"tags":[]},
+{"id":"de:Reykjaviker:noun:m","lemma":"Reykjaviker","pos":"noun","gender":"m","forms":{"acc.pl":["Reykjaviker"],"acc.sg":["Reykjaviker"],"dat.pl":["Reykjavikern"],"dat.sg":["Reykjaviker"],"gen.pl":["Reykjaviker"],"gen.sg":["Reykjavikers"],"nom.sg":["Reykjaviker"],"pl":["Reykjaviker"]},"tags":["strong"]}
+]

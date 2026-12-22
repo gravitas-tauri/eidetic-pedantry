@@ -1,6 +1,6 @@
 # Glossary
 
-Draft v0.1. Terms used in the Rough Spec, `PROJECT_STRUCTURE.md` and the use cases. Items marked **(open)** are not yet decided and are collected at the end.
+Shared terms for [specifications](specs/README.md), issues and screens. Items marked **(open)** are not yet decided and are collected at the end.
 
 ## Choosing words for issue titles, specs and screens
 
@@ -29,7 +29,7 @@ Examples of clearer issue titles
 
 ## 1. Notes, cards and study
 
-- **Note**: one thing you want to remember (a word or phrase), in one deck, with target text, meaning, context, source and tags. Notes hold content, cards hold scheduling.
+- **Note**: one thing you want to remember (a word or phrase), in one deck, with target text, meaning, optional grammar, context, source and tags. Notes hold content, cards hold scheduling.
 - **Card**: one thing to test, created from a note. A card references its note and has a card type. The front and back shown in review are worked out from the note and the card type, not stored with the card. Replay derives its scheduling state. One note can have several cards.
 - **Card type**: the kind of question a card asks. Recognition (target language to base language), Production (base language to target language), Cloze (blank in a sentence), Gender/article, Conjugation, Declension, Listening.
 - **Phrase**: target text treated as a multi-word expression (for example "je m'en fous"). The app skips phrases during lexeme lookup. A reflexive pronoun with a verb can still identify one lexeme.
@@ -47,7 +47,10 @@ Examples of clearer issue titles
 - **Due date**: the date and time a card is next scheduled to be reviewed. A reviewed card is **due** at that time or once it has passed.
 - **Overdue**: due for some time already. How overdue a card is matters for ordering, especially in catch-up mode.
 - **New card**: a card with no active recorded review, including one whose reviews have all been undone.
-- **Learning / mature**: maturity stages after a card is first seen. Learning cards have short intervals; mature cards have long, stable ones. The exact threshold is open (see end).
+- **Learning / mature**: maturity stages of a reviewed card. A **learning** card has a current interval under 21 days. A **mature** card has one of 21 days or more.
+- **Measured review**: a review at least 24 hours after the same card's previous one, counted in retention.
+- **Retention**: the share of measured reviews graded Hard, Good or Easy. Not the same as **target retention**.
+- **Review forecast**: the number of reviewed cards due on each coming day.
 - **Lapse**: forgetting a card that was already learned, recorded when it is graded Again. A high lapse count marks a **weak spot**.
 - **Weak spot**: a lemma, tag or grammar category with a high lapse rate.
 - **Catch-up mode**: after time away, caps the session size and prioritises the cards most at risk of being forgotten, instead of showing the whole backlog.
@@ -75,6 +78,8 @@ Examples of clearer issue titles
 
 - **Typed answer**: text the learner enters for the app to check before grading the card.
 - **Answer matching**: comparing a typed answer to the expected one, with options for accents, capitalisation (such as German nouns), articles and typos.
+- **Active language**: a target language selected for Study.
+- **Enabled card type**: a card type selected for Study.
 - **Strictness**: a setting for how exact matching must be.
 - **Answer verdict**: the app’s assessment of a typed answer. The learner chooses the review grade.
 - **Close**: a verdict for a typed answer that is nearly right, such as a minor typo or a missing accent. Flagged rather than failed. The three verdicts are **correct**, **close** and **wrong**. It's the app's verdict; the grade is still the person's choice **(open)**.
@@ -83,7 +88,7 @@ Examples of clearer issue titles
 
 - **Lexicon**: the read-only reference data for each language: lemmas, parts of speech, genders and inflected forms. The maintainer publishes it with the app as static files, which are fetched in parts when a note needs them. Separate from the person's notes. Not a dictionary of meanings. See [Linking notes to lexemes](specs/linking-notes-to-lexemes/behaviour.md).
 - **Lexeme**: a word as an abstract unit: a lemma plus its part of speech, and gender for nouns (the verb *avoir*, distinct from the inflected form *ai*). It carries no meaning; meanings belong to notes. Its ID, such as `fr:livre:noun:f`, stays the same across lexicon updates.
-- **Lexeme lookup**: finding every lexeme whose lemma matches the cleaned target text, ignoring accents and capitalisation. Each result is a **candidate**. A lookup alone creates no link.
+- **Lexeme lookup**: finding lexemes by lemma and, for plurals, recorded inflected forms. Lookup ignores case and accents but ranks exact accents first. Each result is a **candidate**. A lookup alone creates no link.
 - **Part of speech**: a grammatical category such as noun, verb or adjective.
 - **Lexicon version**: the source date of a published lexicon, such as `2026-10-01`.
 - **Lexicon update**: a newer published version of a language’s reference data. Each device checks for it and refreshes saved lexemes separately.
@@ -122,6 +127,10 @@ A lexeme's part of speech decides which features apply, what its lemma is, and w
 ## 6. Data and architecture
 
 - **Event**: an append-only record that something happened (note added, note edited, card reviewed, deck changed). Events are the source of truth.
+- **Reported time**: the originating device’s clock reading for a change.
+- **Ordering time**: the timestamp used with the entry ID to determine replay order. A card's reviews apply in order of reported time instead.
+- **Parent**: a direct predecessor whose change an entry incorporates in the same history.
+- **Head**: a change with no known successor in its history.
 - **Event log**: the ordered list of all events. Two devices merge by taking the union of their logs, de-duplicated by event ID.
 - **Derived state**: anything rebuilt from the event log, such as current notes and card scheduling state. It can always be recomputed.
 - **Reducer**: a pure function that turns an event log into state.
@@ -149,8 +158,8 @@ A lexeme's part of speech decides which features apply, what its lemma is, and w
 - **Problem report**: the event, its position and the reason shown when a backup cannot be restored.
 - **Import / export**: moving data in and out of the app as CSV, JSON or (later) Anki files.
 - **Note file**: a CSV, TSV or semicolon-delimited text file of notes in a simple layout or app layout.
-- **Simple layout**: a note file layout with a header containing `front` and `back`, and optionally `context` and `source`.
-- **App layout**: the note file layout written by the app's notes codec, headed `eidetic-notes-v2`.
+- **Simple layout**: a note file layout with a header containing `target` and `base` (or languages, eg. `fr`, `de`), and optionally `context` and `source`.
+- **App layout**: the note file layout written by the app's notes codec, headed `eidetic-notes-v3`. Import also accepts `eidetic-notes-v2` without grammar.
 - **File error**: a fault that stops an import and saves nothing.
 - **Row**: one record of a note file, numbered with the header as row 1; a quoted cell with line breaks remains in one row.
 - **Problem row**: a row that cannot be imported and is skipped after confirmation.
@@ -168,5 +177,4 @@ A lexeme's part of speech decides which features apply, what its lemma is, and w
 ## Open points
 
 1. **Close versus grade.** Should the app suggest a grade from the typed-answer verdict (for example, close suggests Hard), or leave grading entirely to the person?
-2. **Maturity threshold.** When does a card count as mature? Anki's convention is an interval of 21 days or more. Pick a value, or leave it as a setting.
-3. **Target retention default.** FSRS commonly defaults to 90%. Confirm, and decide whether it's a user setting.
+2. **Target retention default.** FSRS commonly defaults to 90%. Confirm, and decide whether it's a user setting.

@@ -50,13 +50,13 @@ it('allows recovery from startup failure without requiring a backup', async () =
 
 it('keeps blocked deletion pending, ignores repeats and focuses completion', async () => {
   const closeStorage = vi.fn()
-  const { element, router } = await mount(Promise.resolve({ closeStorage } as unknown as Services))
+  const { element, router } = await mount(Promise.resolve({ closeStorage, storage: { readSettings: async () => ({}) } } as unknown as Services))
   let finish!: () => void
   vi.mocked(purgeIndexedDbStorage).mockImplementation(onBlocked => {
     onBlocked()
     return new Promise<void>(resolve => { finish = resolve })
   })
-  vi.mocked(createServices).mockResolvedValue({} as Services)
+  vi.mocked(createServices).mockResolvedValue({ storage: { readSettings: async () => ({}) } } as unknown as Services)
   const confirm = button(element, 'Purge local data')
   confirm.click()
   confirm.click()
@@ -71,12 +71,21 @@ it('keeps blocked deletion pending, ignores repeats and focuses completion', asy
   await flush()
   expect(element.textContent).toContain('Local data removed from this device.')
   expect(document.activeElement?.textContent).toContain('Local data removed')
+  const actions = element.querySelector('nav[aria-label="After removing local data"]')!
+  expect(actions.classList.contains('form-actions')).toBe(true)
+  const links = actions.querySelectorAll<HTMLAnchorElement>(':scope > a')
+  for (const link of links) expect(link.classList.contains('button')).toBe(true)
+  expect(Array.from(links, link => [link.textContent, link.getAttribute('href')])).toEqual([
+    ['Study', router.resolve({ name: 'study' }).href],
+    ['Import notes', router.resolve({ name: 'note-import' }).href],
+    ['Restore backup', router.resolve({ name: 'restore' }).href],
+  ])
 })
 
 it('requires a new confirmation after deletion fails', async () => {
-  const { element } = await mount(Promise.resolve({} as Services))
+  const { element } = await mount(Promise.resolve({ storage: { readSettings: async () => ({}) } } as unknown as Services))
   vi.mocked(purgeIndexedDbStorage).mockRejectedValue(new Error('delete failed'))
-  vi.mocked(createServices).mockResolvedValue({} as Services)
+  vi.mocked(createServices).mockResolvedValue({ storage: { readSettings: async () => ({}) } } as unknown as Services)
   button(element, 'Purge local data').click()
   await flush()
   expect(element.textContent).toContain('Nothing was removed')
@@ -87,7 +96,7 @@ it('requires a new confirmation after deletion fails', async () => {
 })
 
 it('distinguishes a reopening failure from a deletion failure', async () => {
-  const { element } = await mount(Promise.resolve({} as Services))
+  const { element } = await mount(Promise.resolve({ storage: { readSettings: async () => ({}) } } as unknown as Services))
   let finish!: () => void
   vi.mocked(purgeIndexedDbStorage).mockImplementation(() => new Promise<void>(resolve => { finish = resolve }))
   vi.mocked(createServices).mockRejectedValue(new Error('reopen failed'))

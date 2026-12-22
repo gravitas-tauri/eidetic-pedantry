@@ -111,7 +111,7 @@ describe('planRestore', () => {
     const expected = expectationOf(plan([], backup.events, {}, backup.settings))
     const review = vi.spyOn(scheduler, 'review')
     try {
-      expect(verifyRestore({ events: [], settings: {} }, backup, expected, scheduler)).toEqual({ events: backup.events, settingKeys: ['goal'] })
+      expect(verifyRestore({ events: [], settings: {} }, backup, expected, scheduler)).toEqual({ events: backup.events, history: [], savedLexemes: [], settingKeys: ['goal'], settings: backup.settings })
       expect(review).toHaveBeenCalledTimes(3)
     } finally {
       review.mockRestore()
@@ -187,8 +187,8 @@ describe('backup format problems', () => {
 
   it('maps each fault to the text shown', () => {
     expect(text('{')).toBe('The file is not valid JSON.')
-    expect(text(valid.replace('"version":1', '"version":2'))).toBe('Backup version 2 is not supported. It may come from a newer version of the app.')
-    expect(text(valid.replace('"version":1', '"version":1,"extra":true'))).toBe('The backup is missing its events or settings, or has fields this app does not know.')
+    expect(text(valid.replace('"version":2', '"version":3'))).toBe('Backup version 3 is not supported. It may come from a newer version of the app.')
+    expect(text(valid.replace('"version":2', '"version":1,"extra":true'))).toBe('The backup is missing its events or settings, or has fields this app does not know.')
     const parsed = JSON.parse(valid)
     parsed.events[12].timestamp = 'yesterday'
     expect(text(JSON.stringify(parsed))).toBe(`Event 13 of ${parsed.events.length} has an invalid timestamp.`)
@@ -199,7 +199,7 @@ describe('backup format problems', () => {
   })
 
   it('throws BackupFormatError with the path', () => {
-    expect(() => readJsonBackup(valid.replace('"version":1', '"version":"1"'))).toThrow(BackupFormatError)
+    expect(() => readJsonBackup(valid.replace('"version":2', '"version":"1"'))).toThrow(BackupFormatError)
   })
 
   it('describes an invalid setting by key', () => {

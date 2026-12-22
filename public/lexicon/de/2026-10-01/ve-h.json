@@ -1,0 +1,6 @@
+[
+{"id":"de:Vehemenz:noun:f","lemma":"Vehemenz","pos":"noun","gender":"f","forms":{"acc.pl":["Vehemenzen"],"acc.sg":["Vehemenz"],"dat.pl":["Vehemenzen"],"dat.sg":["Vehemenz"],"gen.pl":["Vehemenzen"],"gen.sg":["Vehemenz"],"nom.sg":["Vehemenz"],"pl":["Vehemenzen"]},"tags":[]},
+{"id":"de:Vehikel:noun:n","lemma":"Vehikel","pos":"noun","gender":"n","forms":{"acc.pl":["Vehikel"],"acc.sg":["Vehikel"],"dat.pl":["Vehikeln"],"dat.sg":["Vehikel"],"gen.pl":["Vehikel"],"gen.sg":["Vehikels"],"nom.sg":["Vehikel"],"pl":["Vehikel"]},"tags":["strong"]},
+{"id":"de:Vehme:noun:f","lemma":"Vehme","pos":"noun","gender":"f","forms":{"acc.pl":["Vehmen"],"acc.sg":["Vehme"],"dat.pl":["Vehmen"],"dat.sg":["Vehme"],"gen.pl":["Vehmen"],"gen.sg":["Vehme"],"nom.sg":["Vehme"],"pl":["Vehmen"]},"tags":[]},
+{"id":"de:vehement:adj","lemma":"vehement","pos":"adj","forms":{"comp":["vehementer"],"comp.stem":["vehementer"],"stem":["vehement"],"sup":["am vehementesten"],"sup.stem":["vehementest"]},"tags":[]}
+]

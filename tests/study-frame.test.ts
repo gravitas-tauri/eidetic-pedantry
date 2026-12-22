@@ -57,6 +57,8 @@ it('shows session progress and End session in the header, then the summary with 
   expect(element.querySelector('main')!.textContent).not.toContain('End session')
   const counts = () => element.querySelector<HTMLElement>('section[aria-labelledby="due-heading"]')!
   expect(counts().style.display).toBe('none')
+  const statsLink = () => element.querySelector<HTMLAnchorElement>('main a[href="/study/stats"]')!
+  expect(statsLink().style.display).toBe('none')
 
   button(element, 'Reveal answer')!.click()
   await flush()
@@ -70,11 +72,17 @@ it('shows session progress and End session in the header, then the summary with 
   expect(tabs(element)?.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe('Study')
   expect(button(header(element), 'End session')).toBeUndefined()
   expect(element.textContent).toContain('You reviewed 1 of 2 cards.')
+  expect(statsLink().style.display).toBe('none')
 
   button(element, 'Done')!.click()
   await vi.waitFor(() => expect(title(element)).toBe('Study'))
   expect(counts().style.display).toBe('')
   expect(counts().textContent).toContain('1 new card')
+
+  expect(statsLink().style.display).toBe('')
+  statsLink().click()
+  await vi.waitFor(() => expect(title(element)).toBe('Stats'))
+  await vi.waitFor(() => expect(element.querySelector('.maturity')?.textContent).toContain('1 learning'))
 })
 
 it('returns to Study with no summary when a session ends before any grade (E4)', async () => {

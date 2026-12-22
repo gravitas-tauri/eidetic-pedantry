@@ -1,10 +1,11 @@
 import { nextTimestamp, type ImportLexiconData } from '../../core/storage'
 import { reduceEvents, type Event } from '../../core/events'
-import { cleaningRules, type CleanedText } from '../../core/lexicon'
+import { cleaningRules, sameGrammar, type CleanedText } from '../../core/lexicon'
 import type { Scheduler } from '../../core/scheduler'
 import type { LexiconCheck, LexiconStore, RefreshCounts, SavedLexeme } from '../../core/ports/LexiconStore'
 
 const saved = 'savedLexemes'
+export { saved as savedLexemeStore }
 const checks = 'lexiconChecks'
 
 export const lexiconStores = [saved, checks]
@@ -67,7 +68,7 @@ export function createLexiconStore(db: IDBDatabase, events: string, settings: st
             const inputs = new Map<string, CleanedText>()
             for (const note of notes) {
               const clean = rules.get(note.deckId)
-              if (clean) inputs.set(note.id, clean(note.targetText))
+              if (clean) inputs.set(note.id, clean(note.targetText, note.grammar))
             }
             snapshot = { count: count.result, inputs }
             apply(inputs.get(id))
@@ -84,7 +85,7 @@ export function createLexiconStore(db: IDBDatabase, events: string, settings: st
 
   return {
     writeLink(change) {
-      const { event, expectedId, targetText, version } = structuredClone(change)
+      const { event, expectedId, targetText, grammar, version } = structuredClone(change)
       return new Promise((resolve, reject) => {
         const transaction = db.transaction([events, saved, checks], 'readwrite')
         const log = transaction.objectStore(events)
@@ -99,12 +100,12 @@ export function createLexiconStore(db: IDBDatabase, events: string, settings: st
             const history: Event[] = read.result
             const { notes, links, decks } = reduceEvents(history, scheduler)
             const note = notes.find(item => item.id === event.noteId)
-            if (!note || note.targetText !== targetText || links.get(note.id)?.id !== expectedId) return
+            if (!note || note.targetText !== targetText || !sameGrammar(note.grammar, grammar) || links.get(note.id)?.id !== expectedId) return
             if (event.type === 'noteLinked') {
               const current: LexiconCheck | undefined = check.result
               const lexeme = current?.candidates?.find(item => item.id === event.lexemeId)
               const deck = decks.find(item => item.id === note.deckId)!
-              const input = cleaningRules(deck.targetLanguageCode)?.(targetText)
+              const input = cleaningRules(deck.targetLanguageCode)?.(targetText, note.grammar)
               if (!lexeme || !current || current.version !== version || previous?.result?.version > current.version
                 || input?.kind !== 'word' || JSON.stringify(input) !== JSON.stringify(current.cleanedText)) return
               words.put({ lexeme, version, inLexicon: true }, lexeme.id)

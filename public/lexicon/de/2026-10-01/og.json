@@ -1,0 +1,8 @@
+[
+{"id":"de:OGH:noun:m","lemma":"OGH","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"de:Oganesson:noun:n","lemma":"Oganesson","pos":"noun","gender":"n","forms":{"acc.sg":["Oganesson"],"dat.sg":["Oganesson"],"gen.sg":["Oganessons"],"nom.sg":["Oganesson"]},"tags":["strong"]},
+{"id":"de:Oger:noun:m","lemma":"Oger","pos":"noun","gender":"m","forms":{"acc.pl":["Oger"],"acc.sg":["Oger"],"dat.pl":["Ogern"],"dat.sg":["Oger"],"gen.pl":["Oger"],"gen.sg":["Ogers"],"nom.sg":["Oger"],"pl":["Oger"]},"tags":["strong"]},
+{"id":"de:Ogive:noun:f","lemma":"Ogive","pos":"noun","gender":"f","forms":{"acc.pl":["Ogiven"],"acc.sg":["Ogive"],"dat.pl":["Ogiven"],"dat.sg":["Ogive"],"gen.pl":["Ogiven"],"gen.sg":["Ogive"],"nom.sg":["Ogive"],"pl":["Ogiven"]},"tags":[]},
+{"id":"de:Ogonek:noun:n","lemma":"Ogonek","pos":"noun","gender":"n","forms":{"acc.pl":["Ogoneks"],"acc.sg":["Ogonek"],"dat.pl":["Ogoneks"],"dat.sg":["Ogonek"],"gen.pl":["Ogoneks"],"gen.sg":["Ogoneks"],"nom.sg":["Ogonek"],"pl":["Ogoneks"]},"tags":["strong"]},
+{"id":"de:ogygisch:adj","lemma":"ogygisch","pos":"adj","forms":{"stem":["ogygisch"]},"tags":[]}
+]

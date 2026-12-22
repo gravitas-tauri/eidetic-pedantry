@@ -4,7 +4,7 @@ Status: current. Design for [UC-32](behaviour.md).
 
 ## Boundaries
 
-Follow the [project structure](../../PROJECT_STRUCTURE.md).
+Follow the [layer boundaries](../../development/layer-boundaries.md).
 
 | Layer | Responsibility | Unchanged |
 | --- | --- | --- |
@@ -16,16 +16,36 @@ Follow the [project structure](../../PROJECT_STRUCTURE.md).
 | `src/modules/restore` | The Vue page, file reading, state, text for problems and results, and **Copy details**. | Backup, note importing, capture and review |
 | `src/app` | Register `#/data/restore`, link **Restore backup** from Data, and inject storage, scheduler and the JSON reader. | Existing routes and offline caching |
 
+## Common log conventions (J1.4, E5–E7)
+
+[Log operations](../../../src/core/log/index.ts) implement [#123](https://github.com/gravitas-tauri/eidetic-pedantry/issues/123) in core. Union operates on one log at a time, independently of storage and input order. Compare JSON objects independently of property order and arrays in order. Event replay uses the same normalisation as merge. Merge returns detached data. Replay still validates domain references. Version 1 has no general parent metadata and plain settings have unknown ancestry.
+
+For histories with explicit ancestry, group changes by object or setting. A known root has an empty parent list. Unknown ancestry stays unknown. Only explicit parent references remove heads. A decision cites every head it reconciles. A prerequisite orders an entry without superseding anything. Missing, repeated, cross-history parent or non-earlier references invalidate the combined history. Strictly earlier dependencies also exclude cycles.
+
+Use the later of reported time and one millisecond after the latest direct dependency for a new dependent entry. Keep reported time separately. Reject overflow. The caller supplies only relevant dependencies. Version 2 retains the existing conservative ordering constraints on writes and stores direct parents as described in [FD-28](https://github.com/gravitas-tauri/eidetic-pedantry/issues/124).
+
+| History | Scope and responsibility |
+| --- | --- |
+| Notes and decks | Track edits and deletion per note or deck. A deck required by a note is a prerequisite. Features decide incompatible edits. |
+| Lexeme links | Link, unlink and decline concern the same note's link choice, independently of its text. |
+| Cards and reviews | Card creation requires its note. A review requires its card. Preserve independent reviews and rebuild scheduling by replay, applying each card's reviews in order of [actual review time](../scheduling/implementation.md#review-times). |
+| Undo | Reference the review being undone and retain the original review. |
+| Settings | Keep a separate log with one history per setting, including a complete session pair. [#91](https://github.com/gravitas-tauri/eidetic-pedantry/issues/91) owns decisions. |
+
+Union sorts unique entries in O(n log n) time with O(n) space, plus duplicate content comparisons. Checking ordered dependencies takes linear time in entries and references. [Log tests](../../../tests/log.test.ts) cover union laws, branches and clocks. [Event tests](../../../tests/events.test.ts) cover version 1 compatibility. Keep the [glossary](../../glossary.md) aligned.
+
+For E5b, replay tagged setting entries and decisions by parent ID. Decisions reference the selected entry and retain its reported time. Compare the device history and choices again before writing. Sorting costs O(n log n) for n records. Test ties, future clocks, legacy imports and repeated merges. Settings history uses a separate union by record ID. Include missing records in preview and confirmation. Recheck that union under the same transaction as events and plain settings. A conflicting record stops the whole restore (E5a). The [file formats](../file-formats/implementation.md) define both versions.
+
 ## Checking and preview
 
 1. **J1.3, E1.** Use a native file input with `accept=".json,application/json"`. A `change` event with no file returns to the idle state.
 2. **J1.4, E2–E3.** Read with `File.arrayBuffer()`. A rejection is E2. Decode with `new TextDecoder('utf-8', { fatal: true })`. A decoding failure, a `SyntaxError` and every `BackupFormatError` are E3. Map the error's path to the [format problems](behaviour.md#format-problems) table: an unsupported version number gives the version text, a repeated key gives its text, `$.events[i]…` gives event `i + 1` and the field names, `$.settings.KEY` gives the key, and anything else gives the top-level text.
-3. **J1.4, E4–E7.** Await `readEvents()` then `readSettings()`, then call `planRestore`:
+3. **J1.4, E4–E7.** Await `readEvents()` and one snapshot of settings and history, then call `planRestore`:
    1. Replay the backup's events alone. A `ReplayError` is E4, located in the backup.
    2. Replay the device's events to count current notes. A failure here is unexpected, because every stored append was validated. Report it and show E8's text.
    3. Call `mergeEvents(device, backup)`. A conflict is E5, located in both logs by ID.
    4. Replay the merged log. A `ReplayError` is E6, located by looking up the event ID in the backup first, then on the device.
-   5. Select backup events whose IDs are not on the device, in backup file order, and the backup's own setting keys that the device lacks. Neither selected is E7.
+   5. Select backup events whose IDs are not on the device, in backup file order, and the backup's own setting keys that the device lacks. No additions across all three sets is E7.
 4. **J1.5.** Keep the parsed backup and the plan in page memory. Drop the file bytes, text, merged log and derived state once the plan is built.
 
 Positions come from index maps of event ID to position in each source, built once per plan. Dates use `Intl.DateTimeFormat` with the person's locale and time zone.
@@ -42,7 +62,7 @@ Positions come from index maps of event ID to position in each source, built onc
 
 ## Reporting
 
-- E2, E3, E5, E6 and E7 are expected conditions and are not reported.
+- E2, E3, E5, E5a, E6 and E7 are expected conditions and are not reported.
 - E4, E8 and an unexpected device replay failure are reported.
 - Diagnostics contain the path, reason code, event kind and positions only: no note text, tags, setting keys or values, or event IDs.
 - **Copy details** writes the problem report text, with full event IDs, using `navigator.clipboard.writeText`. A rejection, or a missing clipboard API, shows the message and a read-only `textarea` holding the same text with full IDs. The page focuses it and selects its contents, so copying by hand gives what **Copy details** would have copied.
@@ -56,8 +76,12 @@ Peak memory holds the file text, the parsed backup, the device log, the merged c
 ## Documents to update
 
 - Keep Restore, Restore preview and Problem report in the [shared glossary](../../glossary.md) aligned with the behaviour.
-- Keep `BackupFormatError` in [file formats](../../file-formats.md#json-backup) aligned with the codec.
+- Keep `BackupFormatError` in [file formats](../file-formats/implementation.md#json-backup) aligned with the codec.
 - Keep the restore rows in [scheduling](../scheduling/implementation.md#when-calculations-happen) aligned with the number of replays.
+
+## Deck recovery (D1–D3)
+
+Use the full event log, including decks without notes. Derive preview counts from the existing device and merged projections. Count only missing deletion events. Check final live names after replay of the backup and the union, including the transactional recheck. Intermediate name collisions can disappear through deletion or renaming. Index the final names and locate a conflicting change in linear time. Apply the deck management rules for blank names, the reserved Default name and case-insensitive comparisons. Locate a rejected name using the visible deck event. Test both event orders for concurrent note creation and deletion and round-trip both backup versions.
 
 ## Verification
 

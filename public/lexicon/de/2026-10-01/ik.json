@@ -1,0 +1,13 @@
+[
+{"id":"de:Ikone:noun:f","lemma":"Ikone","pos":"noun","gender":"f","forms":{"acc.pl":["Ikonen"],"acc.sg":["Ikone"],"dat.pl":["Ikonen"],"dat.sg":["Ikone"],"gen.pl":["Ikonen"],"gen.sg":["Ikone"],"nom.sg":["Ikone"],"pl":["Ikonen"]},"tags":[]},
+{"id":"de:Ikonografie:noun:f","lemma":"Ikonografie","pos":"noun","gender":"f","forms":{"acc.pl":["Ikonografien"],"acc.sg":["Ikonografie"],"dat.pl":["Ikonografien"],"dat.sg":["Ikonografie"],"gen.pl":["Ikonografien"],"gen.sg":["Ikonografie"],"nom.sg":["Ikonografie"],"pl":["Ikonografien"]},"tags":[]},
+{"id":"de:Ikonoklasmus:noun:m","lemma":"Ikonoklasmus","pos":"noun","gender":"m","forms":{"acc.pl":["Ikonoklasmen"],"acc.sg":["Ikonoklasmus"],"dat.pl":["Ikonoklasmen"],"dat.sg":["Ikonoklasmus"],"gen.pl":["Ikonoklasmen"],"gen.sg":["Ikonoklasmus"],"nom.sg":["Ikonoklasmus"],"pl":["Ikonoklasmen"]},"tags":["strong"]},
+{"id":"de:Ikonoklast:noun:m","lemma":"Ikonoklast","pos":"noun","gender":"m","forms":{"acc.pl":["Ikonoklasten"],"acc.sg":["Ikonoklasten"],"dat.pl":["Ikonoklasten"],"dat.sg":["Ikonoklasten"],"gen.pl":["Ikonoklasten"],"gen.sg":["Ikonoklasten"],"nom.sg":["Ikonoklast"],"pl":["Ikonoklasten"]},"tags":["weak"]},
+{"id":"de:Ikonostas:noun:m","lemma":"Ikonostas","pos":"noun","gender":"m","forms":{"acc.pl":["Ikonostase"],"acc.sg":["Ikonostas"],"dat.pl":["Ikonostasen"],"dat.sg":["Ikonostas"],"gen.pl":["Ikonostase"],"gen.sg":["Ikonostas"],"nom.sg":["Ikonostas"],"pl":["Ikonostase"]},"tags":["strong"]},
+{"id":"de:Ikonostase:noun:f","lemma":"Ikonostase","pos":"noun","gender":"f","forms":{"acc.pl":["Ikonostasen"],"acc.sg":["Ikonostase"],"dat.pl":["Ikonostasen"],"dat.sg":["Ikonostase"],"gen.pl":["Ikonostasen"],"gen.sg":["Ikonostase"],"nom.sg":["Ikonostase"],"pl":["Ikonostasen"]},"tags":[]},
+{"id":"de:Ikosaederstumpf:noun:m","lemma":"Ikosaederstumpf","pos":"noun","gender":"m","forms":{"acc.pl":["Ikosaederstümpfe"],"acc.sg":["Ikosaederstumpf"],"dat.pl":["Ikosaederstümpfen"],"dat.sg":["Ikosaederstumpf","Ikosaederstumpfe"],"gen.pl":["Ikosaederstümpfe"],"gen.sg":["Ikosaederstumpfes","Ikosaederstumpfs"],"nom.sg":["Ikosaederstumpf"],"pl":["Ikosaederstümpfe"]},"tags":["strong"]},
+{"id":"de:Ikterus:noun:m","lemma":"Ikterus","pos":"noun","gender":"m","forms":{"acc.sg":["Ikterus"],"dat.sg":["Ikterus"],"gen.sg":["Ikterus"],"nom.sg":["Ikterus"]},"tags":["strong"]},
+{"id":"de:ikonisch:adj","lemma":"ikonisch","pos":"adj","forms":{"stem":["ikonisch"]},"tags":[]},
+{"id":"de:ikonografisch:adj","lemma":"ikonografisch","pos":"adj","forms":{"stem":["ikonografisch"]},"tags":[]},
+{"id":"de:ikonoklastisch:adj","lemma":"ikonoklastisch","pos":"adj","forms":{"stem":["ikonoklastisch"]},"tags":[]}
+]

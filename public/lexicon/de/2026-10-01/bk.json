@@ -1,0 +1,4 @@
+[
+{"id":"de:BKA:noun:n","lemma":"BKA","pos":"noun","gender":"n","forms":{"acc.sg":["BKA"],"dat.sg":["BKA"],"gen.sg":["BKA"],"nom.sg":["BKA"]},"tags":["strong"]},
+{"id":"de:BKS:noun:n","lemma":"BKS","pos":"noun","gender":"n","forms":{"acc.pl":["BKS"],"acc.sg":["BKS"],"dat.pl":["BKS"],"dat.sg":["BKS"],"gen.pl":["BKS"],"gen.sg":["BKS"],"nom.sg":["BKS"],"pl":["BKS"]},"tags":["strong"]}
+]

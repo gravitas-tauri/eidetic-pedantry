@@ -1,0 +1,10 @@
+[
+{"id":"de:Veilchen:noun:n","lemma":"Veilchen","pos":"noun","gender":"n","forms":{"acc.pl":["Veilchen"],"acc.sg":["Veilchen"],"dat.pl":["Veilchen"],"dat.sg":["Veilchen"],"gen.pl":["Veilchen"],"gen.sg":["Veilchens"],"nom.sg":["Veilchen"],"pl":["Veilchen"]},"tags":["strong"]},
+{"id":"de:Veilchenstrauss:noun:m","lemma":"Veilchenstrauss","pos":"noun","gender":"m","forms":{"acc.pl":["Veilchensträusse"],"acc.sg":["Veilchenstrauss"],"dat.pl":["Veilchensträussen"],"dat.sg":["Veilchenstrauss","Veilchenstrausse"],"gen.pl":["Veilchensträusse"],"gen.sg":["Veilchenstrausses"],"nom.sg":["Veilchenstrauss"],"pl":["Veilchensträusse"]},"tags":["strong"]},
+{"id":"de:Veilchenstrauß:noun:m","lemma":"Veilchenstrauß","pos":"noun","gender":"m","forms":{"acc.pl":["Veilchensträuße"],"acc.sg":["Veilchenstrauß"],"dat.pl":["Veilchensträußen"],"dat.sg":["Veilchenstrauß","Veilchenstrauße"],"gen.pl":["Veilchensträuße"],"gen.sg":["Veilchenstraußes"],"nom.sg":["Veilchenstrauß"],"pl":["Veilchensträuße"]},"tags":["strong"]},
+{"id":"de:Veilchensträusschen:noun:n","lemma":"Veilchensträusschen","pos":"noun","gender":"n","forms":{"acc.pl":["Veilchensträusschen"],"acc.sg":["Veilchensträusschen"],"dat.pl":["Veilchensträusschen"],"dat.sg":["Veilchensträusschen"],"gen.pl":["Veilchensträusschen"],"gen.sg":["Veilchensträusschens"],"nom.sg":["Veilchensträusschen"],"pl":["Veilchensträusschen"]},"tags":["strong"]},
+{"id":"de:Veitstanz:noun:m","lemma":"Veitstanz","pos":"noun","gender":"m","forms":{"acc.pl":["Veitstänze"],"acc.sg":["Veitstanz"],"dat.pl":["Veitstänzen"],"dat.sg":["Veitstanz","Veitstanze"],"gen.pl":["Veitstänze"],"gen.sg":["Veitstanzes"],"nom.sg":["Veitstanz"],"pl":["Veitstänze"]},"tags":["strong"]},
+{"id":"de:veilchenblau:adj","lemma":"veilchenblau","pos":"adj","forms":{"stem":["veilchenblau"]},"tags":[]},
+{"id":"de:veilchenfarben:adj","lemma":"veilchenfarben","pos":"adj","forms":{"stem":["veilchenfarben"]},"tags":[]},
+{"id":"de:veilchenfarbig:adj","lemma":"veilchenfarbig","pos":"adj","forms":{"stem":["veilchenfarbig"]},"tags":[]}
+]

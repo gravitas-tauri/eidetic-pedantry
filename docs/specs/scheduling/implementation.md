@@ -2,6 +2,12 @@
 
 Status: current. See [behaviour](behaviour.md).
 
+## Scheduler contract
+
+The [FSRS adapter](../../../src/infra/scheduler/fsrs.ts) uses the established `ts-fsrs` implementation behind the [scheduler interface](../../../src/core/scheduler/index.ts) so replay is deterministic and testable.
+
+The caller supplies UTC timestamps with millisecond precision in ISO format. The adapter returns a fresh scheduler-neutral `SchedulingState` and leaves its input untouched. The state serialises dates as strings. Preserve replay results across library, parameter and format changes or version the adapter and plan a migration. Version 2 events can carry a review time earlier than the ordering time. Replay passes the review time to the scheduler. See [review times](#review-times).
+
 ## What is stored against what
 
 | Data | Stored in | Notes |
@@ -24,6 +30,7 @@ The scheduling state (`fsrs-6/v1`) holds due date, stability, difficulty, elapse
 | Library page load | 1 | Notes, language pairs and card counts |
 | Edit note page load | 1 | The note, its languages and its card count |
 | Every 60 s, and on returning to the tab | 1 | Due count |
+| Stats page load, and on returning to it | 1 | Retention, maturity and forecast |
 | Adding a note | 2 | Validation and initial state |
 | Starting a session | 1 | Queue, notes and decks from the same snapshot |
 | Grading a card | 2, then 1 to refresh the count | Card lookup and validation on append |
@@ -40,8 +47,22 @@ The scheduler takes a state, a grade (Again, Hard, Good, Easy) and the actual re
 `gradeCard` then:
 
 1. Reads and replays the log to get the card's current state.
-2. Takes the current time and rejects it if any stored event is later.
-3. Submits the review to storage. Append replays the combined log before writing (J1.4, E1).
+2. Takes the current time and throws `ReviewClockError` if one of this card's active reviews is later (E2). `StartSession.vue` shows the clock message for that error and reports anything else as E1.
+3. Gives the review an ordering time from `reviewOrderingTime`.
+4. Submits the review to storage. Append replays the combined log before writing (J1.4, J2.3, E1).
+
+## Review times
+
+| Time | Value | Used for |
+| --- | --- | --- |
+| `review.timestamp` | The device clock's reading | FSRS, retention and the order in which a card's reviews apply |
+| `event.timestamp` | The later of that reading and 1 ms after the latest event the review depends on: its note added, its card added and the card's earlier reviews | Placing the review after what it refers to |
+
+`reviewOrderingTime` in `core/events` collects those dependencies for `orderingTime`. Events for other cards are left out (J2).
+
+`reduceEvents` works in two passes. The first follows event order and checks references. The second applies active reviews in order of `review.timestamp`, then event ID, and returns them in that order. In version 1 events both times are equal, so the order is the same as event order (scenario 8). A review of a card deleted later is still applied and returned.
+
+No event, backup or database version changes. Version 2 events already allow a review time before the ordering time. A cached window that applies reviews in event order can still read what one device records, because E2 keeps each card's reviews in time order there. It can fail to read a merged log such as scenario 7. It then writes nothing and works again after a reload. A reader that applies reviews in event order refuses such a backup before writing.
 
 ## Cost of replaying everything
 
@@ -51,11 +72,11 @@ Options, cheapest first:
 
 1. Replay once per action and pass the result along.
 2. Keep the rebuilt state in memory and apply only new events, with a full replay when events arrive out of order.
-3. Persist a derived cache of cards with a log position, rebuildable at any time. The [project structure](../../PROJECT_STRUCTURE.md) document already anticipates this.
+3. Persist a derived cache of cards with a log position, rebuildable at any time.
 
 ## How logs are merged
 
-`mergeEvents(a, b)` combines both logs, keeps one copy of identical events, and rejects the merge if one ID has two different contents. It sorts by timestamp, then ID. It does not replay or check references.
+`mergeEvents(a, b)` combines both logs, keeps one copy of identical events, and rejects the merge if one ID has two different contents. It sorts by timestamp, then ID. It checks explicit parents. Replay checks references to notes, decks, cards and reviews.
 
 Restore validates the merged log and writes missing events atomically.
 
@@ -66,15 +87,15 @@ A successful union can still fail to replay:
 | The same deck ID has different language pairs on two devices | Restore rejects the conflict before writing |
 | One device deleted a note; another reviewed its card later | Rejected: invalid card review |
 | Both deleted the same note, or one edited it after the other deleted it | Rejected: note does not exist |
-| Both reviewed the same card | Both apply in time order then ID order |
+| Both reviewed the same card | Both apply in order of actual review time, then event ID |
 | Both edited the same note | The later timestamp wins silently |
 
 Clock differences between devices can affect merge order.
 
 ## Local development
 
-IndexedDB uses the same stores and schema version. There is no migration. Developers with incompatible test data must clear site storage before testing. Backups containing scheduling fields fail version 1 validation.
+See [local storage](../local-storage/implementation.md) for the database upgrade and [file formats](../file-formats/implementation.md) for version compatibility. Both backup versions reject persisted scheduling fields.
 
 ## Verification
 
-Test J1 through capture, batch import, grading, due counts and selection. Compare replay with direct scheduler calls for tied additions, merged reviews and undo. Test E1 with a rejecting scheduler and verify storage is unchanged. Keep the glossary, file formats and backup and restore specs aligned.
+Test J1 through capture, batch import, grading, due counts and selection. Compare replay with direct scheduler calls for tied additions, merged reviews and undo. Test E1 with a rejecting scheduler and verify storage is unchanged. `tests/review-clock.test.ts` covers J2, E2 and scenarios 4–8 with the FSRS adapter. `tests/start-session.test.ts` covers the messages and focus. Keep the glossary, file formats and backup and restore specs aligned.

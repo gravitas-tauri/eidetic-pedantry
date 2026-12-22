@@ -21,9 +21,9 @@ describe('JSON backup', () => {
   it('round-trips every event kind, history order and arbitrary settings', () => {
     const original = structuredClone({ events, settings })
     const decoded = readJsonBackup(writeJsonBackup(events, settings))
-    expect(decoded).toEqual({ version: 1, ...original })
+    expect(decoded).toEqual({ version: 2, savedLexemes: [], settingsHistory: { version: 1, records: [] }, ...original })
     expect({ events, settings }).toEqual(original)
-    expect(readJsonBackup(writeJsonBackup([], {}))).toEqual({ version: 1, events: [], settings: {} })
+    expect(readJsonBackup(writeJsonBackup([], {}))).toEqual({ version: 2, savedLexemes: [], settingsHistory: { version: 1, records: [] }, events: [], settings: {} })
   })
 
   it('rejects malformed JSON, duplicate keys and unsupported envelope data', () => {

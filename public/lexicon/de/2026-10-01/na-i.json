@@ -1,0 +1,5 @@
+[
+{"id":"de:Naivität:noun:f","lemma":"Naivität","pos":"noun","gender":"f","forms":{"acc.sg":["Naivität"],"dat.sg":["Naivität"],"gen.sg":["Naivität"],"nom.sg":["Naivität"]},"tags":[]},
+{"id":"de:Naivling:noun:m","lemma":"Naivling","pos":"noun","gender":"m","forms":{"acc.pl":["Naivlinge"],"acc.sg":["Naivling"],"dat.pl":["Naivlingen"],"dat.sg":["Naivling"],"gen.pl":["Naivlinge"],"gen.sg":["Naivlings"],"nom.sg":["Naivling"],"pl":["Naivlinge"]},"tags":["strong"]},
+{"id":"de:naiv:adj","lemma":"naiv","pos":"adj","forms":{"comp":["naiver"],"comp.stem":["naiver"],"stem":["naiv"],"sup":["am naivsten"],"sup.stem":["naivst"]},"tags":[]}
+]

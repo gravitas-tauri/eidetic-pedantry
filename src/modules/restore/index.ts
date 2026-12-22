@@ -7,7 +7,7 @@ import type { Storage } from '../../core/storage'
 
 export interface RestoreServices {
   scheduler: Scheduler
-  storage: Pick<Storage, 'readEvents' | 'readSettings' | 'restoreBackup'>
+  storage: Pick<Storage, 'lexiconStore' | 'readEvents' | 'readSettings' | 'readSettingsHistory' | 'readSettingsSnapshot' | 'restoreBackup'>
 }
 
 /** Parses backup text, throwing SyntaxError or BackupFormatError. */
@@ -44,9 +44,14 @@ export function describeFormatProblem(error: unknown): string {
 export async function checkBackup(services: RestoreServices, backup: RestoreSource, signal: AbortSignal): Promise<RestoreCheck | null> {
   const events = await services.storage.readEvents()
   if (signal.aborted) return null
-  const settings = await services.storage.readSettings()
+  const snapshot = await services.storage.readSettingsSnapshot?.()
+  const settings = snapshot?.settings ?? await services.storage.readSettings()
   if (signal.aborted) return null
-  return planRestore({ events, settings }, backup, services.scheduler)
+  const settingsHistory = snapshot?.settingsHistory ?? await services.storage.readSettingsHistory()
+  if (signal.aborted) return null
+  const savedLexemes = await services.storage.lexiconStore?.savedLexemes() ?? []
+  if (signal.aborted) return null
+  return planRestore({ savedLexemes, events, settings, settingsHistory }, backup, services.scheduler)
 }
 
 const kinds: Record<Event['type'], string> = {
@@ -74,12 +79,21 @@ function reasonText(reason: ReplayReason, detail?: ReplayError['detail']): strin
     case 'reviewTimeMismatch': return 'has a review time that differs from the event time'
     case 'reviewRejected': return 'is a review the scheduler cannot apply'
     case 'undoUnknownReview': return 'undoes a review that does not exist'
+    case 'deleteDefaultDeck': return 'tries to delete Default'
+    case 'deletePopulatedDeck': return 'deletes a deck that still contains notes'
+    case 'deletedDeck': return 'refers to a deleted deck'
+    case 'deleteMissingDeck': return 'deletes a deck that does not exist'
+    case 'blankDeckName': return 'uses a blank deck name'
+    case 'reservedDeckName': return 'uses a name reserved for Default'
+    case 'renameDefaultDeck': return 'renames Default'
+    case 'duplicateDeckName': return 'gives two live decks the same name'
     case 'invalidDeck': return 'has invalid deck languages or note ownership'
     case 'deckLanguageChange': {
       const name = (code: string) => languageName(code) ?? code
       return `changes a deck language from ${name(detail?.from ?? '')} to ${name(detail?.to ?? '')}`
     }
     case 'conflictingId': return 'has the same ID as another event with different contents'
+    case 'invalidAncestry': return 'has invalid parent references or ordering'
     case 'invalidMetadata':
     case 'unknownType': return 'has an invalid ID, time or kind'
   }
@@ -111,6 +125,7 @@ export interface ProblemText {
 /** E4–E6 text. Contains event kinds, times, positions and IDs, never note text or settings. */
 export function describeProblem(problem: RestoreProblem): ProblemText {
   const write = (full: boolean) => {
+    if (problem.kind === 'historyConflict') return 'The settings history contains incompatible records. Nothing was restored.'
     if (problem.kind === 'conflict') {
       const id = full ? problem.backup.event.id : `${problem.backup.event.id.slice(0, 4)}…`
       return `Event ID ${id} is ${position(problem.backup)} in the backup (${describeEvent(problem.backup, full, false)}) and ${position(problem.device)} on this device (${describeEvent(problem.device, full, false)}). Their contents differ.`
@@ -120,6 +135,7 @@ export function describeProblem(problem: RestoreProblem): ProblemText {
   }
   const heading = {
     backup: 'This backup cannot be restored because its history is inconsistent.',
+    historyConflict: 'This backup contains conflicting settings history.',
     conflict: 'This backup conflicts with data on this device.',
     combined: 'This backup cannot be combined with the data on this device.',
   }[problem.kind]

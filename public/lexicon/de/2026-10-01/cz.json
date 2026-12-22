@@ -1,0 +1,4 @@
+[
+{"id":"de:Czar:noun:m","lemma":"Czar","pos":"noun","gender":"m","forms":{"acc.pl":["Czaren"],"acc.sg":["Czaren"],"dat.pl":["Czaren"],"dat.sg":["Czaren"],"gen.pl":["Czaren"],"gen.sg":["Czaren"],"nom.sg":["Czar"],"pl":["Czaren"]},"tags":["weak"]},
+{"id":"de:Czarin:noun:f","lemma":"Czarin","pos":"noun","gender":"f","forms":{"acc.pl":["Czarinnen"],"acc.sg":["Czarin"],"dat.pl":["Czarinnen"],"dat.sg":["Czarin"],"gen.pl":["Czarinnen"],"gen.sg":["Czarin"],"nom.sg":["Czarin"],"pl":["Czarinnen"]},"tags":[]}
+]

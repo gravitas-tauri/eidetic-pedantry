@@ -1,0 +1,5 @@
+[
+{"id":"de:PJ:noun:f","lemma":"PJ","pos":"noun","gender":"f","forms":{"acc.pl":["PJen"],"acc.sg":["PJ"],"dat.pl":["PJen"],"dat.sg":["PJ"],"gen.pl":["PJen"],"gen.sg":["PJ"],"nom.sg":["PJ"],"pl":["PJen"]},"tags":[]},
+{"id":"de:PJ:noun:m","lemma":"PJ","pos":"noun","gender":"m","forms":{"acc.pl":["PJs"],"acc.sg":["PJ"],"dat.pl":["PJs"],"dat.sg":["PJ"],"gen.pl":["PJs"],"gen.sg":["PJ"],"nom.sg":["PJ"],"pl":["PJs"]},"tags":["strong"]},
+{"id":"de:PJ:noun:n","lemma":"PJ","pos":"noun","gender":"n","forms":{"acc.pl":["PJ"],"acc.sg":["PJ"],"dat.pl":["PJ"],"dat.sg":["PJ"],"gen.pl":["PJ"],"gen.sg":["PJ"],"nom.sg":["PJ"],"pl":["PJ"]},"tags":["strong"]}
+]

@@ -1,0 +1,6 @@
+[
+{"id":"de:BGA:noun:f","lemma":"BGA","pos":"noun","gender":"f","forms":{"gen.sg":["BGA"],"pl":["BGAen"]},"tags":[]},
+{"id":"de:BGB:noun:n","lemma":"BGB","pos":"noun","gender":"n","forms":{"acc.sg":["BGB"],"dat.sg":["BGB"],"gen.sg":["BGBs"],"nom.sg":["BGB"]},"tags":["strong"]},
+{"id":"de:BGH:noun:m","lemma":"BGH","pos":"noun","gender":"m","forms":{"acc.sg":["BGH"],"dat.sg":["BGH"],"gen.sg":["BGHs","BGH"],"nom.sg":["BGH"]},"tags":["strong"]},
+{"id":"de:BGS:noun:m","lemma":"BGS","pos":"noun","gender":"m","forms":{"acc.sg":["BGS"],"dat.sg":["BGS"],"gen.sg":["BGS"],"nom.sg":["BGS"]},"tags":["strong"]}
+]

@@ -1,18 +1,23 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
+import { languagePack, sameGrammar } from '../../core/grammar'
+import GrammarFields from './GrammarFields.vue'
 import { languageName, type Deck } from '../../core/model'
 import { reportError } from '../../shared/reportError'
-import { StaleNoteError } from '../../core/storage'
+import { StaleDeckError, StaleNoteError } from '../../core/storage'
 import { WordSection } from '../lexicon'
 import { loadNote, saveNote } from './index'
 import DeleteNoteDialog from './DeleteNoteDialog.vue'
 import type { NoteEditInput, NoteEditServices, NoteSnapshot } from './index'
 
-const props = defineProps<{ services: NoteEditServices | null }>()
+const props = defineProps<{ services: NoteEditServices | null, sessionNoteId?: string }>()
+const emit = defineEmits<{ finish: [saved?: { note: NoteSnapshot, deck: Deck }] }>()
+const heading = ref<HTMLElement>()
 const route = useRoute()
 const router = useRouter()
 const deck = ref<Deck>()
+const destinations = ref<Deck[]>([])
 const baseline = ref<NoteSnapshot | null>(null)
 const draft = reactive<NoteEditInput>({ targetText: '', meaning: '', context: '', source: '' })
 const loading = ref(false)
@@ -28,13 +33,17 @@ const error = ref<string | null>(null)
 const conflict = ref(false)
 const attempted = ref(false)
 const saved = ref(false)
-const dirty = computed(() => !!baseline.value && (draft.targetText !== baseline.value.targetText || draft.meaning !== baseline.value.meaning || draft.context !== (baseline.value.context ?? '') || draft.source !== (baseline.value.source ?? '')))
+const pack = computed(() => languagePack(deck.value?.targetLanguageCode ?? ''))
+const wordChanged = computed(() => draft.targetText !== baseline.value?.targetText || !sameGrammar(draft.grammar, baseline.value?.grammar))
+const dirty = computed(() => !!baseline.value && (
+  draft.deckId !== baseline.value.deckId || draft.tagText !== baseline.value.tags.join('\n') ||
+  wordChanged.value || draft.meaning !== baseline.value.meaning || draft.context !== (baseline.value.context ?? '') || draft.source !== (baseline.value.source ?? '')))
 const targetInvalid = computed(() => attempted.value && !draft.targetText.trim())
 const meaningInvalid = computed(() => attempted.value && !draft.meaning.trim())
 
 function setBaseline(note: NoteSnapshot) {
   baseline.value = note
-  Object.assign(draft, { targetText: note.targetText, meaning: note.meaning, context: note.context ?? '', source: note.source ?? '' })
+  Object.assign(draft, { deckId: note.deckId, tagText: note.tags.join('\n'), grammar: note.grammar, targetText: note.targetText, meaning: note.meaning, context: note.context ?? '', source: note.source ?? '' })
 }
 
 async function load(reload = false) {
@@ -47,7 +56,7 @@ async function load(reload = false) {
       // noinspection ExceptionCaughtLocallyJS
       throw new Error('Services unavailable')
     }
-    const noteId = String(route.params.noteId)
+    const noteId = props.sessionNoteId ?? String(route.params.noteId)
     const result = await loadNote(noteId, props.services)
     if (!result) {
       if (baseline.value) error.value = 'This note no longer exists. Your draft is still here.'
@@ -55,6 +64,7 @@ async function load(reload = false) {
       return
     }
     deck.value = result.deck
+    destinations.value = result.destinations
     cardCount.value = result.cardCount
     setBaseline(result.note)
     missing.value = false
@@ -77,10 +87,19 @@ async function save() {
   error.value = null
   saved.value = false
   try {
-    setBaseline(await saveNote(baseline.value, { ...draft }, props.services))
+    setBaseline(await saveNote(baseline.value, { ...draft }, props.services, deck.value?.targetLanguageCode))
     saved.value = true
+    if (props.sessionNoteId) {
+      // The editor can see decks created after the session started.
+      const destination = destinations.value.find(item => item.id === baseline.value?.deckId)!
+      emit('finish', { note: baseline.value, deck: destination })
+    }
   } catch (cause) {
-    if (cause instanceof StaleNoteError) {
+    if (cause instanceof StaleDeckError) {
+      destinations.value = destinations.value.filter(item => item.id !== draft.deckId)
+      draft.deckId = baseline.value.deckId
+      error.value = 'That deck is unavailable. Nothing was saved. Check the deck before saving again.'
+    } else if (cause instanceof StaleNoteError) {
       conflict.value = true
       error.value = 'This note changed or was deleted elsewhere. Your draft is still here. Reload to see the latest note.'
     } else {
@@ -128,6 +147,11 @@ function canLeave() {
   if (linking.value || busy.value || loading.value) return false
   return !dirty.value || window.confirm('Discard your unsaved changes?')
 }
+function cancel() {
+  if (!props.sessionNoteId) return router.push({ name: 'library' })
+  if (canLeave()) emit('finish')
+}
+
 onBeforeRouteLeave(canLeave)
 onBeforeRouteUpdate(canLeave)
 function beforeUnload(event: BeforeUnloadEvent) {
@@ -136,9 +160,12 @@ function beforeUnload(event: BeforeUnloadEvent) {
     event.returnValue = ''
   }
 }
-onMounted(() => window.addEventListener('beforeunload', beforeUnload))
+onMounted(() => {
+  window.addEventListener('beforeunload', beforeUnload)
+  heading.value?.focus()
+})
 onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
-watch(() => route.params.noteId, () => {
+watch(() => props.sessionNoteId ?? route.params.noteId, () => {
   baseline.value = null
   missing.value = false
   void load()
@@ -147,6 +174,13 @@ watch(() => route.params.noteId, () => {
 
 <template>
   <section>
+    <h3
+      v-if="sessionNoteId"
+      ref="heading"
+      tabindex="-1"
+    >
+      Edit note
+    </h3>
     <p
       v-if="loading"
       role="status"
@@ -185,6 +219,20 @@ watch(() => route.params.noteId, () => {
         <legend class="visually-hidden">
           Note content
         </legend>
+        <p v-if="destinations.length === 1">
+          Deck · {{ destinations[0]?.name }}
+        </p>
+        <label v-else-if="deck">Deck (same languages)
+          <select v-model="draft.deckId">
+            <option
+              v-for="item in destinations"
+              :key="item.id"
+              :value="item.id"
+            >
+              {{ item.name }}
+            </option>
+          </select>
+        </label>
         <label>Target text{{ deck ? ' (' + languageName(deck.targetLanguageCode) + ')' : '' }}
           <textarea
             v-model="draft.targetText"
@@ -224,8 +272,14 @@ watch(() => route.params.noteId, () => {
           v-model="draft.source"
           type="text"
         ></label>
+        <label>Note tags (one per line, optional) <textarea v-model="draft.tagText" /></label>
+        <GrammarFields
+          v-if="pack"
+          v-model="draft.grammar"
+          :fields="pack.fields"
+        />
         <WordSection
-          v-if="services?.linking && draft.targetText === baseline.targetText"
+          v-if="!sessionNoteId && services?.linking && !wordChanged"
           :key="baseline.id"
           :service="services.linking"
           :note-id="baseline.id"
@@ -250,12 +304,13 @@ watch(() => route.params.noteId, () => {
           </button>
           <button
             type="button"
-            @click="router.push({ name: 'library' })"
+            @click="cancel"
           >
             Cancel
           </button>
         </div>
         <button
+          v-if="!sessionNoteId"
           type="button"
           class="button-danger-quiet"
           :disabled="conflict"
@@ -280,9 +335,9 @@ watch(() => route.params.noteId, () => {
     <button
       v-if="!baseline && !loading"
       type="button"
-      @click="router.push({ name: 'library' })"
+      @click="cancel"
     >
-      Back to Library
+      {{ sessionNoteId ? 'Back to card' : 'Back to Library' }}
     </button>
     <DeleteNoteDialog
       :deck="deck"

@@ -1,14 +1,20 @@
-import { validLexemeId } from '../lexicon'
+import { orderedHistoryHeads, orderingTime, LogError, normalizeLog, validTime } from '../log'
+import { validGrammar, validLexemeId } from '../lexicon'
 import { DEFAULT_DECK_ID, validPair, samePair } from '../model'
 import type { Card, CardRecord, Deck, Note, Review } from '../model'
 import type { Scheduler } from '../scheduler'
 
-interface EventBase {
+type Envelope<T> = {
   readonly id: string
-  readonly schemaVersion: 1
   /** UTC ISO timestamp with millisecond precision. */
   readonly timestamp: string
-}
+} & (
+  | { readonly schemaVersion: 1 }
+  | ({ readonly schemaVersion: 2; readonly parentIds: readonly string[] } & T)
+)
+
+type EventBase = Envelope<{ readonly reportedAt: string }>
+type ReviewEvent = Envelope<{ readonly reportedAt?: never }> & { readonly type: 'cardReviewed'; readonly review: Review }
 
 export type LinkEvent = EventBase & { readonly noteId: string } & (
   | { readonly type: 'noteLinked'; readonly lexemeId: string; readonly side: 'target'; readonly via: 'person' | 'import' }
@@ -16,12 +22,11 @@ export type LinkEvent = EventBase & { readonly noteId: string } & (
   | { readonly type: 'noteLinkDeclined' }
 )
 
-export type Event = LinkEvent | EventBase & (
+export type Event = ReviewEvent | LinkEvent | EventBase & (
   | { readonly type: 'noteAdded'; readonly note: Note }
   | { readonly type: 'noteEdited'; readonly note: Note }
   | { readonly type: 'noteDeleted'; readonly noteId: string }
   | { readonly type: 'cardAdded'; readonly card: CardRecord }
-  | { readonly type: 'cardReviewed'; readonly review: Review }
   | { readonly type: 'reviewUndone'; readonly reviewEventId: string }
   | { readonly type: 'deckChanged'; readonly deck: Deck }
   | { readonly type: 'deckDeleted'; readonly deckId: string }
@@ -32,13 +37,14 @@ export interface DerivedState {
   readonly notes: readonly Note[]
   readonly cards: readonly Card[]
   readonly decks: readonly Deck[]
-  /** Active reviews in replay order. */
+  /** Active reviews in order of actual review time, then event ID. */
   readonly reviews: readonly Review[]
 }
 
 /** Why replay rejected an event. */
 export type ReplayReason =
   | 'invalidMetadata'
+  | 'invalidAncestry'
   | 'conflictingId'
   | 'undoUnknownReview'
   | 'noteExists'
@@ -48,6 +54,14 @@ export type ReplayReason =
   | 'reviewMissingCard'
   | 'reviewTimeMismatch'
   | 'reviewRejected'
+  | 'deleteDefaultDeck'
+  | 'deletePopulatedDeck'
+  | 'deletedDeck'
+  | 'deleteMissingDeck'
+  | 'blankDeckName'
+  | 'reservedDeckName'
+  | 'renameDefaultDeck'
+  | 'duplicateDeckName'
   | 'invalidDeck'
   | 'deckLanguageChange'
   | 'unknownType'
@@ -67,15 +81,6 @@ export class ReplayError extends Error {
   }
 }
 
-function canonical(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`
-  if (value !== null && typeof value === 'object') {
-    const object = value as Record<string, unknown>
-    return `{${Object.keys(object).sort().map(key => `${JSON.stringify(key)}:${canonical(object[key])}`).join(',')}}`
-  }
-  return JSON.stringify(value) ?? 'undefined'
-}
-
 /**
  * Union two logs, ordering by timestamp then ID and deduplicating equal events.
  * Conflicting contents for the same ID or invalid event metadata are rejected;
@@ -88,26 +93,96 @@ export function mergeEvents(first: readonly Event[], second: readonly Event[]): 
 }
 
 function normalizeEvents(log: readonly Event[]): Event[] {
-  const unique = new Map<string, Event>()
-  for (const event of log) {
-    if (event.schemaVersion !== 1 || !event.id || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(event.timestamp) || !Number.isFinite(Date.parse(event.timestamp)) || new Date(event.timestamp).toISOString() !== event.timestamp) {
-      throw new ReplayError('Invalid event metadata', 'invalidMetadata', typeof event.id === 'string' ? event.id : '')
+  try {
+    const events = normalizeLog(log, validateEvent)
+    if (events.some(event => event.schemaVersion === 2)) orderedHistoryHeads(events.map(eventChange))
+    return events
+  } catch (error) {
+    if (!(error instanceof LogError)) throw error
+    if (error.reason === 'conflictingId') {
+      throw new ReplayError(`Conflicting event ID: ${error.id}`, 'conflictingId', error.id)
     }
-    // Structural typing allows a derived card to be passed as a card record.
-    if ((event.type === 'cardAdded' && 'schedulingState' in event.card)
-      || (event.type === 'cardReviewed' && ('stateBefore' in event.review || 'stateAfter' in event.review))) {
-      throw new ReplayError('Scheduling state cannot be stored in events', 'invalidMetadata', event.id)
-    }
-    const existing = unique.get(event.id)
-    if (existing && canonical(existing) !== canonical(event)) throw new ReplayError(`Conflicting event ID: ${event.id}`, 'conflictingId', event.id)
-    unique.set(event.id, event)
+    if (error.reason === 'invalidAncestry') throw new ReplayError('Invalid event ancestry', 'invalidAncestry', error.id)
+    throw new ReplayError('Invalid event metadata', 'invalidMetadata', error.id)
   }
-  return [...unique.values()].sort((a, b) => a.timestamp < b.timestamp ? -1 : a.timestamp > b.timestamp ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+}
+
+/** Only changes to the same content can supersede each other. */
+function historyKey(event: Event): string {
+  switch (event.type) {
+    case 'noteAdded':
+    case 'noteEdited': return 'note:' + event.note.id
+    case 'noteDeleted': return 'note:' + event.noteId
+    case 'deckChanged': return 'deck:' + event.deck.id
+    case 'deckDeleted': return 'deck:' + event.deckId
+    case 'noteLinked':
+    case 'noteLinkDeclined':
+    case 'noteUnlinked': return 'link:' + event.noteId
+    default: return 'event:' + event.id
+  }
+}
+
+/** A read-only projection. Legacy timestamps cannot establish ancestry. */
+export function eventChange(event: Event) {
+  return {
+    id: event.id, timestamp: event.timestamp, history: historyKey(event),
+    parentIds: event.schemaVersion === 1 ? null : event.parentIds,
+    reportedAt: event.type === 'cardReviewed' ? event.review.timestamp
+      : event.schemaVersion === 2 ? event.reportedAt : undefined,
+  }
+}
+
+/** The visible snapshot follows replay order even after restoring out of append order. */
+export function visibleParent(log: readonly Event[], kind: 'note' | 'deck', id: string): string[] {
+  const key = kind + ':' + id
+  let last: Event | undefined
+  for (const event of log) {
+    if (historyKey(event) !== key) continue
+    if (!last || event.timestamp > last.timestamp || (event.timestamp === last.timestamp && event.id > last.id)) last = event
+  }
+  return last ? [last.id] : []
+}
+
+/**
+ * Place a review after everything it depends on: its note, its card and the card's
+ * earlier reviews. Events for other cards have no effect. `now` stays the review's own time.
+ */
+export function reviewOrderingTime(log: readonly Event[], card: CardRecord, now: string): string {
+  return orderingTime(now, log.filter(event =>
+    (event.type === 'noteAdded' && event.note.id === card.noteId)
+    || (event.type === 'cardAdded' && event.card.id === card.id)
+    || (event.type === 'cardReviewed' && event.review.cardId === card.id)))
+}
+
+function validateEvent(event: Event): void {
+  if (event.schemaVersion === 2) {
+    const { parentIds } = event
+    const reported = event.type === 'cardReviewed' ? event.review.timestamp : event.reportedAt
+    const needsParent = ['noteEdited', 'noteDeleted', 'deckDeleted'].includes(event.type)
+    const independent = ['noteAdded', 'cardAdded', 'cardReviewed', 'reviewUndone'].includes(event.type)
+    if (!Array.isArray(parentIds) || (needsParent && !parentIds.length) || (independent && parentIds.length)
+      || (event.type === 'cardReviewed' && 'reportedAt' in event)
+      || !reported || !validTime(reported) || reported > event.timestamp) {
+      throw new ReplayError('Invalid event metadata', 'invalidMetadata', event.id)
+    }
+  } else if (event.schemaVersion !== 1 || 'parentIds' in event || 'reportedAt' in event) {
+    throw new ReplayError('Invalid event metadata', 'invalidMetadata', event.id)
+  }
+  if (event.type === 'cardReviewed' && event.review.schemaVersion !== 1) {
+    throw new ReplayError('Invalid review version', 'invalidMetadata', event.id)
+  }
+  // Structural typing allows a derived card to be passed as a card record.
+  if ((event.type === 'cardAdded' && 'schedulingState' in event.card)
+    || (event.type === 'cardReviewed' && ('stateBefore' in event.review || 'stateAfter' in event.review))) {
+    throw new ReplayError('Scheduling state cannot be stored in events', 'invalidMetadata', event.id)
+  }
 }
 
 /**
  * Rebuild state without modifying the log. Events are ordered by UTC timestamp
  * then event ID; identical IDs must have identical contents or replay fails.
+ * References are checked in that order. Reviews are then applied by their actual
+ * review time, which a clock moved back can put in a different order.
  * Undo targets a review event ID, regardless of where the undo appears in the
  * input. Replay initializes each card at its cardAdded timestamp.
  * Invalid references fail rather than silently discarding user data.
@@ -121,7 +196,11 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
   const undone = new Set<string>()
   for (const event of events) {
     if (event.type === 'reviewUndone') {
-      if (unique.get(event.reviewEventId)?.type !== 'cardReviewed') throw new ReplayError('Undo references unknown review event', 'undoUnknownReview', event.id)
+      const target = unique.get(event.reviewEventId)
+      if (target?.type !== 'cardReviewed') throw new ReplayError('Undo references unknown review event', 'undoUnknownReview', event.id)
+      if (event.schemaVersion === 2 && target.timestamp >= event.timestamp) {
+        throw new ReplayError('Undo must follow the review', 'invalidAncestry', event.id)
+      }
       undone.add(event.reviewEventId)
     }
   }
@@ -132,7 +211,7 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
   const retired = new Set<string>()
   const used = new Set<string>()
   const decks = new Map<string, Deck>()
-  const reviews: Review[] = []
+  const active: { readonly id: string, readonly review: Review, readonly card: Card }[] = []
   for (const event of events) {
     switch (event.type) {
       case 'noteAdded':
@@ -144,8 +223,12 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
         if (note.schemaVersion !== 2 || !note.targetText?.trim() || !note.meaning?.trim() || 'languageCode' in note) {
           throw new ReplayError('Invalid note', 'invalidMetadata', event.id)
         }
-        if (!decks.has(note.deckId) || (current && current.deckId !== note.deckId)) {
+        if (retired.has(note.deckId)) throw new ReplayError('Deleted note deck', 'deletedDeck', event.id)
+        if (!decks.has(note.deckId) || (current && !samePair(decks.get(current.deckId)!, decks.get(note.deckId)!))) {
           throw new ReplayError('Invalid note deck', 'invalidDeck', event.id)
+        }
+        if ('grammar' in note && !validGrammar(note.grammar, decks.get(note.deckId)!.targetLanguageCode)) {
+          throw new ReplayError('Invalid note grammar', 'invalidMetadata', event.id)
         }
         used.add(note.deckId)
         notes.set(note.id, structuredClone(note))
@@ -174,24 +257,18 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
       case 'cardReviewed': {
         const card = cards.get(event.review.cardId)
         if (!card) throw new ReplayError('Invalid card review', 'reviewMissingCard', event.id)
-        if (event.review.timestamp !== event.timestamp) throw new ReplayError('Invalid card review', 'reviewTimeMismatch', event.id)
-        if (!undone.has(event.id)) {
-          try {
-            card.schedulingState = scheduler.review(card.schedulingState, event.review.grade, event.review.timestamp)
-          } catch (error) {
-            const reason = error instanceof Error ? `: ${error.message}` : ''
-            throw new ReplayError(`Scheduler rejected review${reason}`, 'reviewRejected', event.id, undefined, error)
-          }
-          reviews.push(structuredClone(event.review))
-        }
+        if (event.schemaVersion === 1 && event.review.timestamp !== event.timestamp) throw new ReplayError('Invalid card review', 'reviewTimeMismatch', event.id)
+        if (!undone.has(event.id)) active.push({ id: event.id, review: event.review, card })
         break
       }
       case 'reviewUndone':
         break
       case 'deckDeleted': {
         const id = event.deckId
-        if (id === DEFAULT_DECK_ID || !decks.has(id) || [...notes.values()].some(note => note.deckId === id)) {
-          throw new ReplayError('Cannot delete deck', 'invalidDeck', event.id)
+        if (id === DEFAULT_DECK_ID) throw new ReplayError('Cannot delete Default', 'deleteDefaultDeck', event.id)
+        if (!decks.has(id)) throw new ReplayError('Missing deck', 'deleteMissingDeck', event.id)
+        if ([...notes.values()].some(note => note.deckId === id)) {
+          throw new ReplayError('Deck still contains notes', 'deletePopulatedDeck', event.id)
         }
         decks.delete(id)
         retired.add(id)
@@ -199,7 +276,8 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
       }
       case 'deckChanged': {
         const deck = event.deck
-        if (!deck.id || retired.has(deck.id) || deck.schemaVersion !== 2 || !validPair(deck) || 'languageCode' in deck) {
+        if (retired.has(deck.id)) throw new ReplayError('Deleted deck', 'deletedDeck', event.id)
+        if (!deck.id || deck.schemaVersion !== 2 || !validPair(deck) || 'languageCode' in deck) {
           throw new ReplayError('Invalid deck languages', 'invalidDeck', event.id)
         }
         const previous = decks.get(deck.id)
@@ -214,5 +292,15 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
         throw new ReplayError('Unknown event type', 'unknownType', (event as Event).id)
     }
   }
+  active.sort((a, b) => a.review.timestamp < b.review.timestamp ? -1 : a.review.timestamp > b.review.timestamp ? 1 : a.id < b.id ? -1 : 1)
+  const reviews = active.map(({ id, review, card }) => {
+    try {
+      card.schedulingState = scheduler.review(card.schedulingState, review.grade, review.timestamp)
+    } catch (error) {
+      const reason = error instanceof Error ? `: ${error.message}` : ''
+      throw new ReplayError(`Scheduler rejected review${reason}`, 'reviewRejected', id, undefined, error)
+    }
+    return structuredClone(review)
+  })
   return { links, notes: [...notes.values()], cards: [...cards.values()], decks: [...decks.values()], reviews }
 }

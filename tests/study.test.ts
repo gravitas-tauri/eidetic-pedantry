@@ -4,7 +4,8 @@ import type { Event } from '../src/core/events'
 import type { SchedulingState } from '../src/core/model'
 import type { Scheduler } from '../src/core/scheduler'
 import { createMemoryStorage } from '../src/infra/storage/memory'
-import { gradeCard, loadSessionSettings, loadStudySnapshot, saveSessionSettings, startSession } from '../src/modules/study'
+import { loadStats } from '../src/modules/stats/load'
+import { changeCardVisibility, gradeCard, ReviewClockError, loadSessionSettings, loadStudySnapshot, saveSessionSettings, startSession } from '../src/modules/study'
 
 const now = '2026-01-02T12:00:00.000Z'
 const earlier = '2026-01-01T12:00:00.000Z'
@@ -121,7 +122,7 @@ describe('startSession', () => {
     expect(await startSession(services, undefined, () => 0)).toHaveLength(10)
     await saveSessionSettings({ size: 3, minimumNew: 0 }, services)
     expect(await startSession(services, undefined, () => 0)).toHaveLength(3)
-    services.storage.writeSettings = vi.fn().mockRejectedValue(new Error('settings failed'))
+    services.storage.updateSetting = vi.fn().mockRejectedValue(new Error('settings failed'))
     await expect(saveSessionSettings({ size: 4, minimumNew: 1 }, services)).rejects.toThrow('settings failed')
     expect(await loadSessionSettings(services)).toEqual({ size: 3, minimumNew: 0 })
   })
@@ -155,20 +156,20 @@ describe('gradeCard', () => {
     services.storage.appendEvent = vi.fn(async () => {})
     await gradeCard('x', 'easy', services)
     expect(services.storage.appendEvent).toHaveBeenCalledWith({
-      id: 'new-review', schemaVersion: 1, timestamp: now, type: 'cardReviewed',
+      id: 'new-review', schemaVersion: 2, parentIds: [], timestamp: now, type: 'cardReviewed',
       review: { id: 'new-review', schemaVersion: 1, cardId: 'x', timestamp: now, grade: 'easy' },
     })
   })
 
-  it('rejects missing cards, invalid grades, bad clock values and causal clock rollback without appending', async () => {
-    const services = setup(cardEvents('x'))
+  it('rejects missing cards, invalid grades, bad clock values and a clock before the card\'s last review without appending', async () => {
+    const services = setup([...cardEvents('x'), review('x', 'old', earlier)])
     services.storage.appendEvent = vi.fn(async () => {})
     await expect(gradeCard('missing', 'good', services)).rejects.toThrow()
     await expect(gradeCard('x', 'bad' as never, services)).rejects.toThrow()
     services.clock.now = vi.fn(() => 'invalid')
     await expect(gradeCard('x', 'good', services)).rejects.toThrow()
     services.clock.now = vi.fn(() => '2025-01-01T00:00:00.000Z')
-    await expect(gradeCard('x', 'good', services)).rejects.toThrow()
+    await expect(gradeCard('x', 'good', services)).rejects.toBeInstanceOf(ReviewClockError)
     expect(services.storage.appendEvent).not.toHaveBeenCalled()
   })
 
@@ -182,4 +183,41 @@ describe('gradeCard', () => {
     services.storage.appendEvent = vi.fn().mockRejectedValue(new Error('disk failed'))
     await expect(gradeCard('x', 'good', services)).rejects.toThrow('disk failed')
   })
+})
+it('filters counts and queues by target and card type without touching history', async () => {
+  const events = [...cardEvents('a'), review('a', 'review', earlier), ...makeNoteEvents({
+    note: { id: 'b' }, card: { id: 'b', type: 'production' }, noteEventId: 'n2', cardEventId: 'z2',
+  })]
+  const services = setup(events)
+  const preferences = { activeLanguages: ['fr'], enabledCardTypes: ['production'], strictness: 'strict', theme: 'dark' }
+  await services.storage.writeSettings({ preferences })
+  expect(await loadStudySnapshot(services)).toMatchObject({ dueNow: 0, newCards: 1, nextDue: null })
+  expect((await startSession(services)).map(card => card.id)).toEqual(['b'])
+  await services.storage.writeSettings({ preferences: { ...preferences, activeLanguages: ['de'] } })
+  expect(await loadStudySnapshot(services)).toMatchObject({ cards: [], hasStoredCards: true, dueNow: 0, newCards: 0 })
+  await services.storage.writeSettings({ preferences: null })
+  expect(await loadStudySnapshot(services)).toMatchObject({ dueNow: 1, newCards: 1 })
+  expect(await services.storage.readEvents()).toEqual(events)
+})
+
+it('buries until local midnight and resumes suspensions independently without touching reviews', async () => {
+  const events = [...cardEvents('a'), ...cardEvents('b').slice(1), ...cardEvents('c').slice(1), review('a', 'review', earlier)]
+  const services = setup(events)
+  const append = vi.spyOn(services.storage, 'appendEvent')
+  const midnight = new Date(2026, 0, 3)
+  services.clock.now.mockReturnValue(new Date(midnight.getTime() - 1).toISOString())
+  await changeCardVisibility('a', 'bury', services)
+  await changeCardVisibility('b', 'suspend', services)
+  await changeCardVisibility('c', 'suspend', services)
+  expect(await changeCardVisibility('b', 'bury', services)).toBe(false)
+  expect(await startSession(services)).toEqual([])
+  services.clock.now.mockReturnValue(midnight.toISOString())
+  expect(await loadStudySnapshot(services)).toMatchObject({ dueNow: 1, newCards: 0 })
+  await changeCardVisibility('b', 'resume', services)
+  const snapshot = await loadStudySnapshot(services)
+  expect(snapshot.newCards).toBe(1)
+  expect((await loadStats(services)).stats.maturity.newCards).toBe(2)
+  expect(snapshot.suspended.map(card => card.id)).toEqual(['c'])
+  expect(snapshot.reviews).toHaveLength(1)
+  expect(append).not.toHaveBeenCalled()
 })

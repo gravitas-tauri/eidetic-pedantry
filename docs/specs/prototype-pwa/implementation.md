@@ -1,6 +1,6 @@
 # Installing and updating the PWA
 
-[Behaviour](behaviour.md) · [Project structure](../../PROJECT_STRUCTURE.md)
+[Behaviour](behaviour.md) · [Layer boundaries](../../development/layer-boundaries.md)
 
 ## Hosting and build (J1)
 

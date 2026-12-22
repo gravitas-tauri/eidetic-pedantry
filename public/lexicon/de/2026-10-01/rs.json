@@ -1,0 +1,5 @@
+[
+{"id":"de:*rsch:noun:m","lemma":"*rsch","pos":"noun","gender":"m","forms":{"gen.sg":["*rsches","*rschs"],"pl":["*rsche"]},"tags":["strong"]},
+{"id":"de:*rschl*ch:noun:n","lemma":"*rschl*ch","pos":"noun","gender":"n","forms":{"gen.sg":["*rschl*ches","*rschl*chs"],"pl":["*rschl*cher"]},"tags":["strong"]},
+{"id":"de:RSS-Feed:noun:m","lemma":"RSS-Feed","pos":"noun","gender":"m","forms":{"acc.pl":["RSS-Feeds"],"acc.sg":["RSS-Feed"],"dat.pl":["RSS-Feeds"],"dat.sg":["RSS-Feed"],"gen.pl":["RSS-Feeds"],"gen.sg":["RSS-Feeds"],"nom.sg":["RSS-Feed"],"pl":["RSS-Feeds"]},"tags":["strong"]}
+]

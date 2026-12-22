@@ -1,10 +1,10 @@
 # Purge local data: functional specification
 
-Status: implemented. Issue: [#93](https://github.com/gravitas-tauri/eidetic-pedantry/issues/93). Design: [implementation](implementation.md).
+Status: current. Issues: [#111](https://github.com/gravitas-tauri/eidetic-pedantry/issues/111), [#93](https://github.com/gravitas-tauri/eidetic-pedantry/issues/93). Design: [implementation](implementation.md).
 
 ## Purpose
 
-A learner can remove the app's local data to recover from damaged data or start a fresh import. Purging is a deliberate exception to the append-only event log: it removes the whole local history rather than recording note deletions. It cannot be undone inside the app.
+A learner can remove the app's local data to recover from damaged data or start a fresh import. Purging is a deliberate exception to the append-only event log: it removes the whole local history, saved lexemes and lexicon checks rather than recording note deletions. It cannot be undone inside the app.
 
 Purging does not repair damaged backups, delete saved files, clear other sites' data, or remove data from another device. Sync and remote corruption recovery are out of scope. [Repair local data](../repair-local-data/behaviour.md) is a proposed alternative for readable damaged events. See [Back up data](../backup-data/behaviour.md), [Restore a backup](../restore-backup/behaviour.md) and [Import notes](../note-importing/behaviour.md).
 
@@ -35,7 +35,7 @@ flowchart TD
 2. **App** shows "Purge local data" and "This permanently removes all notes, cards, review history and settings on this device. This cannot be undone in the app. Saved backup and note files are not removed." It offers **Back up data**, **Cancel** and **Purge local data**. It does not read or count the data before allowing confirmation.
 3. **Person** selects **Purge local data** to confirm.
 4. **App** disables the controls, hides the tabs, shows "Removing local data…" and removes the [local data](#scope) as one operation. It opens fresh empty storage.
-5. **App** moves focus to "Local data removed from this device." It offers **Study**, **Import notes** and **Restore backup**.
+5. **App** moves focus to "Local data removed from this device." Below the message, it offers three separate links with space between them. Tab moves through **Study**, **Import notes** and **Restore backup** in that order. The links wrap to fit narrow screens.
 6. **Person** selects **Import notes**.
 
 **End.** The import page opens with no notes, cards, history or saved settings on this device. The previously saved files are unchanged.
@@ -120,4 +120,4 @@ The confirmation applies to the whole local data set at the instant of removal, 
 | 9 | E6 | Removal succeeds but reopening fails: report removal separately from the opening failure. |
 | 10 | J1 with empty storage | The same warning and confirmation lead to an empty usable app. |
 | 11 | J1 with another current window | Data committed before removal is included; the other window must reload before further work. |
-| 12 | J1 and E1–E6 | Keyboard operation, focus and announcements work offline on phone and desktop. |
+| 12 | J1 and E1–E6 | Keyboard operation, focus and announcements work offline on phone and desktop. At 320 CSS pixels wide, all three completion links remain visible without overlap or horizontal scrolling. Each shows keyboard focus and opens its destination by keyboard or touch. |

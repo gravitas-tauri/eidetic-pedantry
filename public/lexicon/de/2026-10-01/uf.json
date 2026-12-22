@@ -1,0 +1,12 @@
+[
+{"id":"de:U-förmig:adj","lemma":"U-förmig","pos":"adj","forms":{"stem":["U-förmig"]},"tags":[]},
+{"id":"de:UFO:noun:n","lemma":"UFO","pos":"noun","gender":"n","forms":{"acc.pl":["UFOs","UFO"],"acc.sg":["UFO"],"dat.pl":["UFOs","UFO"],"dat.sg":["UFO"],"gen.pl":["UFOs","UFO"],"gen.sg":["UFOs","UFO"],"nom.sg":["UFO"],"pl":["UFOs","UFO"]},"tags":["strong"]},
+{"id":"de:Ufer:noun:n","lemma":"Ufer","pos":"noun","gender":"n","forms":{"acc.pl":["Ufer"],"acc.sg":["Ufer"],"dat.pl":["Ufern"],"dat.sg":["Ufer"],"gen.pl":["Ufer"],"gen.sg":["Ufers"],"nom.sg":["Ufer"],"pl":["Ufer"]},"tags":["strong"]},
+{"id":"de:Uferfiltrat:noun:n","lemma":"Uferfiltrat","pos":"noun","gender":"n","forms":{"acc.pl":["Uferfiltrate"],"acc.sg":["Uferfiltrat"],"dat.pl":["Uferfiltraten"],"dat.sg":["Uferfiltrat","Uferfiltrate"],"gen.pl":["Uferfiltrate"],"gen.sg":["Uferfiltrates","Uferfiltrats"],"nom.sg":["Uferfiltrat"],"pl":["Uferfiltrate"]},"tags":["strong"]},
+{"id":"de:Uferschwalbe:noun:f","lemma":"Uferschwalbe","pos":"noun","gender":"f","forms":{"acc.pl":["Uferschwalben"],"acc.sg":["Uferschwalbe"],"dat.pl":["Uferschwalben"],"dat.sg":["Uferschwalbe"],"gen.pl":["Uferschwalben"],"gen.sg":["Uferschwalbe"],"nom.sg":["Uferschwalbe"],"pl":["Uferschwalben"]},"tags":[]},
+{"id":"de:Uferweg:noun:m","lemma":"Uferweg","pos":"noun","gender":"m","forms":{"acc.pl":["Uferwege"],"acc.sg":["Uferweg"],"dat.pl":["Uferwegen"],"dat.sg":["Uferweg","Uferwege"],"gen.pl":["Uferwege"],"gen.sg":["Uferwegs","Uferweges"],"nom.sg":["Uferweg"],"pl":["Uferwege"]},"tags":["strong"]},
+{"id":"de:Ufo:noun:n","lemma":"Ufo","pos":"noun","gender":"n","forms":{"acc.pl":["Ufos"],"acc.sg":["Ufo"],"dat.pl":["Ufos"],"dat.sg":["Ufo"],"gen.pl":["Ufos"],"gen.sg":["Ufos","Ufo"],"nom.sg":["Ufo"],"pl":["Ufos"]},"tags":["strong"]},
+{"id":"de:Ufologe:noun:m","lemma":"Ufologe","pos":"noun","gender":"m","forms":{"acc.pl":["Ufologen"],"acc.sg":["Ufologen"],"dat.pl":["Ufologen"],"dat.sg":["Ufologen"],"gen.pl":["Ufologen"],"gen.sg":["Ufologen"],"nom.sg":["Ufologe"],"pl":["Ufologen"]},"tags":["weak"]},
+{"id":"de:Ufologie:noun:f","lemma":"Ufologie","pos":"noun","gender":"f","forms":{"acc.sg":["Ufologie"],"dat.sg":["Ufologie"],"gen.sg":["Ufologie"],"nom.sg":["Ufologie"]},"tags":[]},
+{"id":"de:ufologisch:adj","lemma":"ufologisch","pos":"adj","forms":{"strong.nom.m.sg":["ufologischer"]},"tags":[]}
+]

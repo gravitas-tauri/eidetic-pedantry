@@ -1,0 +1,6 @@
+[
+{"id":"de:Equifinalität:noun:f","lemma":"Equifinalität","pos":"noun","gender":"f","forms":{"acc.pl":["Equifinalitäten"],"acc.sg":["Equifinalität"],"dat.pl":["Equifinalitäten"],"dat.sg":["Equifinalität"],"gen.pl":["Equifinalitäten"],"gen.sg":["Equifinalität"],"nom.sg":["Equifinalität"],"pl":["Equifinalitäten"]},"tags":[]},
+{"id":"de:Equilibrium:noun:n","lemma":"Equilibrium","pos":"noun","gender":"n","forms":{"acc.sg":["Equilibrium"],"dat.sg":["Equilibrium"],"gen.sg":["Equilibrium"],"nom.sg":["Equilibrium"]},"tags":["strong"]},
+{"id":"de:Equipment:noun:n","lemma":"Equipment","pos":"noun","gender":"n","forms":{"acc.pl":["Equipments"],"acc.sg":["Equipment"],"dat.pl":["Equipments"],"dat.sg":["Equipment"],"gen.pl":["Equipments"],"gen.sg":["Equipments"],"nom.sg":["Equipment"],"pl":["Equipments"]},"tags":["strong"]},
+{"id":"de:equifinal:adj","lemma":"equifinal","pos":"adj","forms":{"stem":["equifinal"]},"tags":[]}
+]

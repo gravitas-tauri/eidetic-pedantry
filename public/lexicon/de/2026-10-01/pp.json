@@ -1,0 +1,5 @@
+[
+{"id":"de:PPS:noun:f","lemma":"PPS","pos":"noun","gender":"f","forms":{"gen.sg":["PPS"]},"tags":[]},
+{"id":"de:PPS:noun:n","lemma":"PPS","pos":"noun","gender":"n","forms":{"gen.sg":["PPS"],"pl":["PPSe"]},"tags":["strong"]},
+{"id":"de:p*ppen:verb","lemma":"p*ppen","pos":"verb","forms":{"imp.pres.2.pl":["p*ppt"],"imp.pres.2.sg":["p*pp","p*ppe"],"ind.pres.1.pl":["p*ppen"],"ind.pres.1.sg":["p*ppe"],"ind.pres.2.pl":["p*ppt"],"ind.pres.2.sg":["p*ppst"],"ind.pres.3.pl":["p*ppen"],"ind.pres.3.sg":["p*ppt"],"ind.pret.1.pl":["p*ppten"],"ind.pret.1.sg":["p*ppte"],"ind.pret.2.pl":["p*pptet"],"ind.pret.2.sg":["p*pptest"],"ind.pret.3.pl":["p*ppten"],"ind.pret.3.sg":["p*ppte"],"inf":["p*ppen"],"ptcp.past":["gep*ppt"],"ptcp.pres":["p*ppend"],"subj.i.1.pl":["p*ppen"],"subj.i.1.sg":["p*ppe"],"subj.i.2.pl":["p*ppet"],"subj.i.2.sg":["p*ppest"],"subj.i.3.pl":["p*ppen"],"subj.i.3.sg":["p*ppe"],"subj.ii.1.pl":["p*ppten"],"subj.ii.1.sg":["p*ppte"],"subj.ii.2.pl":["p*pptet"],"subj.ii.2.sg":["p*pptest"],"subj.ii.3.pl":["p*ppten"],"subj.ii.3.sg":["p*ppte"]},"tags":["aux:haben","weak"]}
+]

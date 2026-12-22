@@ -1,0 +1,4 @@
+[
+{"id":"de:DVD-Spieler:noun:m","lemma":"DVD-Spieler","pos":"noun","gender":"m","forms":{"acc.pl":["DVD-Spieler"],"acc.sg":["DVD-Spieler"],"dat.pl":["DVD-Spielern"],"dat.sg":["DVD-Spieler"],"gen.pl":["DVD-Spieler"],"gen.sg":["DVD-Spielers"],"nom.sg":["DVD-Spieler"],"pl":["DVD-Spieler"]},"tags":["strong"]},
+{"id":"de:DVD:noun:f","lemma":"DVD","pos":"noun","gender":"f","forms":{"acc.pl":["DVDs"],"acc.sg":["DVD"],"dat.pl":["DVDs"],"dat.sg":["DVD"],"gen.pl":["DVDs"],"gen.sg":["DVD"],"nom.sg":["DVD"],"pl":["DVDs"]},"tags":[]}
+]

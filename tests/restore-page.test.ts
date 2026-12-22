@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { makeDeckEvent, makeLexeme } from './fixtures'
+import { defaultPreferences } from '../src/core/preferences'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createApp, h, shallowRef } from 'vue'
 import { RouterView } from 'vue-router'
@@ -47,7 +49,7 @@ const backupFile = writeJsonBackup(backupEvents(5), { theme: 'light', goal: 20, 
 
 it('previews, restores once and reports the result (J1, E10)', async () => {
   const { container, storage } = await setup(localNotes, { theme: 'dark' })
-  expect(text(container)).toContain('It never removes or changes anything already here.')
+  expect(text(container)).toContain('It preserves your history and asks you to resolve conflicting settings.')
   expect(container.querySelector('label')!.textContent).toContain('Choose backup file')
   select(container, backupFile)
   await vi.waitFor(() => expect(text(container)).toContain('eidetic-pedantry-backup-2026-12-01.json · 16 events · 16 to add · 0 already on this device'))
@@ -65,6 +67,23 @@ it('previews, restores once and reports the result (J1, E10)', async () => {
   expect(container.querySelector('a[href$="/library"]')).not.toBeNull()
   expect(await storage.readNotes()).toHaveLength(8)
   expect(await storage.readSettings()).toEqual({ theme: 'dark', goal: 20, language: 'fr' })
+})
+
+it('previews and restores a saved lexeme when nothing else needs restoring', async () => {
+  const { container, storage } = await setup()
+  const saved = { lexeme: makeLexeme(), version: '2026-10-01', inLexicon: true }
+  select(container, writeJsonBackup([], {}, undefined, [saved]))
+
+  await vi.waitFor(() => expect(text(container)).toContain('1 saved lexeme to restore.'))
+  expect(document.activeElement?.textContent).toContain('1 saved lexeme to restore.')
+  expect(storage.readImportLexicon().saved.size).toBe(0)
+  const action = button(container, 'Restore 1 saved lexeme')!
+  expect(action.disabled).toBe(false)
+  action.click()
+
+  await vi.waitFor(() => expect(text(container)).toContain('Backup restored · 0 events added · 0 settings added · 1 saved lexeme restored'))
+  expect(document.activeElement?.textContent).toContain('1 saved lexeme restored')
+  expect(storage.readImportLexicon().saved.get(saved.lexeme.id)).toEqual(saved)
 })
 
 it('ignores a dismissed picker (E1)', async () => {
@@ -93,8 +112,8 @@ it('explains a file that is not a backup (E3)', async () => {
   await vi.waitFor(() => expect(text(container)).toContain('This file is not a backup this app can restore.The file is not valid JSON.'))
   expect(button(container, 'Copy details')).toBeUndefined()
   expect(document.activeElement!.textContent).toContain('not a backup')
-  select(container, '{"version":2,"events":[],"settings":{}}')
-  await vi.waitFor(() => expect(text(container)).toContain('Backup version 2 is not supported.'))
+  select(container, '{"version":3,"events":[],"settings":{}}')
+  await vi.waitFor(() => expect(text(container)).toContain('Backup version 3 is not supported.'))
   select(container, async () => new Uint8Array([0x7b, 0xff, 0x7d]).buffer)
   await vi.waitFor(() => expect(text(container)).toContain('The file is not valid JSON.'))
 })
@@ -278,4 +297,74 @@ it('ignores a check that completes after leaving (E11)', async () => {
   await new Promise(resolve => setTimeout(resolve))
   expect(error).not.toHaveBeenCalled()
   expect(write).not.toHaveBeenCalled()
+})
+
+it('previews and restores settings history alone without applying the archived choice', async () => {
+  const { container, storage } = await setup([], { theme: 'dark' })
+  const before = await storage.readSettingsHistory()
+  const history = { version: 1, records: [
+    { id: 'choice', kind: 'entry', timestamp: '2026-01-02T00:00:00.000Z', data: { theme: 'light' } },
+  ] } as const
+  select(container, writeJsonBackup([], {}, history))
+  await vi.waitFor(() => expect(document.activeElement!.textContent).toContain('1 settings history record to add'))
+  button(container, 'Restore 1 settings history record')!.click()
+  await vi.waitFor(() => expect(document.activeElement!.textContent).toContain('1 settings history record added'))
+  expect(await storage.readSettings()).toEqual({ theme: 'dark' })
+  expect(await storage.readSettingsHistory()).toEqual({ version: 1, records: [...before.records, ...history.records] })
+})
+
+it('requires a complete session choice before confirming and records the decision', async () => {
+  const { container, storage } = await setup([], { studySession: { size: 12, minimumNew: 2 } })
+  select(container, writeJsonBackup([], { studySession: { size: 20, minimumNew: 4 } }))
+  await vi.waitFor(() => expect(container.querySelectorAll('input[type=radio]')).toHaveLength(2))
+  expect(text(container)).toContain('Time unknown')
+  expect(text(container)).toContain('minimum new cards: 4')
+  expect(text(container)).toContain('minimum new cards: 2')
+  const action = button(container, 'Restore 1 settings history record')!
+  expect(action.disabled).toBe(true)
+  container.querySelector<HTMLInputElement>('input[type=radio]')!.click()
+  await vi.waitFor(() => expect(action.disabled).toBe(false))
+  action.click()
+  await vi.waitFor(() => expect(document.activeElement!.textContent).toContain('Backup restored'))
+  expect((await storage.readSettings()).studySession).toEqual({ size: 20, minimumNew: 4 })
+  expect((await storage.readSettingsHistory()).records.some(record => record.kind === 'decision')).toBe(true)
+})
+
+it('applies the restored theme immediately', async () => {
+  const { container } = await setup()
+  const previous = document.documentElement.dataset.theme
+  try {
+    document.documentElement.dataset.theme = 'light'
+    const preferences = { ...defaultPreferences(), theme: 'dark' }
+    select(container, writeJsonBackup([], { preferences }))
+    await vi.waitFor(() => expect(button(container, 'Restore 1 setting')).toBeDefined())
+    button(container, 'Restore 1 setting')!.click()
+    await vi.waitFor(() => expect(text(container)).toContain('Backup restored'))
+    expect(document.documentElement.dataset.theme).toBe('dark')
+  } finally {
+    if (previous === undefined) delete document.documentElement.dataset.theme
+    else document.documentElement.dataset.theme = previous
+  }
+})
+
+it('shows setting additions alongside history when the restore button counts events', async () => {
+  const { container } = await setup()
+  const events = backupEvents(1)
+  select(container, writeJsonBackup(events, { studySession: { size: 12, minimumNew: 2 } }))
+  await vi.waitFor(() => expect(button(container, `Restore ${events.length} events`)).toBeDefined())
+  expect(text(container)).toContain('1 settings history record to add')
+  expect(text(container)).toContain('Settings: 1 to add')
+})
+
+it('previews deck deletion and name reuse even when the live count stays the same', async () => {
+  const original = makeDeckEvent({ id: 'travel', name: 'Travel' }, 'create')
+  const { container, storage } = await setup([original])
+  select(container, writeJsonBackup([
+    original,
+    { type: 'deckDeleted', id: 'delete', deckId: 'travel', timestamp: '2026-01-01T00:00:00.000Z', schemaVersion: 1 },
+    makeDeckEvent({ id: 'replacement', name: 'Travel' }, 'replace', '2026-01-02T00:00:00.000Z'),
+  ], {}))
+  await vi.waitFor(() => expect(document.activeElement!.textContent).toContain('1 deck deletion to add to history'))
+  expect(text(container)).toContain('Decks on this device: 1 now, 1 after restoring')
+  expect(await storage.readEvents()).toEqual([original])
 })

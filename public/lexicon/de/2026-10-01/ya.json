@@ -1,0 +1,7 @@
+[
+{"id":"de:Yacht:noun:f","lemma":"Yacht","pos":"noun","gender":"f","forms":{"acc.pl":["Yachten"],"acc.sg":["Yacht"],"dat.pl":["Yachten"],"dat.sg":["Yacht"],"gen.pl":["Yachten"],"gen.sg":["Yacht"],"nom.sg":["Yacht"],"pl":["Yachten"]},"tags":[]},
+{"id":"de:Yakbutter:noun:f","lemma":"Yakbutter","pos":"noun","gender":"f","forms":{"acc.sg":["Yakbutter"],"dat.sg":["Yakbutter"],"gen.sg":["Yakbutter"],"nom.sg":["Yakbutter"]},"tags":[]},
+{"id":"de:Yang:noun:n","lemma":"Yang","pos":"noun","gender":"n","forms":{"acc.sg":["Yang"],"dat.sg":["Yang"],"gen.sg":["Yangs","Yang"],"nom.sg":["Yang"]},"tags":["strong"]},
+{"id":"de:yahen:verb","lemma":"yahen","pos":"verb","forms":{"imp.pres.2.pl":["yaht"],"imp.pres.2.sg":["yah","yahe"],"ind.pres.1.pl":["yahen"],"ind.pres.1.sg":["yahe"],"ind.pres.2.pl":["yaht"],"ind.pres.2.sg":["yahst"],"ind.pres.3.pl":["yahen"],"ind.pres.3.sg":["yaht"],"ind.pret.1.pl":["yahten"],"ind.pret.1.sg":["yahte"],"ind.pret.2.pl":["yahtet"],"ind.pret.2.sg":["yahtest"],"ind.pret.3.pl":["yahten"],"ind.pret.3.sg":["yahte"],"inf":["yahen"],"ptcp.past":["geyaht"],"ptcp.pres":["yahend"],"subj.i.1.pl":["yahen"],"subj.i.1.sg":["yahe"],"subj.i.2.pl":["yahet"],"subj.i.2.sg":["yahest"],"subj.i.3.pl":["yahen"],"subj.i.3.sg":["yahe"],"subj.ii.1.pl":["yahten"],"subj.ii.1.sg":["yahte"],"subj.ii.2.pl":["yahtet"],"subj.ii.2.sg":["yahtest"],"subj.ii.3.pl":["yahten"],"subj.ii.3.sg":["yahte"]},"tags":["aux:haben","weak"]},
+{"id":"de:yarak:noun:m","lemma":"yarak","pos":"noun","gender":"m","forms":{"gen.sg":["yaraks"],"pl":["yaraks"]},"tags":[]}
+]

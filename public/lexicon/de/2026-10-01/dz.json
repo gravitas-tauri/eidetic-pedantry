@@ -1,0 +1,4 @@
+[
+{"id":"de:D-Zug-artig:adj","lemma":"D-Zug-artig","pos":"adj","forms":{"stem":["D-Zug-artig"]},"tags":[]},
+{"id":"de:D-Zug:noun:m","lemma":"D-Zug","pos":"noun","gender":"m","forms":{"acc.pl":["D-Züge"],"acc.sg":["D-Zug"],"dat.pl":["D-Zügen"],"dat.sg":["D-Zug","D-Zuge"],"gen.pl":["D-Züge"],"gen.sg":["D-Zuges","D-Zugs"],"nom.sg":["D-Zug"],"pl":["D-Züge"]},"tags":["strong"]}
+]

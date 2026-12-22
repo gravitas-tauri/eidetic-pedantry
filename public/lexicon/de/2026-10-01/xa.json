@@ -1,0 +1,7 @@
+[
+{"id":"de:Xanthin:noun:n","lemma":"Xanthin","pos":"noun","gender":"n","forms":{"acc.sg":["Xanthin"],"dat.sg":["Xanthin"],"gen.sg":["Xanthins"],"nom.sg":["Xanthin"]},"tags":["strong"]},
+{"id":"de:Xanthippe:noun:f","lemma":"Xanthippe","pos":"noun","gender":"f","forms":{"acc.pl":["Xanthippen"],"acc.sg":["Xanthippe"],"dat.pl":["Xanthippen"],"dat.sg":["Xanthippe"],"gen.pl":["Xanthippen"],"gen.sg":["Xanthippe"],"nom.sg":["Xanthippe"],"pl":["Xanthippen"]},"tags":[]},
+{"id":"de:Xanthogenat:noun:n","lemma":"Xanthogenat","pos":"noun","gender":"n","forms":{"acc.pl":["Xanthogenate"],"acc.sg":["Xanthogenat"],"dat.pl":["Xanthogenaten"],"dat.sg":["Xanthogenat"],"gen.pl":["Xanthogenate"],"gen.sg":["Xanthogenats"],"nom.sg":["Xanthogenat"],"pl":["Xanthogenate"]},"tags":["strong"]},
+{"id":"de:Xänorphika:noun:f","lemma":"Xänorphika","pos":"noun","gender":"f","forms":{"gen.sg":["Xänorphika"],"pl":["Xänorphikas","Xänorphiken"]},"tags":[]},
+{"id":"de:xanthochrom:adj","lemma":"xanthochrom","pos":"adj","forms":{"stem":["xanthochrom"]},"tags":[]}
+]

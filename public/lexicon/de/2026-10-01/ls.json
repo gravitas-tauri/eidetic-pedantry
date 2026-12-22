@@ -1,0 +1,5 @@
+[
+{"id":"de:LSBTIQ:adj","lemma":"LSBTIQ","pos":"adj","forms":{"strong.nom.m.sg":["LSBTIQer"]},"tags":[]},
+{"id":"de:LSD:noun:n","lemma":"LSD","pos":"noun","gender":"n","forms":{"acc.sg":["LSD"],"dat.sg":["LSD"],"gen.sg":["LSDs"],"nom.sg":["LSD"]},"tags":["strong"]},
+{"id":"de:LSJ:noun:n","lemma":"LSJ","pos":"noun","gender":"n","forms":{},"tags":[]}
+]

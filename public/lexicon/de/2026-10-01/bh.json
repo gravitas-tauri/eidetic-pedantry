@@ -1,0 +1,7 @@
+[
+{"id":"de:BH:noun:m","lemma":"BH","pos":"noun","gender":"m","forms":{"acc.pl":["BHs","BH"],"acc.sg":["BH"],"dat.pl":["BHs","BH"],"dat.sg":["BH"],"gen.pl":["BHs","BH"],"gen.sg":["BHs","BH"],"nom.sg":["BH"],"pl":["BHs","BH"]},"tags":["strong"]},
+{"id":"de:Bhutaner:noun:m","lemma":"Bhutaner","pos":"noun","gender":"m","forms":{"acc.pl":["Bhutaner"],"acc.sg":["Bhutaner"],"dat.pl":["Bhutanern"],"dat.sg":["Bhutaner"],"gen.pl":["Bhutaner"],"gen.sg":["Bhutaners"],"nom.sg":["Bhutaner"],"pl":["Bhutaner"]},"tags":["strong"]},
+{"id":"de:Bhutanerin:noun:f","lemma":"Bhutanerin","pos":"noun","gender":"f","forms":{"acc.pl":["Bhutanerinnen"],"acc.sg":["Bhutanerin"],"dat.pl":["Bhutanerinnen"],"dat.sg":["Bhutanerin"],"gen.pl":["Bhutanerinnen"],"gen.sg":["Bhutanerin"],"nom.sg":["Bhutanerin"],"pl":["Bhutanerinnen"]},"tags":[]},
+{"id":"de:bhd:adj","lemma":"bhd","pos":"adj","forms":{},"tags":[]},
+{"id":"de:bhutanisch:adj","lemma":"bhutanisch","pos":"adj","forms":{"stem":["bhutanisch"]},"tags":[]}
+]

@@ -1,0 +1,4 @@
+[
+{"id":"de:T:noun:n","lemma":"T","pos":"noun","gender":"n","forms":{"acc.pl":["T","Ts"],"acc.sg":["T"],"dat.pl":["T","Ts"],"dat.sg":["T"],"gen.pl":["T","Ts"],"gen.sg":["T"],"nom.sg":["T"],"pl":["T","Ts"]},"tags":["strong"]},
+{"id":"de:t:noun:n","lemma":"t","pos":"noun","gender":"n","forms":{"acc.pl":["t","ts"],"acc.sg":["t"],"dat.pl":["t","ts"],"dat.sg":["t"],"gen.pl":["t","ts"],"gen.sg":["t"],"nom.sg":["t"],"pl":["t","ts"]},"tags":["strong"]}
+]

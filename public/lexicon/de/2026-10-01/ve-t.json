@@ -1,0 +1,13 @@
+[
+{"id":"de:Veteran:noun:m","lemma":"Veteran","pos":"noun","gender":"m","forms":{"acc.pl":["Veteranen"],"acc.sg":["Veteranen"],"dat.pl":["Veteranen"],"dat.sg":["Veteranen"],"gen.pl":["Veteranen"],"gen.sg":["Veteranen"],"nom.sg":["Veteran"],"pl":["Veteranen"]},"tags":["weak"]},
+{"id":"de:Veterinär:noun:m","lemma":"Veterinär","pos":"noun","gender":"m","forms":{"acc.pl":["Veterinäre"],"acc.sg":["Veterinär"],"dat.pl":["Veterinären"],"dat.sg":["Veterinär"],"gen.pl":["Veterinäre"],"gen.sg":["Veterinärs"],"nom.sg":["Veterinär"],"pl":["Veterinäre"]},"tags":["strong"]},
+{"id":"de:Veterinärmedizin:noun:f","lemma":"Veterinärmedizin","pos":"noun","gender":"f","forms":{"acc.pl":["Veterinärmedizinen"],"acc.sg":["Veterinärmedizin"],"dat.pl":["Veterinärmedizinen"],"dat.sg":["Veterinärmedizin"],"gen.pl":["Veterinärmedizinen"],"gen.sg":["Veterinärmedizin"],"nom.sg":["Veterinärmedizin"],"pl":["Veterinärmedizinen"]},"tags":[]},
+{"id":"de:Veto:noun:n","lemma":"Veto","pos":"noun","gender":"n","forms":{"acc.pl":["Vetos"],"acc.sg":["Veto"],"dat.pl":["Vetos"],"dat.sg":["Veto"],"gen.pl":["Vetos"],"gen.sg":["Vetos"],"nom.sg":["Veto"],"pl":["Vetos"]},"tags":["strong"]},
+{"id":"de:Vettel:noun:f","lemma":"Vettel","pos":"noun","gender":"f","forms":{"acc.pl":["Vetteln"],"acc.sg":["Vettel"],"dat.pl":["Vetteln"],"dat.sg":["Vettel"],"gen.pl":["Vetteln"],"gen.sg":["Vettel"],"nom.sg":["Vettel"],"pl":["Vetteln"]},"tags":[]},
+{"id":"de:Vetter:noun:m","lemma":"Vetter","pos":"noun","gender":"m","forms":{"acc.pl":["Vettern"],"acc.sg":["Vetter"],"dat.pl":["Vettern"],"dat.sg":["Vetter"],"gen.pl":["Vettern"],"gen.sg":["Vetters"],"nom.sg":["Vetter"],"pl":["Vettern"]},"tags":["mixed"]},
+{"id":"de:Vetternehe:noun:f","lemma":"Vetternehe","pos":"noun","gender":"f","forms":{"acc.pl":["Vetternehen"],"acc.sg":["Vetternehe"],"dat.pl":["Vetternehen"],"dat.sg":["Vetternehe"],"gen.pl":["Vetternehen"],"gen.sg":["Vetternehe"],"nom.sg":["Vetternehe"],"pl":["Vetternehen"]},"tags":[]},
+{"id":"de:Vetternwirtschaft:noun:f","lemma":"Vetternwirtschaft","pos":"noun","gender":"f","forms":{"acc.sg":["Vetternwirtschaft"],"dat.sg":["Vetternwirtschaft"],"gen.sg":["Vetternwirtschaft"],"nom.sg":["Vetternwirtschaft"]},"tags":[]},
+{"id":"de:vet.-med.:adj","lemma":"vet.-med.","pos":"adj","forms":{},"tags":[]},
+{"id":"de:veterinär:adj","lemma":"veterinär","pos":"adj","forms":{"stem":["veterinär"]},"tags":[]},
+{"id":"de:veterinärmedizinisch:adj","lemma":"veterinärmedizinisch","pos":"adj","forms":{"stem":["veterinärmedizinisch"]},"tags":[]}
+]

@@ -1,0 +1,6 @@
+[
+{"id":"de:W14:adj","lemma":"W14","pos":"adj","forms":{},"tags":[]},
+{"id":"de:W:noun:n","lemma":"W","pos":"noun","gender":"n","forms":{"acc.pl":["W","Ws"],"acc.sg":["W"],"dat.pl":["W","Ws"],"dat.sg":["W"],"gen.pl":["W","Ws"],"gen.sg":["W"],"nom.sg":["W"],"pl":["W","Ws"]},"tags":["strong"]},
+{"id":"de:w.:adj","lemma":"w.","pos":"adj","forms":{},"tags":[]},
+{"id":"de:w:noun:n","lemma":"w","pos":"noun","gender":"n","forms":{"acc.pl":["w","ws"],"acc.sg":["w"],"dat.pl":["w","ws"],"dat.sg":["w"],"gen.pl":["w","ws"],"gen.sg":["w"],"nom.sg":["w"],"pl":["w","ws"]},"tags":["strong"]}
+]

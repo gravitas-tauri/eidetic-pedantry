@@ -9,7 +9,7 @@ A spec says how the app behaves. It always describes one state: the intended beh
 3. **State, not change.** Write what the app does, not what changed. No "now", "no longer", "previously", "changed to", "added in", and no changelog or "Changes" section. Git and the issues hold history.
 4. **Keep the reasoning that is still true.** Record decisions, trade-offs, justifications, compromises, deferred improvements and reasons for not doing something, where they apply: beside the rule or step, or under `Decisions`. When a change makes one stale, update or delete it. A reason for something that no longer holds is history.
 5. **Status.** `planned` means the code may not match yet. `current` means it matches. The pull request that makes them match sets `current`.
-6. **Bugs.** If the code differs from a clear spec, fix the code. If the spec was wrong or silent, fix the spec first.
+6. **Bugs.** When the code differs from a clear `current` spec, fix the code within the requested scope. If the spec was wrong or silent, fix the spec first. A `planned` spec can differ from the code without indicating a bug. Flag conflicting requirements before choosing between them.
 
 ## Layout
 
@@ -83,7 +83,7 @@ Use `flowchart TD`, with node IDs that are step or path IDs without dots (`J1s3`
 
 ## `implementation.md`
 
-Follow the layers in [PROJECT_STRUCTURE.md](../PROJECT_STRUCTURE.md). Include boundaries (what each layer gains and what does not change), design tied to journey and path IDs, cost and limits (see the [scheduling spec](scheduling/implementation.md)), the documents to update, and the tests that show each scenario holds. The same rules apply: current state, complete, no history.
+Follow the [layer boundaries](../development/layer-boundaries.md). Include boundaries (what each layer gains and what does not change), design tied to journey and path IDs, cost and limits (see the [scheduling spec](scheduling/implementation.md)), the documents to update, and the tests that show each scenario holds. The same rules apply: current state, complete, no history.
 
 ## Before you finish
 

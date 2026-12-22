@@ -1,0 +1,7 @@
+[
+{"id":"de:Aula:noun:f","lemma":"Aula","pos":"noun","gender":"f","forms":{"acc.pl":["Aulen","Aulas"],"acc.sg":["Aula"],"dat.pl":["Aulen","Aulas"],"dat.sg":["Aula"],"gen.pl":["Aulen","Aulas"],"gen.sg":["Aula"],"nom.sg":["Aula"],"pl":["Aulen","Aulas"]},"tags":[]},
+{"id":"de:Aulendorfer:adj","lemma":"Aulendorfer","pos":"adj","forms":{},"tags":[]},
+{"id":"de:Aulendorfer:noun:m","lemma":"Aulendorfer","pos":"noun","gender":"m","forms":{"acc.pl":["Aulendorfer"],"acc.sg":["Aulendorfer"],"dat.pl":["Aulendorfern"],"dat.sg":["Aulendorfer"],"gen.pl":["Aulendorfer"],"gen.sg":["Aulendorfers"],"nom.sg":["Aulendorfer"],"pl":["Aulendorfer"]},"tags":["strong"]},
+{"id":"de:Aulendorferin:noun:f","lemma":"Aulendorferin","pos":"noun","gender":"f","forms":{"acc.pl":["Aulendorferinnen"],"acc.sg":["Aulendorferin"],"dat.pl":["Aulendorferinnen"],"dat.sg":["Aulendorferin"],"gen.pl":["Aulendorferinnen"],"gen.sg":["Aulendorferin"],"nom.sg":["Aulendorferin"],"pl":["Aulendorferinnen"]},"tags":[]},
+{"id":"de:Aulos:noun:m","lemma":"Aulos","pos":"noun","gender":"m","forms":{"acc.pl":["Auloi","Aulen"],"acc.sg":["Aulos"],"dat.pl":["Auloi","Aulen"],"dat.sg":["Aulos"],"gen.pl":["Auloi","Aulen"],"gen.sg":["Aulos"],"nom.sg":["Aulos"],"pl":["Auloi","Aulen"]},"tags":["strong"]}
+]

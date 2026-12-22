@@ -1,0 +1,111 @@
+# Review comment log
+
+Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
+
+## 2026-12-22 · Filtered deletion lacks test coverage · Greptile P2 on #36
+
+**Verdict — Valid.** The filter test clears the search before any deletion. Existing deletion tests show every note, so the full list and visible rows have identical indexes.
+
+**Resolution.** Hide a leading note and leave two matches after the first match disappears. Check focus on the next visible Edit after deletion and after a conflicting edit removes the match on reload. Check focus on the count after deleting the only match.
+
+**Pre-PR check.** Run `npm test -- tests/note-list-page.test.ts`. Using the full list index in either deletion path should focus the wrong surviving row and fail its test.
+
+## 2026-12-22 · Deck retry lacks page tests · Greptile P2 on #35
+
+**Verdict — Valid.** The service test rejects missing destinations, but the page test only saves to available decks. Neither checks the selection or draft after deletion.
+
+**Resolution.** Delete the selected deck through storage while Add or Edit is open. Check that the page removes the stale choice, restores Default on Add or the original deck on Edit, and keeps the draft for a retry in another deck.
+
+**Pre-PR check.** Run `npm test -- tests/note-edit-page.test.ts`. Check that the failed save appends nothing and retry saves the content and tags once.
+
+## 2026-12-22 · Moving a note hides Study · Greptile P1 on #35
+
+**Verdict — Valid.** The editor can see a deck created after Study started. Saving replaces the session note but leaves its destination missing from the deck map, so the current card cannot resolve its sides.
+
+**Resolution.** Pass the destination from the editor with the saved note and update both session maps before returning to the card.
+
+**Pre-PR check.** Run `npm test -- tests/start-session.test.ts`. Create a matching deck after revealing a card, move the note, check answer focus, grade it and reveal the queued sibling.
+
+## 2026-12-22 · Forecast dates · Greptile P2 on #58
+
+**Forecast dates keep the old time zone**
+
+**Verdict — Valid.** CI in UTC failed the clock-change test for the same reason. The date formatter kept the zone in which the app loaded, while day boundaries used the current one. Counts were right but could appear under the previous date. The test passed locally because the development machine's zone hid the fault.
+
+**Resolution.** Create the formatter on each read. Add a test that moves the device to UTC+14, where a formatter kept from any zone further west gives the wrong date.
+
+**Pre-PR check.** For code that uses local dates, run its tests in UTC as well as the local zone, such as `TZ=UTC npm test -- tests/stats.test.ts`. Avoid keeping `Intl.DateTimeFormat` instances at module level.
+
+## 2026-12-22 · Restore saved lexemes · Greptile P2 on #101
+
+**Verdict — Valid.** The storage test checks the plan without opening Restore backup. It cannot detect a missing preview, action or success count.
+
+**Resolution.** Select a backup containing only a saved lexeme in the page test. Check focus, the count and the enabled restore button, then confirm and verify the saved copy and success message.
+
+**Pre-PR check.** Run `npm test -- tests/restore-page.test.ts` and verify that the page offers “Restore 1 saved lexeme” with zero events and settings to add.
+
+## 2026-12-22 · Deck recovery · Codex review of #108
+
+**Restore bypasses deck naming rules**
+
+**Verdict — Valid.** Three regression cases reproduced acceptance of a blank name, a different deck named “ DEFAULT ” before Default exists, and a rename of Default.
+
+**Resolution.** Validate live deck names after replay in preview and during the transactional recheck. Identify the visible change in the report without disclosing the deck name. Deleted decks still release their names.
+
+**Pre-PR check.** Run `npm test -- tests/deck-restore.test.ts`. Verify all three invalid names fail without writes and a replacement can reuse a retired name.
+
+## 2026-12-22 · Restore preview · Greptile P2 on #91
+
+**Setting additions are hidden**
+
+**Verdict — Valid.** The regression showed four events and one history record but omitted the one setting to add. The event count took precedence on the confirmation button.
+
+**Resolution.** Always show setting additions. Keep the device retention count conditional because merging history can change existing values.
+
+**Pre-PR check.** Run `npm test -- tests/restore-page.test.ts` and verify that a mixed backup shows all three counts before confirmation.
+
+## 2026-12-22 · Settings history · Codex review of #91
+
+**Verdict — Three valid findings.** Targeted tests reproduced all three failures before the fixes.
+
+- Migration assigned a random ID to a plain setting. Restoring the original file after a later edit prompted again. Use the same stable identity for both sources.
+- Three branches with two matching values presented three options. Group by canonical value, keep the latest representative and include every parent in the decision.
+- Restoring a dark theme left the document light. Refresh the theme after commit and handle read errors independently.
+
+**Pre-PR check.** Run `npm test -- tests/settings-history.test.ts tests/restore-page.test.ts`. Verify an old file adds nothing after migration, three branches offer two choices and the restored theme applies without reloading.
+
+## 2026-12-21 · German language pack · Greptile P1
+
+**Merging adjectives loses forms**
+
+**Verdict — Valid.** Compacting a complete adjective table before merging a second entry with the same ID removes regular forms from the input to the merge. An explicit variant then overrides the generated form during expansion. This violates the [merged entries rule](../specs/linking-notes-to-lexemes/behaviour.md#lexemes).
+
+**Evidence.** The regression test failed before the fix. A complete table for *groß* followed by a partial entry for *grosser* returned only *grosser* for the strong nominative masculine singular. The full dump comparison had passed because it did not exercise this combination.
+
+**Resolution.** Merge full entries first. Apply the language pack’s optional compaction step to the merged lexeme.
+
+**Pre-PR check.** For any compact representation, combine a complete record and a partial exception with the same ID in both orders. Expand the result and verify that both values survive in first-seen order. [German regression test](../../tests/german.test.ts) covers *großer* and *grosser*.
+
+## 2026-12-21 · German language pack · Greptile P2
+
+**Dropped forms go unreported**
+
+**Verdict — Valid.** German extraction returned an empty list of unmapped forms even when it could not assign a feature key. That prevented the updater from [reporting gaps in the mapping](../specs/linking-notes-to-lexemes/implementation.md).
+
+**Evidence.** Before the fix the updater emitted no warning for a fixture with four unsupported forms. The German extract dated 2026-10-01 produced 123,521 unmapped occurrences after the fix. This counts source occurrences, including repeated predicative forms, rather than distinct missing words.
+
+**Resolution.** Report each unsupported form by part of speech and sorted tags. Exclude metadata, deliberately skipped variants, compound constructions and forms marked archaic, obsolete or nonstandard. The generated German files remained byte-identical.
+
+**Pre-PR check.** Run a mixed fixture through the updater. Include supported forms, unsupported forms with reordered tags and deliberate omissions. Assert the warning total and grouped counts as well as the published output. See the [updater regression test](../../tests/lexicon-update.test.ts).
+
+## 2026-12-22 · [UC-35 Change settings](../specs/changing-settings/behaviour.md#e8-leave-during-a-save) · Greptile P2
+
+**Unfinished saves have no warning**
+
+**Verdict — Valid.** The Settings route guard covers in-app navigation. Closing the tab or reloading bypasses it and can interrupt a pending write.
+
+**Evidence.** Before the fix, all three [Settings regression cases](../../tests/settings-page.test.ts) allowed a cancelable unload event while the write was pending. [Deck management](../../src/modules/decks/DeckPage.vue) already requests a browser warning for pending writes.
+
+**Resolution.** [Settings](../../src/app/SettingsPage.vue) requests a browser warning only during the write. The listener is removed as soon as the write settles or the page unmounts. The browser decides whether to show the warning.
+
+**Pre-PR check.** Hold a write open and check both route navigation and a cancelable unload event. Verify that an unsaved draft and each completed outcome allow leaving.

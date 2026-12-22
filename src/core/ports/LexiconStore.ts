@@ -1,3 +1,4 @@
+import type { NoteGrammar } from '../grammar'
 import type { LinkEvent } from '../events'
 import type { CleanedText, Lexeme } from '../lexicon'
 
@@ -23,6 +24,7 @@ export interface LinkWrite {
   event: LinkEvent
   expectedId?: string
   targetText: string
+  grammar?: NoteGrammar
   version?: string
 }
 

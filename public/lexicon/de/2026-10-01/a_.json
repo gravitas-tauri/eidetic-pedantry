@@ -1,0 +1,6 @@
+[
+{"id":"de:A:noun:n","lemma":"A","pos":"noun","gender":"n","forms":{"acc.pl":["A","As"],"acc.sg":["A"],"dat.pl":["A","As"],"dat.sg":["A"],"gen.pl":["A","As"],"gen.sg":["A"],"nom.sg":["A"],"pl":["A","As"]},"tags":["strong"]},
+{"id":"de:a.:adj","lemma":"a.","pos":"adj","forms":{},"tags":[]},
+{"id":"de:Ä:noun:n","lemma":"Ä","pos":"noun","gender":"n","forms":{"acc.pl":["Ä","Äs"],"acc.sg":["Ä"],"dat.pl":["Ä","Äs"],"dat.sg":["Ä"],"gen.pl":["Ä","Äs"],"gen.sg":["Ä"],"nom.sg":["Ä"],"pl":["Ä","Äs"]},"tags":["strong"]},
+{"id":"de:ä:noun:n","lemma":"ä","pos":"noun","gender":"n","forms":{"acc.pl":["ä","äs"],"acc.sg":["ä"],"dat.pl":["ä","äs"],"dat.sg":["ä"],"gen.pl":["ä","äs"],"gen.sg":["ä"],"nom.sg":["ä"],"pl":["ä","äs"]},"tags":["strong"]}
+]

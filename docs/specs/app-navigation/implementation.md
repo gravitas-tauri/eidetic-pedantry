@@ -4,12 +4,12 @@ Status: current. Design for [#96](behaviour.md).
 
 ## Boundaries
 
-Follow the [project structure](../../PROJECT_STRUCTURE.md). This is a presentation change: no domain, storage or persisted-data change.
+Follow the [layer boundaries](../../development/layer-boundaries.md). This is a presentation change: no domain, storage or persisted-data change.
 
 | Layer | Responsibility | Unchanged |
 | --- | --- | --- |
 | `src/shared/ui` | Design tokens (`tokens.css`), element defaults and shared classes (`base.css`), decorative icons (`AppIcon.vue`) and the modal `ConfirmDialog.vue`. | – |
-| `src/app` | Routes grouped by area with their metadata (`router.ts`), the header and tabs (`AppHeader.vue`), header state shared with pages (`pageHeader.ts`), and the Study, Add note and Data pages. `App.vue` renders the frame, the storage error and the purge page. | Service creation, update prompt, purge coordination |
+| `src/app` | Routes grouped by area with their metadata (`router.ts`), the header and tabs (`AppHeader.vue`), header state shared with pages (`pageHeader.ts`), and the Study, Add note, Settings and Data pages. `App.vue` renders the frame, the storage error and the purge page. | Service creation, update prompt, purge coordination |
 | `src/modules` | Pages supply body content only. The note-edit module owns note deletion, including `DeleteNoteDialog.vue`, which its public index exports to the note list. | Feature behaviour, messages, conflict handling and navigation guards |
 | `src/core`, `src/infra` | – | Everything |
 

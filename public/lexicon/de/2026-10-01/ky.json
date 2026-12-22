@@ -1,0 +1,12 @@
+[
+{"id":"de:Kyanit:noun:m","lemma":"Kyanit","pos":"noun","gender":"m","forms":{"acc.pl":["Kyanite"],"acc.sg":["Kyanit"],"dat.pl":["Kyaniten"],"dat.sg":["Kyanit"],"gen.pl":["Kyanite"],"gen.sg":["Kyanits"],"nom.sg":["Kyanit"],"pl":["Kyanite"]},"tags":["strong"]},
+{"id":"de:Kybernetik:noun:f","lemma":"Kybernetik","pos":"noun","gender":"f","forms":{"acc.sg":["Kybernetik"],"dat.sg":["Kybernetik"],"gen.sg":["Kybernetik"],"nom.sg":["Kybernetik"]},"tags":[]},
+{"id":"de:Kyma:noun:n","lemma":"Kyma","pos":"noun","gender":"n","forms":{"acc.pl":["Kymas"],"acc.sg":["Kyma"],"dat.pl":["Kymas"],"dat.sg":["Kyma"],"gen.pl":["Kymas"],"gen.sg":["Kymas"],"nom.sg":["Kyma"],"pl":["Kymas"]},"tags":["strong"]},
+{"id":"de:Kymation:noun:n","lemma":"Kymation","pos":"noun","gender":"n","forms":{"acc.pl":["Kymatien","Kymations"],"acc.sg":["Kymation"],"dat.pl":["Kymatien","Kymations"],"dat.sg":["Kymation"],"gen.pl":["Kymatien","Kymations"],"gen.sg":["Kymations"],"nom.sg":["Kymation"],"pl":["Kymatien","Kymations"]},"tags":["strong"]},
+{"id":"de:Kyrisser:noun:m","lemma":"Kyrisser","pos":"noun","gender":"m","forms":{"gen.sg":["Kyrissers"],"pl":["Kyrisser"]},"tags":["strong"]},
+{"id":"de:kybernetisch:adj","lemma":"kybernetisch","pos":"adj","forms":{"stem":["kybernetisch"]},"tags":[]},
+{"id":"de:kymr.:adj","lemma":"kymr.","pos":"adj","forms":{},"tags":[]},
+{"id":"de:kymrisch:adj","lemma":"kymrisch","pos":"adj","forms":{"comp":["kymrischer"],"comp.stem":["kymrischer"],"stem":["kymrisch"],"sup":["am kymrischsten"],"sup.stem":["kymrischst"]},"tags":[]},
+{"id":"de:kynthisch:adj","lemma":"kynthisch","pos":"adj","forms":{"stem":["kynthisch"]},"tags":[]},
+{"id":"de:kyrillisch:adj","lemma":"kyrillisch","pos":"adj","forms":{"stem":["kyrillisch"]},"tags":[]}
+]

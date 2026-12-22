@@ -1,7 +1,8 @@
-import type { LexiconCheck, SavedLexeme } from '../ports/LexiconStore'
-import { reduceEvents } from '../events'
+import { orderingTime } from '../log'
+import type { LexiconStore, LexiconCheck, SavedLexeme } from '../ports/LexiconStore'
+import { reduceEvents, visibleParent } from '../events'
 import type { Event, LinkEvent } from '../events'
-import { DEFAULT_DECK_ID, samePair, validPair } from '../model'
+import { deckNameKey, DEFAULT_DECK_ID, samePair, validPair } from '../model'
 import type { Card, Deck, JsonValue, LanguagePair, Note } from '../model'
 import type { Scheduler } from '../scheduler'
 import type { RestoreExpectation, RestoreSource } from '../restore'
@@ -13,6 +14,31 @@ export interface ImportLexiconData {
 
 /** JSON-compatible user settings; their concrete fields are defined by consumers. */
 export type Settings = { readonly [key: string]: JsonValue }
+
+/** The backup envelope preserves these records without interpreting their payloads. */
+export interface SettingsHistoryRecord {
+  readonly id: string
+  readonly timestamp: string
+  readonly kind: 'entry' | 'decision'
+  readonly data: JsonValue
+}
+
+export interface SettingsHistory {
+  readonly version: 1
+  readonly records: readonly SettingsHistoryRecord[]
+}
+
+export type SettingUpdate =
+  | { key: `cardVisibility:${string}`, value: string }
+  | { key: 'studySession', value: JsonValue }
+  | { key: 'preferences', value: JsonValue, expected: JsonValue | undefined }
+
+export function updatedSettings(current: Settings, update: SettingUpdate): Settings | undefined {
+  // A stale session burying a card must never shorten a suspension.
+  if (current[update.key] === 'suspended' && update.key.startsWith('cardVisibility:') && update.value !== 'active') return undefined
+  if (update.key === 'preferences' && canonical(current.preferences) !== canonical(update.expected)) return undefined
+  return { ...current, [update.key]: update.value }
+}
 
 /** A separate record of a reset, not a word event or part of a backup. */
 export interface SettingsRecoveryEntry {
@@ -48,18 +74,27 @@ export function prepareSettingsRecovery(settings: Settings, log: readonly Settin
   return { id, timestamp, reason: 'invalid-study-session-settings', original: settings.studySession!, replacement }
 }
 
-function prepareNoteChange(log: readonly Event[], expected: Note, eventId: string, now: string, scheduler: Scheduler): string {
-  const current = reduceEvents(log, scheduler).notes.find(note => note.id === expected.id)
+function prepareNoteChange(log: readonly Event[], expected: Note, eventId: string, now: string, scheduler: Scheduler, destination?: string) {
+  const { notes, decks } = reduceEvents(log, scheduler)
+  const current = notes.find(note => note.id === expected.id)
   if (!current || canonical(current) !== canonical(expected)) throw new StaleNoteError()
-  return nextTimestamp(log, eventId, now)
+  if (destination && destination !== current.deckId) {
+    const source = decks.find(deck => deck.id === current.deckId)!
+    const target = decks.find(deck => deck.id === destination)
+    if (!target || !samePair(source, target)) throw new StaleDeckError()
+  }
+  return {
+    id: eventId, schemaVersion: 2 as const, timestamp: nextTimestamp(log, eventId, now),
+    reportedAt: now, parentIds: visibleParent(log, 'note', expected.id),
+  }
 }
 
 export function nextTimestamp(log: readonly Event[], eventId: string, now: string): string {
   if (!eventId || log.some(event => event.id === eventId)) throw new Error('Invalid or duplicate event ID')
-  if (typeof now !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(now) || !Number.isFinite(Date.parse(now)) || new Date(now).toISOString() !== now) throw new Error('Invalid current timestamp')
-  const latest = log.reduce((max, event) => event.timestamp > max ? event.timestamp : max, '')
-  if (latest >= now && latest === '9999-12-31T23:59:59.999Z') throw new Error('Cannot advance event timestamp')
-  return latest >= now ? new Date(Date.parse(latest) + 1).toISOString() : now
+  // These writers retain their existing whole-log ordering constraint.
+  const latest = log.reduce<Event | undefined>((max, event) =>
+    !max || event.timestamp > max.timestamp ? event : max, undefined)
+  return orderingTime(now, latest ? [latest] : [])
 }
 
 export type DeckCommand =
@@ -70,15 +105,18 @@ export type DeckCommand =
 export class StaleDeckError extends Error {}
 
 export function deckNameTaken(decks: readonly Deck[], name: string, except?: string) {
-  const key = name.trim().toLowerCase()
-  return key === 'default' || decks.some(deck => deck.id !== except && deck.name.trim().toLowerCase() === key)
+  const key = deckNameKey(name)
+  return key === 'default' || decks.some(deck => deck.id !== except && deckNameKey(deck.name) === key)
 }
 
 /** Recheck the visible snapshot and constraints inside the append transaction. */
 export function prepareDeckChange(log: readonly Event[], command: DeckCommand, id: string, now: string, scheduler: Scheduler): Event {
   const { decks, notes } = reduceEvents(log, scheduler)
-  const base = { id, schemaVersion: 1 as const, timestamp: nextTimestamp(log, id, now) }
   const original = command.kind === 'create' ? command.deck : command.expected
+  const base = {
+    id, schemaVersion: 2 as const, timestamp: nextTimestamp(log, id, now),
+    reportedAt: now, parentIds: visibleParent(log, 'deck', original.id),
+  }
   const current = decks.find(deck => deck.id === original.id)
   if (original.id === DEFAULT_DECK_ID) throw new StaleDeckError()
   if (command.kind === 'create') {
@@ -99,16 +137,16 @@ export function prepareDeckChange(log: readonly Event[], command: DeckCommand, i
 /** Prepare and validate an edit against a log held exclusively by the adapter. */
 export function prepareNoteEdit(log: readonly Event[], expected: Note, edited: Note, eventId: string, now: string, scheduler: Scheduler): Event {
   if (expected.id !== edited.id) throw new Error('Note IDs must match')
-  const timestamp = prepareNoteChange(log, expected, eventId, now, scheduler)
-  const event: Event = { id: eventId, schemaVersion: 1, timestamp, type: 'noteEdited', note: edited }
+  const base = prepareNoteChange(log, expected, eventId, now, scheduler, edited.deckId)
+  const event: Event = { ...base, type: 'noteEdited', note: edited }
   reduceEvents([...log, event], scheduler)
   return event
 }
 
 /** Prepare and validate a deletion against a log held exclusively by the adapter. */
 export function prepareNoteDeletion(log: readonly Event[], expected: Note, eventId: string, now: string, scheduler: Scheduler): Event {
-  const timestamp = prepareNoteChange(log, expected, eventId, now, scheduler)
-  const event: Event = { id: eventId, schemaVersion: 1, timestamp, type: 'noteDeleted', noteId: expected.id }
+  const base = prepareNoteChange(log, expected, eventId, now, scheduler)
+  const event: Event = { ...base, type: 'noteDeleted', noteId: expected.id }
   reduceEvents([...log, event], scheduler)
   return event
 }
@@ -120,11 +158,12 @@ export function prepareNoteDeletion(log: readonly Event[], expected: Note, event
  * Returned values and arguments must not share mutable state with storage.
  */
 export interface Storage {
+  readonly lexiconStore?: Pick<LexiconStore, 'savedLexemes'>
   /** Append an event atomically; reject invalid logs without changing storage. */
   appendEvent(event: Event): Promise<void>
   /** Append atomically. Capture supplies its expected pair and a provisional
    * deck creation as the first event, omitted when a matching deck exists. */
-  appendEvents(events: readonly Event[], capturePair?: LanguagePair, lexicon?: ImportLexiconData): Promise<void>
+  appendEvents(events: readonly Event[], capturePair?: CapturePair, lexicon?: ImportLexiconData): Promise<void>
   appendDeckChange(command: DeckCommand, eventId: string, now: string): Promise<void>
   /** Atomically append an edit if the complete current note matches expected. */
   appendNoteEdit(expected: Note, edited: Note, eventId: string, now: string): Promise<void>
@@ -144,6 +183,10 @@ export interface Storage {
   readCards(): Promise<readonly Card[]>
   /** Return empty settings until explicitly saved. */
   readSettings(): Promise<Settings>
+  readSettingsSnapshot?(): Promise<{ settings: Settings, settingsHistory: SettingsHistory }>
+  readSettingsHistory(): Promise<SettingsHistory>
+  /** Atomically update one key. False means the expected preferences are stale. */
+  updateSetting(update: SettingUpdate): Promise<boolean>
   /** Replace the complete settings object. */
   writeSettings(settings: Settings): Promise<void>
   /**
@@ -163,23 +206,32 @@ export interface PurgeableStorage extends Storage {
   purge(): Promise<void>
 }
 
+export type CapturePair = LanguagePair & { destination?: 'existing' | 'new' }
+
 export class DeckConflict extends Error {
   constructor(readonly deck: Deck) {
-    super('Languages must match the default deck')
+    super('Languages must match the selected deck')
   }
 }
 
 /** Recheck the capture snapshot under the adapter's exclusive write lock. */
-export function prepareAppend(log: readonly Event[], batch: readonly Event[], scheduler: Scheduler, pair?: LanguagePair) {
+export function prepareAppend(log: readonly Event[], batch: readonly Event[], scheduler: Scheduler, pair?: CapturePair) {
   let pending = batch
   if (pair) {
-    const deck = reduceEvents(log, scheduler).decks.find(item => item.id === DEFAULT_DECK_ID)
-    if (deck && !samePair(deck, pair)) throw new DeckConflict(deck)
     const creation = batch[0]
-    if (creation?.type !== 'deckChanged' || creation.deck.id !== DEFAULT_DECK_ID || !samePair(creation.deck, pair)) {
-      throw new Error('Expected a matching default deck')
+    if (creation?.type !== 'deckChanged' || !samePair(creation.deck, pair) ||
+        (!pair.destination && creation.deck.id !== DEFAULT_DECK_ID)) {
+      throw new Error('Expected a matching deck')
     }
-    if (deck) pending = batch.slice(1)
+    if (pair.destination === 'new') {
+      const checked = prepareDeckChange(log, { kind: 'create', deck: creation.deck }, creation.id, creation.timestamp, scheduler)
+      pending = [{ ...checked, timestamp: creation.timestamp }, ...batch.slice(1)]
+    } else {
+      const deck = reduceEvents(log, scheduler).decks.find(item => item.id === creation.deck.id)
+      if (!deck && pair.destination === 'existing') throw new StaleDeckError()
+      if (deck && !samePair(deck, pair)) throw new DeckConflict(deck)
+      if (deck) pending = batch.slice(1)
+    }
     const latest = log.reduce((max, event) => event.timestamp > max ? event.timestamp : max, '')
     if (pending.length && latest >= pending[0]!.timestamp) {
       if (latest === '9999-12-31T23:59:59.999Z') throw new Error('Cannot advance event timestamp')

@@ -1,0 +1,16 @@
+[
+{"id":"de:Kadaver:noun:m","lemma":"Kadaver","pos":"noun","gender":"m","forms":{"acc.pl":["Kadaver"],"acc.sg":["Kadaver"],"dat.pl":["Kadavern"],"dat.sg":["Kadaver"],"gen.pl":["Kadaver"],"gen.sg":["Kadavers"],"nom.sg":["Kadaver"],"pl":["Kadaver"]},"tags":["strong"]},
+{"id":"de:Kadavergehorsam:noun:m","lemma":"Kadavergehorsam","pos":"noun","gender":"m","forms":{"acc.sg":["Kadavergehorsam"],"dat.sg":["Kadavergehorsam"],"gen.sg":["Kadavergehorsams"],"nom.sg":["Kadavergehorsam"]},"tags":["strong"]},
+{"id":"de:Kadaverin:noun:n","lemma":"Kadaverin","pos":"noun","gender":"n","forms":{"acc.pl":["Kadaverine"],"acc.sg":["Kadaverin"],"dat.pl":["Kadaverinen"],"dat.sg":["Kadaverin"],"gen.pl":["Kadaverine"],"gen.sg":["Kadaverins"],"nom.sg":["Kadaverin"],"pl":["Kadaverine"]},"tags":["strong"]},
+{"id":"de:Kaddig:noun:m","lemma":"Kaddig","pos":"noun","gender":"m","forms":{"acc.sg":["Kaddig"],"dat.sg":["Kaddig"],"gen.sg":["Kaddigs"],"nom.sg":["Kaddig"]},"tags":["strong"]},
+{"id":"de:Kaddisch:noun:n","lemma":"Kaddisch","pos":"noun","gender":"n","forms":{"acc.sg":["Kaddisch"],"dat.sg":["Kaddisch"],"gen.sg":["Kaddischs"],"nom.sg":["Kaddisch"]},"tags":["strong"]},
+{"id":"de:Kadenz:noun:f","lemma":"Kadenz","pos":"noun","gender":"f","forms":{"acc.pl":["Kadenzen"],"acc.sg":["Kadenz"],"dat.pl":["Kadenzen"],"dat.sg":["Kadenz"],"gen.pl":["Kadenzen"],"gen.sg":["Kadenz"],"nom.sg":["Kadenz"],"pl":["Kadenzen"]},"tags":[]},
+{"id":"de:Kadett:noun:m","lemma":"Kadett","pos":"noun","gender":"m","forms":{"acc.pl":["Kadetten"],"acc.sg":["Kadetten"],"dat.pl":["Kadetten"],"dat.sg":["Kadetten"],"gen.pl":["Kadetten"],"gen.sg":["Kadetten"],"nom.sg":["Kadett"],"pl":["Kadetten"]},"tags":["weak"]},
+{"id":"de:Kadi:noun:m","lemma":"Kadi","pos":"noun","gender":"m","forms":{"acc.pl":["Kadis"],"acc.sg":["Kadi"],"dat.pl":["Kadis"],"dat.sg":["Kadi"],"gen.pl":["Kadis"],"gen.sg":["Kadis"],"nom.sg":["Kadi"],"pl":["Kadis"]},"tags":["strong"]},
+{"id":"de:Kadisch:noun:n","lemma":"Kadisch","pos":"noun","gender":"n","forms":{"acc.sg":["Kadisch"],"dat.sg":["Kadisch"],"gen.sg":["Kadischs"],"nom.sg":["Kadisch"]},"tags":["strong"]},
+{"id":"de:Kadmierung:noun:f","lemma":"Kadmierung","pos":"noun","gender":"f","forms":{"acc.pl":["Kadmierungen"],"acc.sg":["Kadmierung"],"dat.pl":["Kadmierungen"],"dat.sg":["Kadmierung"],"gen.pl":["Kadmierungen"],"gen.sg":["Kadmierung"],"nom.sg":["Kadmierung"],"pl":["Kadmierungen"]},"tags":[]},
+{"id":"de:Kadmium:noun:n","lemma":"Kadmium","pos":"noun","gender":"n","forms":{"acc.sg":["Kadmium"],"dat.sg":["Kadmium"],"gen.sg":["Kadmiums"],"nom.sg":["Kadmium"]},"tags":["strong"]},
+{"id":"de:Kaduzeus:noun:m","lemma":"Kaduzeus","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"de:kadscharisch:adj","lemma":"kadscharisch","pos":"adj","forms":{"comp":["kadscharischer"],"comp.stem":["kadscharischer"],"stem":["kadscharisch"],"sup":["am kadscharischsten"],"sup.stem":["kadscharischst"]},"tags":[]},
+{"id":"de:kaduk:adj","lemma":"kaduk","pos":"adj","forms":{"comp":["kaduker"],"comp.stem":["kaduker"],"stem":["kaduk"],"sup":["am kaduksten"],"sup.stem":["kadukst"]},"tags":[]}
+]

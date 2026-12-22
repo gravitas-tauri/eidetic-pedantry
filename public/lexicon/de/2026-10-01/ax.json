@@ -1,0 +1,14 @@
+[
+{"id":"de:Axiom:noun:n","lemma":"Axiom","pos":"noun","gender":"n","forms":{"acc.pl":["Axiome"],"acc.sg":["Axiom"],"dat.pl":["Axiomen"],"dat.sg":["Axiom"],"gen.pl":["Axiome"],"gen.sg":["Axioms"],"nom.sg":["Axiom"],"pl":["Axiome"]},"tags":["strong"]},
+{"id":"de:Axiomatik:noun:f","lemma":"Axiomatik","pos":"noun","gender":"f","forms":{"acc.pl":["Axiomatiken"],"acc.sg":["Axiomatik"],"dat.pl":["Axiomatiken"],"dat.sg":["Axiomatik"],"gen.pl":["Axiomatiken"],"gen.sg":["Axiomatik"],"nom.sg":["Axiomatik"],"pl":["Axiomatiken"]},"tags":[]},
+{"id":"de:Axolotl:noun:m","lemma":"Axolotl","pos":"noun","gender":"m","forms":{"acc.pl":["Axolotl"],"acc.sg":["Axolotl"],"dat.pl":["Axolotl"],"dat.sg":["Axolotl"],"gen.pl":["Axolotl"],"gen.sg":["Axolotls"],"nom.sg":["Axolotl"],"pl":["Axolotl"]},"tags":["strong"]},
+{"id":"de:Axon:noun:n","lemma":"Axon","pos":"noun","gender":"n","forms":{"acc.pl":["Axone","Axonen"],"acc.sg":["Axon"],"dat.pl":["Axonen"],"dat.sg":["Axon"],"gen.pl":["Axone","Axonen"],"gen.sg":["Axons"],"nom.sg":["Axon"],"pl":["Axone","Axonen"]},"tags":["mixed","strong"]},
+{"id":"de:Axt:noun:f","lemma":"Axt","pos":"noun","gender":"f","forms":{"acc.pl":["Äxte"],"acc.sg":["Axt"],"dat.pl":["Äxten"],"dat.sg":["Axt"],"gen.pl":["Äxte"],"gen.sg":["Axt"],"nom.sg":["Axt"],"pl":["Äxte"]},"tags":[]},
+{"id":"de:Axtfabrikation:noun:f","lemma":"Axtfabrikation","pos":"noun","gender":"f","forms":{"acc.pl":["Axtfabrikationen"],"acc.sg":["Axtfabrikation"],"dat.pl":["Axtfabrikationen"],"dat.sg":["Axtfabrikation"],"gen.pl":["Axtfabrikationen"],"gen.sg":["Axtfabrikation"],"nom.sg":["Axtfabrikation"],"pl":["Axtfabrikationen"]},"tags":[]},
+{"id":"de:Axtstiel:noun:m","lemma":"Axtstiel","pos":"noun","gender":"m","forms":{"acc.pl":["Axtstiele"],"acc.sg":["Axtstiel"],"dat.pl":["Axtstielen"],"dat.sg":["Axtstiel","Axtstiele"],"gen.pl":["Axtstiele"],"gen.sg":["Axtstiels","Axtstieles"],"nom.sg":["Axtstiel"],"pl":["Axtstiele"]},"tags":["strong"]},
+{"id":"de:axial:adj","lemma":"axial","pos":"adj","forms":{"stem":["axial"]},"tags":[]},
+{"id":"de:axillar:adj","lemma":"axillar","pos":"adj","forms":{"stem":["axillar"]},"tags":[]},
+{"id":"de:axiologisch:adj","lemma":"axiologisch","pos":"adj","forms":{"stem":["axiologisch"]},"tags":[]},
+{"id":"de:axiomatisch:adj","lemma":"axiomatisch","pos":"adj","forms":{"stem":["axiomatisch"]},"tags":[]},
+{"id":"de:axonometrisch:adj","lemma":"axonometrisch","pos":"adj","forms":{"stem":["axonometrisch"]},"tags":[]}
+]

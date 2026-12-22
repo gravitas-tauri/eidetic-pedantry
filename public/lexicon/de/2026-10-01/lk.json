@@ -1,0 +1,5 @@
+[
+{"id":"de:LKD:noun:m","lemma":"LKD","pos":"noun","gender":"m","forms":{"acc.pl":["LKD"],"acc.sg":["LKD"],"dat.pl":["LKD"],"dat.sg":["LKD"],"gen.pl":["LKD"],"gen.sg":["LKDs","LKD"],"nom.sg":["LKD"],"pl":["LKD"]},"tags":["strong"]},
+{"id":"de:LKW:noun:m","lemma":"LKW","pos":"noun","gender":"m","forms":{"acc.pl":["LKW","LKWs"],"acc.sg":["LKW"],"dat.pl":["LKW","LKWs"],"dat.sg":["LKW"],"gen.pl":["LKW","LKWs"],"gen.sg":["LKWs","LKW"],"nom.sg":["LKW"],"pl":["LKW","LKWs"]},"tags":["strong"]},
+{"id":"de:Lkw:noun:m","lemma":"Lkw","pos":"noun","gender":"m","forms":{"gen.sg":["Lkws","Lkw"],"pl":["Lkws","Lkw"]},"tags":["strong"]}
+]

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { cleanFrench } from '../src/core/grammar/fr/clean'
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -6,7 +7,7 @@ import { createApp, h, shallowRef } from 'vue'
 import { RouterView } from 'vue-router'
 import { router } from '../src/app/router'
 import { createServices, servicesKey } from '../src/app/providers'
-import { cleanFrench, rankCandidates } from '../src/core/lexicon'
+import { rankCandidates } from '../src/core/lexicon'
 import { readJsonBackup, writeJsonBackup } from '../src/infra/importExport/json'
 import { makeDeckEvent, makeLexeme, makeNoteEvents } from './fixtures'
 
@@ -76,12 +77,12 @@ it('links checked words offline, undoes either decision and skips without writin
   click('Undo')
   await see('Undone')
   await focus()
-  click('Not this word')
+  click('Stop suggesting links for this note')
   await see("Won't suggest")
   await focus()
   click('Undo')
   await see('Undone')
-  click('Skip')
+  click('Skip for now')
   await focus()
   click('Link')
   await see('1 linked, 1 skipped')
@@ -96,10 +97,24 @@ it('links checked words offline, undoes either decision and skips without writin
   expect((await storage.readLibrary()).links.has('m')).toBe(false)
 })
 
+it('offers a skipped note again on the next visit but keeps suggestions off for a declined note', async () => {
+  const { click, see, focus, root } = await setup()
+  click('Skip for now')
+  await see('2 of 2')
+  click('Stop suggesting links for this note')
+  await see('1 skipped, 1 declined')
+  click('Back to Library')
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'))
+  await router.push('/library/link-words')
+  await see('1 of 1')
+  await focus()
+  expect(root.textContent).toContain("l'oasis (f.)")
+})
+
 it('reopens a decline and changes or unlinks without editing the note', async () => {
   const { storage, root, see, click } = await setup()
-  click('Skip')
-  click('Not this word')
+  click('Skip for now')
+  click('Stop suggesting links for this note')
   await see('1 declined')
   await router.push('/library/m/edit')
   await see('Find a word')
@@ -121,7 +136,7 @@ it('keeps Check links accessible with no suggestions after removal', async () =>
   const { store, storage, see, click } = await setup()
   click('Link')
   await see('2 of 2')
-  click('Not this word')
+  click('Stop suggesting links for this note')
   await see('1 declined')
   await store.saveLexeme({ lexeme: oasis, version: '2027-01-01', inLexicon: false })
   click('Back to Library')
@@ -148,7 +163,7 @@ it('rolls back both stores on failure and refuses a stale decision', async () =>
   await storage.appendEvent({ type: 'noteLinkDeclined', schemaVersion: 1, id: 'other', noteId: 'n', timestamp: '2027-01-01T00:00:00.000Z' })
   click('Link')
   await see('changed in another window')
-  await see("You chose 'Not this word'")
+  await see('Suggestions are off for this note.')
   expect(await storage.readEvents()).toHaveLength(8)
   expect(await store.savedLexemes()).toEqual([])
 })
@@ -208,10 +223,19 @@ it('preserves the active choice and shows new matches after Skip', async () => {
   await see('1 of 1')
   expect(document.activeElement).toBe(radio)
   expect(radio.checked).toBe(true)
-  click('Skip')
+  click('Skip for now')
   await see('2 of 2')
   await see("l'oasis")
   await focus()
-  click('Skip')
+  click('Skip for now')
   await see('2 skipped')
+})
+
+it('rejects a stale choice when another window changes grammar without changing the text', async () => {
+  const { storage, click, see } = await setup()
+  const note = (await storage.readNotes()).find(item => item.id === 'n')!
+  await storage.appendNoteEdit(note, { ...note, grammar: { gender: 'f' } }, 'other', '2027-01-01T00:00:00.000Z')
+  click('Link')
+  await see('changed in another window')
+  expect((await storage.readLibrary()).links.size).toBe(0)
 })

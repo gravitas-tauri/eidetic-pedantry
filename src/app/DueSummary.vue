@@ -1,9 +1,15 @@
 <script setup lang="ts">
-import { inject, onMounted, onUnmounted, ref } from 'vue'
-import { reduceEvents } from '../core/events'
+import { inject, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { changeCardVisibility, loadStudySnapshot } from '../modules/study'
 import { servicesKey } from './providers'
 import { reportError } from '../shared/reportError'
 
+const emit = defineEmits<{ resumed: [] }>()
+const saving = ref(false)
+const feedback = ref('')
+const suspended = ref<{ id: string, label: string }[]>([])
+const listHeading = ref<HTMLElement>()
+const counts = ref<HTMLElement>()
 const services = inject(servicesKey)
 const dueCount = ref(0)
 const newCount = ref(0)
@@ -21,31 +27,16 @@ async function refresh() {
       // noinspection ExceptionCaughtLocallyJS
       throw new Error('Services unavailable')
     }
-    const { storage, scheduler, clock } = services.value
-    const state = reduceEvents(await storage.readEvents(), scheduler)
-    const now = new Date(clock.now()).getTime()
-    if (!Number.isFinite(now)) {
-      // noinspection ExceptionCaughtLocallyJS
-      throw new Error('Invalid current time')
-    }
-    const reviewed = new Set(state.reviews.map(review => review.cardId))
-    let dueTotal = 0
-    let newTotal = 0
-    for (const card of state.cards) {
-      if (!reviewed.has(card.id)) {
-        newTotal++
-        continue
-      }
-      const due = Date.parse(scheduler.dueDate(card.schedulingState))
-      if (!Number.isFinite(due)) {
-        // noinspection ExceptionCaughtLocallyJS
-        throw new Error('Invalid due date')
-      }
-      if (due <= now) dueTotal++
-    }
+    const snapshot = await loadStudySnapshot(services.value)
     if (current === request) {
-      dueCount.value = dueTotal
-      newCount.value = newTotal
+      const notes = new Map(snapshot.notes.map(note => [note.id, note]))
+      suspended.value = snapshot.suspended.map(card => {
+        const note = notes.get(card.noteId)!
+        const label = card.type === 'recognition' ? `${note.targetText} → ${note.meaning}` : `${note.meaning} → ${note.targetText}`
+        return { id: card.id, label }
+      })
+      dueCount.value = snapshot.dueNow
+      newCount.value = snapshot.newCards
     }
   } catch (cause) {
     reportError('Load due cards', cause)
@@ -53,6 +44,26 @@ async function refresh() {
   } finally {
     if (current === request) loading.value = false
   }
+}
+
+async function resume(id: string) {
+  if (!services?.value || saving.value) return
+  saving.value = true
+  feedback.value = 'Resuming…'
+  try {
+    await changeCardVisibility(id, 'resume', services.value)
+    emit('resumed')
+    feedback.value = 'Card resumed.'
+    await refresh()
+  } catch (cause) {
+    reportError('Resume card', cause)
+    feedback.value = 'Could not resume this card. Please try again.'
+  } finally {
+    saving.value = false
+  }
+  await nextTick()
+  const destination = listHeading.value ?? counts.value
+  destination?.focus()
 }
 
 function onVisibilityChange() {
@@ -70,11 +81,20 @@ onUnmounted(() => {
   clearInterval(timer)
 })
 
-defineExpose({ refresh })
+function refreshAfterCard() {
+  feedback.value = ''
+  return refresh()
+}
+
+defineExpose({ refresh: refreshAfterCard, saving })
 </script>
 
 <template>
-  <section aria-labelledby="due-heading">
+  <section
+    ref="counts"
+    tabindex="-1"
+    aria-labelledby="due-heading"
+  >
     <h2
       id="due-heading"
       class="visually-hidden"
@@ -105,6 +125,31 @@ defineExpose({ refresh })
       class="muted"
     >
       <span>{{ dueCount }} {{ dueCount === 1 ? 'card' : 'cards' }} due now</span> · <span>{{ newCount }} new {{ newCount === 1 ? 'card' : 'cards' }}</span>
+    </p>
+    <details v-if="suspended.length && !error">
+      <summary ref="listHeading">
+        Suspended cards ({{ suspended.length }})
+      </summary>
+      <p
+        v-for="card in suspended"
+        :key="card.id"
+      >
+        {{ card.label }}
+        <button
+          type="button"
+          :disabled="saving"
+          :aria-label="'Resume ' + card.label"
+          @click="resume(card.id)"
+        >
+          Resume
+        </button>
+      </p>
+    </details>
+    <p
+      v-if="feedback"
+      role="status"
+    >
+      {{ feedback }}
     </p>
   </section>
 </template>

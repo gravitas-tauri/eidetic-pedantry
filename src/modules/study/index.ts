@@ -1,8 +1,9 @@
-import { mergeEvents, reduceEvents } from '../../core/events'
-import type { Card, Deck, Grade, Note } from '../../core/model'
+import { mergeEvents, reduceEvents, reviewOrderingTime } from '../../core/events'
+import type { Card, Deck, Grade, Note, Review } from '../../core/model'
 import type { Clock } from '../../core/ports/Clock'
 import type { IdGenerator } from '../../core/ports/IdGenerator'
 import type { Scheduler } from '../../core/scheduler'
+import { defaultSession, studyCards } from '../../core/preferences'
 import { selectSession } from '../../core/selection'
 import type { SelectionCard, SessionSelection } from '../../core/selection'
 import type { Storage } from '../../core/storage'
@@ -14,7 +15,7 @@ export interface StudyServices {
   storage: Storage
 }
 
-export const DEFAULT_SESSION_SETTINGS: SessionSelection = { size: 10, minimumNew: 5 }
+export const DEFAULT_SESSION_SETTINGS: SessionSelection = defaultSession
 
 function validateSettings(settings: SessionSelection): void {
   if (!Number.isSafeInteger(settings.size) || settings.size < 1
@@ -45,15 +46,30 @@ export async function loadSessionSettings(services: StudyServices, onRecovery?: 
 
 export async function saveSessionSettings(settings: SessionSelection, services: StudyServices): Promise<void> {
   validateSettings(settings)
-  const existing = await services.storage.readSettings()
-  await services.storage.writeSettings({ ...existing, studySession: { size: settings.size, minimumNew: settings.minimumNew } })
+  await services.storage.updateSetting({ key: 'studySession', value: { size: settings.size, minimumNew: settings.minimumNew } })
+}
+
+export async function changeCardVisibility(cardId: string, action: 'bury' | 'suspend' | 'resume', services: StudyServices) {
+  const value = action === 'resume' ? 'active' : action === 'suspend' ? 'suspended' : nextMidnight(services.clock.now())
+  return services.storage.updateSetting({ key: `cardVisibility:${cardId}`, value })
+}
+
+function nextMidnight(now: string) {
+  const date = new Date(now)
+  date.setHours(24, 0, 0, 0)
+  return date.toISOString()
 }
 
 export interface StudySnapshot {
+  readonly matchingCards: readonly SelectionCard[]
+  readonly suspended: readonly Card[]
   readonly notes: readonly Note[]
   readonly decks: readonly Deck[]
   readonly cards: readonly SelectionCard[]
+  /** Active reviews of every stored card, in order of review time. */
+  readonly reviews: readonly Review[]
   readonly now: string
+  readonly hasStoredCards: boolean
   readonly dueNow: number
   readonly newCards: number
   readonly nextDue: string | null
@@ -66,7 +82,13 @@ export async function loadStudySnapshot(services: StudyServices): Promise<StudyS
   const now = services.clock.now()
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(now) || !Number.isFinite(Date.parse(now)) || new Date(now).toISOString() !== now) throw new Error('Invalid current timestamp')
   const reviewed = new Set(state.reviews.map(review => review.cardId))
-  const cards = state.cards.map(card => ({ card, isNew: !reviewed.has(card.id) }))
+  const settings = await services.storage.readSettings()
+  const matchingCards = studyCards(state.cards, state.notes, state.decks, settings.preferences).map(card => ({ card, isNew: !reviewed.has(card.id) }))
+  const suspended = state.cards.filter(card => settings[`cardVisibility:${card.id}`] === 'suspended')
+  const cards = matchingCards.filter(({ card }) => {
+    const value = settings[`cardVisibility:${card.id}`]
+    return value !== 'suspended' && !(typeof value === 'string' && Date.parse(value) > Date.parse(now))
+  })
   let dueNow = 0
   let newCards = 0
   let nextDue: string | null = null
@@ -77,7 +99,7 @@ export async function loadStudySnapshot(services: StudyServices): Promise<StudyS
     else if (date <= now) dueNow++
     else if (nextDue === null || date < nextDue) nextDue = date
   }
-  return { cards, notes: state.notes, decks: state.decks, now, dueNow, newCards, nextDue }
+  return { cards, matchingCards, suspended, reviews: state.reviews, hasStoredCards: state.cards.length > 0, notes: state.notes, decks: state.decks, now, dueNow, newCards, nextDue }
 }
 
 /** Prepare a fixed queue from a fresh snapshot. */
@@ -88,19 +110,27 @@ export async function startSession(services: StudyServices, settings?: SessionSe
   return selectSession(snapshot.cards, services.scheduler, snapshot.now, selectedSettings, random)
 }
 
+/** The device clock is earlier than this card's last review, so no interval can be calculated. */
+export class ReviewClockError extends Error {
+  constructor() {
+    super('Review precedes the card\'s last review')
+    this.name = 'ReviewClockError'
+  }
+}
+
 /** Record a grade using the current event projection and actual review time. */
 export async function gradeCard(cardId: string, grade: Grade, services: StudyServices): Promise<void> {
   if (!['again', 'hard', 'good', 'easy'].includes(grade)) throw new Error('Invalid grade')
   const events = mergeEvents(await services.storage.readEvents(), [])
-  const card = reduceEvents(events, services.scheduler).cards.find(item => item.id === cardId)
+  const { cards, reviews } = reduceEvents(events, services.scheduler)
+  const card = cards.find(item => item.id === cardId)
   if (!card) throw new Error('Card does not exist')
   const timestamp = services.clock.now()
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(timestamp) || !Number.isFinite(Date.parse(timestamp)) || new Date(timestamp).toISOString() !== timestamp) throw new Error('Invalid current timestamp')
   const id = services.ids.generate()
   if (!id || events.some(event => event.id === id)) throw new Error('Invalid or duplicate event ID')
-  const latest = events[events.length - 1]
-  if (latest && (latest.timestamp > timestamp || (latest.timestamp === timestamp && latest.id >= id))) throw new Error('Review time does not preserve event order')
-  await services.storage.appendEvent({ id, schemaVersion: 1, timestamp, type: 'cardReviewed', review: {
+  if (reviews.some(review => review.cardId === cardId && review.timestamp > timestamp)) throw new ReviewClockError()
+  await services.storage.appendEvent({ id, schemaVersion: 2, parentIds: [], timestamp: reviewOrderingTime(events, card, timestamp), type: 'cardReviewed', review: {
     id, schemaVersion: 1, cardId, timestamp, grade,
   } })
 }

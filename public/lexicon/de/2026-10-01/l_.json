@@ -1,0 +1,7 @@
+[
+{"id":"de:L:noun:m","lemma":"L","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"de:L:noun:n","lemma":"L","pos":"noun","gender":"n","forms":{"acc.pl":["L","Ls"],"acc.sg":["L"],"dat.pl":["L","Ls"],"dat.sg":["L"],"gen.pl":["L","Ls"],"gen.sg":["L"],"nom.sg":["L"],"pl":["L","Ls"]},"tags":["strong"]},
+{"id":"de:l.:adj","lemma":"l.","pos":"adj","forms":{},"tags":[]},
+{"id":"de:l.:verb","lemma":"l.","pos":"verb","forms":{},"tags":[]},
+{"id":"de:l:noun:n","lemma":"l","pos":"noun","gender":"n","forms":{"acc.pl":["l","ls"],"acc.sg":["l"],"dat.pl":["l","ls"],"dat.sg":["l"],"gen.pl":["l","ls"],"gen.sg":["l"],"nom.sg":["l"],"pl":["l","ls"]},"tags":["strong"]}
+]

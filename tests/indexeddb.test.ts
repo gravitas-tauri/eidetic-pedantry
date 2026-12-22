@@ -143,7 +143,7 @@ describe('IndexedDB storage', () => {
   })
 
   it('rejects databases created with a newer schema without changing them', async () => {
-    const request = indexedDB.open('newer-schema', 3)
+    const request = indexedDB.open('newer-schema', 5)
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
       request.onupgradeneeded = () => request.result.createObjectStore('future')
       request.onsuccess = () => resolve(request.result)
@@ -156,8 +156,27 @@ describe('IndexedDB storage', () => {
       check.onsuccess = () => resolve(check.result)
       check.onerror = () => reject(check.error)
     })
-    expect(unchanged.version).toBe(3)
+    expect(unchanged.version).toBe(5)
     expect(unchanged.objectStoreNames.contains('future')).toBe(true)
     unchanged.close()
   })
+})
+it('initialises defaults once across windows and preserves the current session on repeated initialisation', async () => {
+  const first = await createIndexedDbStorage(scheduler, 'settings-install')
+  const second = await createIndexedDbStorage(scheduler, 'settings-install')
+  try {
+    await Promise.all([first.initializeSettings(), second.initializeSettings()])
+    const initial = await first.readSettingsHistory()
+    expect(initial.records).toHaveLength(5)
+    const value = { size: 25, minimumNew: 4 }
+    await second.updateSetting({ key: 'studySession', value })
+    await first.initializeSettings()
+    const history = await first.readSettingsHistory()
+    expect(history.records.slice(0, 5)).toEqual(initial.records)
+    expect(history.records).toHaveLength(6)
+    expect(await first.readSettings()).toEqual({ studySession: value })
+  } finally {
+    first.close()
+    second.close()
+  }
 })

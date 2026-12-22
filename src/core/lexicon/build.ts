@@ -1,5 +1,6 @@
 import { canonicalLexeme, mergeLexemes, type Lexeme, type PartOfSpeech } from './lexeme'
-import { lemmaKey } from './normalise'
+import { languagePack, nounFeatureKeys, type LanguagePack } from '../grammar'
+import { lemmaKey, lexiconFileName, normaliseLemma } from './normalise'
 
 /** Describes one published lexicon version. Written as `manifest.json`. */
 export interface LexiconManifest {
@@ -13,6 +14,24 @@ export interface LexiconManifest {
   split: string[]
   /** File name (without `.json`) to size in bytes. */
   files: Record<string, number>
+  /** Extra lemma files needed for a plural with a different file prefix. */
+  pluralFiles?: Record<string, string[]>
+}
+
+export function pluralFiles(lexemes: readonly Lexeme[], split: readonly string[], pack: LanguagePack) {
+  const keys = new Set(split)
+  const extra = new Map<string, Set<string>>()
+  for (const lexeme of lexemes) {
+    const file = lexiconFileName(lexeme.lemma, keys)
+    for (const form of pack.plurals(lexeme)) {
+      if (lexiconFileName(form, keys) === file) continue
+      const key = normaliseLemma(form)
+      if (!key) continue
+      if (!extra.has(key)) extra.set(key, new Set())
+      extra.get(key)!.add(file)
+    }
+  }
+  return Object.fromEntries([...extra].sort(([a], [b]) => compare(a, b)).map(([key, files]) => [key, [...files].sort(compare)]))
 }
 
 /** A file over this size is split by the lemma's third letter. */
@@ -33,7 +52,10 @@ export class LexiconBuilder {
 
   /** Every lexeme in canonical form, sorted by ID. */
   lexemes(): Lexeme[] {
-    return [...this.#lexemes.values()].map(canonicalLexeme).sort((a, b) => compare(a.id, b.id))
+    return [...this.#lexemes.values()].map(word => {
+      const pack = languagePack(word.id.split(':', 1)[0]!)
+      return canonicalLexeme(pack?.compact?.(word) ?? word)
+    }).sort((a, b) => compare(a.id, b.id))
   }
 }
 
@@ -105,6 +127,7 @@ export function serialiseManifest(manifest: LexiconManifest): string {
     licence: manifest.licence,
     counts: { noun: manifest.counts.noun, verb: manifest.counts.verb, adj: manifest.counts.adj },
     split: [...manifest.split].sort(compare),
+    ...(manifest.pluralFiles && Object.keys(manifest.pluralFiles).length && { pluralFiles: manifest.pluralFiles }),
     files: Object.fromEntries(Object.entries(manifest.files).sort(([a], [b]) => compare(a, b))),
   }
   return `${JSON.stringify(ordered, null, 2)}\n`
@@ -112,7 +135,7 @@ export function serialiseManifest(manifest: LexiconManifest): string {
 
 export interface LexiconChange {
   id: string
-  /** What differs, such as `gender`, `tags` or `forms.pl`. */
+  /** What differs, such as `tags` or `forms.pl`. */
   fields: string[]
 }
 
@@ -141,7 +164,7 @@ export function diffLexicons(before: readonly Lexeme[], after: readonly Lexeme[]
 
 function changedFields(a: Lexeme, b: Lexeme): string[] {
   const fields: string[] = []
-  if (a.gender !== b.gender) fields.push('gender')
+  for (const key of nounFeatureKeys) if (a[key] !== b[key]) fields.push(key)
   if (JSON.stringify(a.tags) !== JSON.stringify(b.tags)) fields.push('tags')
   const keys = [...new Set([...Object.keys(a.forms), ...Object.keys(b.forms)])].sort(compare)
   for (const key of keys) {

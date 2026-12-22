@@ -1,6 +1,6 @@
 # Note import: implementation notes
 
-Status: current for [UC-41 #102](https://github.com/gravitas-tauri/eidetic-pedantry/issues/102). Ordinary import covers [UC-05 #30](https://github.com/gravitas-tauri/eidetic-pedantry/issues/30). This is a companion to the [functional specification](behaviour.md).
+Status: current for [#116](https://github.com/gravitas-tauri/eidetic-pedantry/issues/116), [BUG-03 #106](https://github.com/gravitas-tauri/eidetic-pedantry/issues/106) and [UC-41 #102](https://github.com/gravitas-tauri/eidetic-pedantry/issues/102). Ordinary import covers [UC-05 #30](https://github.com/gravitas-tauri/eidetic-pedantry/issues/30). This is a companion to the [functional specification](behaviour.md).
 
 ## Boundaries
 
@@ -11,23 +11,23 @@ Status: current for [UC-41 #102](https://github.com/gravitas-tauri/eidetic-pedan
 | `src/modules/capture` | A batch function that saves many notes in one append |
 | `src/app` | The `#/data/import` route and the link from the Data page |
 | Core and storage adapters | Extend the atomic append contract to accept saved lexemes and completed checks alongside events. Keep the existing capture path for ordinary imports. |
-| Lexicon | Reuse the [lookup port, cleaning, ranking and stored check format](../linking-notes-to-lexemes/implementation.md). No changes to the file codec, scheduling or restore. |
+| Lexicon | Reuse the [lookup port, cleaning, ranking and stored check format](../linking-notes-to-lexemes/implementation.md). Pass note grammar through planning, checks and atomic capture. |
 
 ## Reading a file
 
 - `decodeNoteFile(bytes)` looks for a UTF-8 or UTF-16 byte order mark, decodes with `TextDecoder` in fatal mode, strips the mark, and rejects text containing NUL, which means an unmarked UTF-16 file.
 - `parseRows` in `csv.ts` is an exported parser accepting comma, tab or semicolon, with strict syntax and row-numbered errors. `writeNotes` and `readNotes` retain their signatures and the two-value `NoteDelimiter`.
 - `readNoteFile(text, delimiter?)` tries comma, tab and semicolon in order unless a delimiter is given. It returns the layout, delimiter, ignored columns and rows, each with its row number and either its fields or a problem reason.
-- For the app layout it calls `readNotes()` for structure and maps its errors to file errors, so the format is read in one place. Rows are then checked as content, not structure. That layout is recognised only with comma or tab.
-- For the Simple layout it matches headers ignoring case and spaces, pads short rows and marks long rows as problems.
+- For the app layout (v3 with grammar or v2 without) it calls `readNotes()` for structure and maps its errors to file errors, so the format is read in one place. Rows are then checked as content, not structure. That layout is recognised only with comma or tab.
+- For the Simple layout it matches headers ignoring case and spaces, resolves roles or two distinct languages against the supported codes and names, retains the language pair in column order, pads short rows and marks long rows as problems.
 
 ## Planning an import
 
 `planImport(rows, existingNotes, pair)` is pure, with no storage or clock:
 
-- It marks problem rows, then duplicate notes, using a `Set` keyed on the NFC-normalised, trimmed front and back, seeded from the existing notes.
+- It marks problem rows, then duplicate notes, using a `Set` keyed on the NFC-normalised, trimmed target text and meaning, seeded from the existing notes.
 - It returns the notes to add, the duplicate count and the problem list.
-- It is recalculated when the person changes either language, without re-reading the file.
+- For language headers, check the unordered pair against the deck before preview (E1). Use the first language as the initial target for a new deck. Orient the loaded rows and extract Simple target grammar through the language pack before duplicate detection and linking (J1, E3). It is recalculated when the person changes either language, without re-reading the file.
 
 The existing notes come from one `Storage.readLibrary()` call when the file is read.
 
@@ -42,9 +42,9 @@ The existing notes come from one `Storage.readLibrary()` call when the file is r
 
 `addNotes(inputs, services)` in `capture` saves a batch; `addNote` calls it with one input so that there is one event-building path:
 
-1. Build the provisional deck and each note and recognition card in file order. Assign sorted event IDs and copy tags from app rows.
+1. Build the provisional deck for Default, the selected ID or a fresh ID with the trimmed name and each note and recognition card in file order. Assign sorted event IDs and copy grammar and tags from planned rows.
 2. For J2, map results to the assigned note IDs. Emit `noteLinked` with `side: 'target'` and `via: 'import'` after each corresponding note and card. Collect saved lexemes by ID and versioned checks for every looked-up word so offline changes and confirmation work without another lookup.
-3. Call `appendEvents` once with the expected pair. The adapter replays the stored log under its write lock, reuses a matching deck and rejects a conflict.
+3. Call `appendEvents` once with the expected pair. The adapter replays the stored log under its write lock, checks the selected ID and pair, rejects missing existing decks and validates named creation with the deck command rules (J1, E3).
 4. Set a common timestamp later than the log maximum as needed. Validate by replaying the combined log before committing. Replay derives initial schedules. Commit events, saved lexemes and checks together in IndexedDB. Stage all three before publishing in memory. Preserve newer saved lexemes and roll back all writes on error.
 
 For N notes and L links the batch adds 2N + L events (and one for a new deck). Later reads replay them; see the [scheduling spec](../scheduling/implementation.md) on replay cost.
@@ -53,7 +53,7 @@ For N notes and L links the batch adds 2N + L events (and one for a new deck). L
 
 - Plain state: idle, reading, preview, file error, saving, saved, save error.
 - Keep the file's bytes in memory, so that changing the delimiter or recovering from a language conflict re-reads without the picker.
-- A language conflict reads the current deck, reruns `readNoteFile` and `planImport`, and returns to the preview.
+- A language conflict reads the current deck, reruns `readNoteFile` and `planImport`, and returns to the preview or E1 for a mismatched file.
 - Use a live region for reading, errors, the import preview and the result.
 - Reading and planning run on the main thread. If testing with 5,000 rows shows noticeable blocking, move them to a worker.
 
@@ -65,8 +65,8 @@ Keep [import behaviour](behaviour.md) and [linking J4](../linking-notes-to-lexem
 
 - **Decoding:** UTF-8, with and without a mark; UTF-16 of both byte orders; invalid UTF-8; NUL.
 - **Parsing:** each delimiter; quoting, line breaks and doubled quotes; LF and CRLF; bare carriage return; unterminated and stray quotes with the right row number.
-- **Layouts:** header matching by case and space; missing and repeated columns; short and long rows; a `writeNotes` file in both delimiters; each kind of structural fault in an app file.
+- **Layouts (17–19):** role and language orders, codes and names, alias collisions, mixed headers, deck mismatch, swap, cancellation and save; header matching by case and space; missing and repeated columns; short and long rows; a `writeNotes` file in both delimiters; each kind of structural fault in an app file.
 - **Planning:** valid, problem and duplicate precedence; NFC; first row wins; existing notes; language changes.
-- **Saving:** one `appendEvents` call; file order; each note before its card; atomic failure; deck language conflict; new IDs; tags kept. Run the same tests on the memory adapter and on concurrent IndexedDB connections.
+- **Saving:** destination switching, scoped duplicates, deleted decks and concurrent name collisions (8a–8b); one `appendEvents` call; file order; each note before its card; atomic failure; deck language conflict; new IDs; tags kept. Run the same tests on the memory adapter and on concurrent IndexedDB connections.
 - **Page:** each state, keyboard use, announcements, and recovery after a conflict.
 - **Size:** a 5,000-row file in a real browser or `fake-indexeddb`, checking the time taken and that the main thread stays responsive.

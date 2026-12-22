@@ -1,0 +1,7 @@
+[
+{"id":"de:Auxiliarverb:noun:n","lemma":"Auxiliarverb","pos":"noun","gender":"n","forms":{"acc.pl":["Auxiliarverben"],"acc.sg":["Auxiliarverb"],"dat.pl":["Auxiliarverben"],"dat.sg":["Auxiliarverb","Auxiliarverbe"],"gen.pl":["Auxiliarverben"],"gen.sg":["Auxiliarverbes","Auxiliarverbs"],"nom.sg":["Auxiliarverb"],"pl":["Auxiliarverben"]},"tags":["mixed"]},
+{"id":"de:auxiliar:adj","lemma":"auxiliar","pos":"adj","forms":{"stem":["auxiliar"]},"tags":[]},
+{"id":"de:auxochrom:adj","lemma":"auxochrom","pos":"adj","forms":{"stem":["auxochrom"]},"tags":[]},
+{"id":"de:auxoheterotroph:adj","lemma":"auxoheterotroph","pos":"adj","forms":{"stem":["auxoheterotroph"]},"tags":[]},
+{"id":"de:auxotroph:adj","lemma":"auxotroph","pos":"adj","forms":{"stem":["auxotroph"]},"tags":[]}
+]

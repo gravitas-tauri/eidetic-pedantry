@@ -5,11 +5,29 @@ import { checkBackup, count, decodeBackup, describeFormatProblem, describeProble
 import type { BackupReader, ProblemText, RestoreServices } from './index'
 import { expectationOf, StaleRestoreError } from '../../core/restore'
 import type { RestorePlan, RestoreProblem, RestoreSource } from '../../core/restore'
+import { validPreferences } from '../../core/preferences'
 import { reportError } from '../../shared/reportError'
 
 const props = defineProps<{ services: RestoreServices; read: BackupReader }>()
 
 type State = 'idle' | 'checking' | 'preview' | 'nothing' | 'problem' | 'failed' | 'writing' | 'restored'
+const settingNames: Record<string, string> = {
+  activeLanguages: 'Active languages',
+  enabledCardTypes: 'Card types',
+  studySession: 'Study session',
+  theme: 'Theme',
+  strictness: 'Strictness',
+}
+
+function describeValue(value: unknown) {
+  if (value && typeof value === 'object' && 'size' in value && 'minimumNew' in value && Object.keys(value).length === 2) {
+    return `${value.size} cards · minimum new cards: ${value.minimumNew}`
+  }
+  if (Array.isArray(value)) return value.join(', ')
+  return typeof value === 'string' ? value : JSON.stringify(value)
+}
+
+const choices = ref<string[]>([])
 const state = ref<State>('idle')
 const fileName = ref('')
 const backup = shallowRef<RestoreSource | null>(null)
@@ -44,6 +62,13 @@ function show(next: State, text = '') {
   void focus()
 }
 
+function restoreCount(plan: RestorePlan) {
+  if (plan.events.length) return count(plan.events.length, 'event')
+  if (plan.settingKeys.length) return count(plan.settingKeys.length, 'setting')
+  if (!plan.history.length) return count(plan.savedLexemes.length, 'saved lexeme')
+  return count(plan.history.length, 'settings history record')
+}
+
 function showProblem(found: RestoreProblem) {
   if (found.kind === 'backup') reportError('Check backup', diagnoseBackupProblem(found))
   problem.value = describeProblem(found)
@@ -59,8 +84,9 @@ async function check(notice = '') {
     const result = await checkBackup(props.services, backup.value, lifetime.signal)
     if (!result) return
     if (!result.ok) return showProblem(result.problem)
+    choices.value = []
     plan.value = result.plan
-    if (!result.plan.events.length && !result.plan.settingKeys.length) {
+    if (!result.plan.events.length && !result.plan.settingKeys.length && !result.plan.history.length && !result.plan.savedLexemes.length) {
       backup.value = null
       return show('nothing')
     }
@@ -97,14 +123,26 @@ async function choose(event: Event) {
   await check()
 }
 
+// A failed refresh must never report a committed restore as a failed write.
+async function refreshTheme() {
+  try {
+    const { preferences } = await props.services.storage.readSettings()
+    if (!lifetime.signal.aborted && validPreferences(preferences)) document.documentElement.dataset.theme = preferences.theme
+  } catch (error) {
+    reportError('Refresh restored theme', error instanceof Error ? error.name : 'Unknown failure')
+    message.value = 'Could not apply the theme. Reload to try again.'
+  }
+}
+
 async function restore() {
   if (state.value !== 'preview' || !plan.value || !backup.value) return
   state.value = 'writing'
   message.value = ''
   try {
-    await props.services.storage.restoreBackup(backup.value, expectationOf(plan.value))
+    await props.services.storage.restoreBackup(backup.value, expectationOf(plan.value, [...choices.value]))
     backup.value = null
     show('restored')
+    await refreshTheme()
   } catch (error) {
     if (error instanceof StaleRestoreError) {
       await check('Data on this device changed while you were deciding. Check the new numbers and restore again.')
@@ -142,7 +180,7 @@ async function copyDetails() {
 
 <template>
   <p class="muted">
-    Restoring adds what is in the backup to this device. It never removes or changes anything already here.
+    Restoring adds what is in the backup to this device. It preserves your history and asks you to resolve conflicting settings.
   </p>
   <div aria-live="polite">
     <p
@@ -169,15 +207,46 @@ async function copyDetails() {
       <p>
         {{ fileName }} · {{ count(plan.events.length + plan.alreadyPresent, 'event') }} · {{ plan.events.length.toLocaleString('en-US') }} to add · {{ plan.alreadyPresent.toLocaleString('en-US') }} already on this device
       </p>
+      <p>Decks on this device: {{ plan.decksBefore.toLocaleString('en-US') }} now, {{ plan.decksAfter.toLocaleString('en-US') }} after restoring</p>
+      <p v-if="plan.deckDeletions">
+        {{ count(plan.deckDeletions, 'deck deletion') }} to add to history
+      </p>
       <p>Notes on this device: {{ plan.notesBefore.toLocaleString('en-US') }} now, {{ plan.notesAfter.toLocaleString('en-US') }} after restoring</p>
-      <p>Settings: {{ plan.settingKeys.length.toLocaleString('en-US') }} to add · {{ plan.keptSettings.toLocaleString('en-US') }} kept as set on this device</p>
+      <p>
+        Settings: {{ plan.settingKeys.length.toLocaleString('en-US') }} to add<span v-if="!plan.history.length"> · {{ plan.keptSettings.toLocaleString('en-US') }} kept as set on this device</span>
+      </p>
+      <p v-if="plan.savedLexemes.length">
+        {{ count(plan.savedLexemes.length, 'saved lexeme') }} to restore.
+      </p>
+      <p v-if="plan.history.length">
+        {{ count(plan.history.length, 'settings history record') }} to add.
+      </p>
+      <fieldset
+        v-for="(conflict, index) in plan.conflicts"
+        :key="conflict.key"
+        :disabled="state === 'writing'"
+      >
+        <legend>{{ settingNames[conflict.key] }} · Choose one to keep</legend>
+        <label
+          v-for="option in conflict.options"
+          :key="option.id"
+        >
+          <input
+            v-model="choices[index]"
+            type="radio"
+            :name="conflict.key"
+            :value="option.id"
+          >
+          {{ describeValue(option.value) }} · {{ option.reportedAt ?? 'Time unknown' }}
+        </label>
+      </fieldset>
       <button
         type="button"
         class="button-primary"
-        :disabled="state === 'writing'"
+        :disabled="state === 'writing' || plan.conflicts.some((_, index) => !choices[index])"
         @click="restore"
       >
-        Restore {{ plan.events.length ? count(plan.events.length, 'event') : count(plan.settingKeys.length, 'setting') }}
+        Restore {{ restoreCount(plan) }}
       </button>
       <button
         type="button"
@@ -195,7 +264,10 @@ async function copyDetails() {
         ref="focusTarget"
         tabindex="-1"
       >
-        Backup restored · {{ count(plan.events.length, 'event') }} added · {{ count(plan.settingKeys.length, 'setting') }} added · {{ count(plan.notesAfter, 'note') }} on this device
+        Backup restored · {{ count(plan.events.length, 'event') }} added · {{ count(plan.settingKeys.length, 'setting') }} added · <span v-if="plan.history.length">{{ count(plan.history.length, 'settings history record') }} added · </span><span v-if="plan.savedLexemes.length">{{ count(plan.savedLexemes.length, 'saved lexeme') }} restored · </span>{{ count(plan.notesAfter, 'note') }} on this device
+      </p>
+      <p v-if="message">
+        {{ message }}
       </p>
       <p><RouterLink :to="{ name: 'library' }">Library</RouterLink></p>
     </div>
@@ -262,5 +334,7 @@ async function copyDetails() {
 </template>
 
 <style scoped>
+fieldset { min-width: 0; }
+fieldset label { display: block; padding: .5rem 0; overflow-wrap: anywhere; }
 textarea { display: block; width: 100%; box-sizing: border-box; }
 </style>

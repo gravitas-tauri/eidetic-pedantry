@@ -1,0 +1,6 @@
+[
+{"id":"de:MP:noun:f","lemma":"MP","pos":"noun","gender":"f","forms":{"gen.sg":["MP"],"pl":["MPs","MP"]},"tags":[]},
+{"id":"de:MPU:noun:f","lemma":"MPU","pos":"noun","gender":"f","forms":{"acc.pl":["MPUs"],"acc.sg":["MPU"],"dat.pl":["MPUs"],"dat.sg":["MPU"],"gen.pl":["MPUs"],"gen.sg":["MPU"],"nom.sg":["MPU"],"pl":["MPUs"]},"tags":[]},
+{"id":"de:Mpox:noun:n","lemma":"Mpox","pos":"noun","gender":"n","forms":{"gen.sg":["Mpox"]},"tags":["strong"]},
+{"id":"de:mp.:adj","lemma":"mp.","pos":"adj","forms":{},"tags":[]}
+]

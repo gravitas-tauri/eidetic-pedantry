@@ -4,7 +4,7 @@ Status: current. Design for [#93](behaviour.md).
 
 ## Boundaries
 
-Follow the [project structure](../../PROJECT_STRUCTURE.md). The purge is an explicit whole-store administrative operation, not a series of domain events.
+Follow the [layer boundaries](../../development/layer-boundaries.md). The purge is an explicit whole-store administrative operation, not a series of domain events.
 
 | Layer | Responsibility | Unchanged |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ Follow the [project structure](../../PROJECT_STRUCTURE.md). The purge is an expl
 - **J1.1–J1.2, E1.** Make the recovery entry available in `App.vue` even when `createServices()` fails. The Data page links to the same confirmation. Respect the existing unsaved-note navigation guard. A backup cannot be promised from the startup error; show the specified explanation instead of navigating to a service-dependent route.
 - **J1.3–J1.4, E2–E4.** Provide a storage-adapter-level operation independent of `readEvents`, replay and normal service creation. Delete the local catalogue's IndexedDB database rather than clearing individual stores so malformed records and all present stores are removed atomically. A blocked deletion remains pending: `onblocked` is not a failure or cancellation, and the request must not be abandoned while reporting that nothing was removed. A failed deletion must not be reported as success.
 - **J1.4, E3, E5.** Close this window's connection before deletion. On `versionchange`, other app connections must close, invalidate services and in-memory session/page state, and require reload; stale operations must fail rather than reopening storage and writing old data. Block in-app navigation while the operation is pending. Closing the page cannot cancel a deletion already issued; never promise otherwise. Browser termination may leave either the complete old database or none.
-- **J1.5–J1.6, E6.** Distinguish deletion completion from reopening. Only after deletion completes, create fresh services; on reopen failure display E6, not E4. Reset the router and state so no old projections or unsaved data are reused. Announce progress, errors and completion, and focus the completion message.
+- **J1.5–J1.6, E6.** Distinguish deletion completion from reopening. Only after deletion completes, create fresh services; on reopen failure display E6, not E4. Reset the router and state so no old projections or unsaved data are reused. Announce progress, errors and completion, and focus the completion message. Group the completion links in a labelled navigation landmark using the shared wrapping action row and button styles.
 - **E4.** Report unexpected failures via `reportError` without logging stored content. A blocked request is an expected condition. Retry requires a fresh confirmation.
 - **Future sync.** Keep local purge separate from remote deletion. Defer resync, fresh catalogue identity, switching and orphan removal to the sync design.
 

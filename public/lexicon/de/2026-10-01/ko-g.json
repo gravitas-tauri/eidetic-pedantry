@@ -1,0 +1,10 @@
+[
+{"id":"de:Kogel:noun:f","lemma":"Kogel","pos":"noun","gender":"f","forms":{"acc.pl":["Kogeln"],"acc.sg":["Kogel"],"dat.pl":["Kogeln"],"dat.sg":["Kogel"],"gen.pl":["Kogeln"],"gen.sg":["Kogel"],"nom.sg":["Kogel"],"pl":["Kogeln"]},"tags":[]},
+{"id":"de:Kogel:noun:m","lemma":"Kogel","pos":"noun","gender":"m","forms":{"acc.pl":["Kogel"],"acc.sg":["Kogel"],"dat.pl":["Kogeln"],"dat.sg":["Kogel"],"gen.pl":["Kogel"],"gen.sg":["Kogels"],"nom.sg":["Kogel"],"pl":["Kogel"]},"tags":["strong"]},
+{"id":"de:Kogge:noun:f","lemma":"Kogge","pos":"noun","gender":"f","forms":{"acc.pl":["Koggen"],"acc.sg":["Kogge"],"dat.pl":["Koggen"],"dat.sg":["Kogge"],"gen.pl":["Koggen"],"gen.sg":["Kogge"],"nom.sg":["Kogge"],"pl":["Koggen"]},"tags":[]},
+{"id":"de:Kognak:noun:m","lemma":"Kognak","pos":"noun","gender":"m","forms":{"acc.pl":["Kognake","Kognaks"],"acc.sg":["Kognak"],"dat.pl":["Kognaken","Kognaks"],"dat.sg":["Kognak"],"gen.pl":["Kognake","Kognaks"],"gen.sg":["Kognaks"],"nom.sg":["Kognak"],"pl":["Kognake","Kognaks"]},"tags":["strong"]},
+{"id":"de:Kognition:noun:f","lemma":"Kognition","pos":"noun","gender":"f","forms":{"acc.pl":["Kognitionen"],"acc.sg":["Kognition"],"dat.pl":["Kognitionen"],"dat.sg":["Kognition"],"gen.pl":["Kognitionen"],"gen.sg":["Kognition"],"nom.sg":["Kognition"],"pl":["Kognitionen"]},"tags":[]},
+{"id":"de:Kognitionspsychologie:noun:f","lemma":"Kognitionspsychologie","pos":"noun","gender":"f","forms":{"acc.sg":["Kognitionspsychologie"],"dat.sg":["Kognitionspsychologie"],"gen.sg":["Kognitionspsychologie"],"nom.sg":["Kognitionspsychologie"]},"tags":[]},
+{"id":"de:Kognitionswissenschaft:noun:f","lemma":"Kognitionswissenschaft","pos":"noun","gender":"f","forms":{"acc.pl":["Kognitionswissenschaften"],"acc.sg":["Kognitionswissenschaft"],"dat.pl":["Kognitionswissenschaften"],"dat.sg":["Kognitionswissenschaft"],"gen.pl":["Kognitionswissenschaften"],"gen.sg":["Kognitionswissenschaft"],"nom.sg":["Kognitionswissenschaft"],"pl":["Kognitionswissenschaften"]},"tags":[]},
+{"id":"de:kognitiv:adj","lemma":"kognitiv","pos":"adj","forms":{"stem":["kognitiv"]},"tags":[]}
+]

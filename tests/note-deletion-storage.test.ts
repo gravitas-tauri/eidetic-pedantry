@@ -54,7 +54,7 @@ describe.each(['memory', 'indexeddb'] as const)('%s note deletion storage', kind
       expect(results.map(result => result.status)).toEqual(['fulfilled', 'rejected', 'rejected'])
       expect(results[1]).toMatchObject({ reason: expect.any(StaleNoteError) })
       expect(results[2]).toMatchObject({ reason: expect.any(StaleNoteError) })
-      expect(await second.readEvents()).toEqual([initialDeck, added, { id: 'delete', schemaVersion: 1, timestamp: '2026-01-01T12:00:00.001Z', type: 'noteDeleted', noteId: 'n' }])
+      expect(await second.readEvents()).toEqual([initialDeck, added, { id: 'delete', schemaVersion: 2, reportedAt: time, parentIds: ['add'], timestamp: '2026-01-01T12:00:00.001Z', type: 'noteDeleted', noteId: 'n' }])
     } finally { close() }
   })
 
@@ -101,7 +101,7 @@ describe.each(['memory', 'indexeddb'] as const)('%s note deletion storage', kind
       await first.appendEvents(original)
       await first.appendNoteDeletion(note, 'delete', time)
       const events = await first.readEvents()
-      expect(events).toEqual([...original, { id: 'delete', schemaVersion: 1, timestamp: '2026-02-01T00:00:00.002Z', type: 'noteDeleted', noteId: 'n' }])
+      expect(events).toEqual([...original, { id: 'delete', schemaVersion: 2, reportedAt: time, parentIds: ['add'], timestamp: '2026-02-01T00:00:00.002Z', type: 'noteDeleted', noteId: 'n' }])
       expect(await first.readNotes()).toEqual([unrelated.note])
       expect(await first.readCards()).toEqual([{ ...otherCard.card, schedulingState: scheduler.initialState(otherCard.timestamp) }])
       expect(reduceEvents(events, scheduler).reviews).toEqual([review.review])

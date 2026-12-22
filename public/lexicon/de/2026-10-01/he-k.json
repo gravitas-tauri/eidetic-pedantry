@@ -1,0 +1,11 @@
+[
+{"id":"de:Hekatombe:noun:f","lemma":"Hekatombe","pos":"noun","gender":"f","forms":{"acc.pl":["Hekatomben"],"acc.sg":["Hekatombe"],"dat.pl":["Hekatomben"],"dat.sg":["Hekatombe"],"gen.pl":["Hekatomben"],"gen.sg":["Hekatombe"],"nom.sg":["Hekatombe"],"pl":["Hekatomben"]},"tags":[]},
+{"id":"de:Hektar:noun:n","lemma":"Hektar","pos":"noun","gender":"n","forms":{"acc.pl":["Hektare"],"acc.sg":["Hektar"],"dat.pl":["Hektaren"],"dat.sg":["Hektar"],"gen.pl":["Hektare"],"gen.sg":["Hektars"],"nom.sg":["Hektar"],"pl":["Hektare"]},"tags":["strong"]},
+{"id":"de:Hektik:noun:f","lemma":"Hektik","pos":"noun","gender":"f","forms":{"acc.sg":["Hektik"],"dat.sg":["Hektik"],"gen.sg":["Hektik"],"nom.sg":["Hektik"]},"tags":[]},
+{"id":"de:Hektograf:noun:m","lemma":"Hektograf","pos":"noun","gender":"m","forms":{"acc.pl":["Hektografen"],"acc.sg":["Hektografen"],"dat.pl":["Hektografen"],"dat.sg":["Hektografen"],"gen.pl":["Hektografen"],"gen.sg":["Hektografen"],"nom.sg":["Hektograf"],"pl":["Hektografen"]},"tags":["weak"]},
+{"id":"de:Hektografie:noun:f","lemma":"Hektografie","pos":"noun","gender":"f","forms":{"acc.pl":["Hektografien"],"acc.sg":["Hektografie"],"dat.pl":["Hektografien"],"dat.sg":["Hektografie"],"gen.pl":["Hektografien"],"gen.sg":["Hektografie"],"nom.sg":["Hektografie"],"pl":["Hektografien"]},"tags":[]},
+{"id":"de:Hektograph:noun:m","lemma":"Hektograph","pos":"noun","gender":"m","forms":{"acc.pl":["Hektographen"],"acc.sg":["Hektographen"],"dat.pl":["Hektographen"],"dat.sg":["Hektographen"],"gen.pl":["Hektographen"],"gen.sg":["Hektographen"],"nom.sg":["Hektograph"],"pl":["Hektographen"]},"tags":["weak"]},
+{"id":"de:Hektographie:noun:f","lemma":"Hektographie","pos":"noun","gender":"f","forms":{"acc.pl":["Hektographien"],"acc.sg":["Hektographie"],"dat.pl":["Hektographien"],"dat.sg":["Hektographie"],"gen.pl":["Hektographien"],"gen.sg":["Hektographie"],"nom.sg":["Hektographie"],"pl":["Hektographien"]},"tags":[]},
+{"id":"de:Hektopascal:noun:n","lemma":"Hektopascal","pos":"noun","gender":"n","forms":{},"tags":[]},
+{"id":"de:hektisch:adj","lemma":"hektisch","pos":"adj","forms":{"comp":["hektischer"],"comp.stem":["hektischer"],"stem":["hektisch"],"sup":["am hektischsten"],"sup.stem":["hektischst"]},"tags":[]}
+]

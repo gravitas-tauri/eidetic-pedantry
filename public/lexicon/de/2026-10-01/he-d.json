@@ -1,0 +1,13 @@
+[
+{"id":"de:Heddinghausener:adj","lemma":"Heddinghausener","pos":"adj","forms":{},"tags":[]},
+{"id":"de:Heddinghausener:noun:m","lemma":"Heddinghausener","pos":"noun","gender":"m","forms":{"acc.pl":["Heddinghausener"],"acc.sg":["Heddinghausener"],"dat.pl":["Heddinghausenern"],"dat.sg":["Heddinghausener"],"gen.pl":["Heddinghausener"],"gen.sg":["Heddinghauseners"],"nom.sg":["Heddinghausener"],"pl":["Heddinghausener"]},"tags":["strong"]},
+{"id":"de:Hede:noun:f","lemma":"Hede","pos":"noun","gender":"f","forms":{"gen.sg":["Hede"]},"tags":[]},
+{"id":"de:Hederich:noun:m","lemma":"Hederich","pos":"noun","gender":"m","forms":{"acc.pl":["Hederiche"],"acc.sg":["Hederich"],"dat.pl":["Hederichen"],"dat.sg":["Hederich"],"gen.pl":["Hederiche"],"gen.sg":["Hederichs"],"nom.sg":["Hederich"],"pl":["Hederiche"]},"tags":["strong"]},
+{"id":"de:Hedgefonds:noun:m","lemma":"Hedgefonds","pos":"noun","gender":"m","forms":{"acc.pl":["Hedgefonds"],"acc.sg":["Hedgefonds"],"dat.pl":["Hedgefonds"],"dat.sg":["Hedgefonds"],"gen.pl":["Hedgefonds"],"gen.sg":["Hedgefonds"],"nom.sg":["Hedgefonds"],"pl":["Hedgefonds"]},"tags":["strong"]},
+{"id":"de:Hedging:noun:n","lemma":"Hedging","pos":"noun","gender":"n","forms":{"acc.sg":["Hedging"],"dat.sg":["Hedging"],"gen.sg":["Hedgings","Hedging"],"nom.sg":["Hedging"]},"tags":["strong"]},
+{"id":"de:Hedonik:noun:f","lemma":"Hedonik","pos":"noun","gender":"f","forms":{"acc.sg":["Hedonik"],"dat.sg":["Hedonik"],"gen.sg":["Hedonik"],"nom.sg":["Hedonik"]},"tags":[]},
+{"id":"de:Hedonismus:noun:m","lemma":"Hedonismus","pos":"noun","gender":"m","forms":{"acc.pl":["Hedonismen"],"acc.sg":["Hedonismus"],"dat.pl":["Hedonismen"],"dat.sg":["Hedonismus"],"gen.pl":["Hedonismen"],"gen.sg":["Hedonismus"],"nom.sg":["Hedonismus"],"pl":["Hedonismen"]},"tags":["strong"]},
+{"id":"de:Hedonist:noun:m","lemma":"Hedonist","pos":"noun","gender":"m","forms":{"acc.pl":["Hedonisten"],"acc.sg":["Hedonisten"],"dat.pl":["Hedonisten"],"dat.sg":["Hedonisten"],"gen.pl":["Hedonisten"],"gen.sg":["Hedonisten"],"nom.sg":["Hedonist"],"pl":["Hedonisten"]},"tags":["weak"]},
+{"id":"de:hedonisch:adj","lemma":"hedonisch","pos":"adj","forms":{"stem":["hedonisch"]},"tags":[]},
+{"id":"de:hedonistisch:adj","lemma":"hedonistisch","pos":"adj","forms":{"comp":["hedonistischer"],"comp.stem":["hedonistischer"],"stem":["hedonistisch"],"sup":["am hedonistischsten"],"sup.stem":["hedonistischst"]},"tags":[]}
+]

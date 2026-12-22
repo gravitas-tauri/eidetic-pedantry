@@ -1,14 +1,17 @@
-import { validLexemeId } from '../../core/lexicon'
+import type { SavedLexeme } from '../../core/ports/LexiconStore'
+import { validLexeme } from '../lexicon/validate'
+import { validGrammar, validLexemeId } from '../../core/lexicon'
 import type { Event } from '../../core/events'
 import { BackupFormatError } from '../../core/restore'
-import type { Settings } from '../../core/storage'
+import type { Settings, SettingsHistory } from '../../core/storage'
 
-/** Version 1 contains the complete event log in append order and user settings. */
-export interface JsonBackup {
-  readonly version: 1
+export type JsonBackup = {
   readonly events: readonly Event[]
   readonly settings: Settings
-}
+} & (
+  | { readonly version: 1 }
+  | { readonly version: 2; readonly savedLexemes?: readonly SavedLexeme[]; readonly settingsHistory: SettingsHistory }
+)
 
 function fail(path: string): never {
   throw new BackupFormatError(path)
@@ -71,10 +74,11 @@ function record(value: unknown, path: string, kind: 'note' | 'card' | 'deck' | '
     deck: ['name', 'targetLanguageCode', 'baseLanguageCode'],
     review: ['cardId', 'timestamp', 'grade'],
   }[kind]
-  fields(value, path, [...common, ...required], kind === 'note' ? ['context', 'source'] : kind === 'review' ? ['elapsedTimeMs'] : [])
+  fields(value, path, [...common, ...required], kind === 'note' ? ['context', 'source', 'grammar'] : kind === 'review' ? ['elapsedTimeMs'] : [])
   text(value.id, `${path}.id`, true)
   if (value.schemaVersion !== (kind === 'review' ? 1 : 2)) fail(`${path}.schemaVersion`)
   if (kind === 'note') {
+    if ('grammar' in value && !validGrammar(value.grammar)) fail(`${path}.grammar`)
     for (const key of ['targetText', 'meaning', 'deckId']) text(value[key], `${path}.${key}`)
     for (const key of ['context', 'source']) if (Object.prototype.hasOwnProperty.call(value, key)) text(value[key], `${path}.${key}`)
     if (!Array.isArray(value.tags)) fail(`${path}.tags`)
@@ -96,8 +100,37 @@ function record(value: unknown, path: string, kind: 'note' | 'card' | 'deck' | '
 
 function validate(value: unknown): asserts value is JsonBackup {
   json(value, '$')
-  fields(value, '$', ['version', 'events', 'settings'])
-  version(value.version, '$.version')
+  object(value, '$')
+  if (value.version !== 1 && value.version !== 2) fail('$.version')
+  const mixed = value.version === 2
+  fields(value, '$', ['version', 'events', 'settings', ...(mixed ? ['settingsHistory'] : [])], mixed ? ['savedLexemes'] : [])
+  if ('savedLexemes' in value) {
+    if (!Array.isArray(value.savedLexemes)) fail('$.savedLexemes')
+    const ids = new Set<string>()
+    value.savedLexemes.forEach((item: unknown, i: number) => {
+      const path = `$.savedLexemes[${i}]`
+      fields(item, path, ['version', 'inLexicon', 'lexeme'])
+      if (typeof item.version !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(item.version)) fail(`${path}.version`)
+      if (typeof item.inLexicon !== 'boolean') fail(`${path}.inLexicon`)
+      const word = item.lexeme
+      object(word, `${path}.lexeme`)
+      if (!validLexemeId(word.id) || !validLexeme(word, word.id.split(':')[0]!) || ids.has(word.id)) fail(`${path}.lexeme`)
+      ids.add(word.id)
+    })
+  }
+  if (mixed) {
+    const history = value.settingsHistory
+    fields(history, '$.settingsHistory', ['version', 'records'])
+    version(history.version, '$.settingsHistory.version')
+    if (!Array.isArray(history.records)) fail('$.settingsHistory.records')
+    history.records.forEach((item: unknown, i: number) => {
+      const path = `$.settingsHistory.records[${i}]`
+      fields(item, path, ['id', 'timestamp', 'kind', 'data'])
+      text(item.id, `${path}.id`, true)
+      timestamp(item.timestamp, `${path}.timestamp`)
+      if (item.kind !== 'entry' && item.kind !== 'decision') fail(`${path}.kind`)
+    })
+  }
   object(value.settings, '$.settings')
   if (!Array.isArray(value.events)) fail('$.events')
   value.events.forEach((event: unknown, i: number) => {
@@ -107,6 +140,15 @@ function validate(value: unknown): asserts value is JsonBackup {
     const payload = typeof event.type === 'string' && Object.prototype.hasOwnProperty.call(payloads, event.type) ? payloads[event.type] : undefined
     if (!payload) fail(`${path}.type`)
     const extra = event.type === 'noteLinked' ? ['lexemeId', 'side', 'via'] : []
+    if (mixed && event.schemaVersion === 2) {
+      extra.push('parentIds')
+      if (!Array.isArray(event.parentIds)) fail(`${path}.parentIds`)
+      event.parentIds.forEach((id: unknown, j: number) => text(id, `${path}.parentIds[${j}]`, true))
+      if (event.type !== 'cardReviewed') {
+        extra.push('reportedAt')
+        timestamp(event.reportedAt, `${path}.reportedAt`)
+      }
+    } else version(event.schemaVersion, `${path}.schemaVersion`)
     fields(event, path, ['id', 'schemaVersion', 'timestamp', 'type', payload, ...extra])
     if (event.type === 'noteLinked') {
       if (!validLexemeId(event.lexemeId)) fail(`${path}.lexemeId`)
@@ -114,7 +156,6 @@ function validate(value: unknown): asserts value is JsonBackup {
       if (event.via !== 'person' && event.via !== 'import') fail(`${path}.via`)
     }
     text(event.id, `${path}.id`, true)
-    version(event.schemaVersion, `${path}.schemaVersion`)
     timestamp(event.timestamp, `${path}.timestamp`)
     if (payload === 'deckId' || payload === 'noteId' || payload === 'reviewEventId') text(event[payload], `${path}.${payload}`, true)
     else record(event[payload], `${path}.${payload}`, payload as 'note' | 'card' | 'deck' | 'review')
@@ -164,18 +205,18 @@ function rejectDuplicateKeys(source: string): void {
 }
 
 /**
- * Serialize events in their supplied order and settings as a version-1 backup.
+ * Serialize events in their supplied order and settings as a version-2 backup.
  * Throws on unsupported structures or non-JSON values rather than dropping them.
  * Does not access storage or verify event references or replayability.
  */
-export function writeJsonBackup(events: readonly Event[], settings: Settings): string {
-  const backup: JsonBackup = { version: 1, events, settings }
+export function writeJsonBackup(events: readonly Event[], settings: Settings, settingsHistory: SettingsHistory = { version: 1, records: [] }, savedLexemes: readonly SavedLexeme[] = []): string {
+  const backup: JsonBackup = { version: 2, events, settings, settingsHistory, savedLexemes }
   validate(backup)
   return JSON.stringify(backup)
 }
 
 /**
- * Parse a version-1 backup, rejecting duplicate keys, unknown structural fields,
+ * Parse a version-1 or version-2 backup, rejecting duplicate keys, unknown structural fields,
  * unsupported versions and malformed values. Arbitrary settings
  * remain opaque. Does not modify storage or verify references or replayability;
  * callers must arrange safe, atomic restoration themselves. JSON numbers use

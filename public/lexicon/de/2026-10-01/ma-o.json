@@ -1,0 +1,6 @@
+[
+{"id":"de:Mao-Anzug:noun:m","lemma":"Mao-Anzug","pos":"noun","gender":"m","forms":{"gen.sg":["Mao-Anzuges","Mao-Anzugs"],"pl":["Mao-Anzüge"]},"tags":["strong"]},
+{"id":"de:Mao-Bibel:noun:f","lemma":"Mao-Bibel","pos":"noun","gender":"f","forms":{"acc.pl":["Mao-Bibeln"],"acc.sg":["Mao-Bibel"],"dat.pl":["Mao-Bibeln"],"dat.sg":["Mao-Bibel"],"gen.pl":["Mao-Bibeln"],"gen.sg":["Mao-Bibel"],"nom.sg":["Mao-Bibel"],"pl":["Mao-Bibeln"]},"tags":[]},
+{"id":"de:Maoismus:noun:m","lemma":"Maoismus","pos":"noun","gender":"m","forms":{"acc.sg":["Maoismus"],"dat.sg":["Maoismus"],"gen.sg":["Maoismus"],"nom.sg":["Maoismus"]},"tags":["strong"]},
+{"id":"de:Maoist:noun:m","lemma":"Maoist","pos":"noun","gender":"m","forms":{"acc.pl":["Maoisten"],"acc.sg":["Maoisten"],"dat.pl":["Maoisten"],"dat.sg":["Maoisten"],"gen.pl":["Maoisten"],"gen.sg":["Maoisten"],"nom.sg":["Maoist"],"pl":["Maoisten"]},"tags":["weak"]}
+]

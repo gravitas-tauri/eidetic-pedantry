@@ -1,6 +1,6 @@
 # Study sessions: functional specification
 
-Status: planned. Issues: [#77](https://github.com/gravitas-tauri/eidetic-pedantry/issues/77), [#49](https://github.com/gravitas-tauri/eidetic-pedantry/issues/49), [#46](https://github.com/gravitas-tauri/eidetic-pedantry/issues/46), [#47](https://github.com/gravitas-tauri/eidetic-pedantry/issues/47). Design: [implementation](implementation.md).
+Status: planned. Issues: [#51](https://github.com/gravitas-tauri/eidetic-pedantry/issues/51), [#117](https://github.com/gravitas-tauri/eidetic-pedantry/issues/117), [#77](https://github.com/gravitas-tauri/eidetic-pedantry/issues/77), [#49](https://github.com/gravitas-tauri/eidetic-pedantry/issues/49), [#46](https://github.com/gravitas-tauri/eidetic-pedantry/issues/46), [#47](https://github.com/gravitas-tauri/eidetic-pedantry/issues/47). Design: [implementation](implementation.md).
 
 ## Purpose
 
@@ -8,7 +8,7 @@ A learner studies a manageable mix of due and new cards. This describes spaced-r
 
 ## Where it fits
 
-The learner starts on Study, the first page of the app, after adding or importing notes. They return there after a session or an empty result. The [app navigation](../app-navigation/behaviour.md) spec describes the page frame during a session. Each card uses [its note’s deck languages](../choosing-deck-languages/behaviour.md) for its prompt and answer. Reveal moves focus to the answer. Reviews remain available to scheduling and backup.
+The learner starts on Study, the first page of the app, after adding or importing notes. They return there after a session or an empty result. The [app navigation](../app-navigation/behaviour.md) spec describes the page frame during a session. Each card uses [its note’s deck languages](../choosing-deck-languages/behaviour.md) for its prompt and answer. Reveal moves focus to the answer. Reviews remain available to scheduling and backup. Below the session setup, “View stats” opens [Stats](../viewing-stats/behaviour.md); it is hidden during a session and its summary.
 
 ```mermaid
 flowchart TD
@@ -21,6 +21,10 @@ flowchart TD
   J1s1 -->|Settings read or recovery fails| E11[E11 Retry settings]
   E11 --> J1s1
   J1s3 --> J1s4[J1.4 Review cards]
+  J1s4 -->|Edit note| E12[E12 Correct a note] --> J1s4
+  J1s4 -->|Suspend or bury| E13[E13 Skip this card] --> J1s4
+  E13 -->|Last card| J1s5
+  J1s1 -->|Resume| E14[E14 Resume a card] --> J1s1
   J1s4 --> J1s5[J1.5 See summary]
   J1s5 --> Study[Study or leave app]
   J1s1 -->|Read fails| E1[E1 Load failure]
@@ -55,7 +59,7 @@ flowchart TD
 
 **End.** Study shows refreshed counts; the 10 saved reviews remain in history.
 
-**Paths that leave this journey:** E1 (steps 1, 3), E9 (step 2), E2, E4–E5 (step 3), E6–E8 (step 4).
+**Paths that leave this journey:** E1 (steps 1, 3), E9 (step 2), E2, E4–E5 (step 3), E6–E8 and E12–E13 (step 4), E14 (step 1).
 
 ## Exception paths
 
@@ -92,7 +96,7 @@ flowchart TD
 
 - **Branches from:** J1.4. **When:** A review fails validation or storage.
 - **Path:**
-  1. **App** keeps the answer revealed and shows “Could not save your review. Please try again.”
+  1. **App** keeps the answer revealed, shows “Could not save your review. Please try again.” and leaves focus on the chosen grade. When the clock is the cause, it shows the message in [scheduling E2](../scheduling/behaviour.md#e2-the-clock-is-before-this-cards-last-review).
   2. **Person** retries the grade or selects “End session”.
 - **Ends:** J1.4 on successful retry or E7 on ending. A failed save adds no review and does not advance or increment the summary.
 
@@ -136,7 +140,32 @@ flowchart TD
   2. **Person** retries.
 - **Ends:** J1.1. A failed recovery writes neither the replacement nor its record.
 
+### E12: Correct a note
+
+- **Branches from:** J1.4. **When:** The person chooses “Edit note” on either side.
+- **Path:**
+  1. **App** opens [note editing](../note-editing/behaviour.md#edit-a-note) in place, without deletion or word linking. The same validation, draft, discard and conflict rules apply.
+  2. **Person** saves a correction or cancels. Failed loads offer retry or return. Failed saves keep the draft.
+- **Ends:** J1.4 on the same side and position. A save updates the note and its deck for this card and all queued siblings, including moves to a deck created in another window during Study. Cancellation leaves the session snapshot intact.
+
+### E13: Skip this card
+
+- **Branches from:** J1.4. **When:** The person selects “Bury for today” or “Suspend” on either side.
+- **Path:**
+  1. **App** hides just this card from Study counts and subsequent sessions until the next local midnight for burial, or until resumed for suspension. Stats still describes the underlying schedules.
+  2. **App** advances without replacement after saving. A failed write keeps the same side and offers retry. An empty selection with hidden cards explains the exclusions.
+- **Ends:** J1.4 or J1.5 after the last card. Skipped cards count as unreviewed. Neither E12 nor E13 grades a card or changes schedules.
+
+### E14: Resume a card
+
+- **Branches from:** J1.1. **When:** The person opens “Suspended cards” and selects “Resume” beside a prompt.
+- **Path:**
+  1. **App** clears that suspension and refreshes counts. A failed write leaves the action available for retry.
+- **Ends:** J1.1. Ordinary filters and due dates apply.
+
 ## Reference
+
+Counts, next due time and session selection use only cards matching [Settings](../changing-settings/behaviour.md). Study excludes suspended and buried cards. With no cards matching the language and card type filters, Study explains how to adjust Settings.
 
 | Rule | Behaviour |
 | --- | --- |
@@ -167,7 +196,7 @@ The session size keeps a sitting manageable, while the minimum new-card selectio
 | 7 | J1 | After 10 new cards were reviewed today, a later session can include more new cards. |
 | 9 | E4 | Earliest future due time is shown; no summary or write. |
 | 10 | E5 | Add-a-note action is available; no summary or write. |
-| 11 | E6 | Failed grade leaves the card visible and history unchanged; retry saves exactly once. |
+| 11 | E6 | Failed grade leaves the card visible, focus on the chosen grade and history unchanged; retry saves exactly once. |
 | 12 | E7 | Ending with zero grades has no summary; after 8 of 12 it shows 8 reviewed and 4 not reviewed. |
 | 13 | E8 | Leaving loses only the queue and summary, not saved reviews. |
 | 14 | J1 with concurrent changes | Queue stays fixed; stale or invalid grade is rejected without overwriting history. |
@@ -175,3 +204,6 @@ The session size keeps a sitting manageable, while the minimum new-card selectio
 | 16 | E9 | A minimum exceeding the size, or an invalid numeric value, is explained; no session starts and saved defaults and history remain unchanged. |
 | 17 | E10 | Invalid saved defaults are recorded and atomically replaced by 10 and 5; a warning appears and studying remains available. |
 | 18 | E11 | Failed reads or recovery writes show retry without reporting a successful reset or changing data. |
+| 19 | E12 | Correct a typo and move the note to a matching deck created after the session started. Check answer focus, grade the card and reveal the corrected sibling. Cancel a second edit and retain the saved text and queue position. |
+| 20 | E13 | Bury one card and suspend the last. Zero reviews are saved. Only the buried card returns at local midnight. |
+| 21 | E14 | Resume one suspended card and verify the other stays suspended. |

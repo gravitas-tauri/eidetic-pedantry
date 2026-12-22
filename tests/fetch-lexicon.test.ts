@@ -1,5 +1,6 @@
+import { cleanFrench } from '../src/core/grammar/fr/clean'
 import { describe, expect, it, vi } from 'vitest'
-import { cleanFrench, type LexiconManifest } from '../src/core/lexicon'
+import { type LexiconManifest } from '../src/core/lexicon'
 import { fetchLexicon } from '../src/infra/lexicon/fetchLexicon'
 import { makeLexeme } from './fixtures'
 
@@ -93,4 +94,18 @@ describe('device lexicon lookup', () => {
     expect(fetch).toHaveBeenCalledTimes(1)
     expect(reportError).not.toHaveBeenCalled()
   })
+})
+
+it('prefers exact accents to grammatical hints without removing alternatives', async () => {
+  const accented = makeLexeme({ lemma: 'café', gender: 'm' })
+  const plain = makeLexeme({ lemma: 'cafe', gender: 'f' })
+  const { lexicon } = setup(manifest({ files: { ca: 200 } }), [plain, accented])
+  expect(await lexicon.candidates('fr', cleanFrench('la CAFE\u0301'))).toMatchObject({ value: [accented, plain] })
+  expect(await lexicon.candidates('fr', cleanFrench('le cafe'))).toMatchObject({ value: [plain, accented] })
+})
+
+it('discards partial matches if another plural file cannot be loaded', async () => {
+  const { lexicon } = setup(manifest({ files: { ai: 100, au: 100 }, pluralFiles: { aulx: ['ai'] } }),
+    [makeLexeme({ lemma: 'aulx' })], new Response(null, { status: 500 }))
+  expect(await lexicon.candidates('fr', cleanFrench('les aulx'))).toEqual({ kind: 'unavailable' })
 })

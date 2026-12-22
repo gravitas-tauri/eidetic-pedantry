@@ -21,7 +21,7 @@ const flush = async () => { for (let i = 0; i < 6; i++) { await Promise.resolve(
 
 const page = defineComponent(() => () => h('p', 'Page content'))
 
-async function mount(path: string, startup: Promise<Services> = Promise.resolve({} as Services), component = page) {
+async function mount(path: string, startup: Promise<Services> = Promise.resolve({ storage: { readSettings: async () => ({}) } } as unknown as Services), component = page) {
   vi.mocked(createServices).mockReturnValueOnce(startup)
   const router = createRouter({ history: createMemoryHistory(), routes: stubRoutes(component) })
   await router.push(path)
@@ -80,6 +80,17 @@ describe('page frame', () => {
     expect(back(element)?.getAttribute('aria-label')).toBe('Back to Data')
   })
 
+  it('opens Stats as a sub-page of Study', async () => {
+    const { element, router } = await mount('/')
+    await router.push('/study/stats')
+    await flush()
+    expect(title(element)).toBe('Stats')
+    expect(document.activeElement).toBe(element.querySelector('h1'))
+    expect(currentTab(element)).toBe('Study')
+    expect(back(element)?.getAttribute('aria-label')).toBe('Back to Study')
+    expect(back(element)?.getAttribute('href')).toBe('/')
+  })
+
   it('moves focus to the page title after navigating (scenario 3)', async () => {
     const { element, router } = await mount('/')
     await router.push('/data/backup')
@@ -105,6 +116,13 @@ describe('page frame', () => {
     await router.push('/data/backup')
     await flush()
     expect(document.title).toBe('Back up data · Eidetic Pedantry')
+  })
+
+  it('explains how to reopen after a blocked upgrade without suggesting data removal', async () => {
+    const { element } = await mount('/', Promise.reject(new DOMException('blocked', 'UpgradeBlockedError')))
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain('Close other windows of this app, then reload')
+    expect(element.querySelector('[role="alert"] a')).toBeNull()
+    expect(tabs(element)).toBeNull()
   })
 
   it('shows the storage error without tabs and offers purge (E3, scenario 9)', async () => {

@@ -1,0 +1,7 @@
+[
+{"id":"de:BTS:noun:f","lemma":"BTS","pos":"noun","gender":"f","forms":{},"tags":[]},
+{"id":"de:BTW:noun:f","lemma":"BTW","pos":"noun","gender":"f","forms":{"gen.sg":["BTW"],"pl":["BTWs","BTW's","BTW"]},"tags":[]},
+{"id":"de:BtM-Rezept:noun:n","lemma":"BtM-Rezept","pos":"noun","gender":"n","forms":{"acc.pl":["BtM-Rezepte"],"acc.sg":["BtM-Rezept"],"dat.pl":["BtM-Rezepten"],"dat.sg":["BtM-Rezept","BtM-Rezepte"],"gen.pl":["BtM-Rezepte"],"gen.sg":["BtM-Rezeptes","BtM-Rezepts"],"nom.sg":["BtM-Rezept"],"pl":["BtM-Rezepte"]},"tags":["strong"]},
+{"id":"de:BtM:noun:n","lemma":"BtM","pos":"noun","gender":"n","forms":{"acc.pl":["BtM"],"acc.sg":["BtM"],"dat.pl":["BtM"],"dat.sg":["BtM"],"gen.pl":["BtM"],"gen.sg":["BtMs"],"nom.sg":["BtM"],"pl":["BtM"]},"tags":["strong"]},
+{"id":"de:BtMG:noun:n","lemma":"BtMG","pos":"noun","gender":"n","forms":{"acc.pl":["BtMG","BtMGs"],"acc.sg":["BtMG"],"dat.pl":["BtMG","BtMGs"],"dat.sg":["BtMG"],"gen.pl":["BtMG","BtMGs"],"gen.sg":["BtMGs","BtMG"],"nom.sg":["BtMG"],"pl":["BtMG","BtMGs"]},"tags":["strong"]}
+]

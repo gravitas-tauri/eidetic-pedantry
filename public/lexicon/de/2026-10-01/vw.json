@@ -1,0 +1,5 @@
+[
+{"id":"de:VW:noun:m","lemma":"VW","pos":"noun","gender":"m","forms":{"acc.pl":["VW","VWs","VW's"],"acc.sg":["VW"],"dat.pl":["VW","VWs","VW's"],"dat.sg":["VW"],"gen.pl":["VW","VWs","VW's"],"gen.sg":["VW","VWs","VW's"],"nom.sg":["VW"],"pl":["VW","VWs","VW's"]},"tags":["strong"]},
+{"id":"de:VW:noun:n","lemma":"VW","pos":"noun","gender":"n","forms":{"acc.pl":["VW","VWe"],"acc.sg":["VW"],"dat.pl":["VW","VWen"],"dat.sg":["VW"],"gen.pl":["VW","VWe"],"gen.sg":["VW","VWs"],"nom.sg":["VW"],"pl":["VW","VWe"]},"tags":["strong"]},
+{"id":"de:VWL:noun:f","lemma":"VWL","pos":"noun","gender":"f","forms":{},"tags":[]}
+]

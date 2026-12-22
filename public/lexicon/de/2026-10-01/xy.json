@@ -1,0 +1,10 @@
+[
+{"id":"de:Xylem:noun:n","lemma":"Xylem","pos":"noun","gender":"n","forms":{"acc.pl":["Xyleme"],"acc.sg":["Xylem"],"dat.pl":["Xylemen"],"dat.sg":["Xylem"],"gen.pl":["Xyleme"],"gen.sg":["Xylems"],"nom.sg":["Xylem"],"pl":["Xyleme"]},"tags":["strong"]},
+{"id":"de:Xylenolorange:noun:n","lemma":"Xylenolorange","pos":"noun","gender":"n","forms":{"acc.sg":["Xylenolorange"],"dat.sg":["Xylenolorange"],"gen.sg":["Xylenoloranges"],"nom.sg":["Xylenolorange"]},"tags":["strong"]},
+{"id":"de:Xylitol:noun:n","lemma":"Xylitol","pos":"noun","gender":"n","forms":{"acc.sg":["Xylitol"],"dat.sg":["Xylitol"],"gen.sg":["Xylitols"],"nom.sg":["Xylitol"]},"tags":["strong"]},
+{"id":"de:Xylofon:noun:n","lemma":"Xylofon","pos":"noun","gender":"n","forms":{"acc.pl":["Xylofone"],"acc.sg":["Xylofon"],"dat.pl":["Xylofonen"],"dat.sg":["Xylofon"],"gen.pl":["Xylofone"],"gen.sg":["Xylofons"],"nom.sg":["Xylofon"],"pl":["Xylofone"]},"tags":["strong"]},
+{"id":"de:Xylophon:noun:n","lemma":"Xylophon","pos":"noun","gender":"n","forms":{"acc.pl":["Xylophone"],"acc.sg":["Xylophon"],"dat.pl":["Xylophonen"],"dat.sg":["Xylophon"],"gen.pl":["Xylophone"],"gen.sg":["Xylophons"],"nom.sg":["Xylophon"],"pl":["Xylophone"]},"tags":["strong"]},
+{"id":"de:Xylose:noun:f","lemma":"Xylose","pos":"noun","gender":"f","forms":{"acc.sg":["Xylose"],"dat.sg":["Xylose"],"gen.sg":["Xylose"],"nom.sg":["Xylose"]},"tags":[]},
+{"id":"de:xylografisch:adj","lemma":"xylografisch","pos":"adj","forms":{"stem":["xylografisch"]},"tags":[]},
+{"id":"de:xylographisch:adj","lemma":"xylographisch","pos":"adj","forms":{"stem":["xylographisch"]},"tags":[]}
+]

@@ -1,0 +1,4 @@
+[
+{"id":"de:Vexillologie:noun:f","lemma":"Vexillologie","pos":"noun","gender":"f","forms":{"acc.sg":["Vexillologie"],"dat.sg":["Vexillologie"],"gen.sg":["Vexillologie"],"nom.sg":["Vexillologie"]},"tags":[]},
+{"id":"de:Vexillum:noun:n","lemma":"Vexillum","pos":"noun","gender":"n","forms":{"acc.pl":["Vexilla","Vexillen"],"acc.sg":["Vexillum"],"dat.pl":["Vexilla","Vexillen"],"dat.sg":["Vexillum"],"gen.pl":["Vexilla","Vexillen"],"gen.sg":["Vexillums"],"nom.sg":["Vexillum"],"pl":["Vexilla","Vexillen"]},"tags":["strong"]}
+]

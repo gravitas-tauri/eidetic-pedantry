@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { validPreferences } from './core/preferences'
 import AppHeader from './app/AppHeader.vue'
 import { pageHeaderKey } from './app/pageHeader'
 import type { PageHeader } from './app/pageHeader'
@@ -12,7 +13,9 @@ import { reportError } from './shared/reportError'
 
 const services = shallowRef<Services | null>(null)
 const incompatible = ref(false)
+const upgradeBlocked = ref(false)
 const storageError = shallowRef(false)
+const themeError = ref(false)
 const opening = ref(true)
 const removedButCannotOpen = ref(false)
 const invalidated = ref(false)
@@ -43,12 +46,21 @@ function invalidate() {
 async function openStorage() {
   try {
     services.value = await createServices(invalidate)
-    void services.value.lexicons?.check()
+    themeError.value = false
+    try {
+      const { preferences } = await services.value.storage.readSettings()
+      document.documentElement.dataset.theme = validPreferences(preferences) ? preferences.theme : 'light'
+    } catch (cause) {
+      reportError('Load theme', cause)
+      themeError.value = route.name !== 'settings'
+    }
+    void services.value?.lexicons?.check()
     incompatible.value = false
     storageError.value = false
   } catch (cause) {
+    upgradeBlocked.value = cause instanceof DOMException && cause.name === 'UpgradeBlockedError'
     incompatible.value = cause instanceof IncompatibleData
-    if (!incompatible.value) reportError('Open local storage', cause)
+    if (!incompatible.value && !upgradeBlocked.value) reportError('Open local storage', cause)
     storageError.value = true
   }
 }
@@ -57,6 +69,7 @@ onMounted(async () => { await openStorage(); opening.value = false })
 const removeGuard = router.beforeEach(() => purgeState.value !== 'pending' && purgeState.value !== 'blocked')
 onBeforeUnmount(() => { removeGuard(); services.value?.closeStorage?.() })
 watch(() => route.name, () => {
+  if (route.name === 'settings') themeError.value = false
   purgeState.value = 'confirm'
   backupUnavailable.value = false
 })
@@ -137,6 +150,12 @@ async function retry() {
     role="alert"
   >
     {{ pwaState.error }}
+  </p>
+  <p
+    v-if="themeError"
+    role="alert"
+  >
+    Could not load the theme. Open Settings to try again.
   </p>
   <main
     class="page"
@@ -223,9 +242,23 @@ async function retry() {
         >
           Local data removed from this device.
         </p>
-        <RouterLink :to="{ name: 'study' }">Study</RouterLink>
-        <RouterLink :to="{ name: 'note-import' }">Import notes</RouterLink>
-        <RouterLink :to="{ name: 'restore' }">Restore backup</RouterLink>
+        <nav
+          class="form-actions"
+          aria-label="After removing local data"
+        >
+          <RouterLink
+            class="button"
+            :to="{ name: 'study' }"
+          >Study</RouterLink>
+          <RouterLink
+            class="button"
+            :to="{ name: 'note-import' }"
+          >Import notes</RouterLink>
+          <RouterLink
+            class="button"
+            :to="{ name: 'restore' }"
+          >Restore backup</RouterLink>
+        </nav>
       </template>
     </section>
     <div
@@ -233,11 +266,18 @@ async function retry() {
       role="alert"
     >
       <p
-        v-if="incompatible"
+        v-if="upgradeBlocked"
         ref="message"
         tabindex="-1"
       >
-        This app cannot read the stored deck, note or card format. Your data is unchanged.
+        Close other windows of this app, then reload this window to finish opening your local data.
+      </p>
+      <p
+        v-else-if="incompatible"
+        ref="message"
+        tabindex="-1"
+      >
+        This app cannot read the stored data format. Your data is unchanged.
         Open a compatible version to make a backup before removing any local data.
       </p>
       <p
@@ -248,7 +288,7 @@ async function retry() {
         {{ removedButCannotOpen ? 'Local data was removed, but storage could not be opened. Check your browser settings and reload.' : 'Local storage could not be opened. Check your browser settings and reload to try again.' }}
       </p>
       <RouterLink
-        v-if="!removedButCannotOpen"
+        v-if="!removedButCannotOpen && !upgradeBlocked"
         :to="{ name: 'purge' }"
       >Purge local data</RouterLink>
     </div>

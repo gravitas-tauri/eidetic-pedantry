@@ -1,7 +1,7 @@
 import { makeDeckEvent, makeNote, makeNoteEvents } from './fixtures'
 import { describe, expect, it, vi } from 'vitest'
 import { reduceEvents } from '../src/core/events'
-import { StaleNoteError } from '../src/core/storage'
+import { StaleDeckError, StaleNoteError } from '../src/core/storage'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createMemoryStorage } from '../src/infra/storage/memory'
 import { deleteNote, loadNote, saveNote } from '../src/modules/note-edit'
@@ -49,13 +49,25 @@ describe('note editing', () => {
     expect(original.tags).not.toBe(note.tags)
   })
 
+  it('rejects missing and incompatible destinations without saving tags', async () => {
+    const { storage, services } = await setup()
+    await storage.appendEvents([makeDeckEvent({ id: 'other', targetLanguageCode: 'de' }, 'other')])
+    const original = (await loadNote('n', services))!.note
+    const before = await storage.readEvents()
+    for (const deckId of ['missing', 'other']) {
+      await expect(saveNote(original, { ...input, deckId, tagText: '' }, services)).rejects.toBeInstanceOf(StaleDeckError)
+    }
+    expect(await storage.readEvents()).toEqual(before)
+  })
+
   it('normalizes each editable field and preserves cards, review history and scheduling', async () => {
     const { scheduler, storage, services } = await setup()
+    await storage.appendEvents([makeDeckEvent({ id: 'travel', name: 'Travel' }, 'travel')])
     await gradeCard('c', 'good', { ...services, scheduler, ids: { generate: () => 'review' } })
     const before = reduceEvents(await storage.readEvents(), scheduler)
     const original = (await loadNote('n', services))!.note
-    const saved = await saveNote(original, { targetText: ' salut ', meaning: ' hi ', context: '  ', source: ' new source ' }, services)
-    expect(saved).toEqual({ ...note, targetText: 'salut', meaning: 'hi', context: undefined, source: 'new source' })
+    const saved = await saveNote(original, { deckId: 'travel', tagText: ' day one \n\nday one\na,b', targetText: ' salut ', meaning: ' hi ', context: '  ', source: ' new source ' }, services)
+    expect(saved).toEqual({ ...note, deckId: 'travel', tags: ['day one', 'a,b'], targetText: 'salut', meaning: 'hi', context: undefined, source: 'new source' })
     expect('context' in saved).toBe(false)
     expect(original).toEqual(note)
     const events = await storage.readEvents()

@@ -20,6 +20,12 @@ const tools: readonly { to: string, icon: IconName, title: string, description: 
   <p class="muted">
     Your notes and review history stay on this device.
   </p>
+  <RouterLink
+    class="button"
+    :to="{ name: 'settings' }"
+  >
+    Settings <AppIcon name="arrow" />
+  </RouterLink>
   <ul class="tools">
     <li
       v-for="tool in tools"

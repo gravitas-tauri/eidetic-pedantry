@@ -1,0 +1,6 @@
+[
+{"id":"de:Oogamie:noun:f","lemma":"Oogamie","pos":"noun","gender":"f","forms":{"acc.sg":["Oogamie"],"dat.sg":["Oogamie"],"gen.sg":["Oogamie"],"nom.sg":["Oogamie"]},"tags":[]},
+{"id":"de:Oolith:noun:m","lemma":"Oolith","pos":"noun","gender":"m","forms":{"acc.pl":["Oolithe","Oolithen"],"acc.sg":["Oolith","Oolithen"],"dat.pl":["Oolithen"],"dat.sg":["Oolith","Oolithen"],"gen.pl":["Oolithe","Oolithen"],"gen.sg":["Ooliths","Oolithen"],"nom.sg":["Oolith"],"pl":["Oolithe","Oolithen"]},"tags":["strong","weak"]},
+{"id":"de:Oologie:noun:f","lemma":"Oologie","pos":"noun","gender":"f","forms":{"acc.sg":["Oologie"],"dat.sg":["Oologie"],"gen.sg":["Oologie"],"nom.sg":["Oologie"]},"tags":[]},
+{"id":"de:oologisch:adj","lemma":"oologisch","pos":"adj","forms":{"stem":["oologisch"]},"tags":[]}
+]

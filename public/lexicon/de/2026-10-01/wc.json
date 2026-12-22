@@ -1,0 +1,4 @@
+[
+{"id":"de:W*chser:noun:m","lemma":"W*chser","pos":"noun","gender":"m","forms":{"gen.sg":["W*chsers"],"pl":["W*chser"]},"tags":["strong"]},
+{"id":"de:WC:noun:n","lemma":"WC","pos":"noun","gender":"n","forms":{"acc.pl":["WCs"],"acc.sg":["WC"],"dat.pl":["WCs"],"dat.sg":["WC"],"gen.pl":["WCs"],"gen.sg":["WCs"],"nom.sg":["WC"],"pl":["WCs"]},"tags":["strong"]}
+]

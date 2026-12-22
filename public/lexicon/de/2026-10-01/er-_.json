@@ -1,0 +1,6 @@
+[
+{"id":"de:175er:noun:m","lemma":"175er","pos":"noun","gender":"m","forms":{"acc.pl":["175er"],"acc.sg":["175er"],"dat.pl":["175ern"],"dat.sg":["175er"],"gen.pl":["175er"],"gen.sg":["175ers"],"nom.sg":["175er"],"pl":["175er"]},"tags":["strong"]},
+{"id":"de:31er:noun:m","lemma":"31er","pos":"noun","gender":"m","forms":{"acc.pl":["31er"],"acc.sg":["31er"],"dat.pl":["31ern"],"dat.sg":["31er"],"gen.pl":["31er"],"gen.sg":["31ers"],"nom.sg":["31er"],"pl":["31er"]},"tags":["strong"]},
+{"id":"de:68er:noun:m","lemma":"68er","pos":"noun","gender":"m","forms":{"acc.pl":["68er"],"acc.sg":["68er"],"dat.pl":["68ern"],"dat.sg":["68er"],"gen.pl":["68er"],"gen.sg":["68ers"],"nom.sg":["68er"],"pl":["68er"]},"tags":["strong"]},
+{"id":"de:Er:noun:m","lemma":"Er","pos":"noun","gender":"m","forms":{},"tags":[]}
+]

@@ -1,0 +1,5 @@
+[
+{"id":"de:Anchorman:noun:m","lemma":"Anchorman","pos":"noun","gender":"m","forms":{"acc.pl":["Anchormen"],"acc.sg":["Anchorman"],"dat.pl":["Anchormen"],"dat.sg":["Anchorman"],"gen.pl":["Anchormen"],"gen.sg":["Anchormans"],"nom.sg":["Anchorman"],"pl":["Anchormen"]},"tags":["strong"]},
+{"id":"de:Anchovis:noun:f","lemma":"Anchovis","pos":"noun","gender":"f","forms":{"acc.pl":["Anchovis"],"acc.sg":["Anchovis"],"dat.pl":["Anchovis"],"dat.sg":["Anchovis"],"gen.pl":["Anchovis"],"gen.sg":["Anchovis"],"nom.sg":["Anchovis"],"pl":["Anchovis"]},"tags":[]},
+{"id":"de:Anciennität:noun:f","lemma":"Anciennität","pos":"noun","gender":"f","forms":{"acc.pl":["Anciennitäten"],"acc.sg":["Anciennität"],"dat.pl":["Anciennitäten"],"dat.sg":["Anciennität"],"gen.pl":["Anciennitäten"],"gen.sg":["Anciennität"],"nom.sg":["Anciennität"],"pl":["Anciennitäten"]},"tags":[]}
+]

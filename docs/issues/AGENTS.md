@@ -2,7 +2,13 @@
 
 Each `.md` file directly in this folder, other than `AGENTS.md` and `README.md`, is one **issue spec**: the source of one GitHub issue. `import_issues.sh` creates the issues. Subfolders are ignored.
 
+## Who runs the script
+
+Only a human maintainer runs `import_issues.sh`. This applies to every command below, including `--pull` and `--dry-run`. Agents check the live issues, prepare Markdown and leave validation and upload to the maintainer. For an update, edit the maintainer's pulled file. If it is unavailable, provide proposed changes for the maintainer to apply after pulling. Never fabricate the `base` or `update` fields.
+
 ## The GitHub issue is the master copy
+
+GitHub holds the work scope, priority and acceptance criteria. The [specs](../specs/README.md) describe behaviour and design. Flag disagreements before making a consequential decision.
 
 An issue spec is used once. After upload the script moves it to `archive/`. Never edit an archived file, and never treat it as current: read the issue on GitHub.
 
@@ -13,10 +19,10 @@ Before writing an issue spec, check which existing issues its behaviour touches,
 | Affected issue | What to do |
 | --- | --- |
 | Closed (completed) | Never change it. Include the change in the issue spec you are writing, or write a new one (`BUG-` if the behaviour is wrong). Name the old issue in the body, e.g. "Changes behaviour from #46". |
-| Open, not started | Update it with `--pull` (below). |
+| Open, not started | Have the maintainer pull the issue before editing the update file. |
 | Open, in progress | Ask before updating it. |
 
-### Updating an open issue
+### Updating an open issue (maintainer commands)
 
 ```sh
 ./docs/issues/import_issues.sh --pull UC-28   # or an issue number
@@ -81,7 +87,7 @@ Write each value on one line. The only other keys are `update` and `base`, writt
 
 Include the matching label in `labels`. The script does not add it from the prefix. The `chore` label must be created on GitHub before first use.
 
-Branch names follow the [branching guide](../branching.md).
+Branch names follow the [branching guide](../development/branching.md).
 
 ## Choosing an ID
 
@@ -103,11 +109,11 @@ The `bootstrap/` folder holds the original use cases, their issue map and `impor
 - The body must stand alone on GitHub. Link to repository files with full `https://github.com/gravitas-tauri/eidetic-pedantry/blob/main/...` URLs, because relative links break there.
 - State only agreed behaviour. Ask about anything undecided, or list it under `## Open questions`.
 
-## Running the script
+## Running the script (maintainer only)
 
 ```sh
 ./docs/issues/import_issues.sh --dry-run   # always run this after editing; offline
-./docs/issues/import_issues.sh             # changes GitHub: only when asked to
+./docs/issues/import_issues.sh             # publish to GitHub only when asked to
 ```
 
 The dry run cannot check labels, milestones or the state of an issue. A real run checks them before changing anything.

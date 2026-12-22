@@ -1,0 +1,6 @@
+[
+{"id":"de:UI-Cup:noun:m","lemma":"UI-Cup","pos":"noun","gender":"m","forms":{"acc.pl":["UI-Cups"],"acc.sg":["UI-Cup"],"dat.pl":["UI-Cups"],"dat.sg":["UI-Cup"],"gen.pl":["UI-Cups"],"gen.sg":["UI-Cups"],"nom.sg":["UI-Cup"],"pl":["UI-Cups"]},"tags":["strong"]},
+{"id":"de:Uibersetzung:noun:f","lemma":"Uibersetzung","pos":"noun","gender":"f","forms":{"acc.pl":["Uibersetzungen"],"acc.sg":["Uibersetzung"],"dat.pl":["Uibersetzungen"],"dat.sg":["Uibersetzung"],"gen.pl":["Uibersetzungen"],"gen.sg":["Uibersetzung"],"nom.sg":["Uibersetzung"],"pl":["Uibersetzungen"]},"tags":[]},
+{"id":"de:Uigure:noun:m","lemma":"Uigure","pos":"noun","gender":"m","forms":{"acc.pl":["Uiguren"],"acc.sg":["Uiguren"],"dat.pl":["Uiguren"],"dat.sg":["Uiguren"],"gen.pl":["Uiguren"],"gen.sg":["Uiguren"],"nom.sg":["Uigure"],"pl":["Uiguren"]},"tags":["weak"]},
+{"id":"de:uigurisch:adj","lemma":"uigurisch","pos":"adj","forms":{"stem":["uigurisch"]},"tags":[]}
+]

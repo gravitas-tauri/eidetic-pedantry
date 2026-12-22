@@ -1,6 +1,7 @@
+import { targetContent, type NoteGrammar } from '../../core/grammar'
 import { reduceEvents } from '../../core/events'
 import type { Event } from '../../core/events'
-import type { LanguagePair } from '../../core/model'
+import type { Deck, LanguagePair } from '../../core/model'
 import { DEFAULT_DECK_ID, samePair, validPair } from '../../core/model'
 import type { Clock } from '../../core/ports/Clock'
 import type { IdGenerator } from '../../core/ports/IdGenerator'
@@ -17,20 +18,25 @@ export interface CaptureServices {
 
 export interface CaptureInput extends LanguagePair {
   targetText: string
+  grammar?: NoteGrammar
   meaning: string
   context: string
   source: string
   tags?: string[]
 }
 
-export async function defaultDeck(services: CaptureServices) {
+export async function captureDecks(services: CaptureServices) {
   const state = reduceEvents(await services.storage.readEvents(), services.scheduler)
-  return state.decks.find(deck => deck.id === DEFAULT_DECK_ID) ?? null
+  return state.decks
+}
+
+export async function defaultDeck(services: CaptureServices) {
+  return (await captureDecks(services)).find(deck => deck.id === DEFAULT_DECK_ID) ?? null
 }
 
 /** Save a note and its initial recognition card as one atomic operation. */
-export async function addNote(input: CaptureInput, services: CaptureServices): Promise<void> {
-  return addNotes([input], services)
+export async function addNote(input: CaptureInput, services: CaptureServices, deck?: Deck): Promise<void> {
+  return addNotes([{ ...input, ...targetContent(input.targetLanguageCode, input.targetText, input.grammar) }], services, deck && { kind: 'existing', deck })
 }
 
 export interface ImportCheck extends LexiconCheck {
@@ -38,7 +44,9 @@ export interface ImportCheck extends LexiconCheck {
   candidates: NonNullable<LexiconCheck['candidates']>
 }
 
-export async function addNotes(inputs: readonly (CaptureInput & { check?: ImportCheck })[], services: CaptureServices): Promise<void> {
+type Destination = { kind: 'existing', deck: Deck } | { kind: 'new', name: string }
+
+export async function addNotes(inputs: readonly (CaptureInput & { check?: ImportCheck })[], services: CaptureServices, destination?: Destination): Promise<void> {
   if (!inputs.length) return
   const { targetLanguageCode, baseLanguageCode } = inputs[0]!
   const pair = { targetLanguageCode, baseLanguageCode }
@@ -48,17 +56,20 @@ export async function addNotes(inputs: readonly (CaptureInput & { check?: Import
 
   // The adapter resolves deck creation and timestamp ordering under its write lock.
   const timestamp = services.clock.now()
+  const deckId = destination?.kind === 'new' ? services.ids.generate() : destination?.deck.id ?? DEFAULT_DECK_ID
+  const name = destination?.kind === 'new' ? destination.name.trim() : destination?.deck.name ?? 'Default'
   const identities = inputs.map(() => ({ noteId: services.ids.generate(), cardId: services.ids.generate() }))
   const data: ImportLexiconData = { saved: new Map(), checks: new Map() }
   const linkCount = inputs.filter(input => input.check?.link).length
   const eventIds = Array.from({ length: inputs.length * 2 + 1 + linkCount }, () => services.ids.generate()).sort()
-  const base = (index: number) => ({ id: eventIds[index]!, schemaVersion: 1 as const, timestamp })
+  const base = (index: number) => ({ id: eventIds[index]!, schemaVersion: 2 as const, timestamp, reportedAt: timestamp, parentIds: [] })
   const events: Event[] = []
-  events.push({ ...base(events.length), type: 'deckChanged', deck: { id: DEFAULT_DECK_ID, schemaVersion: 2, name: 'Default', ...pair } })
+  events.push({ ...base(events.length), type: 'deckChanged', deck: { id: deckId, schemaVersion: 2, name, ...pair } })
   inputs.forEach((input, index) => {
     const { noteId, cardId } = identities[index]!
     events.push({ ...base(events.length), type: 'noteAdded', note: {
-      id: noteId, schemaVersion: 2, targetText: input.targetText.trim(), meaning: input.meaning.trim(), deckId: DEFAULT_DECK_ID, tags: [...(input.tags ?? [])],
+      id: noteId, schemaVersion: 2, targetText: input.targetText.trim(), meaning: input.meaning.trim(), deckId, tags: [...(input.tags ?? [])],
+      ...(input.grammar && { grammar: { ...input.grammar } }),
       ...(input.context.trim() ? { context: input.context.trim() } : {}),
       ...(input.source.trim() ? { source: input.source.trim() } : {}),
     } })
@@ -74,5 +85,5 @@ export async function addNotes(inputs: readonly (CaptureInput & { check?: Import
     data.saved.set(lexeme.id, { lexeme, version: check.version, inLexicon: true })
     events.push({ ...base(events.length), type: 'noteLinked', noteId, lexemeId: lexeme.id, side: 'target', via: 'import' })
   })
-  await services.storage.appendEvents(events, pair, data.checks.size ? data : undefined)
+  await services.storage.appendEvents(events, destination ? { ...pair, destination: destination.kind } : pair, data.checks.size ? data : undefined)
 }

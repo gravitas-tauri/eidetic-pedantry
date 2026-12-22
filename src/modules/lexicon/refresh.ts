@@ -30,7 +30,7 @@ export async function refreshLexicon(
 
   const checks = await store.checks()
   for (const note of notes) {
-    const cleanedText = clean(note.targetText)
+    const cleanedText = clean(note.targetText, note.grammar)
     const previous = checks.get(note.id)
     if (previous && previous.version > version) return progress
     if (cleanedText.kind !== 'word') {

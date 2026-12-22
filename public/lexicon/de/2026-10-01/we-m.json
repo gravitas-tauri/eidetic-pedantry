@@ -1,0 +1,5 @@
+[
+{"id":"de:Wem-Fall:noun:m","lemma":"Wem-Fall","pos":"noun","gender":"m","forms":{"acc.pl":["Wem-Fälle"],"acc.sg":["Wem-Fall"],"dat.pl":["Wem-Fällen"],"dat.sg":["Wem-Fall","Wem-Falle"],"gen.pl":["Wem-Fälle"],"gen.sg":["Wem-Falles","Wem-Falls"],"nom.sg":["Wem-Fall"],"pl":["Wem-Fälle"]},"tags":["strong"]},
+{"id":"de:Wembley-Tor:noun:n","lemma":"Wembley-Tor","pos":"noun","gender":"n","forms":{"acc.pl":["Wembley-Tore"],"acc.sg":["Wembley-Tor"],"dat.pl":["Wembley-Toren"],"dat.sg":["Wembley-Tor","Wembley-Tore"],"gen.pl":["Wembley-Tore"],"gen.sg":["Wembley-Tores","Wembley-Tors"],"nom.sg":["Wembley-Tor"],"pl":["Wembley-Tore"]},"tags":["strong"]},
+{"id":"de:Wemfall:noun:m","lemma":"Wemfall","pos":"noun","gender":"m","forms":{"acc.pl":["Wemfälle"],"acc.sg":["Wemfall"],"dat.pl":["Wemfällen"],"dat.sg":["Wemfall","Wemfalle"],"gen.pl":["Wemfälle"],"gen.sg":["Wemfalles","Wemfalls"],"nom.sg":["Wemfall"],"pl":["Wemfälle"]},"tags":["strong"]}
+]

@@ -1,0 +1,4 @@
+[
+{"id":"de:StPO:noun:f","lemma":"StPO","pos":"noun","gender":"f","forms":{"gen.sg":["StPO"],"pl":["StPO"]},"tags":[]},
+{"id":"de:Stpfl.:noun:m","lemma":"Stpfl.","pos":"noun","gender":"m","forms":{"acc.pl":["Stpfl."],"acc.sg":["Stpfl."],"dat.pl":["Stpfl."],"dat.sg":["Stpfl."],"gen.pl":["Stpfl."],"gen.sg":["Stpfl."],"nom.sg":["Stpfl."],"pl":["Stpfl."]},"tags":["strong"]}
+]

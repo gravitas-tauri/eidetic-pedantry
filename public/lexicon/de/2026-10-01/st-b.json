@@ -1,0 +1,4 @@
+[
+{"id":"de:StB:noun:f","lemma":"StB","pos":"noun","gender":"f","forms":{"acc.pl":["StB"],"acc.sg":["StB"],"dat.pl":["StB"],"dat.sg":["StB"],"gen.pl":["StB"],"gen.sg":["StB"],"nom.sg":["StB"],"pl":["StB"]},"tags":[]},
+{"id":"de:StB:noun:m","lemma":"StB","pos":"noun","gender":"m","forms":{"acc.pl":["StB"],"acc.sg":["StB"],"dat.pl":["StB"],"dat.sg":["StB"],"gen.pl":["StB"],"gen.sg":["StBs","StB"],"nom.sg":["StB"],"pl":["StB"]},"tags":["strong"]}
+]

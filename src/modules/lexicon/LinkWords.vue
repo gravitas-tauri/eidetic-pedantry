@@ -112,7 +112,7 @@ async function decide(action: 'link' | 'decline' | 'unlink', id?: string) {
     v-if="failed"
     role="alert"
   >
-    Could not load the French lexicon. <button
+    Could not load the lexicon. <button
       type="button"
       @click="start()"
     >
@@ -125,7 +125,10 @@ async function decide(action: 'link' | 'decline' | 'unlink', id?: string) {
   >
     {{ error }}
   </p>
-  <div role="status">
+  <div
+    class="decision"
+    role="status"
+  >
     {{ notice }}
     <button
       v-if="previous"
@@ -138,8 +141,15 @@ async function decide(action: 'link' | 'decline' | 'unlink', id?: string) {
     </button>
   </div>
   <template v-if="current">
-    <p>{{ index + 1 }} of {{ queue.length }}</p>
-    <h2>{{ current.note.targetText }} · {{ current.note.meaning }}</h2>
+    <header class="note-heading">
+      <div>
+        <h2>{{ current.note.targetText }}</h2>
+        <p class="muted">
+          {{ current.note.meaning }}
+        </p>
+      </div>
+      <span class="muted">{{ index + 1 }} of {{ queue.length }}</span>
+    </header>
     <WordChoices
       :key="current.note.id"
       ref="choices"
@@ -149,17 +159,19 @@ async function decide(action: 'link' | 'decline' | 'unlink', id?: string) {
     >
       <button
         type="button"
-        @click="decide('decline')"
-      >
-        Not this word
-      </button>
-      <button
-        type="button"
         @click="skip"
       >
-        Skip
+        Skip for now
       </button>
     </WordChoices>
+    <button
+      type="button"
+      class="stop-suggestions"
+      :disabled="pending"
+      @click="decide('decline')"
+    >
+      Stop suggesting links for this note
+    </button>
   </template>
   <p
     v-else-if="!loading && !failed && (queue.length || !flagged.length)"
@@ -190,9 +202,23 @@ async function decide(action: 'link' | 'decline' | 'unlink', id?: string) {
       </li>
     </ul>
   </section>
-  <RouterLink :to="{ name: 'library' }">Back to Library</RouterLink>
+  <p class="return">
+    <RouterLink :to="{ name: 'library' }">Back to Library</RouterLink>
+  </p>
 </template>
 
 <style scoped>
-h2, li { overflow-wrap: anywhere; }
+li, .note-heading { overflow-wrap: anywhere; }
+.note-heading { display: flex; justify-content: space-between; gap: var(--space-3); align-items: baseline; }
+.note-heading h2 { font-size: var(--text-xl); }
+.note-heading span { white-space: nowrap; font-size: var(--text-sm); }
+.decision:empty { display: none; }
+.decision:not(:empty) { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); overflow-wrap: anywhere; }
+.decision button { margin: 0; }
+.stop-suggestions {
+  width: 100%; margin-top: var(--space-1); padding: var(--space-2);
+  background: transparent; border: 0; color: var(--color-ink-muted);
+  font-size: var(--text-sm); text-decoration: underline; text-underline-offset: 3px;
+}
+.return { margin-top: var(--space-5); }
 </style>

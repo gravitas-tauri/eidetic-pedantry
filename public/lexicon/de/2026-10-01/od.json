@@ -1,0 +1,19 @@
+[
+{"id":"de:ODER-Gatter:noun:n","lemma":"ODER-Gatter","pos":"noun","gender":"n","forms":{"acc.pl":["ODER-Gatter"],"acc.sg":["ODER-Gatter"],"dat.pl":["ODER-Gattern"],"dat.sg":["ODER-Gatter"],"gen.pl":["ODER-Gatter"],"gen.sg":["ODER-Gatters"],"nom.sg":["ODER-Gatter"],"pl":["ODER-Gatter"]},"tags":["strong"]},
+{"id":"de:ODESSA:noun:f","lemma":"ODESSA","pos":"noun","gender":"f","forms":{"acc.sg":["ODESSA"],"dat.sg":["ODESSA"],"gen.sg":["ODESSA"],"nom.sg":["ODESSA"]},"tags":[]},
+{"id":"de:Ode:noun:f","lemma":"Ode","pos":"noun","gender":"f","forms":{"acc.pl":["Oden"],"acc.sg":["Ode"],"dat.pl":["Oden"],"dat.sg":["Ode"],"gen.pl":["Oden"],"gen.sg":["Ode"],"nom.sg":["Ode"],"pl":["Oden"]},"tags":[]},
+{"id":"de:Odel:noun:m","lemma":"Odel","pos":"noun","gender":"m","forms":{"acc.sg":["Odel"],"dat.sg":["Odel"],"gen.sg":["Odels"],"nom.sg":["Odel"]},"tags":["strong"]},
+{"id":"de:Odem:noun:m","lemma":"Odem","pos":"noun","gender":"m","forms":{"acc.sg":["Odem"],"dat.sg":["Odem"],"gen.sg":["Odems"],"nom.sg":["Odem"]},"tags":["strong"]},
+{"id":"de:Odermennig:noun:m","lemma":"Odermennig","pos":"noun","gender":"m","forms":{"gen.sg":["Odermennigs"],"pl":["Odermennige"]},"tags":["strong"]},
+{"id":"de:Odinshühnchen:noun:n","lemma":"Odinshühnchen","pos":"noun","gender":"n","forms":{"acc.pl":["Odinshühnchen"],"acc.sg":["Odinshühnchen"],"dat.pl":["Odinshühnchen"],"dat.sg":["Odinshühnchen"],"gen.pl":["Odinshühnchen"],"gen.sg":["Odinshühnchens"],"nom.sg":["Odinshühnchen"],"pl":["Odinshühnchen"]},"tags":["strong"]},
+{"id":"de:Odium:noun:n","lemma":"Odium","pos":"noun","gender":"n","forms":{"acc.sg":["Odium"],"dat.sg":["Odium"],"gen.sg":["Odiums"],"nom.sg":["Odium"]},"tags":["strong"]},
+{"id":"de:Odyssee:noun:f","lemma":"Odyssee","pos":"noun","gender":"f","forms":{"acc.pl":["Odysseen"],"acc.sg":["Odyssee"],"dat.pl":["Odysseen"],"dat.sg":["Odyssee"],"gen.pl":["Odysseen"],"gen.sg":["Odyssee"],"nom.sg":["Odyssee"],"pl":["Odysseen"]},"tags":[]},
+{"id":"de:Öde:noun:f","lemma":"Öde","pos":"noun","gender":"f","forms":{"acc.pl":["Öden"],"acc.sg":["Öde"],"dat.pl":["Öden"],"dat.sg":["Öde"],"gen.pl":["Öden"],"gen.sg":["Öde"],"nom.sg":["Öde"],"pl":["Öden"]},"tags":[]},
+{"id":"de:Ödem:noun:n","lemma":"Ödem","pos":"noun","gender":"n","forms":{"acc.pl":["Ödeme"],"acc.sg":["Ödem"],"dat.pl":["Ödemen"],"dat.sg":["Ödem"],"gen.pl":["Ödeme"],"gen.sg":["Ödems"],"nom.sg":["Ödem"],"pl":["Ödeme"]},"tags":["strong"]},
+{"id":"de:Ödipuskomplex:noun:m","lemma":"Ödipuskomplex","pos":"noun","gender":"m","forms":{"gen.sg":["Ödipuskomplexes"],"pl":["Ödipuskomplexe"]},"tags":["strong"]},
+{"id":"de:Ödland:noun:n","lemma":"Ödland","pos":"noun","gender":"n","forms":{"acc.sg":["Ödland"],"dat.sg":["Ödland","Ödlande"],"gen.sg":["Ödlandes","Ödlands"],"nom.sg":["Ödland"]},"tags":["strong"]},
+{"id":"de:Ödnis:noun:f","lemma":"Ödnis","pos":"noun","gender":"f","forms":{"acc.pl":["Ödnisse"],"acc.sg":["Ödnis"],"dat.pl":["Ödnissen"],"dat.sg":["Ödnis"],"gen.pl":["Ödnisse"],"gen.sg":["Ödnis"],"nom.sg":["Ödnis"],"pl":["Ödnisse"]},"tags":[]},
+{"id":"de:öd:adj","lemma":"öd","pos":"adj","forms":{"comp":["öder"],"comp.stem":["öder"],"stem":["öd"],"sup":["am ödesten"],"sup.stem":["ödest"]},"tags":[]},
+{"id":"de:öde:adj","lemma":"öde","pos":"adj","forms":{"comp":["öder"],"comp.stem":["öder"],"stem":["öd"],"sup":["am ödesten"],"sup.stem":["ödest"]},"tags":[]},
+{"id":"de:ödipal:adj","lemma":"ödipal","pos":"adj","forms":{"comp":["ödipaler"],"comp.stem":["ödipaler"],"stem":["ödipal"],"sup":["am ödipalsten"],"sup.stem":["ödipalst"]},"tags":[]}
+]

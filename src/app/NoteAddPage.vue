@@ -1,16 +1,21 @@
 <script setup lang="ts">
-import { inject, onMounted, ref } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { servicesKey } from './providers'
-import { addNote, defaultDeck } from '../modules/capture'
+import { addNote, captureDecks } from '../modules/capture'
 import type { CaptureInput } from '../modules/capture'
 import CaptureForm from '../modules/capture/CaptureForm.vue'
-import { DeckConflict } from '../core/storage'
-import { languageName, type LanguagePair } from '../core/model'
+import { DeckConflict, StaleDeckError } from '../core/storage'
+import { DEFAULT_DECK_ID, languageName, type Deck, type LanguagePair } from '../core/model'
 import { reportError } from '../shared/reportError'
 
 const services = inject(servicesKey)
-const pair = ref<LanguagePair | null>(null)
+const decks = ref<readonly Deck[]>([])
+const deckId = ref<string>(DEFAULT_DECK_ID)
+const otherDecks = computed(() => decks.value.filter(deck => deck.id !== DEFAULT_DECK_ID))
+const selected = computed(() => decks.value.find(deck => deck.id === deckId.value))
+const defaultPair = ref<LanguagePair | null>(null)
+const pair = computed(() => selected.value ?? defaultPair.value)
 const loading = ref(true)
 const loadError = ref(false)
 const busy = ref(false)
@@ -31,7 +36,7 @@ async function load() {
       // noinspection ExceptionCaughtLocallyJS
       throw new Error('Services unavailable')
     }
-    pair.value = await defaultDeck(services.value)
+    decks.value = await captureDecks(services.value)
   } catch (cause) {
     reportError('Load default deck', cause)
     loadError.value = true
@@ -46,12 +51,16 @@ async function save(input: CaptureInput) {
   saved.value = false
   error.value = null
   try {
-    await addNote(input, services.value)
-    pair.value = { targetLanguageCode: input.targetLanguageCode, baseLanguageCode: input.baseLanguageCode }
+    await addNote(input, services.value, selected.value)
+    if (!selected.value) defaultPair.value = { targetLanguageCode: input.targetLanguageCode, baseLanguageCode: input.baseLanguageCode }
     saved.value = true
   } catch (cause) {
-    if (cause instanceof DeckConflict) {
-      pair.value = cause.deck
+    if (cause instanceof StaleDeckError) {
+      decks.value = decks.value.filter(deck => deck.id !== deckId.value)
+      deckId.value = DEFAULT_DECK_ID
+      error.value = 'That deck is unavailable. Nothing was saved. Check the deck and languages before saving.'
+    } else if (cause instanceof DeckConflict) {
+      decks.value = [...decks.value.filter(deck => deck.id !== cause.deck.id), cause.deck]
       error.value = `This deck uses ${languageName(cause.deck.targetLanguageCode)} and ${languageName(cause.deck.baseLanguageCode)}. Check your entries before saving.`
     } else {
       reportError('Save note', cause)
@@ -73,7 +82,7 @@ onMounted(load)
     v-if="loading"
     role="status"
   >
-    Loading your default deck…
+    Loading decks…
   </p>
   <div
     v-else-if="loadError"
@@ -87,13 +96,30 @@ onMounted(load)
       Retry
     </button>
   </div>
-  <CaptureForm
-    v-else
-    ref="captureForm"
-    :pair="pair"
-    :busy="busy"
-    :error="error"
-    :saved="saved"
-    @submit="save"
-  />
+  <template v-else>
+    <label v-if="otherDecks.length">Deck
+      <select
+        v-model="deckId"
+        :disabled="busy"
+        @change="saved = false; error = null"
+      >
+        <option :value="DEFAULT_DECK_ID">Default</option>
+        <option
+          v-for="deck in otherDecks"
+          :key="deck.id"
+          :value="deck.id"
+        >
+          {{ deck.name }}
+        </option>
+      </select>
+    </label>
+    <CaptureForm
+      ref="captureForm"
+      :pair="pair"
+      :busy="busy"
+      :error="error"
+      :saved="saved"
+      @submit="save"
+    />
+  </template>
 </template>

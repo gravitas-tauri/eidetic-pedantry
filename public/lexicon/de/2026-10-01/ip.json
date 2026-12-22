@@ -1,0 +1,6 @@
+[
+{"id":"de:I-Pünktchen:noun:n","lemma":"I-Pünktchen","pos":"noun","gender":"n","forms":{"acc.pl":["I-Pünktchen"],"acc.sg":["I-Pünktchen"],"dat.pl":["I-Pünktchen"],"dat.sg":["I-Pünktchen"],"gen.pl":["I-Pünktchen"],"gen.sg":["I-Pünktchens"],"nom.sg":["I-Pünktchen"],"pl":["I-Pünktchen"]},"tags":["strong"]},
+{"id":"de:IP-Adresse:noun:f","lemma":"IP-Adresse","pos":"noun","gender":"f","forms":{"acc.pl":["IP-Adressen"],"acc.sg":["IP-Adresse"],"dat.pl":["IP-Adressen"],"dat.sg":["IP-Adresse"],"gen.pl":["IP-Adressen"],"gen.sg":["IP-Adresse"],"nom.sg":["IP-Adresse"],"pl":["IP-Adressen"]},"tags":[]},
+{"id":"de:Ipsissimosität:noun:f","lemma":"Ipsissimosität","pos":"noun","gender":"f","forms":{"acc.pl":["Ipsissimositäten"],"acc.sg":["Ipsissimosität"],"dat.pl":["Ipsissimositäten"],"dat.sg":["Ipsissimosität"],"gen.pl":["Ipsissimositäten"],"gen.sg":["Ipsissimosität"],"nom.sg":["Ipsissimosität"],"pl":["Ipsissimositäten"]},"tags":[]},
+{"id":"de:ipsativ:adj","lemma":"ipsativ","pos":"adj","forms":{"stem":["ipsativ"]},"tags":[]}
+]
