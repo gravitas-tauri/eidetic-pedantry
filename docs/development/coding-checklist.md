@@ -8,7 +8,7 @@ Review the applicable items before completing an implementation or bug fix. When
 
 - [ ] Does the implementation match the specification?
 - [ ] Does it cover every journey and exception path in scope?
-- [ ] Does it use [glossary](glossary.md) terms consistently?
+- [ ] Does it use [glossary](../glossary.md) terms consistently?
 - [ ] Have you kept unrelated changes and speculative functionality out of scope?
 
 ## 2. User experience and accessibility
@@ -36,21 +36,25 @@ Review the applicable items before completing an implementation or bug fix. When
 - [ ] Can you account for every read, write and deletion?
 - [ ] What happens if an operation fails partway through?
 - [ ] Could concurrent changes cause lost or inconsistent data?
-- [ ] Does review history remain append-only?
+- [ ] Do ordinary operations preserve append-only review history? For an administrative exception, have you verified the specified safeguards against data loss?
+- [ ] Do notes retain content and cards retain independent [schedules](../specs/scheduling/implementation.md) rebuildable from the event log?
+- [ ] Does [restore](../specs/restore-backup/implementation.md) validate the merged log by replaying it before committing?
+- [ ] Do [storage migrations](../specs/local-storage/implementation.md) account for separate database, event and [file format](../specs/file-formats/implementation.md) versions?
 - [ ] Have you considered the effects on backup, restore and migration?
 - [ ] Can the app still read existing data without losing information?
 
 ## 5. Error handling and privacy
 
 - [ ] Are expected failures handled separately from unexpected exceptions?
-- [ ] Are unexpected UI failures reported through [reportError](../src/shared/reportError.ts)?
+- [ ] Are unexpected UI failures reported through [reportError](../../src/shared/reportError.ts)?
 - [ ] Does the person know what went wrong and what to do next?
 - [ ] Are personal data, file contents and credentials excluded from diagnostics?
 - [ ] Are temporary resources released after success, failure and cancellation?
 
 ## 6. Architecture and maintainability
 
-- [ ] Do responsibilities follow the [project structure](PROJECT_STRUCTURE.md)?
+- [ ] Do responsibilities and imports follow the [layer boundaries](layer-boundaries.md)?
+- [ ] Do names and error handling follow the [coding conventions](coding-conventions.md)?
 - [ ] Is domain logic independent of UI and infrastructure?
 - [ ] Are existing interfaces and utilities reused where appropriate?
 - [ ] Are components and functions small and focused?
@@ -60,13 +64,13 @@ Review the applicable items before completing an implementation or bug fix. When
 
 ## 7. Testing and verification
 
-- [ ] Does each acceptance scenario have a test?
+- [ ] Does each affected acceptance scenario have a test?
 - [ ] Do tests cover failure paths and boundary conditions?
 - [ ] Do tests verify what must remain unchanged?
 - [ ] Do interaction tests assert where focus lands and which controls remain available?
 - [ ] For a bug fix, did the regression test fail before the fix and pass afterwards?
 - [ ] Have the applicable tests, lint, type checks and builds passed?
-- [ ] Before committing UI changes, run `npm run build` and then `npm run preview`. Open the printed URL at `/eidetic-pedantry/` and exercise the changed behaviour in the built PWA. Share the URL and leave the preview running for manual testing.
+- [ ] Before committing UI changes, have you followed the [built PWA verification steps](testing.md#run-checks)?
 - [ ] Have you reported the commands run and any checks skipped?
 
 ## 8. Before finishing

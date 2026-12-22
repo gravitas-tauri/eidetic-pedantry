@@ -4,7 +4,7 @@ Status: current. Design for [UC-32](behaviour.md).
 
 ## Boundaries
 
-Follow the [project structure](../../PROJECT_STRUCTURE.md).
+Follow the [layer boundaries](../../development/layer-boundaries.md).
 
 | Layer | Responsibility | Unchanged |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ Peak memory holds the file text, the parsed backup, the device log, the merged c
 ## Documents to update
 
 - Keep Restore, Restore preview and Problem report in the [shared glossary](../../glossary.md) aligned with the behaviour.
-- Keep `BackupFormatError` in [file formats](../../file-formats.md#json-backup) aligned with the codec.
+- Keep `BackupFormatError` in [file formats](../file-formats/implementation.md#json-backup) aligned with the codec.
 - Keep the restore rows in [scheduling](../scheduling/implementation.md#when-calculations-happen) aligned with the number of replays.
 
 ## Verification

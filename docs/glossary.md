@@ -1,6 +1,6 @@
 # Glossary
 
-Draft v0.1. Terms used in the Rough Spec, `PROJECT_STRUCTURE.md` and the use cases. Items marked **(open)** are not yet decided and are collected at the end.
+Shared terms for [specifications](specs/README.md), issues and screens. Items marked **(open)** are not yet decided and are collected at the end.
 
 ## Choosing words for issue titles, specs and screens
 

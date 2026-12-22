@@ -4,7 +4,7 @@ Status: current. Design for [#93](behaviour.md).
 
 ## Boundaries
 
-Follow the [project structure](../../PROJECT_STRUCTURE.md). The purge is an explicit whole-store administrative operation, not a series of domain events.
+Follow the [layer boundaries](../../development/layer-boundaries.md). The purge is an explicit whole-store administrative operation, not a series of domain events.
 
 | Layer | Responsibility | Unchanged |
 | --- | --- | --- |
