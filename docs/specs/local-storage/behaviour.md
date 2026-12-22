@@ -1,6 +1,6 @@
 # Local storage
 
-Status: current. [#15](https://github.com/gravitas-tauri/eidetic-pedantry/issues/15) · [#16](https://github.com/gravitas-tauri/eidetic-pedantry/issues/16) · [Implementation](implementation.md)
+Status: current. [#124](https://github.com/gravitas-tauri/eidetic-pedantry/issues/124). [#15](https://github.com/gravitas-tauri/eidetic-pedantry/issues/15) · [#16](https://github.com/gravitas-tauri/eidetic-pedantry/issues/16) · [Implementation](implementation.md)
 
 ## Purpose
 
@@ -32,13 +32,13 @@ flowchart TD
 
 ## Exception paths
 
-- **E1.** At J1.2 storage cannot open. App shows “Storage unavailable” and advises checking browser settings and reloading. Person can retry from J1.1. No temporary library takes the place of saved data.
-- **E2.** At J1.2 a deck, note or card uses an unsupported format. App explains that the data is unchanged. Normal access stops. [Purge](../purge-local-data/behaviour.md) requires separate confirmation.
+- **E1.** At J1.2 storage cannot open. App shows “Storage unavailable” and advises checking browser settings and reloading. For a blocked upgrade the app shows “Close other windows of this app, then reload this window to finish opening your local data.” It offers no purge link for this condition. Person can retry from J1.1. No temporary library takes the place of saved data.
+- **E2.** At J1.2 an event or its payload uses an unsupported format. App explains that the data is unchanged. Normal access stops. [Purge](../purge-local-data/behaviour.md) requires separate confirmation.
 - **E3.** At J1.3 another window invalidates this connection. App shows “Local data changed in another window. Reload this window before continuing.” Person reloads at J1.1.
 
 ## Reference
 
-A failed transaction leaves no partial write. Browser storage can be cleared or evicted. Keep a separate [backup](../backup-data/behaviour.md).
+Opening older local data preserves every record. Older app versions cannot write after upgrade. A failed transaction leaves no partial write. Browser storage can be cleared or evicted. Keep a separate [backup](../backup-data/behaviour.md).
 
 ## Acceptance scenarios
 

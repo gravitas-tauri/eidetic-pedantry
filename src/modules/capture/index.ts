@@ -58,7 +58,7 @@ export async function addNotes(inputs: readonly (CaptureInput & { check?: Import
   const data: ImportLexiconData = { saved: new Map(), checks: new Map() }
   const linkCount = inputs.filter(input => input.check?.link).length
   const eventIds = Array.from({ length: inputs.length * 2 + 1 + linkCount }, () => services.ids.generate()).sort()
-  const base = (index: number) => ({ id: eventIds[index]!, schemaVersion: 1 as const, timestamp })
+  const base = (index: number) => ({ id: eventIds[index]!, schemaVersion: 2 as const, timestamp, reportedAt: timestamp, parentIds: [] })
   const events: Event[] = []
   events.push({ ...base(events.length), type: 'deckChanged', deck: { id: deckId, schemaVersion: 2, name, ...pair } })
   inputs.forEach((input, index) => {

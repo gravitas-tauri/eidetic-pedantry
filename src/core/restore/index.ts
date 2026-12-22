@@ -2,10 +2,13 @@ import { samePair } from '../model'
 import { mergeEvents, reduceEvents, ReplayError } from '../events'
 import type { Event, ReplayReason } from '../events'
 import type { Scheduler } from '../scheduler'
-import type { Settings } from '../storage'
+import { normalizeLog, LogError } from '../log'
+import type { Settings, SettingsHistory, SettingsHistoryRecord } from '../storage'
 
 /** An event log and settings, either stored on the device or read from a backup. */
 export interface RestoreSource {
+  readonly version?: number
+  readonly settingsHistory?: SettingsHistory
   readonly events: readonly Event[]
   readonly settings: Settings
 }
@@ -18,6 +21,7 @@ export interface EventLocation {
 }
 
 export type RestoreProblem =
+  | { readonly kind: 'historyConflict' }
   /** The backup cannot be rebuilt on its own. */
   | { readonly kind: 'backup'; readonly reason: ReplayReason; readonly detail?: ReplayError['detail']; readonly backup?: EventLocation }
   /** One event ID has different contents in the backup and on the device. */
@@ -26,6 +30,7 @@ export type RestoreProblem =
   | { readonly kind: 'combined'; readonly reason: ReplayReason; readonly detail?: ReplayError['detail']; readonly backup?: EventLocation; readonly device?: EventLocation }
 
 export interface RestorePlan {
+  readonly history: readonly SettingsHistoryRecord[]
   /** Backup events missing from the device, in backup file order. */
   readonly events: readonly Event[]
   /** Backup setting keys the device lacks. */
@@ -50,6 +55,7 @@ export class StaleRestoreError extends Error {
 
 /** What the person confirmed, compared again inside the write. */
 export interface RestoreExpectation {
+  readonly historyIds: readonly string[]
   readonly eventIds: readonly string[]
   readonly settingKeys: readonly string[]
   readonly deviceEvents: number
@@ -70,6 +76,13 @@ function locator(events: readonly Event[]) {
  * A device log that cannot be rebuilt throws, because every stored append was validated.
  */
 export function planRestore(device: RestoreSource, backup: RestoreSource, scheduler: Scheduler): RestoreCheck {
+  let history: readonly SettingsHistoryRecord[]
+  try {
+    history = missingHistory(device, backup)
+  } catch (error) {
+    if (error instanceof LogError) return { ok: false, problem: { kind: 'historyConflict' } }
+    throw error
+  }
   const inBackup = locator(backup.events)
   const onDevice = locator(device.events)
   try {
@@ -100,6 +113,7 @@ export function planRestore(device: RestoreSource, backup: RestoreSource, schedu
   return {
     ok: true,
     plan: {
+      history,
       events: additions.events,
       settingKeys: additions.settingKeys,
       keptSettings: Object.keys(backup.settings).length - additions.settingKeys.length,
@@ -109,6 +123,20 @@ export function planRestore(device: RestoreSource, backup: RestoreSource, schedu
       deviceEvents: device.events.length,
     },
   }
+}
+
+/** Settings history is an independent log. Its records never overwrite live settings. */
+function missingHistory(device: RestoreSource, backup: RestoreSource): SettingsHistoryRecord[] {
+  if ((backup.version !== undefined && backup.version !== 1 && backup.version !== 2)
+    || (backup.version === 1 && (backup.settingsHistory || backup.events.some(event => event.schemaVersion !== 1)))
+    || (backup.version === 2 && !backup.settingsHistory)) throw new BackupFormatError('$.version')
+  for (const history of [device.settingsHistory, backup.settingsHistory]) {
+    if (history && (history.version !== 1 || !Array.isArray(history.records))) throw new BackupFormatError('$.settingsHistory')
+  }
+  const stored = device.settingsHistory?.records ?? []
+  const present = new Set(stored.map(record => record.id))
+  const incoming = backup.settingsHistory?.records ?? []
+  return normalizeLog([...stored, ...incoming]).filter(record => !present.has(record.id))
 }
 
 /** Backup events whose IDs are not on the device, in backup order, and backup setting keys the device lacks. */
@@ -126,7 +154,7 @@ function selectAdditions(device: RestoreSource, backup: RestoreSource) {
 
 /** The parts of a plan to compare again inside the write. */
 export function expectationOf(plan: RestorePlan): RestoreExpectation {
-  return { eventIds: plan.events.map(event => event.id), settingKeys: plan.settingKeys, deviceEvents: plan.deviceEvents }
+  return { historyIds: plan.history.map(item => item.id), eventIds: plan.events.map(event => event.id), settingKeys: plan.settingKeys, deviceEvents: plan.deviceEvents }
 }
 
 /**
@@ -135,20 +163,22 @@ export function expectationOf(plan: RestorePlan): RestoreExpectation {
  * longer valid. Relies on planRestore having checked the same backup alone, and on the
  * stored log being valid, so neither is replayed again here.
  */
-export function verifyRestore(device: RestoreSource, backup: RestoreSource, expected: RestoreExpectation, scheduler: Scheduler): { events: readonly Event[]; settingKeys: readonly string[] } | null {
+export function verifyRestore(device: RestoreSource, backup: RestoreSource, expected: RestoreExpectation, scheduler: Scheduler): Pick<RestorePlan, 'events' | 'settingKeys' | 'history'> | null {
   if (device.events.length !== expected.deviceEvents) return null
   const additions = selectAdditions(device, backup)
   const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((value, i) => value === b[i])
   if (!same(additions.events.map(event => event.id), expected.eventIds) || !same(additions.settingKeys, expected.settingKeys)) return null
   try {
+    const history = missingHistory(device, backup)
+    if (!same(history.map(item => item.id), expected.historyIds)) return null
     const merged = mergeEvents(device.events, backup.events)
     checkDeckPairs(merged, device, backup)
     reduceEvents(merged, scheduler)
+    return { ...additions, history }
   } catch (error) {
-    if (error instanceof ReplayError) return null
+    if (error instanceof ReplayError || error instanceof LogError) return null
     throw error
   }
-  return additions
 }
 
 /** The settings after restoring: stored values win, missing backup keys are added. */
@@ -157,7 +187,7 @@ export function restoredSettings(device: Settings, backup: Settings, keys: reado
   return Object.fromEntries([...Object.entries(device), ...keys.map(key => [key, backup[key]!] as const)])
 }
 
-/** The backup file is not a version 1 JSON backup. `path` names the first invalid value. */
+/** The backup file is not a supported JSON backup. `path` names the first invalid value. */
 export class BackupFormatError extends Error {
   eventCount?: number
   unsupportedVersion?: number

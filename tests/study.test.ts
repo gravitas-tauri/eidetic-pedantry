@@ -155,7 +155,7 @@ describe('gradeCard', () => {
     services.storage.appendEvent = vi.fn(async () => {})
     await gradeCard('x', 'easy', services)
     expect(services.storage.appendEvent).toHaveBeenCalledWith({
-      id: 'new-review', schemaVersion: 1, timestamp: now, type: 'cardReviewed',
+      id: 'new-review', schemaVersion: 2, parentIds: [], timestamp: now, type: 'cardReviewed',
       review: { id: 'new-review', schemaVersion: 1, cardId: 'x', timestamp: now, grade: 'easy' },
     })
   })

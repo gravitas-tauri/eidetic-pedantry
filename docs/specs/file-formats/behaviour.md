@@ -1,6 +1,6 @@
 # Choosing a data file
 
-Status: current. [#19](https://github.com/gravitas-tauri/eidetic-pedantry/issues/19) · [Implementation](implementation.md)
+Status: current. [#124](https://github.com/gravitas-tauri/eidetic-pedantry/issues/124). [#19](https://github.com/gravitas-tauri/eidetic-pedantry/issues/19) · [Implementation](implementation.md)
 
 ## Purpose
 
@@ -21,7 +21,7 @@ flowchart TD
 **Start.** A learner has a [backup](../backup-data/behaviour.md) containing 12 notes and 30 reviews.
 
 1. **Person** selects the JSON file in Restore.
-2. **App** checks the version, events and settings.
+2. **App** checks the version, events, settings and any separate settings history. Both original and mixed histories can be recovered. An unsupported version stops the operation before any write.
 
 **End.** [Restore](../restore-backup/behaviour.md) checks whether the history can be replayed and merged. E1 leaves at J1.2.
 

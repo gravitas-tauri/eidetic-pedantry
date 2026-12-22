@@ -37,7 +37,7 @@ describe.each(['memory', 'indexeddb'] as const)('%s note edit storage', kind => 
       expect(results.map(result => result.status)).toEqual(['fulfilled', 'rejected'])
       expect(results[1]).toMatchObject({ reason: expect.any(StaleNoteError) })
       expect(await first.readNotes()).toEqual([{ ...note, targetText: 'salut' }])
-      expect(await second.readEvents()).toEqual([initialDeck, added, { id: 'edit-a', schemaVersion: 1, timestamp: '2026-01-01T12:00:00.001Z', type: 'noteEdited', note: { ...note, targetText: 'salut' } }])
+      expect(await second.readEvents()).toEqual([initialDeck, added, { id: 'edit-a', schemaVersion: 2, reportedAt: time, parentIds: ['add'], timestamp: '2026-01-01T12:00:00.001Z', type: 'noteEdited', note: { ...note, targetText: 'salut' } }])
     } finally { close() }
   })
 

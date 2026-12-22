@@ -2,17 +2,17 @@ import { reduceEvents } from '../../core/events'
 import type { Event } from '../../core/events'
 import type { Clock } from '../../core/ports/Clock'
 import type { Scheduler } from '../../core/scheduler'
-import type { Settings, Storage } from '../../core/storage'
+import type { Settings, SettingsHistory, Storage } from '../../core/storage'
 
 export interface BackupServices {
   clock: Clock
   scheduler: Scheduler
-  storage: Pick<Storage, 'readEvents' | 'readSettings'>
+  storage: Pick<Storage, 'readEvents' | 'readSettings' | 'readSettingsHistory'>
 }
 
 export interface BackupCodec {
-  write(events: readonly Event[], settings: Settings): string
-  read(text: string): { events: readonly Event[]; settings: Settings }
+  write(events: readonly Event[], settings: Settings, history: SettingsHistory): string
+  read(text: string): { events: readonly Event[]; settings: Settings; settingsHistory?: SettingsHistory }
 }
 
 // Both inputs are validated JSON. Object key order is immaterial, array indices matter.
@@ -38,16 +38,17 @@ export async function prepareBackup({ clock, storage, scheduler }: BackupService
   if (signal?.aborted) return null
   const settings = await storage.readSettings()
   if (signal?.aborted) return null
-  if (!events.length && !Object.keys(settings).length) return null
+  const history = await storage.readSettingsHistory()
+  if (signal?.aborted || (!events.length && !Object.keys(settings).length && !history.records.length)) return null
 
   const notes = reduceEvents(events, scheduler).notes.length
-  const bytes = new TextEncoder().encode(codec.write(events, settings))
+  const bytes = new TextEncoder().encode(codec.write(events, settings, history))
   let checked
   try {
     checked = codec.read(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
   } catch {
     throw new BackupCheckError()
   }
-  if (!sameValue(events, checked.events) || !sameValue(settings, checked.settings)) throw new BackupCheckError()
+  if (!sameValue(events, checked.events) || !sameValue(settings, checked.settings) || !sameValue(history, checked.settingsHistory)) throw new BackupCheckError()
   return { notes, events: events.length, file: { name, mime: 'application/json', bytes } }
 }
