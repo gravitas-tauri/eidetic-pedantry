@@ -206,6 +206,10 @@ async function copyDetails() {
       <p>
         {{ fileName }} · {{ count(plan.events.length + plan.alreadyPresent, 'event') }} · {{ plan.events.length.toLocaleString('en-US') }} to add · {{ plan.alreadyPresent.toLocaleString('en-US') }} already on this device
       </p>
+      <p>Decks on this device: {{ plan.decksBefore.toLocaleString('en-US') }} now, {{ plan.decksAfter.toLocaleString('en-US') }} after restoring</p>
+      <p v-if="plan.deckDeletions">
+        {{ count(plan.deckDeletions, 'deck deletion') }} to add to history
+      </p>
       <p>Notes on this device: {{ plan.notesBefore.toLocaleString('en-US') }} now, {{ plan.notesAfter.toLocaleString('en-US') }} after restoring</p>
       <p>
         Settings: {{ plan.settingKeys.length.toLocaleString('en-US') }} to add<span v-if="!plan.history.length"> · {{ plan.keptSettings.toLocaleString('en-US') }} kept as set on this device</span>

@@ -2,6 +2,16 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-22 · Deck recovery · Codex review of #108
+
+**Restore bypasses deck naming rules**
+
+**Verdict — Valid.** Three regression cases reproduced acceptance of a blank name, a different deck named “ DEFAULT ” before Default exists, and a rename of Default.
+
+**Resolution.** Validate live deck names after replay in preview and during the transactional recheck. Identify the visible change in the report without disclosing the deck name. Deleted decks still release their names.
+
+**Pre-PR check.** Run `npm test -- tests/deck-restore.test.ts`. Verify all three invalid names fail without writes and a replacement can reuse a retired name.
+
 ## 2026-12-22 · Restore preview · Greptile P2 on #91
 
 **Setting additions are hidden**

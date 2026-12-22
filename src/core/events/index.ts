@@ -54,6 +54,14 @@ export type ReplayReason =
   | 'reviewMissingCard'
   | 'reviewTimeMismatch'
   | 'reviewRejected'
+  | 'deleteDefaultDeck'
+  | 'deletePopulatedDeck'
+  | 'deletedDeck'
+  | 'deleteMissingDeck'
+  | 'blankDeckName'
+  | 'reservedDeckName'
+  | 'renameDefaultDeck'
+  | 'duplicateDeckName'
   | 'invalidDeck'
   | 'deckLanguageChange'
   | 'unknownType'
@@ -202,6 +210,7 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
         if (note.schemaVersion !== 2 || !note.targetText?.trim() || !note.meaning?.trim() || 'languageCode' in note) {
           throw new ReplayError('Invalid note', 'invalidMetadata', event.id)
         }
+        if (retired.has(note.deckId)) throw new ReplayError('Deleted note deck', 'deletedDeck', event.id)
         if (!decks.has(note.deckId) || (current && current.deckId !== note.deckId)) {
           throw new ReplayError('Invalid note deck', 'invalidDeck', event.id)
         }
@@ -251,8 +260,10 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
         break
       case 'deckDeleted': {
         const id = event.deckId
-        if (id === DEFAULT_DECK_ID || !decks.has(id) || [...notes.values()].some(note => note.deckId === id)) {
-          throw new ReplayError('Cannot delete deck', 'invalidDeck', event.id)
+        if (id === DEFAULT_DECK_ID) throw new ReplayError('Cannot delete Default', 'deleteDefaultDeck', event.id)
+        if (!decks.has(id)) throw new ReplayError('Missing deck', 'deleteMissingDeck', event.id)
+        if ([...notes.values()].some(note => note.deckId === id)) {
+          throw new ReplayError('Deck still contains notes', 'deletePopulatedDeck', event.id)
         }
         decks.delete(id)
         retired.add(id)
@@ -260,7 +271,8 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
       }
       case 'deckChanged': {
         const deck = event.deck
-        if (!deck.id || retired.has(deck.id) || deck.schemaVersion !== 2 || !validPair(deck) || 'languageCode' in deck) {
+        if (retired.has(deck.id)) throw new ReplayError('Deleted deck', 'deletedDeck', event.id)
+        if (!deck.id || deck.schemaVersion !== 2 || !validPair(deck) || 'languageCode' in deck) {
           throw new ReplayError('Invalid deck languages', 'invalidDeck', event.id)
         }
         const previous = decks.get(deck.id)

@@ -1,6 +1,6 @@
 # Restore a backup: functional specification
 
-Status: current. [#124](https://github.com/gravitas-tauri/eidetic-pedantry/issues/124). Issues: [#91](https://github.com/gravitas-tauri/eidetic-pedantry/issues/91), [#123](https://github.com/gravitas-tauri/eidetic-pedantry/issues/123), [#57 (UC-32)](https://github.com/gravitas-tauri/eidetic-pedantry/issues/57). Design: [implementation](implementation.md).
+Status: current. [#124](https://github.com/gravitas-tauri/eidetic-pedantry/issues/124). Issues: [#108](https://github.com/gravitas-tauri/eidetic-pedantry/issues/108), [#91](https://github.com/gravitas-tauri/eidetic-pedantry/issues/91), [#123](https://github.com/gravitas-tauri/eidetic-pedantry/issues/123), [#57 (UC-32)](https://github.com/gravitas-tauri/eidetic-pedantry/issues/57). Design: [implementation](implementation.md).
 
 ## Purpose
 
@@ -186,6 +186,7 @@ Two devices can record distinct changes at the same time. Both survive, even wit
 | File | The file name and the number of events in the backup. |
 | Events | The number of events to add and the number already on this device. |
 | Notes | Current notes on this device now and after restoring. |
+| Decks | Show live counts before and after restore and the number of new deletion events. Include empty decks. Preserve identity, language pairs and note ownership. A retired ID stays retired even after restoring an older file. A replacement can reuse its name with a fresh ID. |
 | Settings | Show additions and any choices needed before confirmation. |
 | Action | **Restore N events**, **Restore N settings** when only settings and their history are new, or **Restore N settings history records** for history alone. |
 
@@ -225,6 +226,14 @@ E4, E5 and E6 show which event caused the problem and where it is, so the person
 | "undoes a review that does not exist" |
 | "changes a deck language from L1 to L2" |
 | "has invalid deck languages or note ownership" |
+| "tries to delete Default" |
+| "deletes a deck that still contains notes" |
+| "refers to a deleted deck" |
+| "deletes a deck that does not exist" |
+| "gives two live decks the same name" |
+| "uses a blank deck name" |
+| "uses a name reserved for Default" |
+| "renames Default" |
 | "has the same ID as another event with different contents" (two events within the backup) |
 | "has an invalid ID, time or kind" |
 
@@ -268,6 +277,9 @@ The report never shows note text, tags or setting values. **Copy details** copie
 | 8 | E3 | Invalid JSON, version 3, an unknown top-level field, an invalid timestamp in event 13 and an invalid setting each show the matching text from the format problems table. Nothing is written. |
 | 9 | E4 | A backup whose event 1,042 reviews a missing card names that event, its position, kind, date and short ID, says "In the backup", and writes nothing. |
 | 10 | E5 | One event ID with different contents names both positions and writes nothing, including none of the other new events. |
+| D1 | J1 | Round-trip an empty deck and a renamed deck with notes, cards and reviews. A version 1 file preserves Default’s non-English base language. |
+| D2 | J1, E7 | Delete an empty deck and reuse its name. Repeated restores and a pre-deletion backup leave only the replacement visible and both identities in history. |
+| D3 | E4, E6 | Reject deletion of Default, a deletion conflicting with a note, blank names, renaming Default, using its reserved name before it exists and duplicate live names after trimming and lowercasing. Explain the conflict and write nothing. |
 | 11 | E6 | A German default deck in the backup and a French one on the device show the deck language reason with the backup event's position, and write nothing. |
 | 12 | E7 | Restoring the same file twice writes nothing the second time and shows the already restored message. |
 | 13 | E8 | A failed write leaves stored events and settings unchanged, keeps the preview, and lets the person try again. |

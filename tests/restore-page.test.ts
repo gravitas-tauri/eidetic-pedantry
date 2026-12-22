@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { makeDeckEvent } from './fixtures'
 import { defaultPreferences } from '../src/core/preferences'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createApp, h, shallowRef } from 'vue'
@@ -336,4 +337,17 @@ it('shows setting additions alongside history when the restore button counts eve
   await vi.waitFor(() => expect(button(container, `Restore ${events.length} events`)).toBeDefined())
   expect(text(container)).toContain('1 settings history record to add')
   expect(text(container)).toContain('Settings: 1 to add')
+})
+
+it('previews deck deletion and name reuse even when the live count stays the same', async () => {
+  const original = makeDeckEvent({ id: 'travel', name: 'Travel' }, 'create')
+  const { container, storage } = await setup([original])
+  select(container, writeJsonBackup([
+    original,
+    { type: 'deckDeleted', id: 'delete', deckId: 'travel', timestamp: '2026-01-01T00:00:00.000Z', schemaVersion: 1 },
+    makeDeckEvent({ id: 'replacement', name: 'Travel' }, 'replace', '2026-01-02T00:00:00.000Z'),
+  ], {}))
+  await vi.waitFor(() => expect(document.activeElement!.textContent).toContain('1 deck deletion to add to history'))
+  expect(text(container)).toContain('Decks on this device: 1 now, 1 after restoring')
+  expect(await storage.readEvents()).toEqual([original])
 })

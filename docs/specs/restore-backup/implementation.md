@@ -79,6 +79,10 @@ Peak memory holds the file text, the parsed backup, the device log, the merged c
 - Keep `BackupFormatError` in [file formats](../file-formats/implementation.md#json-backup) aligned with the codec.
 - Keep the restore rows in [scheduling](../scheduling/implementation.md#when-calculations-happen) aligned with the number of replays.
 
+## Deck recovery (D1–D3)
+
+Use the full event log, including decks without notes. Derive preview counts from the existing device and merged projections. Count only missing deletion events. Check final live names after replay of the backup and the union, including the transactional recheck. Intermediate name collisions can disappear through deletion or renaming. Index the final names and locate a conflicting change in linear time. Apply the deck management rules for blank names, the reserved Default name and case-insensitive comparisons. Locate a rejected name using the visible deck event. Test both event orders for concurrent note creation and deletion and round-trip both backup versions.
+
 ## Verification
 
 Numbers refer to the [acceptance scenarios](behaviour.md#acceptance-scenarios).
