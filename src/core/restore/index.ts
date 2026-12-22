@@ -1,7 +1,7 @@
 import { mergeSettings, withLegacy, type Conflict, type Sources } from '../storage/history'
 import { canonical } from '../log'
-import { samePair } from '../model'
-import { mergeEvents, reduceEvents, ReplayError } from '../events'
+import { deckNameKey, DEFAULT_DECK_ID, samePair } from '../model'
+import { mergeEvents, reduceEvents, ReplayError, visibleParent } from '../events'
 import type { Event, ReplayReason } from '../events'
 import type { Scheduler } from '../scheduler'
 import { normalizeLog, LogError } from '../log'
@@ -41,6 +41,9 @@ export interface RestorePlan {
   readonly settingKeys: readonly string[]
   readonly keptSettings: number
   readonly alreadyPresent: number
+  readonly decksBefore: number
+  readonly decksAfter: number
+  readonly deckDeletions: number
   readonly notesBefore: number
   readonly notesAfter: number
   /** Stored event count the plan was made against; the log is append-only, so any change alters it. */
@@ -95,12 +98,12 @@ export function planRestore(device: RestoreSource, backup: RestoreSource, schedu
   const inBackup = locator(backup.events)
   const onDevice = locator(device.events)
   try {
-    reduceEvents(backup.events, scheduler)
+    replayRestore(backup.events, scheduler)
   } catch (error) {
     if (!(error instanceof ReplayError)) throw error
     return { ok: false, problem: { kind: 'backup', reason: error.reason, detail: error.detail, backup: inBackup(error.eventId) } }
   }
-  const notesBefore = reduceEvents(device.events, scheduler).notes.length
+  const before = reduceEvents(device.events, scheduler)
 
   let merged: Event[]
   try {
@@ -109,10 +112,10 @@ export function planRestore(device: RestoreSource, backup: RestoreSource, schedu
     if (!(error instanceof ReplayError) || error.reason !== 'conflictingId') throw error
     return { ok: false, problem: { kind: 'conflict', backup: inBackup(error.eventId)!, device: onDevice(error.eventId)! } }
   }
-  let notesAfter: number
+  let after: ReturnType<typeof reduceEvents>
   try {
     checkDeckPairs(merged, device, backup)
-    notesAfter = reduceEvents(merged, scheduler).notes.length
+    after = replayRestore(merged, scheduler)
   } catch (error) {
     if (!(error instanceof ReplayError)) throw error
     return { ok: false, problem: { kind: 'combined', reason: error.reason, detail: error.detail, backup: inBackup(error.eventId), device: inBackup(error.eventId) ? undefined : onDevice(error.eventId) } }
@@ -126,11 +129,34 @@ export function planRestore(device: RestoreSource, backup: RestoreSource, schedu
       settingKeys: additions.settingKeys,
       keptSettings: Object.keys(backup.settings).length - additions.settingKeys.length,
       alreadyPresent: backup.events.length - additions.events.length,
-      notesBefore,
-      notesAfter,
+      decksBefore: before.decks.length,
+      decksAfter: after.decks.length,
+      deckDeletions: additions.events.filter(event => event.type === 'deckDeleted').length,
+      notesBefore: before.notes.length,
+      notesAfter: after.notes.length,
       deviceEvents: device.events.length,
     },
   }
+}
+
+// Names may be reused after deletion. Only the final live decks must be distinct.
+function replayRestore(events: readonly Event[], scheduler: Scheduler) {
+  const result = reduceEvents(events, scheduler)
+  const names = new Set<string>()
+  for (const deck of result.decks) {
+    const key = deckNameKey(deck.name)
+    let reason: ReplayReason | undefined
+    if (!key) reason = 'blankDeckName'
+    else if (deck.id === DEFAULT_DECK_ID && deck.name !== 'Default') reason = 'renameDefaultDeck'
+    else if (deck.id !== DEFAULT_DECK_ID && key === 'default') reason = 'reservedDeckName'
+    else if (names.has(key)) reason = 'duplicateDeckName'
+    if (reason) {
+      const [eventId] = visibleParent(events, 'deck', deck.id)
+      throw new ReplayError('Invalid live deck name', reason, eventId!)
+    }
+    names.add(key)
+  }
+  return result
 }
 
 function snapshot(device: RestoreSource) {
@@ -185,7 +211,7 @@ export function verifyRestore(device: RestoreSource, backup: RestoreSource, expe
     if (!same(history.map(item => item.id), expected.historyIds)) return null
     const merged = mergeEvents(device.events, backup.events)
     checkDeckPairs(merged, device, backup)
-    reduceEvents(merged, scheduler)
+    replayRestore(merged, scheduler)
     const base = restoredSettings(device.settings, backup.settings, additions.settingKeys)
     const result = mergeSettings([...(device.settingsHistory?.records ?? []), ...history], base, expected.choices, sources)
     if (result.conflicts.length && !sources) return null

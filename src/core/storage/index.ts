@@ -2,7 +2,7 @@ import { orderingTime } from '../log'
 import type { LexiconCheck, SavedLexeme } from '../ports/LexiconStore'
 import { reduceEvents, visibleParent } from '../events'
 import type { Event, LinkEvent } from '../events'
-import { DEFAULT_DECK_ID, samePair, validPair } from '../model'
+import { deckNameKey, DEFAULT_DECK_ID, samePair, validPair } from '../model'
 import type { Card, Deck, JsonValue, LanguagePair, Note } from '../model'
 import type { Scheduler } from '../scheduler'
 import type { RestoreExpectation, RestoreSource } from '../restore'
@@ -96,8 +96,8 @@ export type DeckCommand =
 export class StaleDeckError extends Error {}
 
 export function deckNameTaken(decks: readonly Deck[], name: string, except?: string) {
-  const key = name.trim().toLowerCase()
-  return key === 'default' || decks.some(deck => deck.id !== except && deck.name.trim().toLowerCase() === key)
+  const key = deckNameKey(name)
+  return key === 'default' || decks.some(deck => deck.id !== except && deckNameKey(deck.name) === key)
 }
 
 /** Recheck the visible snapshot and constraints inside the append transaction. */

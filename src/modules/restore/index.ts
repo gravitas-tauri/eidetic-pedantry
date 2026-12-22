@@ -77,6 +77,14 @@ function reasonText(reason: ReplayReason, detail?: ReplayError['detail']): strin
     case 'reviewTimeMismatch': return 'has a review time that differs from the event time'
     case 'reviewRejected': return 'is a review the scheduler cannot apply'
     case 'undoUnknownReview': return 'undoes a review that does not exist'
+    case 'deleteDefaultDeck': return 'tries to delete Default'
+    case 'deletePopulatedDeck': return 'deletes a deck that still contains notes'
+    case 'deletedDeck': return 'refers to a deleted deck'
+    case 'deleteMissingDeck': return 'deletes a deck that does not exist'
+    case 'blankDeckName': return 'uses a blank deck name'
+    case 'reservedDeckName': return 'uses a name reserved for Default'
+    case 'renameDefaultDeck': return 'renames Default'
+    case 'duplicateDeckName': return 'gives two live decks the same name'
     case 'invalidDeck': return 'has invalid deck languages or note ownership'
     case 'deckLanguageChange': {
       const name = (code: string) => languageName(code) ?? code
