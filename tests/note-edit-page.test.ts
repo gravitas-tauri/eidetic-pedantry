@@ -244,3 +244,40 @@ it('separates annotations on save and allows offline grammar corrections without
   await vi.waitFor(async () => expect((await storage.readNotes())[0]).not.toHaveProperty('grammar'))
   expect(await storage.readCards()).toEqual(cards)
 })
+
+it('captures in a chosen deck, then moves and clears tags only within the language pair', async () => {
+  const { storage, container } = await setup('/library', false)
+  await storage.appendEvents([
+    makeDeckEvent(),
+    makeDeckEvent({ id: 'travel', name: 'Travel' }, 'travel'),
+    makeDeckEvent({ id: 'other', name: 'Other', baseLanguageCode: 'de' }, 'other'),
+  ])
+  await router.push('/library/add')
+  await vi.waitFor(() => expect(container.querySelector('select')).toBeTruthy())
+  const choose = async (id: string) => {
+    const select = container.querySelector('select')!
+    select.value = id
+    select.dispatchEvent(new Event('change', { bubbles: true }))
+    await nextTick()
+  }
+  await choose('travel')
+  const [target, meaning, , tags] = container.querySelectorAll('textarea')
+  input(target!, 'bonjour')
+  input(meaning!, 'hello')
+  input(tags!, ' greetings \ngreetings\nday one')
+  submit(container)
+  await vi.waitFor(() => expect(container.textContent).toContain('Saved.'))
+  expect(tags!.value).toBe('')
+  expect(document.activeElement).toBe(target)
+  const [saved] = await storage.readNotes()
+  expect(saved).toMatchObject({ deckId: 'travel', tags: ['greetings', 'day one'] })
+  await router.push('/library/' + saved!.id + '/edit')
+  await vi.waitFor(() => expect(container.querySelector('select')?.value).toBe('travel'))
+  expect(container.querySelector('select')!.textContent).not.toContain('Other')
+  await choose('default')
+  const labels = container.querySelectorAll('textarea')[3]!
+  expect(labels.value).toBe('greetings\nday one')
+  input(labels, '')
+  submit(container)
+  await vi.waitFor(async () => expect(await storage.readNotes()).toEqual([{ ...saved, deckId: 'default', tags: [] }]))
+})

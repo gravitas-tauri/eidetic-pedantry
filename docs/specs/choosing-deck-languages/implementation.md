@@ -27,7 +27,7 @@ The [file formats](../file-formats/implementation.md) use version 2 deck, note a
 
 | Scenarios | Tests |
 | --- | --- |
-| 1, 5, 12 | Unit-test every ordered code pair, blanks and unknown codes. Replay attempted changes to each code before use, after use and after deletion. Reject note reassignment. Reopen local storage and check exact event counts and ownership. |
+| 1, 5, 12 | Unit-test every ordered code pair, blanks and unknown codes. Replay attempted changes to each code before use, after use and after deletion. Reject note reassignment across language pairs. Reopen local storage and check exact event counts and ownership. |
 | 2, 3, 10, 11, 13 | Feed both card types and alternating decks through core and Study tests. Assert text, direction, language attributes, target grammar code, missing references, invalid pairs and no review writes before grading. |
 | 4–9, 12 | Exercise capture with a failing read, invalid choices, delayed saves, double submit, abandonment and retry. Race two storage connections with matching and differing pairs. Inject failure at the final append and verify rollback. |
 | 1–3, 5, 6, 10 | Run offline on desktop and phone layouts. Check keyboard order, focus, accessible labels, retained drafts and answers hidden until reveal. |

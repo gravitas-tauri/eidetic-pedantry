@@ -1,6 +1,7 @@
 import { sameGrammar, targetContent, type NoteGrammar } from '../../core/grammar'
 import type { Linking } from '../lexicon'
-import type { Note } from '../../core/model'
+import { parseNoteTags } from '../../core/model/noteTags'
+import { samePair, type Note } from '../../core/model'
 import type { Clock } from '../../core/ports/Clock'
 import type { IdGenerator } from '../../core/ports/IdGenerator'
 import type { Storage } from '../../core/storage'
@@ -13,6 +14,8 @@ export interface NoteEditServices {
 }
 
 export interface NoteEditInput {
+  deckId?: string
+  tagText?: string
   targetText: string
   grammar?: NoteGrammar
   meaning: string
@@ -39,9 +42,11 @@ export async function loadNote(noteId: string, services: NoteEditServices) {
   const { notes, decks, cards } = await services.storage.readLibrary()
   const note = notes.find(item => item.id === noteId)
   if (!note) return null
+  const deck = decks.find(item => item.id === note.deckId)
   return {
     note: snapshot(note),
-    deck: decks.find(item => item.id === note.deckId),
+    deck,
+    destinations: deck ? decks.filter(item => samePair(item, deck)) : [],
     cardCount: cards.filter(card => card.noteId === noteId).length,
   }
 }
@@ -55,6 +60,10 @@ export async function saveNote(original: NoteSnapshot, input: NoteEditInput, ser
   const source = input.source.trim()
   const expected = structuredClone(original) as Note
   const edited = { ...expected, targetText, meaning }
+  edited.deckId = input.deckId ?? original.deckId
+  if (input.tagText !== undefined && input.tagText !== original.tags.join('\n')) {
+    edited.tags = parseNoteTags(input.tagText)
+  }
   if (grammar) edited.grammar = grammar
   else delete edited.grammar
   if (context) edited.context = context
@@ -62,7 +71,9 @@ export async function saveNote(original: NoteSnapshot, input: NoteEditInput, ser
   if (source) edited.source = source
   else delete edited.source
 
-  if (sameGrammar(grammar, original.grammar) && targetText === original.targetText && meaning === original.meaning &&
+  if (edited.deckId === original.deckId && edited.tags.length === original.tags.length &&
+      edited.tags.every((tag, index) => tag === original.tags[index]) &&
+      sameGrammar(grammar, original.grammar) && targetText === original.targetText && meaning === original.meaning &&
       (context ? context === original.context : !Object.prototype.hasOwnProperty.call(original, 'context')) &&
       (source ? source === original.source : !Object.prototype.hasOwnProperty.call(original, 'source'))) return original
 

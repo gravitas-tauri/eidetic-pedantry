@@ -224,7 +224,7 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
           throw new ReplayError('Invalid note', 'invalidMetadata', event.id)
         }
         if (retired.has(note.deckId)) throw new ReplayError('Deleted note deck', 'deletedDeck', event.id)
-        if (!decks.has(note.deckId) || (current && current.deckId !== note.deckId)) {
+        if (!decks.has(note.deckId) || (current && !samePair(decks.get(current.deckId)!, decks.get(note.deckId)!))) {
           throw new ReplayError('Invalid note deck', 'invalidDeck', event.id)
         }
         if ('grammar' in note && !validGrammar(note.grammar, decks.get(note.deckId)!.targetLanguageCode)) {
