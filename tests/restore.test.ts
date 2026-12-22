@@ -111,7 +111,7 @@ describe('planRestore', () => {
     const expected = expectationOf(plan([], backup.events, {}, backup.settings))
     const review = vi.spyOn(scheduler, 'review')
     try {
-      expect(verifyRestore({ events: [], settings: {} }, backup, expected, scheduler)).toEqual({ events: backup.events, history: [], settingKeys: ['goal'] })
+      expect(verifyRestore({ events: [], settings: {} }, backup, expected, scheduler)).toEqual({ events: backup.events, history: [], settingKeys: ['goal'], settings: backup.settings })
       expect(review).toHaveBeenCalledTimes(3)
     } finally {
       review.mockRestore()

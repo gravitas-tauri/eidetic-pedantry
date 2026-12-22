@@ -1,3 +1,5 @@
+import { mergeSettings, withLegacy, type Conflict, type Sources } from '../storage/history'
+import { canonical } from '../log'
 import { samePair } from '../model'
 import { mergeEvents, reduceEvents, ReplayError } from '../events'
 import type { Event, ReplayReason } from '../events'
@@ -30,6 +32,8 @@ export type RestoreProblem =
   | { readonly kind: 'combined'; readonly reason: ReplayReason; readonly detail?: ReplayError['detail']; readonly backup?: EventLocation; readonly device?: EventLocation }
 
 export interface RestorePlan {
+  readonly conflicts: Conflict[]
+  readonly snapshot?: string
   readonly history: readonly SettingsHistoryRecord[]
   /** Backup events missing from the device, in backup file order. */
   readonly events: readonly Event[]
@@ -55,6 +59,8 @@ export class StaleRestoreError extends Error {
 
 /** What the person confirmed, compared again inside the write. */
 export interface RestoreExpectation {
+  readonly choices?: readonly string[]
+  readonly snapshot?: string
   readonly historyIds: readonly string[]
   readonly eventIds: readonly string[]
   readonly settingKeys: readonly string[]
@@ -76,9 +82,12 @@ function locator(events: readonly Event[]) {
  * A device log that cannot be rebuilt throws, because every stored append was validated.
  */
 export function planRestore(device: RestoreSource, backup: RestoreSource, scheduler: Scheduler): RestoreCheck {
+  const additions = selectAdditions(device, backup)
   let history: readonly SettingsHistoryRecord[]
+  let conflicts: Conflict[]
   try {
     history = missingHistory(device, backup)
+    conflicts = mergeSettings([...(device.settingsHistory?.records ?? []), ...history], restoredSettings(device.settings, backup.settings, additions.settingKeys)).conflicts
   } catch (error) {
     if (error instanceof LogError) return { ok: false, problem: { kind: 'historyConflict' } }
     throw error
@@ -109,11 +118,10 @@ export function planRestore(device: RestoreSource, backup: RestoreSource, schedu
     return { ok: false, problem: { kind: 'combined', reason: error.reason, detail: error.detail, backup: inBackup(error.eventId), device: inBackup(error.eventId) ? undefined : onDevice(error.eventId) } }
   }
 
-  const additions = selectAdditions(device, backup)
   return {
     ok: true,
     plan: {
-      history,
+      history, conflicts, snapshot: snapshot(device),
       events: additions.events,
       settingKeys: additions.settingKeys,
       keptSettings: Object.keys(backup.settings).length - additions.settingKeys.length,
@@ -125,7 +133,11 @@ export function planRestore(device: RestoreSource, backup: RestoreSource, schedu
   }
 }
 
-/** Settings history is an independent log. Its records never overwrite live settings. */
+function snapshot(device: RestoreSource) {
+  const records = device.settingsHistory?.records ?? []
+  return records.length ? canonical([device.settings, records]) : undefined
+}
+
 function missingHistory(device: RestoreSource, backup: RestoreSource): SettingsHistoryRecord[] {
   if ((backup.version !== undefined && backup.version !== 1 && backup.version !== 2)
     || (backup.version === 1 && (backup.settingsHistory || backup.events.some(event => event.schemaVersion !== 1)))
@@ -136,7 +148,7 @@ function missingHistory(device: RestoreSource, backup: RestoreSource): SettingsH
   const stored = device.settingsHistory?.records ?? []
   const present = new Set(stored.map(record => record.id))
   const incoming = backup.settingsHistory?.records ?? []
-  return normalizeLog([...stored, ...incoming]).filter(record => !present.has(record.id))
+  return normalizeLog([...withLegacy(stored, device.settings), ...withLegacy(incoming, backup.settings)]).filter(record => !present.has(record.id))
 }
 
 /** Backup events whose IDs are not on the device, in backup order, and backup setting keys the device lacks. */
@@ -153,8 +165,8 @@ function selectAdditions(device: RestoreSource, backup: RestoreSource) {
 }
 
 /** The parts of a plan to compare again inside the write. */
-export function expectationOf(plan: RestorePlan): RestoreExpectation {
-  return { historyIds: plan.history.map(item => item.id), eventIds: plan.events.map(event => event.id), settingKeys: plan.settingKeys, deviceEvents: plan.deviceEvents }
+export function expectationOf(plan: RestorePlan, choices?: readonly string[]): RestoreExpectation {
+  return { ...(choices && { choices }), ...(plan.snapshot && { snapshot: plan.snapshot }), historyIds: plan.history.map(item => item.id), eventIds: plan.events.map(event => event.id), settingKeys: plan.settingKeys, deviceEvents: plan.deviceEvents }
 }
 
 /**
@@ -163,8 +175,8 @@ export function expectationOf(plan: RestorePlan): RestoreExpectation {
  * longer valid. Relies on planRestore having checked the same backup alone, and on the
  * stored log being valid, so neither is replayed again here.
  */
-export function verifyRestore(device: RestoreSource, backup: RestoreSource, expected: RestoreExpectation, scheduler: Scheduler): Pick<RestorePlan, 'events' | 'settingKeys' | 'history'> | null {
-  if (device.events.length !== expected.deviceEvents) return null
+export function verifyRestore(device: RestoreSource, backup: RestoreSource, expected: RestoreExpectation, scheduler: Scheduler, sources?: Sources): Pick<RestorePlan, 'events' | 'settingKeys' | 'history'> & { settings: Settings } | null {
+  if (snapshot(device) !== expected.snapshot || device.events.length !== expected.deviceEvents) return null
   const additions = selectAdditions(device, backup)
   const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((value, i) => value === b[i])
   if (!same(additions.events.map(event => event.id), expected.eventIds) || !same(additions.settingKeys, expected.settingKeys)) return null
@@ -174,14 +186,17 @@ export function verifyRestore(device: RestoreSource, backup: RestoreSource, expe
     const merged = mergeEvents(device.events, backup.events)
     checkDeckPairs(merged, device, backup)
     reduceEvents(merged, scheduler)
-    return { ...additions, history }
+    const base = restoredSettings(device.settings, backup.settings, additions.settingKeys)
+    const result = mergeSettings([...(device.settingsHistory?.records ?? []), ...history], base, expected.choices, sources)
+    if (result.conflicts.length && !sources) return null
+    return { ...additions, history: [...history, ...result.decisions], settings: result.settings }
   } catch (error) {
     if (error instanceof ReplayError || error instanceof LogError) return null
     throw error
   }
 }
 
-/** The settings after restoring: stored values win, missing backup keys are added. */
+/** Base snapshot before applying setting histories. Preserve unknown keys. */
 export function restoredSettings(device: Settings, backup: Settings, keys: readonly string[]): Settings {
   // fromEntries defines own properties, so a "__proto__" key stays an ordinary setting.
   return Object.fromEntries([...Object.entries(device), ...keys.map(key => [key, backup[key]!] as const)])

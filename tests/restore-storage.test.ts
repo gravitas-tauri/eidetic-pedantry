@@ -26,7 +26,7 @@ const adapters: [string, () => Promise<Storage>][] = [
 ]
 
 async function expectation(storage: Storage, backup: RestoreSource) {
-  const check = planRestore({ events: await storage.readEvents(), settings: await storage.readSettings() }, backup, scheduler)
+  const check = planRestore({ events: await storage.readEvents(), settings: await storage.readSettings(), settingsHistory: await storage.readSettingsHistory() }, backup, scheduler)
   if (!check.ok) throw new Error('Unexpected problem')
   return expectationOf(check.plan)
 }

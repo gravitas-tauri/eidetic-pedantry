@@ -7,7 +7,7 @@ import type { Settings, SettingsHistory, Storage } from '../../core/storage'
 export interface BackupServices {
   clock: Clock
   scheduler: Scheduler
-  storage: Pick<Storage, 'readEvents' | 'readSettings' | 'readSettingsHistory'>
+  storage: Pick<Storage, 'readEvents' | 'readSettings' | 'readSettingsHistory' | 'readSettingsSnapshot'>
 }
 
 export interface BackupCodec {
@@ -36,9 +36,10 @@ export async function prepareBackup({ clock, storage, scheduler }: BackupService
   const name = fileName(new Date(clock.now()))
   const events = await storage.readEvents()
   if (signal?.aborted) return null
-  const settings = await storage.readSettings()
+  const snapshot = await storage.readSettingsSnapshot?.()
+  const settings = snapshot?.settings ?? await storage.readSettings()
   if (signal?.aborted) return null
-  const history = await storage.readSettingsHistory()
+  const history = snapshot?.settingsHistory ?? await storage.readSettingsHistory()
   if (signal?.aborted || (!events.length && !Object.keys(settings).length && !history.records.length)) return null
 
   const notes = reduceEvents(events, scheduler).notes.length

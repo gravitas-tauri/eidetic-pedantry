@@ -15,7 +15,7 @@ Follow the [layer boundaries](../../development/layer-boundaries.md).
 
 ## Preparation
 
-1. **J1.2, E1–E3, E9.** On page entry or retry capture the local calendar date from the clock. Await `readEvents()` followed by `readSettings()` and `readSettingsHistory()`. Check log length, history length and own settings keys for emptiness. Separate reads avoid a new storage method but provide no cross-read transaction.
+1. **J1.2, E1–E3, E9.** On page entry or retry capture the local calendar date from the clock. Await `readEvents()` followed by a single settings and history snapshot. Check log length, history length and own settings keys for emptiness. Separate reads avoid a new storage method but provide no cross-read transaction.
 2. **J1.2.** Count current notes with `reduceEvents(log, scheduler)`. Use the same log for the event count and encoding. Release derived state before encoding.
 3. **J1.3, E3–E4.** Use `writeJsonBackup(events, settings, history)` and encode the result as UTF-8. Decode the exact delivery bytes and call `readJsonBackup`. Compare the parsed events, history and settings by JSON value, preserving array order and comparing object keys independently of insertion order. A count comparison misses substitutions. Separate encoding exceptions from read-back errors. Drop source and parsed objects after comparison.
 4. **J1.4.** Pass only checked bytes, the suggested name and `application/json` to the adapter. Retain the prepared delivery in page memory. Enable the single **Save backup** control.

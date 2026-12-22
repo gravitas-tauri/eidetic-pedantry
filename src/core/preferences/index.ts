@@ -1,5 +1,6 @@
 import { languages, type Card, type Deck, type Note } from '../model'
 
+export const defaultSession = { size: 10, minimumNew: 5 }
 export const playableTypes = ['recognition', 'production'] as const
 export type Preferences = {
   activeLanguages: string[]

@@ -49,6 +49,7 @@ export async function createServices(onInvalidated?: () => void): Promise<Servic
       // noinspection ExceptionCaughtLocallyJS
       throw new IncompatibleData('Unsupported local event or payload format')
     }
+    await storage.initializeSettings()
   } catch (error) {
     storage.close()
     throw error
