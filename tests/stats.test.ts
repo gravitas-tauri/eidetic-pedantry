@@ -104,6 +104,16 @@ describe('replayed history', () => {
     beforeEach(() => { process.env.TZ = 'Europe/London' })
     afterEach(() => { if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone })
 
+    it('labels days in the current zone after the device moves', async () => {
+      const labels = async (zone: string) => {
+        process.env.TZ = zone
+        return (await load([makeDeckEvent()], '2026-12-22T08:00:00.000Z')).dayLabels[2]
+      }
+      expect(await labels('UTC')).toBe('Thu 24 Dec')
+      // UTC+14: a formatter kept from any zone further west would show the day before.
+      expect(await labels('Pacific/Kiritimati')).toBe('Thu 24 Dec')
+    })
+
     // The clocks go forward on 29 March 2026 and back on 25 October 2026. London is UTC+1 in between.
     it.each([
       ['2026-03-28T12:00:00.000Z', ['2026-03-29T00:00:00.000Z', '2026-03-29T23:00:00.000Z'], 'Mon 30 Mar'],

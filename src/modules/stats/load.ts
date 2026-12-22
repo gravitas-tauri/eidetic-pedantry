@@ -19,13 +19,15 @@ function midnights(now: string, count: number): Date[] {
   return Array.from({ length: count }, (_, i) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + i))
 }
 
-const dayFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
-
-function dayLabel(date: Date, index: number): string {
-  if (index === 0) return 'Today'
-  if (index === 1) return 'Tomorrow'
-  const parts = dayFormat.formatToParts(date)
-  return (['weekday', 'day', 'month'] as const).map(type => parts.find(part => part.type === type)!.value).join(' ')
+function dayLabels(dates: readonly Date[]): string[] {
+  // A formatter keeps the time zone it was created in, so make one per read in case the device has moved.
+  const format = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+  return dates.map((date, index) => {
+    if (index === 0) return 'Today'
+    if (index === 1) return 'Tomorrow'
+    const parts = format.formatToParts(date)
+    return (['weekday', 'day', 'month'] as const).map(type => parts.find(part => part.type === type)!.value).join(' ')
+  })
 }
 
 /** Read the same cards Study uses and summarise them at one instant. */
@@ -35,6 +37,6 @@ export async function loadStats(services: StudyServices): Promise<StatsReport> {
   return {
     empty: cards.length ? null : hasStoredCards ? 'noMatch' : 'noCards',
     stats: calculateStats(cards, reviews, services.scheduler, now, starts.slice(1).map(date => date.toISOString())),
-    dayLabels: starts.slice(0, FORECAST_DAYS).map(dayLabel),
+    dayLabels: dayLabels(starts.slice(0, FORECAST_DAYS)),
   }
 }
