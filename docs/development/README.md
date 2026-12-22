@@ -11,6 +11,8 @@ Use the [spec index](../specs/README.md) to find the behaviour, implementation a
 ## Working in the codebase
 
 - [Setup and commands](../../README.md#development) covers local development, tests and the production build.
+- [Coding conventions](coding-conventions.md) covers component naming, expected conflicts and unexpected UI failures.
+- [Testing](testing.md) covers test data, regression checks and verification in the built PWA.
 - [Layer boundaries](layer-boundaries.md) explains where code belongs and which imports ESLint allows.
 - [Adding a language pack](adding-a-language-pack.md) covers registration, lexicon generation and verification.
 

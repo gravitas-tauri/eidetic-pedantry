@@ -4,6 +4,8 @@ Status: current. See [behaviour](behaviour.md).
 
 ## Scheduler contract
 
+The [FSRS adapter](../../../src/infra/scheduler/fsrs.ts) uses the established `ts-fsrs` implementation behind the [scheduler interface](../../../src/core/scheduler/index.ts) so replay is deterministic and testable.
+
 The caller supplies UTC timestamps with millisecond precision in ISO format. The adapter returns a fresh scheduler-neutral `SchedulingState` and leaves its input untouched. The state serialises dates as strings. Preserve replay results across library, parameter and format changes or version the adapter and plan a migration. See the [clock proposal](clock-changes.md) for the planned distinction between event order and review time.
 
 ## What is stored against what

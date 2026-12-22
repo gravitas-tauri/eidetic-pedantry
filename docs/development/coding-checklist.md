@@ -36,7 +36,7 @@ Review the applicable items before completing an implementation or bug fix. When
 - [ ] Can you account for every read, write and deletion?
 - [ ] What happens if an operation fails partway through?
 - [ ] Could concurrent changes cause lost or inconsistent data?
-- [ ] Does review history remain append-only?
+- [ ] Do ordinary operations preserve append-only review history? For an administrative exception, have you verified the specified safeguards against data loss?
 - [ ] Do notes retain content and cards retain independent [schedules](../specs/scheduling/implementation.md) rebuildable from the event log?
 - [ ] Does [restore](../specs/restore-backup/implementation.md) validate the merged log by replaying it before committing?
 - [ ] Do [storage migrations](../specs/local-storage/implementation.md) account for separate database, event and [file format](../specs/file-formats/implementation.md) versions?
@@ -54,7 +54,7 @@ Review the applicable items before completing an implementation or bug fix. When
 ## 6. Architecture and maintainability
 
 - [ ] Do responsibilities and imports follow the [layer boundaries](layer-boundaries.md)?
-- [ ] Do Vue components use PascalCase, TypeScript functions camelCase and composables the `useXxx` convention?
+- [ ] Do names and error handling follow the [coding conventions](coding-conventions.md)?
 - [ ] Is domain logic independent of UI and infrastructure?
 - [ ] Are existing interfaces and utilities reused where appropriate?
 - [ ] Are components and functions small and focused?
@@ -64,13 +64,13 @@ Review the applicable items before completing an implementation or bug fix. When
 
 ## 7. Testing and verification
 
-- [ ] Does each acceptance scenario have a test?
+- [ ] Does each affected acceptance scenario have a test?
 - [ ] Do tests cover failure paths and boundary conditions?
 - [ ] Do tests verify what must remain unchanged?
 - [ ] Do interaction tests assert where focus lands and which controls remain available?
 - [ ] For a bug fix, did the regression test fail before the fix and pass afterwards?
 - [ ] Have the applicable tests, lint, type checks and builds passed?
-- [ ] Before committing UI changes, run `npm run build` and then `npm run preview`. Open the printed URL at `/eidetic-pedantry/` and exercise the changed behaviour in the built PWA. Share the URL and leave the preview running for manual testing.
+- [ ] Before committing UI changes, have you followed the [built PWA verification steps](testing.md#run-checks)?
 - [ ] Have you reported the commands run and any checks skipped?
 
 ## 8. Before finishing

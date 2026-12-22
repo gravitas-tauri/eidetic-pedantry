@@ -2,6 +2,8 @@
 
 A [deck language](../specs/choosing-deck-languages/behaviour.md) can be available without a lexicon. Add a pack to supply grammar fields and rules for [lexeme lookup](../specs/linking-notes-to-lexemes/implementation.md).
 
+Keep language-specific rules in the pack so another language can be added without rewriting the core. Treat AI-generated grammar as suggestions requiring independent verification.
+
 1. Implement [LanguagePack](../../src/core/grammar/LanguagePack.ts) in `src/core/grammar/<code>/index.ts`. The [French pack](../../src/core/grammar/fr/index.ts) shows how the public entry point delegates to local files. Keep language-specific spellings, feature keys and future drill generators inside that directory.
 2. Register the pack in [the registry](../../src/core/grammar/index.ts). Add the language code to the deck language list only if missing.
 3. Build the language’s lexicon with `npm run lexicon:update -- <code>`. Keep generated, versioned reference files separate from saved lexemes and user decisions.

@@ -2,6 +2,12 @@
 
 Start with the person's task. Each behaviour spec describes the journey and its exceptions. The implementation link explains the design. Check the status before assuming the app supports the whole journey. Code paths are relative to [src](../../src). See the [glossary](../glossary.md), [layer rules](../development/layer-boundaries.md) and [spec guide](AGENTS.md).
 
+## Which source to use
+
+- Use `current` specs for implemented behaviour and design. A `planned` spec describes intended work and may differ from the code.
+- Use GitHub issues for scope, priority and acceptance criteria. Flag conflicts between an issue, a spec and the code before making a consequential decision.
+- Use the [glossary](../glossary.md) for terminology and the [development guides](../development/README.md) for engineering practice. Archived drafts and issue files provide historical context only.
+
 ## App and preferences
 
 | Behaviour | Responsibility | Implementation |
