@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { inject, onMounted, onUnmounted, ref } from 'vue'
-import { reduceEvents } from '../core/events'
+import { loadStudySnapshot } from '../modules/study'
 import { servicesKey } from './providers'
 import { reportError } from '../shared/reportError'
 
@@ -21,31 +21,10 @@ async function refresh() {
       // noinspection ExceptionCaughtLocallyJS
       throw new Error('Services unavailable')
     }
-    const { storage, scheduler, clock } = services.value
-    const state = reduceEvents(await storage.readEvents(), scheduler)
-    const now = new Date(clock.now()).getTime()
-    if (!Number.isFinite(now)) {
-      // noinspection ExceptionCaughtLocallyJS
-      throw new Error('Invalid current time')
-    }
-    const reviewed = new Set(state.reviews.map(review => review.cardId))
-    let dueTotal = 0
-    let newTotal = 0
-    for (const card of state.cards) {
-      if (!reviewed.has(card.id)) {
-        newTotal++
-        continue
-      }
-      const due = Date.parse(scheduler.dueDate(card.schedulingState))
-      if (!Number.isFinite(due)) {
-        // noinspection ExceptionCaughtLocallyJS
-        throw new Error('Invalid due date')
-      }
-      if (due <= now) dueTotal++
-    }
+    const snapshot = await loadStudySnapshot(services.value)
     if (current === request) {
-      dueCount.value = dueTotal
-      newCount.value = newTotal
+      dueCount.value = snapshot.dueNow
+      newCount.value = snapshot.newCards
     }
   } catch (cause) {
     reportError('Load due cards', cause)

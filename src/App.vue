@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { validPreferences } from './core/preferences'
 import AppHeader from './app/AppHeader.vue'
 import { pageHeaderKey } from './app/pageHeader'
 import type { PageHeader } from './app/pageHeader'
@@ -13,6 +14,7 @@ import { reportError } from './shared/reportError'
 const services = shallowRef<Services | null>(null)
 const incompatible = ref(false)
 const storageError = shallowRef(false)
+const themeError = ref(false)
 const opening = ref(true)
 const removedButCannotOpen = ref(false)
 const invalidated = ref(false)
@@ -43,7 +45,15 @@ function invalidate() {
 async function openStorage() {
   try {
     services.value = await createServices(invalidate)
-    void services.value.lexicons?.check()
+    themeError.value = false
+    try {
+      const { preferences } = await services.value.storage.readSettings()
+      document.documentElement.dataset.theme = validPreferences(preferences) ? preferences.theme : 'light'
+    } catch (cause) {
+      reportError('Load theme', cause)
+      themeError.value = route.name !== 'settings'
+    }
+    void services.value?.lexicons?.check()
     incompatible.value = false
     storageError.value = false
   } catch (cause) {
@@ -57,6 +67,7 @@ onMounted(async () => { await openStorage(); opening.value = false })
 const removeGuard = router.beforeEach(() => purgeState.value !== 'pending' && purgeState.value !== 'blocked')
 onBeforeUnmount(() => { removeGuard(); services.value?.closeStorage?.() })
 watch(() => route.name, () => {
+  if (route.name === 'settings') themeError.value = false
   purgeState.value = 'confirm'
   backupUnavailable.value = false
 })
@@ -137,6 +148,12 @@ async function retry() {
     role="alert"
   >
     {{ pwaState.error }}
+  </p>
+  <p
+    v-if="themeError"
+    role="alert"
+  >
+    Could not load the theme. Open Settings to try again.
   </p>
   <main
     class="page"

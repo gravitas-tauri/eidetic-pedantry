@@ -26,6 +26,7 @@ Review the applicable items before completing an implementation or bug fix. When
 - [ ] Are loading, empty, ready, busy, success and error states handled?
 - [ ] Can repeated clicks or keystrokes trigger duplicate operations?
 - [ ] Can the person safely cancel, leave or retry?
+- [ ] For pending writes, check in-app navigation, reload and tab close separately. Do guards clear after success, failure and unmount?
 - [ ] Are controls enabled and disabled at the right times?
 - [ ] Is user input preserved after a recoverable failure?
 - [ ] Are stale asynchronous results ignored after navigation or unmounting?
@@ -65,7 +66,7 @@ Review the applicable items before completing an implementation or bug fix. When
 - [ ] Do interaction tests assert where focus lands and which controls remain available?
 - [ ] For a bug fix, did the regression test fail before the fix and pass afterwards?
 - [ ] Have the applicable tests, lint, type checks and builds passed?
-- [ ] Have you exercised changed UI behaviour in a browser?
+- [ ] Before committing UI changes, run `npm run build` and then `npm run preview`. Open the printed URL at `/eidetic-pedantry/` and exercise the changed behaviour in the built PWA. Share the URL and leave the preview running for manual testing.
 - [ ] Have you reported the commands run and any checks skipped?
 
 ## 8. Before finishing

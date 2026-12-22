@@ -6,7 +6,7 @@ Status: current. Issues: [#96](https://github.com/gravitas-tauri/eidetic-pedantr
 
 A learner moves between studying, managing their notes in the Library and looking after their data without hunting through one long page. Every page uses the same frame, so the learner always knows where they are, how to go back, and where the important content starts. The frame gives most of the screen to content, especially on a phone.
 
-Out of scope: visual changes inside each feature beyond the shared frame, new features, and settings. The behaviour of each feature stays in its own spec: [study session](../study-session/behaviour.md), [note editing](../note-editing/behaviour.md), [note importing](../note-importing/behaviour.md), [backup](../backup-data/behaviour.md), [restore](../restore-backup/behaviour.md) and [purge](../purge-local-data/behaviour.md).
+Out of scope: visual changes inside each feature beyond the shared frame, new features. The behaviour of each feature stays in its own spec: [study session](../study-session/behaviour.md), [note editing](../note-editing/behaviour.md), [note importing](../note-importing/behaviour.md), [backup](../backup-data/behaviour.md), [restore](../restore-backup/behaviour.md) and [purge](../purge-local-data/behaviour.md).
 
 ## Where it fits
 
@@ -41,7 +41,7 @@ flowchart TD
 6. **Person** corrects the back, selects **Save**, then selects the back button.
 7. **App** returns to the Library, where the list shows the saved change.
 8. **Person** selects the **Data** tab.
-9. **App** shows "Data" in the header and four data tools: **Import notes**, **Back up data**, **Restore backup** and **Purge local data**. The purge panel uses the danger style. For supported target languages, Data also shows [Lexicons](../linking-notes-to-lexemes/behaviour.md#journey-j6-receive-a-lexicon-update) with version, update status, credit and **Check now**.
+9. **App** shows "Data" in the header with [Settings](../changing-settings/behaviour.md) and four data tools: **Import notes**, **Back up data**, **Restore backup** and **Purge local data**. The purge panel uses the danger style. For supported target languages, Data also shows [Lexicons](../linking-notes-to-lexemes/behaviour.md#journey-j6-receive-a-lexicon-update) with version, update status, credit and **Check now**.
 
 **End.** The learner is on Data with the corrected note saved. Nothing else changed.
 
@@ -160,6 +160,7 @@ The app name never appears in the frame. It remains the installed app's name and
 | Library | [Link words](../linking-notes-to-lexemes/behaviour.md) | sub-page | Link words | Library | – |
 | Library | Edit note | sub-page | Edit note | Library | – |
 | Library | Delete note | dialog over the list or edit page | Delete note? | – | – |
+| Data | Settings | sub-page | Settings | Data | – |
 | Data | Data tools | area page | Data | – | – |
 | Data | Import notes (choose file, review) | sub-page | Import notes | Data | – |
 | Data | Back up data | sub-page | Back up data | Data | – |

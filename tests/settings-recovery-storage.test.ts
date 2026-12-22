@@ -24,6 +24,17 @@ const adapters: [string, () => Promise<Storage>][] = [
 ]
 
 describe.each(adapters)('%s settings recovery', (_name, create) => {
+  it('preserves independent saves and rejects a stale preferences edit', async () => {
+    const storage = await create()
+    await storage.writeSettings({ other: 1 })
+    expect(await Promise.all([
+      storage.updateSetting({ key: 'preferences', value: 'first', expected: undefined }),
+      storage.updateSetting({ key: 'studySession', value: { size: 4 } }),
+      storage.updateSetting({ key: 'preferences', value: 'second', expected: undefined }),
+    ])).toEqual([true, true, false])
+    expect(await storage.readSettings()).toEqual({ other: 1, preferences: 'first', studySession: { size: 4 } })
+  })
+
   it('records independent snapshots and preserves other settings and events', async () => {
     const storage = await create()
     const original = { nested: [1, { invalid: true }], extra: 'x' }

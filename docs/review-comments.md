@@ -25,3 +25,15 @@ Record each finding with its source, verdict, evidence and a check that could ca
 **Resolution.** Report each unsupported form by part of speech and sorted tags. Exclude metadata, deliberately skipped variants, compound constructions and forms marked archaic, obsolete or nonstandard. The generated German files remained byte-identical.
 
 **Pre-PR check.** Run a mixed fixture through the updater. Include supported forms, unsupported forms with reordered tags and deliberate omissions. Assert the warning total and grouped counts as well as the published output. See the [updater regression test](../tests/lexicon-update.test.ts).
+
+## 2026-12-22 · [UC-35 Change settings](specs/changing-settings/behaviour.md#e8-leave-during-a-save) · Greptile P2
+
+**Unfinished saves have no warning**
+
+**Verdict — Valid.** The Settings route guard covers in-app navigation. Closing the tab or reloading bypasses it and can interrupt a pending write.
+
+**Evidence.** Before the fix, all three [Settings regression cases](../tests/settings-page.test.ts) allowed a cancelable unload event while the write was pending. [Deck management](../src/modules/decks/DeckPage.vue) already requests a browser warning for pending writes.
+
+**Resolution.** [Settings](../src/app/SettingsPage.vue) requests a browser warning only during the write. The listener is removed as soon as the write settles or the page unmounts. The browser decides whether to show the warning.
+
+**Pre-PR check.** Hold a write open and check both route navigation and a cancelable unload event. Verify that an unsaved draft and each completed outcome allow leaving.

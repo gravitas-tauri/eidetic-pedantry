@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, defineComponent, h, inject, nextTick } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import { defaultPreferences } from '../src/core/preferences'
 import App from '../src/App.vue'
 import { createServices, servicesKey } from '../src/app/providers'
 import type { Services } from '../src/app/providers'
@@ -52,7 +53,7 @@ describe('app shell startup', () => {
     expect(shell.container.querySelector('[data-route]')).toBeNull()
     expect(shell.injected()).toBeUndefined()
 
-    const services = {} as Services
+    const services = { storage: { readSettings: async () => ({ preferences: { ...defaultPreferences(), theme: 'dark' } }) } } as unknown as Services
     resolve(services)
     await startup
     await nextTick()
@@ -60,6 +61,7 @@ describe('app shell startup', () => {
     expect(shell.container.querySelector('[role="alert"]')).toBeNull()
     expect(shell.container.querySelector('[data-route]')?.textContent).toBe('Routed content')
     expect(shell.injected()).toBe(services)
+    expect(document.documentElement.dataset.theme).toBe('dark')
   })
 
   it('shows an error and never renders the route when startup fails', async () => {

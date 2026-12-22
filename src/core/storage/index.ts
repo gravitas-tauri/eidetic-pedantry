@@ -14,6 +14,15 @@ export interface ImportLexiconData {
 /** JSON-compatible user settings; their concrete fields are defined by consumers. */
 export type Settings = { readonly [key: string]: JsonValue }
 
+export type SettingUpdate =
+  | { key: 'studySession', value: JsonValue }
+  | { key: 'preferences', value: JsonValue, expected: JsonValue | undefined }
+
+export function updatedSettings(current: Settings, update: SettingUpdate): Settings | undefined {
+  if (update.key === 'preferences' && canonical(current.preferences) !== canonical(update.expected)) return undefined
+  return { ...current, [update.key]: update.value }
+}
+
 /** A separate record of a reset, not a word event or part of a backup. */
 export interface SettingsRecoveryEntry {
   readonly id: string
@@ -144,6 +153,8 @@ export interface Storage {
   readCards(): Promise<readonly Card[]>
   /** Return empty settings until explicitly saved. */
   readSettings(): Promise<Settings>
+  /** Atomically update one key. False means the expected preferences are stale. */
+  updateSetting(update: SettingUpdate): Promise<boolean>
   /** Replace the complete settings object. */
   writeSettings(settings: Settings): Promise<void>
   /**
