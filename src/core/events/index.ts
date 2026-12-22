@@ -1,4 +1,4 @@
-import { orderedHistoryHeads, LogError, normalizeLog, validTime } from '../log'
+import { orderedHistoryHeads, orderingTime, LogError, normalizeLog, validTime } from '../log'
 import { validGrammar, validLexemeId } from '../lexicon'
 import { DEFAULT_DECK_ID, validPair, samePair } from '../model'
 import type { Card, CardRecord, Deck, Note, Review } from '../model'
@@ -37,7 +37,7 @@ export interface DerivedState {
   readonly notes: readonly Note[]
   readonly cards: readonly Card[]
   readonly decks: readonly Deck[]
-  /** Active reviews in replay order. */
+  /** Active reviews in order of actual review time, then event ID. */
   readonly reviews: readonly Review[]
 }
 
@@ -143,6 +143,17 @@ export function visibleParent(log: readonly Event[], kind: 'note' | 'deck', id: 
   return last ? [last.id] : []
 }
 
+/**
+ * Place a review after everything it depends on: its note, its card and the card's
+ * earlier reviews. Events for other cards have no effect. `now` stays the review's own time.
+ */
+export function reviewOrderingTime(log: readonly Event[], card: CardRecord, now: string): string {
+  return orderingTime(now, log.filter(event =>
+    (event.type === 'noteAdded' && event.note.id === card.noteId)
+    || (event.type === 'cardAdded' && event.card.id === card.id)
+    || (event.type === 'cardReviewed' && event.review.cardId === card.id)))
+}
+
 function validateEvent(event: Event): void {
   if (event.schemaVersion === 2) {
     const { parentIds } = event
@@ -170,6 +181,8 @@ function validateEvent(event: Event): void {
 /**
  * Rebuild state without modifying the log. Events are ordered by UTC timestamp
  * then event ID; identical IDs must have identical contents or replay fails.
+ * References are checked in that order. Reviews are then applied by their actual
+ * review time, which a clock moved back can put in a different order.
  * Undo targets a review event ID, regardless of where the undo appears in the
  * input. Replay initializes each card at its cardAdded timestamp.
  * Invalid references fail rather than silently discarding user data.
@@ -198,7 +211,7 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
   const retired = new Set<string>()
   const used = new Set<string>()
   const decks = new Map<string, Deck>()
-  const reviews: Review[] = []
+  const active: { readonly id: string, readonly review: Review, readonly card: Card }[] = []
   for (const event of events) {
     switch (event.type) {
       case 'noteAdded':
@@ -245,15 +258,7 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
         const card = cards.get(event.review.cardId)
         if (!card) throw new ReplayError('Invalid card review', 'reviewMissingCard', event.id)
         if (event.schemaVersion === 1 && event.review.timestamp !== event.timestamp) throw new ReplayError('Invalid card review', 'reviewTimeMismatch', event.id)
-        if (!undone.has(event.id)) {
-          try {
-            card.schedulingState = scheduler.review(card.schedulingState, event.review.grade, event.review.timestamp)
-          } catch (error) {
-            const reason = error instanceof Error ? `: ${error.message}` : ''
-            throw new ReplayError(`Scheduler rejected review${reason}`, 'reviewRejected', event.id, undefined, error)
-          }
-          reviews.push(structuredClone(event.review))
-        }
+        if (!undone.has(event.id)) active.push({ id: event.id, review: event.review, card })
         break
       }
       case 'reviewUndone':
@@ -287,5 +292,15 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
         throw new ReplayError('Unknown event type', 'unknownType', (event as Event).id)
     }
   }
+  active.sort((a, b) => a.review.timestamp < b.review.timestamp ? -1 : a.review.timestamp > b.review.timestamp ? 1 : a.id < b.id ? -1 : 1)
+  const reviews = active.map(({ id, review, card }) => {
+    try {
+      card.schedulingState = scheduler.review(card.schedulingState, review.grade, review.timestamp)
+    } catch (error) {
+      const reason = error instanceof Error ? `: ${error.message}` : ''
+      throw new ReplayError(`Scheduler rejected review${reason}`, 'reviewRejected', id, undefined, error)
+    }
+    return structuredClone(review)
+  })
   return { links, notes: [...notes.values()], cards: [...cards.values()], decks: [...decks.values()], reviews }
 }

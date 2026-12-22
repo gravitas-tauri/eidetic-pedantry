@@ -16,7 +16,7 @@ Events, storage, settings, backups, the `Scheduler` interface and the FSRS adapt
 ## Design
 
 - **One snapshot (J1.2, E2, E3).** `modules/stats` calls `loadStudySnapshot`, so card filtering, the new-card rule and the current time are the ones Study uses. `hasStoredCards` separates E2 from E3.
-- **Retention (E4).** Group reviews by card in one pass over the active reviews, which are in replay order, keeping each card's previous review time. Ignore reviews whose card is not included. Return counts and let the page calculate the percentage, so zero measured reviews cannot divide by zero.
+- **Retention (E4).** Group reviews by card in one pass over the active reviews, which replay returns in order of review time, keeping each card's previous review time. Ignore reviews whose card is not included. Return counts and let the page calculate the percentage, so zero measured reviews cannot divide by zero.
 - **Maturity.** The interval is `scheduler.dueDate(state)` minus the card's latest active review time. This keeps the scheduling state opaque and works with any scheduler. FSRS sets due dates in exact multiples of 24 hours from the review, so the 21-day boundary is exact across clock changes.
 - **Forecast (E5).** The module passes the 7 local midnights that end each day, each built from calendar fields so that clock changes are handled. Core compares ISO strings.
 - **Page (E1, E6).** A request counter discards stale and unmounted results, as in `DueSummary.vue`. A refresh on `visibilitychange` keeps the figures visible. There is no timer. Focus moves to the new outcome only when the focused element inside the page has gone, so retries, a refresh from E1 and a change of outcome share one rule. Unexpected failures go to `reportError`.

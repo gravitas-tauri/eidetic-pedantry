@@ -3,7 +3,7 @@ import { computed, inject, nextTick, onMounted, onUnmounted, ref, shallowRef, wa
 import { cardSides, languageName, type Deck, type Card, type Grade, type Note } from '../core/model'
 import { ReplayError } from '../core/events'
 import { selectSession } from '../core/selection'
-import { gradeCard, loadSessionSettings, loadStudySnapshot, saveSessionSettings } from '../modules/study'
+import { gradeCard, ReviewClockError, loadSessionSettings, loadStudySnapshot, saveSessionSettings } from '../modules/study'
 import { servicesKey } from './providers'
 import { headerActionTarget, pageHeaderKey } from './pageHeader'
 import { reportError } from '../shared/reportError'
@@ -15,7 +15,7 @@ const decks = shallowRef(new Map<string, Deck>())
 const index = ref(0)
 const revealed = ref(false)
 const saving = ref(false)
-const saveError = ref(false)
+const saveError = ref('')
 const loading = ref(false)
 const error = ref(false)
 const languageError = 'Could not load card languages.'
@@ -36,6 +36,7 @@ const counts = ref<Record<Grade, number>>({ again: 0, hard: 0, good: 0, easy: 0 
 const ended = ref(false)
 const startButton = ref<HTMLButtonElement | null>(null)
 const revealButton = ref<HTMLButtonElement | null>(null)
+const grades = ref<HTMLElement | null>(null)
 const summary = ref<HTMLElement | null>(null)
 const emit = defineEmits<{ reviewed: [], addNote: [] }>()
 const current = computed(() => queue.value?.[index.value])
@@ -170,7 +171,7 @@ async function start() {
     counts.value = { again: 0, hard: 0, good: 0, easy: 0 }
     ended.value = false
     revealed.value = false
-    saveError.value = false
+    saveError.value = ''
     queue.value = cards
   } catch (cause) {
     if (cause instanceof ReplayError && ['invalidDeck', 'deckLanguageChange', 'invalidCardAddition'].includes(cause.reason)) {
@@ -196,7 +197,7 @@ async function start() {
 async function grade(value: Grade) {
   if (!services?.value || !current.value || !revealed.value || saving.value) return
   saving.value = true
-  saveError.value = false
+  saveError.value = ''
   try {
     await gradeCard(current.value.id, value, services.value)
     counts.value[value]++
@@ -208,10 +209,19 @@ async function grade(value: Grade) {
     if (current.value) revealButton.value?.focus()
     else summary.value?.focus()
   } catch (cause) {
-    reportError('Save review', cause)
-    saveError.value = true
+    if (cause instanceof ReviewClockError) {
+      saveError.value = 'Your device clock is earlier than this card\'s last review. Nothing was saved. Check the clock, then try again.'
+    } else {
+      reportError('Save review', cause)
+      saveError.value = 'Could not save your review. Please try again.'
+    }
   } finally {
     saving.value = false
+  }
+  if (saveError.value) {
+    // The grades were disabled during the save, which can drop focus from the chosen one.
+    await nextTick()
+    if (document.activeElement === document.body) grades.value?.querySelector<HTMLElement>(`[data-grade="${value}"]`)?.focus()
   }
 }
 
@@ -230,7 +240,7 @@ async function reset() {
   counts.value = { again: 0, hard: 0, good: 0, easy: 0 }
   ended.value = false
   revealed.value = false
-  saveError.value = false
+  saveError.value = ''
   await nextTick()
   startButton.value?.focus()
 }
@@ -501,6 +511,7 @@ async function end() {
             How well did you remember?
           </p>
           <div
+            ref="grades"
             class="grades"
             role="group"
             aria-labelledby="grade-question"
@@ -527,7 +538,7 @@ async function end() {
             role="alert"
             class="error"
           >
-            Could not save your review. Please try again.
+            {{ saveError }}
           </p>
         </div>
       </template>

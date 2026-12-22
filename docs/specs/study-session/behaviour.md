@@ -92,7 +92,7 @@ flowchart TD
 
 - **Branches from:** J1.4. **When:** A review fails validation or storage.
 - **Path:**
-  1. **App** keeps the answer revealed and shows “Could not save your review. Please try again.”
+  1. **App** keeps the answer revealed, shows “Could not save your review. Please try again.” and leaves focus on the chosen grade. When the clock is the cause, it shows the message in [scheduling E2](../scheduling/behaviour.md#e2-the-clock-is-before-this-cards-last-review).
   2. **Person** retries the grade or selects “End session”.
 - **Ends:** J1.4 on successful retry or E7 on ending. A failed save adds no review and does not advance or increment the summary.
 
@@ -169,7 +169,7 @@ The session size keeps a sitting manageable, while the minimum new-card selectio
 | 7 | J1 | After 10 new cards were reviewed today, a later session can include more new cards. |
 | 9 | E4 | Earliest future due time is shown; no summary or write. |
 | 10 | E5 | Add-a-note action is available; no summary or write. |
-| 11 | E6 | Failed grade leaves the card visible and history unchanged; retry saves exactly once. |
+| 11 | E6 | Failed grade leaves the card visible, focus on the chosen grade and history unchanged; retry saves exactly once. |
 | 12 | E7 | Ending with zero grades has no summary; after 8 of 12 it shows 8 reviewed and 4 not reviewed. |
 | 13 | E8 | Leaving loses only the queue and summary, not saved reviews. |
 | 14 | J1 with concurrent changes | Queue stays fixed; stale or invalid grade is rejected without overwriting history. |

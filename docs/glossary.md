@@ -128,7 +128,7 @@ A lexeme's part of speech decides which features apply, what its lemma is, and w
 
 - **Event**: an append-only record that something happened (note added, note edited, card reviewed, deck changed). Events are the source of truth.
 - **Reported time**: the originating device’s clock reading for a change.
-- **Ordering time**: the timestamp used with the entry ID to determine replay order.
+- **Ordering time**: the timestamp used with the entry ID to determine replay order. A card's reviews apply in order of reported time instead.
 - **Parent**: a direct predecessor whose change an entry incorporates in the same history.
 - **Head**: a change with no known successor in its history.
 - **Event log**: the ordered list of all events. Two devices merge by taking the union of their logs, de-duplicated by event ID.
