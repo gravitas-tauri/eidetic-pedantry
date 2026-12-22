@@ -11,7 +11,9 @@ import { loadNote, saveNote } from './index'
 import DeleteNoteDialog from './DeleteNoteDialog.vue'
 import type { NoteEditInput, NoteEditServices, NoteSnapshot } from './index'
 
-const props = defineProps<{ services: NoteEditServices | null }>()
+const props = defineProps<{ services: NoteEditServices | null, sessionNoteId?: string }>()
+const emit = defineEmits<{ finish: [note?: NoteSnapshot] }>()
+const heading = ref<HTMLElement>()
 const route = useRoute()
 const router = useRouter()
 const deck = ref<Deck>()
@@ -51,7 +53,7 @@ async function load(reload = false) {
       // noinspection ExceptionCaughtLocallyJS
       throw new Error('Services unavailable')
     }
-    const noteId = String(route.params.noteId)
+    const noteId = props.sessionNoteId ?? String(route.params.noteId)
     const result = await loadNote(noteId, props.services)
     if (!result) {
       if (baseline.value) error.value = 'This note no longer exists. Your draft is still here.'
@@ -83,6 +85,7 @@ async function save() {
   try {
     setBaseline(await saveNote(baseline.value, { ...draft }, props.services, deck.value?.targetLanguageCode))
     saved.value = true
+    if (props.sessionNoteId) emit('finish', baseline.value)
   } catch (cause) {
     if (cause instanceof StaleNoteError) {
       conflict.value = true
@@ -132,6 +135,11 @@ function canLeave() {
   if (linking.value || busy.value || loading.value) return false
   return !dirty.value || window.confirm('Discard your unsaved changes?')
 }
+function cancel() {
+  if (!props.sessionNoteId) return router.push({ name: 'library' })
+  if (canLeave()) emit('finish')
+}
+
 onBeforeRouteLeave(canLeave)
 onBeforeRouteUpdate(canLeave)
 function beforeUnload(event: BeforeUnloadEvent) {
@@ -140,9 +148,12 @@ function beforeUnload(event: BeforeUnloadEvent) {
     event.returnValue = ''
   }
 }
-onMounted(() => window.addEventListener('beforeunload', beforeUnload))
+onMounted(() => {
+  window.addEventListener('beforeunload', beforeUnload)
+  heading.value?.focus()
+})
 onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
-watch(() => route.params.noteId, () => {
+watch(() => props.sessionNoteId ?? route.params.noteId, () => {
   baseline.value = null
   missing.value = false
   void load()
@@ -151,6 +162,13 @@ watch(() => route.params.noteId, () => {
 
 <template>
   <section>
+    <h3
+      v-if="sessionNoteId"
+      ref="heading"
+      tabindex="-1"
+    >
+      Edit note
+    </h3>
     <p
       v-if="loading"
       role="status"
@@ -234,7 +252,7 @@ watch(() => route.params.noteId, () => {
           :fields="pack.fields"
         />
         <WordSection
-          v-if="services?.linking && !wordChanged"
+          v-if="!sessionNoteId && services?.linking && !wordChanged"
           :key="baseline.id"
           :service="services.linking"
           :note-id="baseline.id"
@@ -259,12 +277,13 @@ watch(() => route.params.noteId, () => {
           </button>
           <button
             type="button"
-            @click="router.push({ name: 'library' })"
+            @click="cancel"
           >
             Cancel
           </button>
         </div>
         <button
+          v-if="!sessionNoteId"
           type="button"
           class="button-danger-quiet"
           :disabled="conflict"
@@ -289,9 +308,9 @@ watch(() => route.params.noteId, () => {
     <button
       v-if="!baseline && !loading"
       type="button"
-      @click="router.push({ name: 'library' })"
+      @click="cancel"
     >
-      Back to Library
+      {{ sessionNoteId ? 'Back to card' : 'Back to Library' }}
     </button>
     <DeleteNoteDialog
       :deck="deck"

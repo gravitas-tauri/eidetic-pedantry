@@ -3,11 +3,14 @@ import { computed, inject, nextTick, onMounted, onUnmounted, ref, shallowRef, wa
 import { cardSides, languageName, type Deck, type Card, type Grade, type Note } from '../core/model'
 import { ReplayError } from '../core/events'
 import { selectSession } from '../core/selection'
-import { gradeCard, ReviewClockError, loadSessionSettings, loadStudySnapshot, saveSessionSettings } from '../modules/study'
+import NoteEditPage from '../modules/note-edit/NoteEditPage.vue'
+import type { NoteSnapshot } from '../modules/note-edit'
+import { changeCardVisibility, gradeCard, ReviewClockError, loadSessionSettings, loadStudySnapshot, saveSessionSettings } from '../modules/study'
 import { servicesKey } from './providers'
 import { headerActionTarget, pageHeaderKey } from './pageHeader'
 import { reportError } from '../shared/reportError'
 
+defineProps<{ resuming?: boolean }>()
 const services = inject(servicesKey)
 const queue = shallowRef<readonly Card[] | null>(null)
 const notes = shallowRef(new Map<string, Note>())
@@ -15,6 +18,10 @@ const decks = shallowRef(new Map<string, Deck>())
 const index = ref(0)
 const revealed = ref(false)
 const saving = ref(false)
+defineExpose({ saving, clearEmptyResult })
+const editing = ref(false)
+const hiding = ref(false)
+const notice = ref('')
 const saveError = ref('')
 const loading = ref(false)
 const error = ref(false)
@@ -33,6 +40,7 @@ const settingsSaved = ref(false)
 const emptyMessage = ref('')
 const noCards = ref(false)
 const counts = ref<Record<Grade, number>>({ again: 0, hard: 0, good: 0, easy: 0 })
+const reviewed = computed(() => Object.values(counts.value).reduce((total, count) => total + count, 0))
 const ended = ref(false)
 const startButton = ref<HTMLButtonElement | null>(null)
 const revealButton = ref<HTMLButtonElement | null>(null)
@@ -140,6 +148,7 @@ async function start() {
   error.value = false
   loadingMessage.value = 'Preparing your session…'
   errorMessage.value = 'Could not start your session. Please try again.'
+  notice.value = ''
   emptyMessage.value = ''
   noCards.value = false
   queue.value = null
@@ -159,6 +168,8 @@ async function start() {
     }
     if (cards.length) {
       await saveSessionSettings(settings, services.value)
+    } else if (!snapshot.cards.length && snapshot.matchingCards.length) {
+      emptyMessage.value = 'All matching cards are buried for today or suspended.'
     } else if (!snapshot.cards.length && snapshot.hasStoredCards) {
       emptyMessage.value = 'No cards match your settings. Check active languages and card types in Data → Settings.'
     } else if (snapshot.cards.length === 0) {
@@ -194,6 +205,50 @@ async function start() {
   }
 }
 
+async function advance() {
+  index.value++
+  revealed.value = false
+  emit('reviewed')
+  await nextTick()
+  if (current.value) revealButton.value?.focus()
+  else summary.value?.focus()
+}
+
+function editNote() {
+  notice.value = saveError.value = ''
+  editing.value = true
+}
+
+async function finishEdit(updated?: NoteSnapshot) {
+  if (updated) {
+    notes.value = new Map(notes.value).set(updated.id, { ...updated, tags: [...updated.tags] })
+    notice.value = 'Note saved.'
+  }
+  editing.value = false
+  await nextTick()
+  if (revealed.value) answer.value?.focus()
+  else revealButton.value?.focus()
+}
+
+async function hideCard(action: 'bury' | 'suspend', event: Event) {
+  if (!services?.value || !current.value || saving.value) return
+  const button = event.currentTarget as HTMLButtonElement
+  saving.value = hiding.value = true
+  saveError.value = notice.value = ''
+  try {
+    const changed = await changeCardVisibility(current.value.id, action, services.value)
+    notice.value = !changed ? 'Card already suspended.' : action === 'bury' ? 'Card buried for today.' : 'Card suspended.'
+  } catch (cause) {
+    reportError('Hide study card', cause)
+    saveError.value = 'Could not hide this card. Please try again.'
+  } finally {
+    saving.value = hiding.value = false
+  }
+  if (!saveError.value) return advance()
+  await nextTick()
+  button.focus()
+}
+
 async function grade(value: Grade) {
   if (!services?.value || !current.value || !revealed.value || saving.value) return
   saving.value = true
@@ -201,13 +256,7 @@ async function grade(value: Grade) {
   try {
     await gradeCard(current.value.id, value, services.value)
     counts.value[value]++
-    index.value++
-    revealed.value = false
-    emit('reviewed')
-    // The grade buttons go with the answer, so focus moves to the next card's Reveal answer or to the summary.
-    await nextTick()
-    if (current.value) revealButton.value?.focus()
-    else summary.value?.focus()
+    notice.value = ''
   } catch (cause) {
     if (cause instanceof ReviewClockError) {
       saveError.value = 'Your device clock is earlier than this card\'s last review. Nothing was saved. Check the clock, then try again.'
@@ -218,17 +267,20 @@ async function grade(value: Grade) {
   } finally {
     saving.value = false
   }
-  if (saveError.value) {
-    // The grades were disabled during the save, which can drop focus from the chosen one.
-    await nextTick()
-    if (document.activeElement === document.body) grades.value?.querySelector<HTMLElement>(`[data-grade="${value}"]`)?.focus()
-  }
+  if (!saveError.value) return advance()
+  // The grades were disabled during the save, which can drop focus from the chosen one.
+  await nextTick()
+  if (document.activeElement === document.body) grades.value?.querySelector<HTMLElement>(`[data-grade="${value}"]`)?.focus()
 }
 
 async function reveal() {
   revealed.value = true
   await nextTick()
   answer.value?.focus()
+}
+
+function clearEmptyResult() {
+  if (queue.value?.length === 0) queue.value = null
 }
 
 async function reset() {
@@ -247,7 +299,7 @@ async function reset() {
 
 async function end() {
   if (saving.value || !current.value) return
-  if (index.value === 0) {
+  if (reviewed.value === 0) {
     await reset()
   } else {
     ended.value = true
@@ -340,7 +392,7 @@ async function end() {
         ref="startButton"
         type="button"
         class="button-primary"
-        :disabled="loading || saving || settingsLoading"
+        :disabled="resuming || loading || saving || settingsLoading"
         @click="start"
       >
         {{ queue ? 'Start a new session' : 'Start session' }}
@@ -407,10 +459,10 @@ async function end() {
       </h3>
       <div class="panel summary-panel">
         <p class="summary-result">
-          You reviewed {{ index }} of {{ queue.length }} cards.
+          You reviewed {{ reviewed }} of {{ queue.length }} cards.
         </p>
-        <p v-if="ended">
-          {{ queue.length - index }} {{ queue.length - index === 1 ? 'card was' : 'cards were' }} not reviewed.
+        <p v-if="reviewed < queue.length">
+          {{ queue.length - reviewed }} {{ queue.length - reviewed === 1 ? 'card was' : 'cards were' }} not reviewed.
         </p>
       </div>
       <p class="visually-hidden">
@@ -443,7 +495,13 @@ async function end() {
       <p class="muted">
         Session started with {{ queue.length }} {{ queue.length === 1 ? 'card' : 'cards' }}.
       </p>
-      <template v-if="current && note && sides && !ended">
+      <NoteEditPage
+        v-if="editing && note"
+        :services="services ?? null"
+        :session-note-id="note.id"
+        @finish="finishEdit"
+      />
+      <template v-else-if="current && note && sides && !ended">
         <p v-if="!pageHeader">
           Card {{ index + 1 }} of {{ queue.length }}
         </p>
@@ -499,6 +557,7 @@ async function end() {
           ref="revealButton"
           type="button"
           class="button-primary"
+          :disabled="saving"
           @click="reveal"
         >
           Reveal answer
@@ -528,21 +587,56 @@ async function end() {
             </button>
           </div>
           <p
-            v-if="saving"
+            v-if="saving && !hiding"
             role="status"
           >
             Saving review…
           </p>
-          <p
-            v-if="saveError"
-            role="alert"
-            class="error"
-          >
-            {{ saveError }}
-          </p>
         </div>
+        <div class="card-actions">
+          <button
+            type="button"
+            :disabled="saving"
+            @click="editNote"
+          >
+            Edit note
+          </button>
+          <button
+            type="button"
+            :disabled="saving"
+            @click="hideCard('bury', $event)"
+          >
+            Bury for today
+          </button>
+          <button
+            type="button"
+            :disabled="saving"
+            @click="hideCard('suspend', $event)"
+          >
+            Suspend
+          </button>
+        </div>
+        <p
+          v-if="hiding"
+          role="status"
+        >
+          Saving…
+        </p>
+        <p
+          v-if="saveError"
+          role="alert"
+          class="error"
+        >
+          {{ saveError }}
+        </p>
       </template>
     </div>
+    <p
+      v-if="notice && queue"
+      role="status"
+    >
+      {{ notice }}
+    </p>
   </section>
 </template>
 
@@ -556,6 +650,7 @@ async function end() {
 .setting label { font-size: var(--text-md); }
 .setting label .muted { display: block; font-weight: 400; }
 .setting input { width: 6rem; text-align: center; font-size: var(--text-lg); font-weight: 600; }
+.card-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .actions { display: grid; gap: var(--space-2); }
 .actions .button-primary { width: 100%; }
 .error { color: var(--color-danger); font-weight: 600; }
