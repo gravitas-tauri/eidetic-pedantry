@@ -1,3 +1,4 @@
+import { selectInflectedForms, type InflectedFormRequest } from './inflectedForms'
 import type { LanguagePack, NoteGrammar, TargetContent } from './LanguagePack'
 import { german } from './de'
 import { french } from './fr'
@@ -38,4 +39,20 @@ export function validGrammar(value: unknown, code?: string): value is NoteGramma
 export function sameGrammar(a?: NoteGrammar, b?: NoteGrammar): boolean {
   return Object.keys(a ?? {}).length === Object.keys(b ?? {}).length &&
     Object.entries(a ?? {}).every(([key, value]) => b?.[key as keyof NoteGrammar] === value)
+}
+
+export type { InflectedFormRequest, InflectedFormResult, InflectedFormSelection } from './inflectedForms'
+
+export function generateInflectedForms({ language, lexemeId, link, saved, selections }: InflectedFormRequest) {
+  if (link?.type !== 'noteLinked' || link.lexemeId !== lexemeId ||
+    saved?.lexeme.id !== lexemeId || !lexemeId.startsWith(language + ':')) {
+    return { status: 'linked-word-unavailable' } as const
+  }
+  const pack = languagePack(language)
+  const results = pack?.inflectedForms(saved.lexeme) ?? []
+  return {
+    status: pack ? 'ready' : 'unsupported',
+    lexemeId,
+    results: selectInflectedForms(results, selections),
+  } as const
 }

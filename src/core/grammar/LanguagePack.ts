@@ -1,3 +1,4 @@
+import { type InflectedFormResult } from './inflectedForms'
 import type { Lexeme, PartOfSpeech } from '../lexicon'
 
 /** Optional persisted attributes. Only the pack defines their values and use. */
@@ -40,6 +41,7 @@ export interface TargetContent {
 }
 
 export interface LanguagePack {
+  inflectedForms(word: Lexeme): InflectedFormResult[]
   code: string
   fields: readonly GrammarField[]
   extract(targetText: string): TargetContent

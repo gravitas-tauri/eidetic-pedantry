@@ -1,3 +1,4 @@
+import { inflectedForms } from './inflectedForms'
 import type { LanguagePack, NoteGrammar, TargetContent } from '../LanguagePack'
 import { cleanFrench } from './clean'
 import { fromWiktextract } from './wiktextract'
@@ -23,6 +24,7 @@ function extract(targetText: string): TargetContent {
 }
 
 export const french: LanguagePack = {
+  inflectedForms,
   code: 'fr',
   fields: [
     { key: 'pos', label: 'Part of speech', choices: { noun: 'Noun', verb: 'Verb', adj: 'Adjective' } },
