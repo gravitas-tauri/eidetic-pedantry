@@ -3,10 +3,9 @@ Remember stuff.  With exacting detail.
 
 ## Documentation
 
-- [Rough product spec](docs/Language%20Flashcard%20App%20Rough%20Spec.md) (draft)
-- [Project structure](docs/PROJECT_STRUCTURE.md) (draft)
+- [Specifications and code map](docs/specs/README.md)
+- [Development guides](docs/development/README.md)
 - [Glossary](docs/glossary.md)
-- [GitHub branching guide](docs/branching.md)
 
 ## Deployment
 

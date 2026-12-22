@@ -1,6 +1,6 @@
 # Linking notes to lexemes
 
-Status: planned. [FD-18 #23](https://github.com/gravitas-tauri/eidetic-pedantry/issues/23) · [FD-24 #100](https://github.com/gravitas-tauri/eidetic-pedantry/issues/100) · [UC-14 #39](https://github.com/gravitas-tauri/eidetic-pedantry/issues/39) · [UC-41 #102](https://github.com/gravitas-tauri/eidetic-pedantry/issues/102) · [FD-25 #101](https://github.com/gravitas-tauri/eidetic-pedantry/issues/101) · [Behaviour](behaviour.md) · [Project structure](../../PROJECT_STRUCTURE.md)
+Status: planned. [FD-18 #23](https://github.com/gravitas-tauri/eidetic-pedantry/issues/23) · [FD-24 #100](https://github.com/gravitas-tauri/eidetic-pedantry/issues/100) · [UC-14 #39](https://github.com/gravitas-tauri/eidetic-pedantry/issues/39) · [UC-41 #102](https://github.com/gravitas-tauri/eidetic-pedantry/issues/102) · [FD-25 #101](https://github.com/gravitas-tauri/eidetic-pedantry/issues/101) · [Behaviour](behaviour.md) · [Layer boundaries](../../development/layer-boundaries.md)
 
 ## Increments
 
@@ -74,8 +74,8 @@ Output is deterministic: entries are sorted by ID, keys are sorted, and the only
 
 ## Documents to update
 
-- [Glossary](../../glossary.md) and [project structure](../../PROJECT_STRUCTURE.md): cover the lexicon terms and the responsibilities of `core/lexicon`, `infra/lexicon` and `modules/lexicon`.
-- [File formats](../../file-formats.md): backup version 2 (increment 5).
+- [Glossary](../../glossary.md) and [spec index](../README.md) cover the lexicon terms and the responsibilities of `core/lexicon`, `infra/lexicon` and `modules/lexicon`.
+- [File formats](../file-formats/implementation.md): backup version 2 (increment 5).
 - Specs for [note importing](../note-importing/behaviour.md), [note editing](../note-editing/behaviour.md), [app navigation](../app-navigation/behaviour.md) (the Link words sub-page and the Lexicons panel), [backup](../backup-data/behaviour.md), [restore](../restore-backup/behaviour.md) and [purge](../purge-local-data/behaviour.md), each in the increment that changes it.
 
 ## Verification

@@ -1,6 +1,6 @@
 # Managing decks — implementation
 
-Status: current. [UC-09 #34](https://github.com/gravitas-tauri/eidetic-pedantry/issues/34) · [Behaviour and scenarios](behaviour.md) · [Project structure](../../PROJECT_STRUCTURE.md)
+Status: current. [UC-09 #34](https://github.com/gravitas-tauri/eidetic-pedantry/issues/34) · [Behaviour and scenarios](behaviour.md) · [Layer boundaries](../../development/layer-boundaries.md)
 
 ## Boundaries and design
 
@@ -20,7 +20,7 @@ Each read or command replays the event log once. Replay scans current notes for 
 
 ## Related documents
 
-See [navigation](../app-navigation/behaviour.md), [deck languages](../choosing-deck-languages/behaviour.md), [file formats](../../file-formats.md), [backup](../backup-data/behaviour.md), [restore](../restore-backup/behaviour.md) and [repair](../repair-local-data/behaviour.md).
+See [navigation](../app-navigation/behaviour.md), [deck languages](../choosing-deck-languages/behaviour.md), [file formats](../file-formats/implementation.md), [backup](../backup-data/behaviour.md), [restore](../restore-backup/behaviour.md) and [repair](../repair-local-data/behaviour.md).
 
 ## Verification
 

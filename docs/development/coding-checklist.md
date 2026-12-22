@@ -8,7 +8,7 @@ Review the applicable items before completing an implementation or bug fix. When
 
 - [ ] Does the implementation match the specification?
 - [ ] Does it cover every journey and exception path in scope?
-- [ ] Does it use [glossary](glossary.md) terms consistently?
+- [ ] Does it use [glossary](../glossary.md) terms consistently?
 - [ ] Have you kept unrelated changes and speculative functionality out of scope?
 
 ## 2. User experience and accessibility
@@ -37,20 +37,24 @@ Review the applicable items before completing an implementation or bug fix. When
 - [ ] What happens if an operation fails partway through?
 - [ ] Could concurrent changes cause lost or inconsistent data?
 - [ ] Does review history remain append-only?
+- [ ] Do notes retain content and cards retain independent [schedules](../specs/scheduling/implementation.md) rebuildable from the event log?
+- [ ] Does [restore](../specs/restore-backup/implementation.md) validate the merged log by replaying it before committing?
+- [ ] Do [storage migrations](../specs/local-storage/implementation.md) account for separate database, event and [file format](../specs/file-formats/implementation.md) versions?
 - [ ] Have you considered the effects on backup, restore and migration?
 - [ ] Can the app still read existing data without losing information?
 
 ## 5. Error handling and privacy
 
 - [ ] Are expected failures handled separately from unexpected exceptions?
-- [ ] Are unexpected UI failures reported through [reportError](../src/shared/reportError.ts)?
+- [ ] Are unexpected UI failures reported through [reportError](../../src/shared/reportError.ts)?
 - [ ] Does the person know what went wrong and what to do next?
 - [ ] Are personal data, file contents and credentials excluded from diagnostics?
 - [ ] Are temporary resources released after success, failure and cancellation?
 
 ## 6. Architecture and maintainability
 
-- [ ] Do responsibilities follow the [project structure](PROJECT_STRUCTURE.md)?
+- [ ] Do responsibilities and imports follow the [layer boundaries](layer-boundaries.md)?
+- [ ] Do Vue components use PascalCase, TypeScript functions camelCase and composables the `useXxx` convention?
 - [ ] Is domain logic independent of UI and infrastructure?
 - [ ] Are existing interfaces and utilities reused where appropriate?
 - [ ] Are components and functions small and focused?

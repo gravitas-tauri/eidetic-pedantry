@@ -10,7 +10,7 @@ The append-only event log is the source of truth. `reduceEvents` replays it to d
 
 ## Writes and ordering
 
-The target language pack separates recognised grammar before capture. The editor renders the pack’s field definitions, includes grammar in dirty and unchanged checks and copies values into the note event. Grammar is optional on schema 2 notes. Backups and app note files follow [file formats](../../file-formats.md). Test offline creation, manual correction, clearing, conflict protection and untouched card state.
+The target language pack separates recognised grammar before capture. The editor renders the pack’s field definitions, includes grammar in dirty and unchanged checks and copies values into the note event. Grammar is optional on schema 2 notes. Backups and app note files follow [file formats](../file-formats/implementation.md). Test offline creation, manual correction, clearing, conflict protection and untouched card state.
 
 Capture prepares a provisional deck and a note and recognition card with sorted event IDs. In the write transaction the adapter compares the default deck’s language pair, omits a matching deck creation and rejects a conflicting pair. The batch timestamp advances past the latest stored timestamp as needed. Validation and append share the transaction.
 

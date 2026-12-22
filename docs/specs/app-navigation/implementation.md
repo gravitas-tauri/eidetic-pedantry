@@ -4,7 +4,7 @@ Status: current. Design for [#96](behaviour.md).
 
 ## Boundaries
 
-Follow the [project structure](../../PROJECT_STRUCTURE.md). This is a presentation change: no domain, storage or persisted-data change.
+Follow the [layer boundaries](../../development/layer-boundaries.md). This is a presentation change: no domain, storage or persisted-data change.
 
 | Layer | Responsibility | Unchanged |
 | --- | --- | --- |

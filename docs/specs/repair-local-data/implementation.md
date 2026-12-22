@@ -4,7 +4,7 @@ Status: planned alternative for [#93](behaviour.md).
 
 ## Boundaries
 
-Follow the [project structure](../../PROJECT_STRUCTURE.md). This is an administrative recovery operation, separate from ordinary append-only event writes and additive restore.
+Follow the [layer boundaries](../../development/layer-boundaries.md). This is an administrative recovery operation, separate from ordinary append-only event writes and additive restore.
 
 | Layer | Responsibility | Unchanged |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ Inspection, preview and snapshot comparison require reading the complete event l
 ## Documents to update
 
 - Keep [purge](../purge-local-data/behaviour.md) consistent with recovery-copy removal and distinguish repair from purge.
-- Specify recovery-copy export and restore before implementation; align [backup](../backup-data/behaviour.md), [restore](../restore-backup/behaviour.md) and [file formats](../../file-formats.md) without implying the existing JSON backup preserves malformed records.
+- Specify recovery-copy export and restore before implementation; align [backup](../backup-data/behaviour.md), [restore](../restore-backup/behaviour.md) and [file formats](../file-formats/implementation.md) without implying the existing JSON backup preserves malformed records.
 - Define propagation and conflicts in a future sync specification before enabling repair with sync.
 
 ## Verification

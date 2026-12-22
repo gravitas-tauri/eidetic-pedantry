@@ -4,7 +4,7 @@ Status: current. Design for [UC-31](behaviour.md).
 
 ## Boundaries
 
-Follow the [project structure](../../PROJECT_STRUCTURE.md).
+Follow the [layer boundaries](../../development/layer-boundaries.md).
 
 | Layer | Responsibility | Unchanged |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ Follow the [project structure](../../PROJECT_STRUCTURE.md).
 3. **J1.3, E3–E4.** Use `writeJsonBackup(events, settings)` and encode the result as UTF-8. Decode the exact delivery bytes and call `readJsonBackup`. Compare the parsed events and settings by JSON value, preserving array order and comparing object keys independently of insertion order. A count comparison misses substitutions. Separate encoding exceptions from read-back errors. Drop source and parsed objects after comparison.
 4. **J1.4.** Pass only checked bytes, the suggested name and `application/json` to the adapter. Retain the prepared delivery in page memory. Enable the single **Save backup** control.
 
-The [codec](../../file-formats.md#json-backup) validates structure. Replay of a valid fixture belongs in verification. No restore transaction, merge or storage write runs in preparation.
+The [codec](../file-formats/implementation.md#json-backup) validates structure. Replay of a valid fixture belongs in verification. No restore transaction, merge or storage write runs in preparation.
 
 ## Delivery and lifecycle
 
@@ -34,7 +34,7 @@ Counting notes replays the log once. Replay includes sorting the events. Encodin
 
 ## Documents to update
 
-- Keep [Backup in the glossary](../../glossary.md) and the [JSON format](../../file-formats.md#json-backup) aligned with the data contract.
+- Keep [Backup in the glossary](../../glossary.md) and the [JSON format](../file-formats/implementation.md#json-backup) aligned with the data contract.
 
 ## Verification
 

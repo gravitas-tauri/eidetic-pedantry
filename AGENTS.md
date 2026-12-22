@@ -1,6 +1,6 @@
 # Agent guidance
 
-These are initial defaults for review, not final architectural decisions. Use [the rough spec](docs/Language%20Flashcard%20App%20Rough%20Spec.md) as the product reference; it is a draft, so flag ambiguities and consequential trade-offs rather than silently treating every suggestion as settled.
+Use the [spec index](docs/specs/README.md) and linked GitHub issues as the product reference. Flag ambiguities and consequential trade-offs.
 
 ## Product and scope
 
@@ -22,15 +22,15 @@ These are initial defaults for review, not final architectural decisions. Use [t
 - Before creating or updating a GitHub issue, read and follow [the issue workflow](docs/issues/AGENTS.md). Write the Markdown files but **never** run the import script yourself.
 - Follow the [spec-writing guidance](docs/specs/AGENTS.md) when writing or updating specifications. Check its spec-first rules before implementing a feature or fixing a bug.
 - Check the [glossary](docs/glossary.md) before naming anything. Use its terms consistently in code, interface text and specifications. Keep one word per concept and one concept per word.
-- Follow the [GitHub branching guide](docs/branching.md).
+- Follow the [GitHub branching guide](docs/development/branching.md).
 
 ## Review comments
 
-- Whenever you receive or assess a code review comment, including one pasted into chat, record it in the [review comment log](docs/review-comments.md) without waiting for a separate request. Check the evidence and include the source, severity if supplied, verdict, resolution or outstanding action and a concrete pre-PR check. Keep rejected findings with the reason. Update an existing entry for the same finding instead of duplicating it.
+- Whenever you receive or assess a code review comment, including one pasted into chat, record it in the [review comment log](docs/development/review-comments.md) without waiting for a separate request. Check the evidence and include the source, severity if supplied, verdict, resolution or outstanding action and a concrete pre-PR check. Keep rejected findings with the reason. Update an existing entry for the same finding instead of duplicating it.
 
 ## Quality and verification
 
-- Before completing an implementation or bug fix, review the [coding checklist](docs/coding-checklist.md) and verify all applicable items.
+- Before completing an implementation or bug fix, review the [coding checklist](docs/development/coding-checklist.md) and verify all applicable items.
 - Use the [shared test factories](tests/fixtures.ts) for domain objects and common event sequences. Override only values relevant to the scenario. Keep records explicit when testing their exact shape, serialization or malformed input, and keep expected results independent of the factory under test.
 - Add focused tests for domain logic, scheduling, persistence and data import/export, including failure and edge cases. Keep tests deterministic and independent of network access where practical.
 - Verify changed behaviour with the smallest meaningful test set, then run broader checks when warranted. Report commands run and any checks not performed; do not invent commands before tooling exists.

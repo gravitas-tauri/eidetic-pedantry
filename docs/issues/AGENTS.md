@@ -81,7 +81,7 @@ Write each value on one line. The only other keys are `update` and `base`, writt
 
 Include the matching label in `labels`. The script does not add it from the prefix. The `chore` label must be created on GitHub before first use.
 
-Branch names follow the [branching guide](../branching.md).
+Branch names follow the [branching guide](../development/branching.md).
 
 ## Choosing an ID
 

@@ -1,6 +1,6 @@
 # Choosing deck languages
 
-Status: current. [FD-23 #97](https://github.com/gravitas-tauri/eidetic-pedantry/issues/97) · [Behaviour](behaviour.md) · [Project structure](../../PROJECT_STRUCTURE.md)
+Status: current. [FD-23 #97](https://github.com/gravitas-tauri/eidetic-pedantry/issues/97) · [Behaviour](behaviour.md) · [Layer boundaries](../../development/layer-boundaries.md)
 
 ## Boundaries and design
 
@@ -17,7 +17,7 @@ Modules consume core types and ports through their public interfaces. App compos
 
 ## Persistence and limits
 
-The [file formats](../../file-formats.md) use version 2 deck, note and card records. Startup checks the log before exposing services. Incompatible records block opening and leave the database intact. A compatible build is needed for backup before any deliberate purge. There is no conversion or automatic deletion.
+The [file formats](../file-formats/implementation.md) use version 2 deck, note and card records. Startup checks the log before exposing services. Incompatible records block opening and leave the database intact. A compatible build is needed for backup before any deliberate purge. There is no conversion or automatic deletion.
 
 [Restore](../restore-backup/behaviour.md) compares each shared deck’s final pair in the two histories at preview and commit. Two creations can sort before either first note, so replaying the merged history alone could silently reinterpret one source. [Import](../note-importing/behaviour.md) checks both codes against the selected pair. Simple rows use the selected pair.
 

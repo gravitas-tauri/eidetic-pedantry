@@ -147,7 +147,7 @@ The header row is required. The layout is recognised from it.
 | Cell values | Text, trimmed | As the app writes them: `context` and `source` are JSON strings or `null`, `tags` is a JSON array of strings and `grammar` is a JSON object or `null` |
 | Language | `target` supplies target text and `base` supplies meaning, or match by language | Both codes must match the deck in order |
 
-The app layout is the notes export format, described in [file formats](../../file-formats.md). Importing it is not a restore:
+The app layout is the notes export format, described in [file formats](../file-formats/implementation.md). Importing it is not a restore:
 
 - File IDs and schema versions are ignored and every note gets a new ID. Reusing IDs could make merged histories unreadable.
 - Cards, scheduling and history are not in the file. Each note gets a new recognition card.

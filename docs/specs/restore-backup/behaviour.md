@@ -44,7 +44,7 @@ flowchart TD
 1. **Person** selects **Restore backup**.
 2. **App** shows the Restore backup page with **Choose backup file** and "Restoring adds what is in the backup to this device. It never removes or changes anything already here."
 3. **Person** selects **Choose backup file** and picks `eidetic-pedantry-backup-2026-12-01.json`.
-4. **App** shows "Checking backup…". It reads the file as a [version 1 JSON backup](../../file-formats.md#json-backup), rebuilds notes and cards from the backup alone, reads this device's event log and settings, combines the two logs by event ID and rebuilds notes and cards from the result. Nothing is written.
+4. **App** shows "Checking backup…". It reads the file as a [version 1 JSON backup](../file-formats/implementation.md#json-backup), rebuilds notes and cards from the backup alone, reads this device's event log and settings, combines the two logs by event ID and rebuilds notes and cards from the result. Nothing is written.
 5. **App** shows the [restore preview](#restore-preview): "eidetic-pedantry-backup-2026-12-01.json · 1,284 events · 1,284 to add · 0 already on this device", "Notes on this device: 3 now, 131 after restoring" and "Settings: 2 to add · 1 kept as set on this device". It offers **Restore 1,284 events** and **Choose another file**.
 6. **Person** selects **Restore 1,284 events**.
 7. **App** disables both buttons, shows "Restoring…" and blocks navigation within the app. In one atomic write it re-checks the combination against the data stored at that moment, appends the 1,284 events missing from the device in backup file order, and adds the 2 settings the device lacks.

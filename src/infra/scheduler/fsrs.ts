@@ -65,7 +65,7 @@ function decode(state: SchedulingState): FsrsCard {
  * state includes the due date, last review, stability, difficulty and review
  * counters. It is a scheduling summary, not an append-only review log.
  *
- * Uses ts-fsrs defaults with fuzz disabled; see docs/scheduler.md before
+ * Uses ts-fsrs defaults with fuzz disabled; see docs/specs/scheduling/implementation.md#scheduler-contract before
  * changing the library, parameters or serialized state format.
  */
 export function createFsrsScheduler(): Scheduler {

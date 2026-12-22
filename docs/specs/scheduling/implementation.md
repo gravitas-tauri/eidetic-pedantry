@@ -2,6 +2,10 @@
 
 Status: current. See [behaviour](behaviour.md).
 
+## Scheduler contract
+
+The caller supplies UTC timestamps with millisecond precision in ISO format. The adapter returns a fresh scheduler-neutral `SchedulingState` and leaves its input untouched. The state serialises dates as strings. Preserve replay results across library, parameter and format changes or version the adapter and plan a migration. See the [clock proposal](clock-changes.md) for the planned distinction between event order and review time.
+
 ## What is stored against what
 
 | Data | Stored in | Notes |
@@ -51,7 +55,7 @@ Options, cheapest first:
 
 1. Replay once per action and pass the result along.
 2. Keep the rebuilt state in memory and apply only new events, with a full replay when events arrive out of order.
-3. Persist a derived cache of cards with a log position, rebuildable at any time. The [project structure](../../PROJECT_STRUCTURE.md) document already anticipates this.
+3. Persist a derived cache of cards with a log position, rebuildable at any time.
 
 ## How logs are merged
 

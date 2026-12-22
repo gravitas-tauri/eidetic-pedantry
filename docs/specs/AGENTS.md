@@ -83,7 +83,7 @@ Use `flowchart TD`, with node IDs that are step or path IDs without dots (`J1s3`
 
 ## `implementation.md`
 
-Follow the layers in [PROJECT_STRUCTURE.md](../PROJECT_STRUCTURE.md). Include boundaries (what each layer gains and what does not change), design tied to journey and path IDs, cost and limits (see the [scheduling spec](scheduling/implementation.md)), the documents to update, and the tests that show each scenario holds. The same rules apply: current state, complete, no history.
+Follow the [layer boundaries](../development/layer-boundaries.md). Include boundaries (what each layer gains and what does not change), design tied to journey and path IDs, cost and limits (see the [scheduling spec](scheduling/implementation.md)), the documents to update, and the tests that show each scenario holds. The same rules apply: current state, complete, no history.
 
 ## Before you finish
 
