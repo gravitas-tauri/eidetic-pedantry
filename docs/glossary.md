@@ -124,6 +124,10 @@ A lexeme's part of speech decides which features apply, what its lemma is, and w
 ## 6. Data and architecture
 
 - **Event**: an append-only record that something happened (note added, note edited, card reviewed, deck changed). Events are the source of truth.
+- **Reported time**: the originating device’s clock reading for a change.
+- **Ordering time**: the timestamp used with the entry ID to determine replay order.
+- **Parent**: a direct predecessor whose change an entry incorporates in the same history.
+- **Head**: a change with no known successor in its history.
 - **Event log**: the ordered list of all events. Two devices merge by taking the union of their logs, de-duplicated by event ID.
 - **Derived state**: anything rebuilt from the event log, such as current notes and card scheduling state. It can always be recomputed.
 - **Reducer**: a pure function that turns an event log into state.

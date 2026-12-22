@@ -1,3 +1,4 @@
+import { LogError, normalizeLog } from '../log'
 import { validGrammar, validLexemeId } from '../lexicon'
 import { DEFAULT_DECK_ID, validPair, samePair } from '../model'
 import type { Card, CardRecord, Deck, Note, Review } from '../model'
@@ -67,15 +68,6 @@ export class ReplayError extends Error {
   }
 }
 
-function canonical(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`
-  if (value !== null && typeof value === 'object') {
-    const object = value as Record<string, unknown>
-    return `{${Object.keys(object).sort().map(key => `${JSON.stringify(key)}:${canonical(object[key])}`).join(',')}}`
-  }
-  return JSON.stringify(value) ?? 'undefined'
-}
-
 /**
  * Union two logs, ordering by timestamp then ID and deduplicating equal events.
  * Conflicting contents for the same ID or invalid event metadata are rejected;
@@ -88,21 +80,26 @@ export function mergeEvents(first: readonly Event[], second: readonly Event[]): 
 }
 
 function normalizeEvents(log: readonly Event[]): Event[] {
-  const unique = new Map<string, Event>()
-  for (const event of log) {
-    if (event.schemaVersion !== 1 || !event.id || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(event.timestamp) || !Number.isFinite(Date.parse(event.timestamp)) || new Date(event.timestamp).toISOString() !== event.timestamp) {
-      throw new ReplayError('Invalid event metadata', 'invalidMetadata', typeof event.id === 'string' ? event.id : '')
+  try {
+    return normalizeLog(log, validateEvent)
+  } catch (error) {
+    if (!(error instanceof LogError)) throw error
+    if (error.reason === 'conflictingId') {
+      throw new ReplayError(`Conflicting event ID: ${error.id}`, 'conflictingId', error.id)
     }
-    // Structural typing allows a derived card to be passed as a card record.
-    if ((event.type === 'cardAdded' && 'schedulingState' in event.card)
-      || (event.type === 'cardReviewed' && ('stateBefore' in event.review || 'stateAfter' in event.review))) {
-      throw new ReplayError('Scheduling state cannot be stored in events', 'invalidMetadata', event.id)
-    }
-    const existing = unique.get(event.id)
-    if (existing && canonical(existing) !== canonical(event)) throw new ReplayError(`Conflicting event ID: ${event.id}`, 'conflictingId', event.id)
-    unique.set(event.id, event)
+    throw new ReplayError('Invalid event metadata', 'invalidMetadata', error.id)
   }
-  return [...unique.values()].sort((a, b) => a.timestamp < b.timestamp ? -1 : a.timestamp > b.timestamp ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+}
+
+function validateEvent(event: Event): void {
+  if (event.schemaVersion !== 1) {
+    throw new ReplayError('Invalid event metadata', 'invalidMetadata', event.id)
+  }
+  // Structural typing allows a derived card to be passed as a card record.
+  if ((event.type === 'cardAdded' && 'schedulingState' in event.card)
+    || (event.type === 'cardReviewed' && ('stateBefore' in event.review || 'stateAfter' in event.review))) {
+    throw new ReplayError('Scheduling state cannot be stored in events', 'invalidMetadata', event.id)
+  }
 }
 
 /**
