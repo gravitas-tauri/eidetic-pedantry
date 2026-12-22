@@ -4,7 +4,7 @@ import type { Event } from '../src/core/events'
 import type { SchedulingState } from '../src/core/model'
 import type { Scheduler } from '../src/core/scheduler'
 import { createMemoryStorage } from '../src/infra/storage/memory'
-import { gradeCard, loadSessionSettings, loadStudySnapshot, saveSessionSettings, startSession } from '../src/modules/study'
+import { gradeCard, ReviewClockError, loadSessionSettings, loadStudySnapshot, saveSessionSettings, startSession } from '../src/modules/study'
 
 const now = '2026-01-02T12:00:00.000Z'
 const earlier = '2026-01-01T12:00:00.000Z'
@@ -160,15 +160,15 @@ describe('gradeCard', () => {
     })
   })
 
-  it('rejects missing cards, invalid grades, bad clock values and causal clock rollback without appending', async () => {
-    const services = setup(cardEvents('x'))
+  it('rejects missing cards, invalid grades, bad clock values and a clock before the card\'s last review without appending', async () => {
+    const services = setup([...cardEvents('x'), review('x', 'old', earlier)])
     services.storage.appendEvent = vi.fn(async () => {})
     await expect(gradeCard('missing', 'good', services)).rejects.toThrow()
     await expect(gradeCard('x', 'bad' as never, services)).rejects.toThrow()
     services.clock.now = vi.fn(() => 'invalid')
     await expect(gradeCard('x', 'good', services)).rejects.toThrow()
     services.clock.now = vi.fn(() => '2025-01-01T00:00:00.000Z')
-    await expect(gradeCard('x', 'good', services)).rejects.toThrow()
+    await expect(gradeCard('x', 'good', services)).rejects.toBeInstanceOf(ReviewClockError)
     expect(services.storage.appendEvent).not.toHaveBeenCalled()
   })
 

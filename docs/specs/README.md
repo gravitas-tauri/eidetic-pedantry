@@ -31,7 +31,7 @@ Start with the person's task. Each behaviour spec describes the journey and its 
 | Behaviour | Responsibility | Implementation |
 | --- | --- | --- |
 | [Study session](study-session/behaviour.md) | Choose a queue, reveal answers, grade and finish. The session plan is marked planned. | [app/StudyPage.vue, modules/study, core/selection](study-session/implementation.md) |
-| [Scheduling](scheduling/behaviour.md) | Derive each card's next due date from its review history. See also the [planned clock handling](scheduling/clock-changes.md). | [core/scheduler, infra/scheduler, core/events](scheduling/implementation.md) |
+| [Scheduling](scheduling/behaviour.md) | Derive each card's next due date from its review history. | [core/scheduler, infra/scheduler, core/events](scheduling/implementation.md) |
 | [Viewing stats](viewing-stats/behaviour.md) | See retention, card maturity and upcoming reviews. | [modules/stats, core/stats](viewing-stats/implementation.md) |
 
 ## Data
@@ -47,7 +47,7 @@ Start with the person's task. Each behaviour spec describes the journey and its 
 
 ## Where responsibilities overlap
 
-- **Session selection and scheduling.** Use scheduling for replay and due dates. Use study session for queue order and limits. Both describe counts and grading. Check both when changing `gradeCard` in [study](../../src/modules/study/index.ts). The proposed clock rule also affects event ordering on restore.
+- **Session selection and scheduling.** Use scheduling for replay and due dates. Use study session for queue order and limits. Both describe counts and grading. Check both when changing `gradeCard` in [study](../../src/modules/study/index.ts). The review time rule also affects how restored reviews combine.
 - **Decks and notes.** Deck management and language choice share one module. Language choice defines which pair a note inherits. Import and editing both consume that rule. The note spec spans three modules, so a change to browsing alone belongs in its list journey.
 - **Grammar and lookup.** Capture, editing and import share language packs. Keep parsing and matching rules with lexeme linking and describe each screen's response in its own spec. Linking also covers the maintainer's lexicon build, which can change independently of the learner's decisions.
 - **File validation and recovery.** File formats owns structural checks. Import owns row and duplicate decisions. Restore owns event references and replay. Backup and restore must agree on versions, including saved lexemes.

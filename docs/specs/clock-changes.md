@@ -1,1 +1,1 @@
-See the [planned clock handling for scheduling](scheduling/clock-changes.md).
+See [keeping study possible after the clock moves back](scheduling/behaviour.md#journey-j2-keep-studying-after-the-clock-moves-back).

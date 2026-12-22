@@ -7,6 +7,7 @@ import { servicesKey } from '../src/app/providers'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createMemoryStorage } from '../src/infra/storage/memory'
 import { addNote } from '../src/modules/capture'
+import { gradeCard } from '../src/modules/study'
 
 let cleanup: (() => void) | undefined
 afterEach(() => { cleanup?.(); cleanup = undefined; vi.restoreAllMocks() })
@@ -424,4 +425,60 @@ it('blocks grading and offers a way back when the deck is missing', async () => 
   button('Return to Study').click()
   await vi.waitFor(() => expect(document.activeElement).toBe(button('Start session')))
   expect(await storage.readEvents()).toEqual([])
+})
+
+async function revealFirstCard(setupResult: ReturnType<typeof setup>) {
+  const { container } = setupResult
+  const button = (label: string) => [...container.querySelectorAll('button')].find(item => item.textContent?.trim() === label)!
+  await vi.waitFor(() => expect(button('Start session').disabled).toBe(false))
+  button('Start session').click()
+  await vi.waitFor(() => expect(button('Reveal answer')).toBeDefined())
+  button('Reveal answer').click()
+  await nextTick()
+  return button
+}
+
+it('explains a clock before the card\'s last review, keeps focus and saves once after it is corrected (scheduling E2)', async () => {
+  const report = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const view = setup()
+  await addNote(makeCaptureInput(), view.services)
+  const button = await revealFirstCard(view)
+  // Another window grades the card at 12:30, then the clock moves back.
+  const cardId = (await view.storage.readCards())[0]!.id
+  await gradeCard(cardId, 'good', { ...view.services, clock: { now: () => '2026-01-01T12:30:00.000Z' } })
+  const before = await view.storage.readEvents()
+
+  button('Hard').focus()
+  button('Hard').click()
+  await vi.waitFor(() => expect(view.container.querySelector('[role="alert"]')?.textContent?.trim())
+    .toBe('Your device clock is earlier than this card\'s last review. Nothing was saved. Check the clock, then try again.'))
+  await vi.waitFor(() => expect(document.activeElement).toBe(button('Hard')))
+  expect(await view.storage.readEvents()).toEqual(before)
+  expect(view.container.querySelector('.answer')).not.toBeNull()
+  expect(report).not.toHaveBeenCalled()
+
+  view.services.clock.now = () => '2026-01-01T12:30:00.000Z'
+  button('Hard').click()
+  await vi.waitFor(() => expect(view.container.textContent).toContain('You reviewed 1 of 1 cards.'))
+  expect(await view.storage.readEvents()).toHaveLength(before.length + 1)
+})
+
+it('returns focus to the chosen grade after a save fails and clears a clock message (scheduling E1)', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const view = setup()
+  await addNote(makeCaptureInput(), view.services)
+  const button = await revealFirstCard(view)
+  let fail!: (cause: Error) => void
+  vi.spyOn(view.storage, 'appendEvent').mockImplementationOnce(() => new Promise((_, reject) => { fail = reject }))
+  button('Good').focus()
+  button('Good').click()
+  await vi.waitFor(() => expect(fail).toBeDefined())
+  // Browsers drop focus from a disabled button; jsdom keeps it, so move it away by removing a focused element.
+  const other = document.body.appendChild(document.createElement('input'))
+  other.focus()
+  other.remove()
+  expect(document.activeElement).toBe(document.body)
+  fail(new Error('disk failed'))
+  await vi.waitFor(() => expect(view.container.querySelector('[role="alert"]')?.textContent?.trim()).toBe('Could not save your review. Please try again.'))
+  await vi.waitFor(() => expect(document.activeElement).toBe(button('Good')))
 })

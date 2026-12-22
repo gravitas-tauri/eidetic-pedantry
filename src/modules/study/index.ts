@@ -1,4 +1,4 @@
-import { mergeEvents, reduceEvents } from '../../core/events'
+import { mergeEvents, reduceEvents, reviewOrderingTime } from '../../core/events'
 import type { Card, Deck, Grade, Note, Review } from '../../core/model'
 import type { Clock } from '../../core/ports/Clock'
 import type { IdGenerator } from '../../core/ports/IdGenerator'
@@ -53,7 +53,7 @@ export interface StudySnapshot {
   readonly notes: readonly Note[]
   readonly decks: readonly Deck[]
   readonly cards: readonly SelectionCard[]
-  /** Active reviews of every stored card, in replay order. */
+  /** Active reviews of every stored card, in order of review time. */
   readonly reviews: readonly Review[]
   readonly now: string
   readonly hasStoredCards: boolean
@@ -92,19 +92,27 @@ export async function startSession(services: StudyServices, settings?: SessionSe
   return selectSession(snapshot.cards, services.scheduler, snapshot.now, selectedSettings, random)
 }
 
+/** The device clock is earlier than this card's last review, so no interval can be calculated. */
+export class ReviewClockError extends Error {
+  constructor() {
+    super('Review precedes the card\'s last review')
+    this.name = 'ReviewClockError'
+  }
+}
+
 /** Record a grade using the current event projection and actual review time. */
 export async function gradeCard(cardId: string, grade: Grade, services: StudyServices): Promise<void> {
   if (!['again', 'hard', 'good', 'easy'].includes(grade)) throw new Error('Invalid grade')
   const events = mergeEvents(await services.storage.readEvents(), [])
-  const card = reduceEvents(events, services.scheduler).cards.find(item => item.id === cardId)
+  const { cards, reviews } = reduceEvents(events, services.scheduler)
+  const card = cards.find(item => item.id === cardId)
   if (!card) throw new Error('Card does not exist')
   const timestamp = services.clock.now()
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(timestamp) || !Number.isFinite(Date.parse(timestamp)) || new Date(timestamp).toISOString() !== timestamp) throw new Error('Invalid current timestamp')
   const id = services.ids.generate()
   if (!id || events.some(event => event.id === id)) throw new Error('Invalid or duplicate event ID')
-  const latest = events[events.length - 1]
-  if (latest && (latest.timestamp > timestamp || (latest.timestamp === timestamp && latest.id >= id))) throw new Error('Review time does not preserve event order')
-  await services.storage.appendEvent({ id, schemaVersion: 2, parentIds: [], timestamp, type: 'cardReviewed', review: {
+  if (reviews.some(review => review.cardId === cardId && review.timestamp > timestamp)) throw new ReviewClockError()
+  await services.storage.appendEvent({ id, schemaVersion: 2, parentIds: [], timestamp: reviewOrderingTime(events, card, timestamp), type: 'cardReviewed', review: {
     id, schemaVersion: 1, cardId, timestamp, grade,
   } })
 }

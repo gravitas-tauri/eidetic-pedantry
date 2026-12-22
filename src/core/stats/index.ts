@@ -22,9 +22,9 @@ export interface Stats {
 
 /**
  * Summarise the supplied cards at one instant. `reviews` are the active reviews
- * in replay order, so each card's reviews are in time order; reviews of other
- * cards are ignored. `dayEnds` are the ascending local midnights ending each
- * forecast day. All timestamps are canonical UTC ISO strings.
+ * in order of review time; reviews of other cards are ignored. `dayEnds` are the
+ * ascending local midnights ending each forecast day. All timestamps are
+ * canonical UTC ISO strings.
  */
 export function calculateStats(
   cards: readonly SelectionCard[],
