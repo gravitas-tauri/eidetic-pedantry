@@ -1,5 +1,5 @@
 import { mergeEvents, reduceEvents } from '../../core/events'
-import type { Card, Deck, Grade, Note } from '../../core/model'
+import type { Card, Deck, Grade, Note, Review } from '../../core/model'
 import type { Clock } from '../../core/ports/Clock'
 import type { IdGenerator } from '../../core/ports/IdGenerator'
 import type { Scheduler } from '../../core/scheduler'
@@ -53,6 +53,8 @@ export interface StudySnapshot {
   readonly notes: readonly Note[]
   readonly decks: readonly Deck[]
   readonly cards: readonly SelectionCard[]
+  /** Active reviews of every stored card, in replay order. */
+  readonly reviews: readonly Review[]
   readonly now: string
   readonly hasStoredCards: boolean
   readonly dueNow: number
@@ -79,7 +81,7 @@ export async function loadStudySnapshot(services: StudyServices): Promise<StudyS
     else if (date <= now) dueNow++
     else if (nextDue === null || date < nextDue) nextDue = date
   }
-  return { cards, hasStoredCards: state.cards.length > 0, notes: state.notes, decks: state.decks, now, dueNow, newCards, nextDue }
+  return { cards, reviews: state.reviews, hasStoredCards: state.cards.length > 0, notes: state.notes, decks: state.decks, now, dueNow, newCards, nextDue }
 }
 
 /** Prepare a fixed queue from a fresh snapshot. */

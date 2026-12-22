@@ -155,6 +155,7 @@ The app name never appears in the frame. It remains the installed app's name and
 | Study | Session setup | area page | Study | – | – |
 | Study | Session | session | Card *n* of *m* | – | **End session** |
 | Study | Session summary | area page | Session complete / Session ended | – | – |
+| Study | [Stats](../viewing-stats/behaviour.md) | sub-page | Stats | Study | – |
 | Library | Note list | area page | Library | – | **+ Add** |
 | Library | Add note | sub-page | Add note | Library | – |
 | Library | [Link words](../linking-notes-to-lexemes/behaviour.md) | sub-page | Link words | Library | – |
@@ -172,6 +173,7 @@ The app name never appears in the frame. It remains the installed app's name and
 | Page | Address | Earlier address that opens it |
 | --- | --- | --- |
 | Study | `#/` | – |
+| Stats | `#/study/stats` | – |
 | Library | `#/library` | `#/notes` |
 | [Manage decks](../managing-decks/behaviour.md) | `#/library/decks` | – |
 | Add note | `#/library/add` | – |

@@ -20,4 +20,11 @@ const pageHeader = inject(pageHeaderKey, null)
     @reviewed="dueSummary?.refresh()"
     @add-note="router.push({ name: 'note-add' })"
   />
+  <RouterLink
+    v-show="!pageHeader?.session && !pageHeader?.title"
+    class="button"
+    :to="{ name: 'stats' }"
+  >
+    View stats
+  </RouterLink>
 </template>
