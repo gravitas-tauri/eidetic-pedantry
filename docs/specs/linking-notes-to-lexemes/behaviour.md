@@ -1,6 +1,6 @@
 # Linking notes to lexemes
 
-Status: current. Issues: [BUG-05 #114](https://github.com/gravitas-tauri/eidetic-pedantry/issues/114), [FD-18 #23](https://github.com/gravitas-tauri/eidetic-pedantry/issues/23), [FD-24 #100](https://github.com/gravitas-tauri/eidetic-pedantry/issues/100), [UC-14 #39](https://github.com/gravitas-tauri/eidetic-pedantry/issues/39), [UC-41 #102](https://github.com/gravitas-tauri/eidetic-pedantry/issues/102), [FD-25 #101](https://github.com/gravitas-tauri/eidetic-pedantry/issues/101). Feeds [FD-19 #24](https://github.com/gravitas-tauri/eidetic-pedantry/issues/24). See the [implementation](implementation.md).
+Status: current. Feeds [inflected form generation](../generating-inflected-forms/behaviour.md). See the [implementation](implementation.md).
 
 ## Purpose
 
@@ -15,7 +15,7 @@ Linking is always the person's choice:
 
 **In scope:** building and updating the lexicon, finding matches, linking, unlinking and re-linking, lexicon updates on the device, and links in backup and restore.
 
-**Out of scope:** generating grammar cards (FD-19), linking the base-language side of a note (see open questions), phrases, meanings and audio.
+**Out of scope:** generating drill cards, linking the base-language side of a note (see open questions), phrases, meanings and audio.
 
 The spec is implemented in pieces. See the [implementation](implementation.md).
 
@@ -359,7 +359,7 @@ The sample's 57 matches in J1 include the 13 with several candidates. The previe
 - **IDs survive updates.** An ID depends only on these values, so it stays the same as long as Wiktionary keeps the word's lemma, part of speech and gender.
 - **Merged entries.** Two Wiktionary entries with the same ID become one lexeme with every form from both.
 - **Several forms per feature are allowed,** such as two plurals.
-- **Compound tenses are left out.** [Language packs](https://github.com/gravitas-tauri/eidetic-pedantry/issues/24) build them from the auxiliary and the participle.
+- **Compound tenses are left out.** [Language packs](../generating-inflected-forms/behaviour.md) build them from the auxiliary and the participle.
 - **Also left out:** proper nouns, phrases and other parts of speech.
 - **A reflexive verb is one lexeme.** *se perdre* is the lexeme *perdre*, tagged reflexive. A reflexive-only verb such as *se fier* or *s'évanouir* keeps its forms with the pronoun, as Wiktionary gives them (*me fie*, *nous fions*, *fions-nous*). Other verbs keep their plain forms only (*cherche*, not *me cherche*). Drills build the reflexive forms.
 - **A past participle that Wiktionary lists as its own verb,** such as *dit* or *accusé*, is left out. It belongs to its verb (*dire*, *accuser*).

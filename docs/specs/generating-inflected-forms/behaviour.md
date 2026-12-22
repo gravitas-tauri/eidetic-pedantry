@@ -1,0 +1,128 @@
+# Generating inflected forms and drill cards
+
+Status: current. [Implementation](implementation.md).
+
+## Purpose
+
+Someone learning *avoir* may recognise the dictionary entry and still need to practise *j’ai* or *nous avons*. A [linked note](../linking-notes-to-lexemes/behaviour.md) gives the app enough information to identify the word. Its saved lexeme and the rules of the language together determine which questions the app can answer about it.
+
+The same results support viewing inflected forms and choosing which ones to practise. Displaying them and saving drill cards are separate tasks. Regeneration, corrections, grading and scheduling are separate.
+
+## From a dictionary entry to a family of inflected forms
+
+The [lemma](../../glossary.md) is the dictionary headword. For the French verb *avoir*, the lemma is the infinitive. The linked lexeme tells us which word we mean and records its grammatical properties and inflected forms.
+
+A **feature tag** describes one grammatical property. Fix the mood at indicative and the tense at present. Two choices remain for *avoir* — person and number. Each cell gives the subject followed by the **inflected form**.
+
+| Person | Singular | Plural |
+| --- | --- | --- |
+| First | j’**ai** | nous **avons** |
+| Second | tu **as** | vous **avez** |
+| Third | il **a** | ils **ont** |
+
+“Which form of *avoir* goes with *nous* here?” asks for the combination **indicative, present, first person, plural**. The answer is *avons*. The subject *nous* supplies the clue.
+
+## R1 — Which word supplies the evidence?
+
+The note's active link, the requested lexeme and the saved copy must identify the same word in the target language. This distinguishes the verb *manger* from the noun *manger* even though the spelling is identical.
+
+A missing or mismatched link or copy makes the whole request unavailable. The app never substitutes a word by spelling. A saved copy [marked as removed from the lexicon](../linking-notes-to-lexemes/behaviour.md#e14-linked-lexeme-no-longer-in-the-lexicon) remains usable. Each request uses the latest saved copy.
+
+## R2 — What identifies a question?
+
+Within a note, the **lexeme, kind of drill and combination of grammatical features** identify a question. The language and part of speech determine the available choices. For example, *Haus* in the dative singular gives *dem* for an article drill and *Haus* or *Hause* for a noun declension drill.
+
+| Relationship | Example | Consequence |
+| --- | --- | --- |
+| Different features give the same spelling | *wir machen* and *sie machen* in the present indicative | First and third person plural remain separate questions. |
+| One selection gives several spellings | The recorded plurals of *travail* are *travaux* and *travails*. | One question accepts both answers in recorded order. |
+| An answer changes on refresh | A saved entry gains an alternative spelling. | The question keeps its identity. |
+
+A question accepts each distinct nonblank answer once, preserving spelling and accents. There is no meaning cue to distinguish alternatives. Separate questions for each spelling would repeat the prompt and split the review history.
+
+## R3 — How does the language pack obtain an answer?
+
+| Source | Example |
+| --- | --- |
+| Recorded form | The saved entry for *avoir* gives *avons* for the four features above. |
+| Grammatical rule | The neuter gender of *Haus* and the German article table give *dem* in the dative singular. |
+| Combination | The saved entry for *manger* identifies *avoir* and records *mangé*. The French pack supplies *ai*, giving *ai mangé*. |
+
+For the last example, the complete question is “manger · passé composé · j’___”. The answer fills the blank, giving *j’ai mangé*. The auxiliary forms travel with the language pack so no second linked note or lookup is needed.
+
+An article is a separate grammatical choice. It can be available even when the noun's plural is missing. A missing recorded form never authorises guessing a likely ending.
+
+## R4 — French selections
+
+The table gives the group order for each part of speech.
+
+| Selection | Rule | Question → accepted answers |
+| --- | --- | --- |
+| Noun, singular definite article | Before a consonant use *le* for masculine, *la* for feminine and accept both for a noun of both genders. Before a known vowel sound use *l’*, which gives no gender cue. | ___ chat → le |
+| Noun, plural | Accept every recorded plural, including one identical to the lemma. A plural-only noun allows neither of these noun drills. | travail · pluriel → travaux, travails |
+| Adjective, agreement | Starting from masculine singular, offer feminine singular, masculine plural and feminine plural in that order. Include shared plurals after any gender-specific plurals. | heureux · féminin pluriel → heureuses |
+| Verb, present indicative | Use the recorded form for each person and number. | avoir · présent de l’indicatif · nous ___ → avons |
+| Verb, reflexive present indicative | For a verb with both uses, add the reflexive pronoun to the plain form. For reflexive-only verbs offer only this group and keep the recorded pronoun exactly once. | se laver · présent de l’indicatif · nous ___ → nous lavons |
+| Verb, passé composé | Combine the corresponding present form of *avoir* with each past participle for plain use with *avoir* as the sole auxiliary. | manger · passé composé · j’___ → ai mangé |
+
+Verb order is *je, tu, il, nous, vous, ils*. The corresponding reflexive pronouns are *me, te, se, nous, vous, se*. A reflexive question names the reflexive infinitive. The subject belongs to the prompt and the reflexive pronoun to the answer, as in *je* + *m’aime*.
+
+Elision depends on the next spoken word. Use *j’*, *m’*, *t’* and *s’* before a known vowel sound. An uncertain initial sound such as initial *h* leaves only the choices that depend on it unavailable. The same applies when alternatives need different subject spellings for a single blank.
+
+Compounds with *être* and reflexive compounds are unsupported because agreement can require sentence context. Other tenses and moods, comparisons and grammatical cases are outside this pack's coverage.
+
+## R5 — German selections
+
+For nouns, article questions precede declension questions. Both use the following case order, singular before plural. The article depends on gender only in the singular.
+
+| Case | Masculine | Feminine | Neuter | Plural |
+| --- | --- | --- | --- | --- |
+| Nominative | der | die | das | die |
+| Accusative | den | die | das | die |
+| Dative | dem | der | dem | den |
+| Genitive | des | der | des | der |
+
+| Selection | Rule | Question → accepted answers |
+| --- | --- | --- |
+| Noun, definite article | Select the article alone from the table. | Haus · Dativ Singular · Artikel → dem |
+| Noun, declension | Accept the recorded noun alone, including the nominative plural. Omit the starting nominative singular. Plural-only nouns omit all singular questions and the starting nominative plural. | Haus · Dativ Plural → Häusern |
+| Adjective, agreement | Use the positive degree, strong, weak then mixed. Within each pattern use the case order above, then masculine, feminine, neuter singular and plural for each case. Accept complete phrases including determiners. | gut · schwach · Dativ Plural → den guten |
+| Verb, indicative | Offer present, preterite then perfect. Use recorded simple forms. For the perfect combine the sole auxiliary (*haben* or *sein*) in the present with each recorded past participle. | gehen · Perfekt · ich ___ → bin gegangen |
+
+Verb order is *ich, du, er, wir, ihr, sie*. Comparisons, other tenses and separate reflexive drills are unsupported.
+
+## R6 — What happens when evidence is incomplete?
+
+Check the word first. For a valid word, assess each requested selection independently.
+
+| Outcome | Condition | Result |
+| --- | --- | --- |
+| Linked word unavailable | R1 fails. | No questions for the request. |
+| Not supported | There is no language pack or the selection falls outside its coverage. | Identify the unsupported request or selection. |
+| Form unavailable | A supported selection lacks evidence or requires an unresolved choice. | Give the reason and omit the question. |
+| Available | The pack can determine the prompt and at least one answer. | Supply the grammatical selection, prompt, accepted answers and any subject. |
+
+For example, *aller* with *être* alone is outside French compound coverage. Missing or conflicting auxiliary information instead leaves the choice unclear. With a supported auxiliary but no past participle, the reason is “Missing past participle”. The recorded present remains usable in all three cases.
+
+## R7 — Ordering and invariants
+
+- Asking for all applicable selections includes supported choices with missing evidence. Explicitly choosing none gives no results.
+- Repeating a selection returns it once. Available questions follow pack order regardless of request order. For *avoir*, read down the singular column above, then down the plural column.
+- Generation works offline and writes nothing. Leaving the task discards temporary results. Notes, links, saved lexemes, cards, schedules and review history remain unchanged.
+
+## Acceptance examples
+
+| # | Rules | Given | Expected |
+| --- | --- | --- | --- |
+| 1 | R1, R3, R4, R7 | Offline, only *manger* saved, first person singular passé composé | Subject *j’*, answer *ai mangé*. No lookup or write. |
+| 2 | R2, R4, R7 | All six present selections for *avoir* in reverse order, *nous* twice | Six answers in order — *ai, as, a, avons, avez, ont*. Choosing none gives zero. |
+| 3 | R2, R4 | *travail* plural, *chat* article, *heureux* feminine plural | One plural question accepts *travaux* and *travails*. The article is *le* and the adjective is *heureuses*. |
+| 4 | R4 | Reflexive *laver* with *nous*, *aimer* with *je*, reflexive-only *fier* with *je* | Answers *nous lavons*, *m’aime*, *me fie*. |
+| 5 | R2, R5 | First and third person plural present of *machen*, then refresh one answer | Two distinct selections initially accept *machen*. Both identities survive the refresh. |
+| 6 | R1, R6 | Unlink, switch lexemes, change target language or lose the saved copy | Linked word unavailable. No questions or automatic relinking. |
+| 7 | R4, R6 | No language pack, or *aller* with *être* alone | No questions without a pack. For *aller*, *vais* remains available and the compound is unsupported. |
+| 8 | R3, R6 | Present recorded, but no auxiliary, two auxiliaries or a missing participle | Only the compound is unavailable. A missing noun plural likewise leaves the article independent. |
+| 9 | R4, R6 | Singular article for *élève* and *héros* | *l’* for *élève*. Initial sound unclear for *héros*, whose plural remains *héros*. |
+| 10 | R1, R7 | The saved lexeme is marked as removed but still linked | Same results as before removal. No change to stored data. |
+| 11 | R3, R5 | *Haus* dative singular article and dative plural noun, *gut* weak dative plural | *dem*, *Häusern* and *den guten* respectively. |
+| 12 | R3, R5, R6 | First person singular perfect of *gehen* and *machen* | *bin gegangen* and *habe gemacht*. With both auxiliaries recorded for one word, only its perfect is unavailable. |
