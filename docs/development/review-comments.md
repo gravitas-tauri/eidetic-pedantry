@@ -2,6 +2,14 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-22 · Filtered deletion lacks test coverage · Greptile P2 on #36
+
+**Verdict — Valid.** The filter test clears the search before any deletion. Existing deletion tests show every note, so the full list and visible rows have identical indexes.
+
+**Resolution.** Hide a leading note and leave two matches after the first match disappears. Check focus on the next visible Edit after deletion and after a conflicting edit removes the match on reload. Check focus on the count after deleting the only match.
+
+**Pre-PR check.** Run `npm test -- tests/note-list-page.test.ts`. Using the full list index in either deletion path should focus the wrong surviving row and fail its test.
+
 ## 2026-12-22 · Deck retry lacks page tests · Greptile P2 on #35
 
 **Verdict — Valid.** The service test rejects missing destinations, but the page test only saves to available decks. Neither checks the selection or draft after deletion.

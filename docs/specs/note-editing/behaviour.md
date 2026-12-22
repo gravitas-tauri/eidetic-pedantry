@@ -1,6 +1,6 @@
 # Note management: functional specification
 
-Status: current. [UC-10 #35](https://github.com/gravitas-tauri/eidetic-pedantry/issues/35). See [implementation notes](implementation.md) for persistence and concurrency details.
+Status: current. [UC-11 #36](https://github.com/gravitas-tauri/eidetic-pedantry/issues/36). [UC-10 #35](https://github.com/gravitas-tauri/eidetic-pedantry/issues/35). See [implementation notes](implementation.md) for persistence and concurrency details.
 
 ## Purpose
 
@@ -12,7 +12,9 @@ From the Library, add a note or open Edit. Both work offline and return to the L
 
 ```mermaid
 flowchart TD
-  J1s1[J1 Add] --> J2s1[J2 Edit]
+  J1s1[J1 Add] --> J3s1[J3 Find a note]
+  J3s1 --> J2s1[J2 Edit]
+  J3s1 -->|no matches| E3[E3 Clear filters] --> J3s1
   J1s1 -->|deck unavailable| E1[E1 Keep draft]
   J2s1 -->|deck unavailable| E1
   J2s1 -->|leave| E2[E2 Confirm discard]
@@ -36,7 +38,27 @@ A learner opens bonjour with one reviewed card in Edit.
 
 **End.** The saved note retains its schedule and history. E1 leaves step 2 and E2 leaves step 1.
 
+## Journey J3: Find a note
+
+A learner opens the Library with 20 notes across three decks.
+
+1. **Person** enters “HEL” in Search notes and chooses Travel, greetings and French under Deck, Note tag and Target language.
+2. **App** shows the matching count and the single matching note, bonjour with meaning hello.
+3. **Person** selects Edit on bonjour.
+
+**End.** The editor opens. Searching writes nothing. E3 leaves step 1.
+
 ## Exception paths
+
+### E3: No matches
+
+- **Branches from:** J3.1 when no note meets all criteria.
+- **Path:**
+  1. **App** announces “No matching notes.” and keeps the filters available.
+  2. **Person** selects Clear filters.
+  3. **App** restores all rows and focuses Search notes.
+- **Ends:** J3.1 with the library unchanged.
+
 
 ### E1: Destination unavailable
 
@@ -82,7 +104,8 @@ For adding notes from a file, see the [note import specification](../note-import
 - For **Link words** and **Check links** above the list, see [linking notes to lexemes](../linking-notes-to-lexemes/behaviour.md).
 - The Library lists all current notes and starts with their number. Each row shows the target text, the meaning and the number of cards, with **Edit**, which opens the note's editor, and **Delete**, which opens the delete confirmation.
 - Show loading, empty and retryable read-error states. Reload current notes on return from the editor, including after deletion; never present a read failure as an empty list. After a successful retry, focus moves to the note count.
-- Search, filtering and sorting controls are outside this increment. Ordering is not specified. The direct editor remains usable with a known note ID.
+- Search notes matches a trimmed, case-insensitive substring in target text, meaning, context or source. Accents matter. Combine it with one exact deck, note tag and target language in any combination. Empty criteria impose no restriction.
+- Update results as controls change, preserving row order. Filters last for this Library visit. Deletion keeps remaining results filtered and moves focus within them or to the count. Link actions still cover the whole library. The direct editor remains usable with a known note ID.
 
 (UC-04)
 
@@ -116,6 +139,8 @@ After the app shell has been successfully loaded and cached, these local operati
 | 2 | J2 | School owns the same note with no tags. Reviews and schedules match. |
 | 3 | E1 | No partial save or deck recreation. Draft remains editable. |
 | 4 | E2 | Cancelling retains the draft. Discard writes nothing. |
+| 5 | J3 | Only notes meeting every criterion appear. Editing opens the matching note. |
+| 6 | E3 | Clear filters restores the original order and search focus. |
 
 
 1. Create a valid note offline after caching: it and its recognition card survive reopening; a failed local write leaves the form intact and creates neither.
