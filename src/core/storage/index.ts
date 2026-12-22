@@ -1,3 +1,4 @@
+import { orderingTime } from '../log'
 import type { LexiconCheck, SavedLexeme } from '../ports/LexiconStore'
 import { reduceEvents } from '../events'
 import type { Event, LinkEvent } from '../events'
@@ -65,10 +66,10 @@ function prepareNoteChange(log: readonly Event[], expected: Note, eventId: strin
 
 export function nextTimestamp(log: readonly Event[], eventId: string, now: string): string {
   if (!eventId || log.some(event => event.id === eventId)) throw new Error('Invalid or duplicate event ID')
-  if (typeof now !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(now) || !Number.isFinite(Date.parse(now)) || new Date(now).toISOString() !== now) throw new Error('Invalid current timestamp')
-  const latest = log.reduce((max, event) => event.timestamp > max ? event.timestamp : max, '')
-  if (latest >= now && latest === '9999-12-31T23:59:59.999Z') throw new Error('Cannot advance event timestamp')
-  return latest >= now ? new Date(Date.parse(latest) + 1).toISOString() : now
+  // Version 1 writers retain their existing whole-log ordering constraint.
+  const latest = log.reduce<Event | undefined>((max, event) =>
+    !max || event.timestamp > max.timestamp ? event : max, undefined)
+  return orderingTime(now, latest ? [latest] : [])
 }
 
 export type DeckCommand =

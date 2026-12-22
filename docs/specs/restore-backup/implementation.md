@@ -16,6 +16,24 @@ Follow the [layer boundaries](../../development/layer-boundaries.md).
 | `src/modules/restore` | The Vue page, file reading, state, text for problems and results, and **Copy details**. | Backup, note importing, capture and review |
 | `src/app` | Register `#/data/restore`, link **Restore backup** from Data, and inject storage, scheduler and the JSON reader. | Existing routes and offline caching |
 
+## Common log conventions (J1.4, E5–E7)
+
+[Log operations](../../../src/core/log/index.ts) implement [#123](https://github.com/gravitas-tauri/eidetic-pedantry/issues/123) in core. Union operates on one log at a time, independently of storage and input order. Compare JSON objects independently of property order and arrays in order. Event replay uses the same normalisation as merge. Merge returns detached data. Replay still validates domain references. Version 1 has no general parent metadata and settings remain plain values.
+
+For histories with explicit ancestry, group changes by object or setting. A known root has an empty parent list. Unknown ancestry stays unknown. Only explicit parent references remove heads. A decision cites every head it reconciles. A prerequisite orders an entry without superseding anything. Missing, repeated, cross-history parent or non-earlier references invalidate the combined history. Strictly earlier dependencies also exclude cycles.
+
+Use the later of reported time and one millisecond after the latest direct dependency for a new dependent entry. Keep reported time separately. Reject overflow. The caller supplies only relevant dependencies. Existing version 1 writers retain their own dependency selection. Persisting ancestry belongs to [FD-28](https://github.com/gravitas-tauri/eidetic-pedantry/issues/124).
+
+| History | Scope and responsibility |
+| --- | --- |
+| Notes and decks | Track edits and deletion per note or deck. A deck required by a note is a prerequisite. Features decide incompatible edits. |
+| Lexeme links | Link, unlink and decline concern the same note's link choice, independently of its text. |
+| Cards and reviews | Card creation requires its note. A review requires its card. Preserve independent reviews and rebuild scheduling by replay. |
+| Undo | Reference the review being undone and retain the original review. |
+| Settings | Keep a separate log with one history per setting, including a complete session pair. [#91](https://github.com/gravitas-tauri/eidetic-pedantry/issues/91) owns decisions. |
+
+Union sorts unique entries in O(n log n) time with O(n) space, plus duplicate content comparisons. Checking ordered dependencies takes linear time in entries and references. [Log tests](../../../tests/log.test.ts) cover union laws, branches and clocks. [Event tests](../../../tests/events.test.ts) cover version 1 compatibility. Keep the [glossary](../../glossary.md) aligned.
+
 ## Checking and preview
 
 1. **J1.3, E1.** Use a native file input with `accept=".json,application/json"`. A `change` event with no file returns to the idle state.

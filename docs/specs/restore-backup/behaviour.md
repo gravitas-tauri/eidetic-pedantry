@@ -1,6 +1,6 @@
 # Restore a backup: functional specification
 
-Status: current. Issues: [#57 (UC-32)](https://github.com/gravitas-tauri/eidetic-pedantry/issues/57). Design: [implementation](implementation.md).
+Status: current. Issues: [#123](https://github.com/gravitas-tauri/eidetic-pedantry/issues/123), [#57 (UC-32)](https://github.com/gravitas-tauri/eidetic-pedantry/issues/57). Design: [implementation](implementation.md).
 
 ## Purpose
 
@@ -149,6 +149,8 @@ Every path except J1 leaves stored data unchanged.
 Version 1 rejects schedulingState on a card and stateBefore or stateAfter on a review. E3 identifies the event and field.
 
 ### Combining rules
+
+Two devices can record distinct changes at the same time. Both survive, even with identical values. A later clock reading alone cannot show whether one person saw the other change. Version 1 preserves the recorded timestamps and supplies no general history of which edits incorporate others. Restore checks that the combined events can be replayed before saving.
 
 | Rule | Detail |
 | --- | --- |
