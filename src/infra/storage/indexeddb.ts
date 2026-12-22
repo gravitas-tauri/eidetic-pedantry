@@ -6,7 +6,7 @@ import { restoredSettings, StaleRestoreError, verifyRestore } from '../../core/r
 import type { RestoreExpectation, RestoreSource } from '../../core/restore'
 import type { Scheduler } from '../../core/scheduler'
 import type { CapturePair } from '../../core/storage'
-import { prepareAppend, prepareDeckChange, prepareNoteDeletion, prepareNoteEdit, prepareSettingsRecovery } from '../../core/storage'
+import { updatedSettings, prepareAppend, prepareDeckChange, prepareNoteDeletion, prepareNoteEdit, prepareSettingsRecovery } from '../../core/storage'
 import type { ImportLexiconData, Settings, SettingsRecoveryEntry, Storage } from '../../core/storage'
 
 const DATABASE_VERSION = 2
@@ -208,6 +208,24 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
         transaction.objectStore(SETTINGS).put(copy, 'current')
         transaction.oncomplete = () => resolve()
         transaction.onabort = () => reject(transaction.error ?? new Error('IndexedDB write aborted'))
+      })
+    },
+    async updateSetting(update) {
+      const copy = structuredClone(update)
+      return new Promise((resolve, reject) => {
+        const transaction = db.transaction(SETTINGS, 'readwrite')
+        const store = transaction.objectStore(SETTINGS)
+        const request = store.get('current')
+        let written = false
+        request.onsuccess = () => {
+          const next = updatedSettings((request.result as Settings | undefined) ?? {}, copy)
+          if (next) {
+            store.put(next, 'current')
+            written = true
+          }
+        }
+        transaction.oncomplete = () => resolve(written)
+        transaction.onabort = () => reject(transaction.error ?? new Error('Settings update aborted'))
       })
     },
     async recoverStudySessionSettings(expected, replacement, id, timestamp) {

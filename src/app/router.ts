@@ -8,6 +8,7 @@ import NoteAddPage from './NoteAddPage.vue'
 import NoteEditRoute from './NoteEditRoute'
 import NoteListRoute from './NoteListRoute'
 import RestoreRoute from './RestoreRoute'
+import SettingsPage from './SettingsPage.vue'
 import StudyPage from './StudyPage.vue'
 import NoteImportRoute from './NoteImportRoute'
 
@@ -40,6 +41,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/library/add', name: 'note-add', component: NoteAddPage, meta: { area: 'library', title: 'Add note', back: 'library' } },
   { path: '/library/:noteId/edit', name: 'note-edit', component: NoteEditRoute, meta: { area: 'library', title: 'Edit note', back: 'library' } },
   { path: '/data', name: 'data', component: DataPage, meta: { area: 'data', title: 'Data' } },
+  { path: '/data/settings', name: 'settings', component: SettingsPage, meta: { area: 'data', title: 'Settings', back: 'data' } },
   { path: '/data/import', name: 'note-import', component: NoteImportRoute, meta: { area: 'data', title: 'Import notes', back: 'data' } },
   { path: '/data/backup', name: 'backup', component: BackupRoute, meta: { area: 'data', title: 'Back up data', back: 'data' } },
   { path: '/data/restore', name: 'restore', component: RestoreRoute, meta: { area: 'data', title: 'Restore backup', back: 'data' } },

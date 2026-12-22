@@ -42,3 +42,21 @@
   --tabs-height: 64px;
   --content-max: 880px;
 }
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #101b18;
+  --color-surface: #192923;
+  --color-surface-muted: #284338;
+  --color-line: #627c70;
+  --color-ink: #edf6ef;
+  --color-ink-muted: #b6cabf;
+  --color-brand: #a4e3bf;
+  --color-on-brand: #10291d;
+  --color-accent: #385929;
+  --color-danger: #ffaba2;
+  --color-danger-soft: #502523;
+  --color-caution: #ffda96;
+  --color-caution-soft: #48351c;
+  --color-focus: #ddf59c;
+}

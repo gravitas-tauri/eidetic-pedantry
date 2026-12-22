@@ -31,7 +31,7 @@ function undo(id: string, reviewEventId: string): Event {
 
 function mount(readEvents: () => Promise<readonly Event[]>, currentTime = () => now) {
   const services = {
-    storage: { readEvents },
+    storage: { readEvents, readSettings: async () => ({}) },
     scheduler: {
       initialState: () => ({ scheduler: 'test', data: '2099-01-01T00:00:00.000Z' }),
       review: () => ({ scheduler: 'test', data: now }),
@@ -48,7 +48,7 @@ function mount(readEvents: () => Promise<readonly Event[]>, currentTime = () => 
   return container
 }
 
-async function settle() { await Promise.resolve(); await nextTick() }
+async function settle() { for (let i = 0; i < 5; i++) await nextTick() }
 
 describe('due summary', () => {
   it('counts reviewed cards due now separately from all new cards, accounting for undo', async () => {

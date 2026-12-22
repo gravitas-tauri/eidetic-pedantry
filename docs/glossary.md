@@ -75,6 +75,8 @@ Examples of clearer issue titles
 
 - **Typed answer**: text the learner enters for the app to check before grading the card.
 - **Answer matching**: comparing a typed answer to the expected one, with options for accents, capitalisation (such as German nouns), articles and typos.
+- **Active language**: a target language selected for Study.
+- **Enabled card type**: a card type selected for Study.
 - **Strictness**: a setting for how exact matching must be.
 - **Answer verdict**: the app’s assessment of a typed answer. The learner chooses the review grade.
 - **Close**: a verdict for a typed answer that is nearly right, such as a minor typo or a missing accent. Flagged rather than failed. The three verdicts are **correct**, **close** and **wrong**. It's the app's verdict; the grade is still the person's choice **(open)**.

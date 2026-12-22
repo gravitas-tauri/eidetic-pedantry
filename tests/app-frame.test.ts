@@ -21,7 +21,7 @@ const flush = async () => { for (let i = 0; i < 6; i++) { await Promise.resolve(
 
 const page = defineComponent(() => () => h('p', 'Page content'))
 
-async function mount(path: string, startup: Promise<Services> = Promise.resolve({} as Services), component = page) {
+async function mount(path: string, startup: Promise<Services> = Promise.resolve({ storage: { readSettings: async () => ({}) } } as unknown as Services), component = page) {
   vi.mocked(createServices).mockReturnValueOnce(startup)
   const router = createRouter({ history: createMemoryHistory(), routes: stubRoutes(component) })
   await router.push(path)

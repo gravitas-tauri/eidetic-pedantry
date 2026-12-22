@@ -74,6 +74,27 @@ it('focuses Reveal answer when a nonempty session starts', async () => {
   })
 })
 
+it('restores focus after explaining why settings exclude all cards without saving defaults', async () => {
+  const { services, storage, container } = setup()
+  await addNote(makeCaptureInput(), services)
+  const preferences = { activeLanguages: ['de'], enabledCardTypes: ['recognition'], theme: 'light', strictness: 'strict' }
+  await storage.writeSettings({ preferences })
+  const start = container.querySelector('button')!
+  start.focus()
+  start.click()
+  // Simulate Chrome dropping focus when Vue disables the button.
+  start.blur()
+  await nextTick()
+  expect(start.disabled).toBe(true)
+  expect(document.activeElement).not.toBe(start)
+  await vi.waitFor(() => expect(container.textContent).toContain('No cards match your settings'))
+  expect(start.disabled).toBe(false)
+  expect(start.textContent?.trim()).toBe('Start a new session')
+  expect(document.activeElement).toBe(start)
+  expect(container.textContent).not.toContain('Add a note')
+  expect(await storage.readSettings()).toEqual({ preferences })
+})
+
 it('prepares a session from saved cards, showing pending and empty states', async () => {
   const { services, storage, container } = setup()
   const button = container.querySelector('button')!
@@ -161,7 +182,7 @@ it('saves defaults without starting a session and reports storage failure', asyn
   const save = [...container.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Save session defaults')!
   const failure = new Error('disk full')
   const report = vi.spyOn(console, 'error').mockImplementation(() => {})
-  vi.spyOn(storage, 'writeSettings').mockRejectedValueOnce(failure)
+  vi.spyOn(storage, 'updateSetting').mockRejectedValueOnce(failure)
   save.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Could not save session defaults'))
   expect(report).toHaveBeenCalledWith('[Save session settings]', failure)

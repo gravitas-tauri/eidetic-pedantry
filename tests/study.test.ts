@@ -121,7 +121,7 @@ describe('startSession', () => {
     expect(await startSession(services, undefined, () => 0)).toHaveLength(10)
     await saveSessionSettings({ size: 3, minimumNew: 0 }, services)
     expect(await startSession(services, undefined, () => 0)).toHaveLength(3)
-    services.storage.writeSettings = vi.fn().mockRejectedValue(new Error('settings failed'))
+    services.storage.updateSetting = vi.fn().mockRejectedValue(new Error('settings failed'))
     await expect(saveSessionSettings({ size: 4, minimumNew: 1 }, services)).rejects.toThrow('settings failed')
     expect(await loadSessionSettings(services)).toEqual({ size: 3, minimumNew: 0 })
   })
@@ -182,4 +182,19 @@ describe('gradeCard', () => {
     services.storage.appendEvent = vi.fn().mockRejectedValue(new Error('disk failed'))
     await expect(gradeCard('x', 'good', services)).rejects.toThrow('disk failed')
   })
+})
+it('filters counts and queues by target and card type without touching history', async () => {
+  const events = [...cardEvents('a'), review('a', 'review', earlier), ...makeNoteEvents({
+    note: { id: 'b' }, card: { id: 'b', type: 'production' }, noteEventId: 'n2', cardEventId: 'z2',
+  })]
+  const services = setup(events)
+  const preferences = { activeLanguages: ['fr'], enabledCardTypes: ['production'], strictness: 'strict', theme: 'dark' }
+  await services.storage.writeSettings({ preferences })
+  expect(await loadStudySnapshot(services)).toMatchObject({ dueNow: 0, newCards: 1, nextDue: null })
+  expect((await startSession(services)).map(card => card.id)).toEqual(['b'])
+  await services.storage.writeSettings({ preferences: { ...preferences, activeLanguages: ['de'] } })
+  expect(await loadStudySnapshot(services)).toMatchObject({ cards: [], hasStoredCards: true, dueNow: 0, newCards: 0 })
+  await services.storage.writeSettings({ preferences: null })
+  expect(await loadStudySnapshot(services)).toMatchObject({ dueNow: 1, newCards: 1 })
+  expect(await services.storage.readEvents()).toEqual(events)
 })

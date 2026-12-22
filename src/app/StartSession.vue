@@ -158,6 +158,8 @@ async function start() {
     }
     if (cards.length) {
       await saveSessionSettings(settings, services.value)
+    } else if (!snapshot.cards.length && snapshot.hasStoredCards) {
+      emptyMessage.value = 'No cards match your settings. Check active languages and card types in Data → Settings.'
     } else if (snapshot.cards.length === 0) {
       noCards.value = true
       emptyMessage.value = 'Add a note to start studying.'
@@ -185,6 +187,9 @@ async function start() {
   } else if (current.value) {
     await nextTick()
     revealButton.value?.focus()
+  } else if (queue.value?.length === 0) {
+    await nextTick()
+    if (document.activeElement === document.body) startButton.value?.focus()
   }
 }
 
@@ -504,7 +509,7 @@ async function end() {
               v-for="value in (['again', 'hard', 'good', 'easy'] as const)"
               :key="value"
               type="button"
-              :class="`grade-${value}`"
+              :data-grade="value"
               :disabled="saving"
               @click="grade(value)"
             >
@@ -566,10 +571,10 @@ async function end() {
 .grading > p:first-child { font-weight: 600; }
 .grades { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); }
 .grades button { padding: 0; }
-.grade-again { background: var(--color-danger-soft); border-color: var(--color-danger-soft); color: var(--color-danger); }
-.grade-hard { background: var(--color-caution-soft); border-color: var(--color-caution-soft); color: var(--color-caution); }
-.grade-good { background: var(--color-brand); border-color: var(--color-brand); color: var(--color-on-brand); }
-.grade-easy { background: var(--color-accent); border-color: var(--color-accent); }
+[data-grade="again"] { background: var(--color-danger-soft); border-color: var(--color-danger-soft); color: var(--color-danger); }
+[data-grade="hard"] { background: var(--color-caution-soft); border-color: var(--color-caution-soft); color: var(--color-caution); }
+[data-grade="good"] { background: var(--color-brand); border-color: var(--color-brand); color: var(--color-on-brand); }
+[data-grade="easy"] { background: var(--color-accent); border-color: var(--color-accent); }
 .summary { display: flex; flex-direction: column; gap: var(--space-3); outline: none; }
 .summary > * { margin: 0; }
 .summary-panel { background: var(--color-brand); border-color: var(--color-brand); color: var(--color-on-brand); }

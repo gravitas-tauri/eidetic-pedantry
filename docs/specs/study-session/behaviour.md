@@ -138,6 +138,8 @@ flowchart TD
 
 ## Reference
 
+Counts, next due time and session selection use only cards matching [Settings](../changing-settings/behaviour.md). With all cards excluded, Study explains how to adjust Settings.
+
 | Rule | Behaviour |
 | --- | --- |
 | Due and new | A card with no active recorded review is new, not due. A reviewed card is due at its due time or once that time has passed. Study counts due now and all new cards separately. |
