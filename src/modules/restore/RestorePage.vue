@@ -65,6 +65,7 @@ function show(next: State, text = '') {
 function restoreCount(plan: RestorePlan) {
   if (plan.events.length) return count(plan.events.length, 'event')
   if (plan.settingKeys.length) return count(plan.settingKeys.length, 'setting')
+  if (!plan.history.length) return count(plan.savedLexemes.length, 'saved lexeme')
   return count(plan.history.length, 'settings history record')
 }
 
@@ -85,7 +86,7 @@ async function check(notice = '') {
     if (!result.ok) return showProblem(result.problem)
     choices.value = []
     plan.value = result.plan
-    if (!result.plan.events.length && !result.plan.settingKeys.length && !result.plan.history.length) {
+    if (!result.plan.events.length && !result.plan.settingKeys.length && !result.plan.history.length && !result.plan.savedLexemes.length) {
       backup.value = null
       return show('nothing')
     }
@@ -214,6 +215,9 @@ async function copyDetails() {
       <p>
         Settings: {{ plan.settingKeys.length.toLocaleString('en-US') }} to add<span v-if="!plan.history.length"> · {{ plan.keptSettings.toLocaleString('en-US') }} kept as set on this device</span>
       </p>
+      <p v-if="plan.savedLexemes.length">
+        {{ count(plan.savedLexemes.length, 'saved lexeme') }} to restore.
+      </p>
       <p v-if="plan.history.length">
         {{ count(plan.history.length, 'settings history record') }} to add.
       </p>
@@ -260,7 +264,7 @@ async function copyDetails() {
         ref="focusTarget"
         tabindex="-1"
       >
-        Backup restored · {{ count(plan.events.length, 'event') }} added · {{ count(plan.settingKeys.length, 'setting') }} added · <span v-if="plan.history.length">{{ count(plan.history.length, 'settings history record') }} added · </span>{{ count(plan.notesAfter, 'note') }} on this device
+        Backup restored · {{ count(plan.events.length, 'event') }} added · {{ count(plan.settingKeys.length, 'setting') }} added · <span v-if="plan.history.length">{{ count(plan.history.length, 'settings history record') }} added · </span><span v-if="plan.savedLexemes.length">{{ count(plan.savedLexemes.length, 'saved lexeme') }} restored · </span>{{ count(plan.notesAfter, 'note') }} on this device
       </p>
       <p v-if="message">
         {{ message }}

@@ -1,7 +1,7 @@
 import { recordSettings } from '../../core/storage/history'
 import { systemClock, cryptoIdGenerator } from '../platform/sources'
-import { createLexiconStore, upgradeLexiconStores, lexiconStores, writeImportLexicon } from './lexiconStore'
-import type { LexiconStore } from '../../core/ports/LexiconStore'
+import { savedLexemeStore, createLexiconStore, upgradeLexiconStores, lexiconStores, writeImportLexicon } from './lexiconStore'
+import type { SavedLexeme, LexiconStore } from '../../core/ports/LexiconStore'
 import { reduceEvents } from '../../core/events'
 import type { Event } from '../../core/events'
 import { StaleRestoreError, verifyRestore } from '../../core/restore'
@@ -117,7 +117,9 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
   function restoreBackup(backup: RestoreSource, expected: RestoreExpectation): Promise<void> {
     const copy = structuredClone(backup)
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction([EVENTS, SETTINGS], 'readwrite')
+      const transaction = db.transaction([EVENTS, SETTINGS, savedLexemeStore], 'readwrite')
+      const words = transaction.objectStore(savedLexemeStore)
+      const saved = words.getAll()
       const events = transaction.objectStore(EVENTS)
       const settings = transaction.objectStore(SETTINGS)
       const readEventsRequest = events.getAll()
@@ -128,6 +130,7 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
       history.onsuccess = () => {
         try {
           const stored = {
+            savedLexemes: saved.result as SavedLexeme[],
             settingsHistory: history.result as SettingsHistory | undefined,
             events: readEventsRequest.result as Event[],
             settings: (readSettingsRequest.result as Settings | undefined) ?? {},
@@ -137,6 +140,7 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
             // noinspection ExceptionCaughtLocallyJS
             throw new StaleRestoreError()
           }
+          for (const item of additions.savedLexemes) words.put(item, item.lexeme.id)
           for (const event of additions.events) events.add(event)
           if (additions.history.length) {
             settings.put({ version: 1, records: [...(stored.settingsHistory?.records ?? []), ...additions.history] }, SETTINGS_HISTORY)

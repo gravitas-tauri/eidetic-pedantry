@@ -2,6 +2,14 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-22 · Restore saved lexemes · Greptile P2 on #101
+
+**Verdict — Valid.** The storage test checks the plan without opening Restore backup. It cannot detect a missing preview, action or success count.
+
+**Resolution.** Select a backup containing only a saved lexeme in the page test. Check focus, the count and the enabled restore button, then confirm and verify the saved copy and success message.
+
+**Pre-PR check.** Run `npm test -- tests/restore-page.test.ts` and verify that the page offers “Restore 1 saved lexeme” with zero events and settings to add.
+
 ## 2026-12-22 · Deck recovery · Codex review of #108
 
 **Restore bypasses deck naming rules**

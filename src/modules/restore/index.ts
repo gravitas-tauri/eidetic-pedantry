@@ -7,7 +7,7 @@ import type { Storage } from '../../core/storage'
 
 export interface RestoreServices {
   scheduler: Scheduler
-  storage: Pick<Storage, 'readEvents' | 'readSettings' | 'readSettingsHistory' | 'readSettingsSnapshot' | 'restoreBackup'>
+  storage: Pick<Storage, 'lexiconStore' | 'readEvents' | 'readSettings' | 'readSettingsHistory' | 'readSettingsSnapshot' | 'restoreBackup'>
 }
 
 /** Parses backup text, throwing SyntaxError or BackupFormatError. */
@@ -49,7 +49,9 @@ export async function checkBackup(services: RestoreServices, backup: RestoreSour
   if (signal.aborted) return null
   const settingsHistory = snapshot?.settingsHistory ?? await services.storage.readSettingsHistory()
   if (signal.aborted) return null
-  return planRestore({ events, settings, settingsHistory }, backup, services.scheduler)
+  const savedLexemes = await services.storage.lexiconStore?.savedLexemes() ?? []
+  if (signal.aborted) return null
+  return planRestore({ savedLexemes, events, settings, settingsHistory }, backup, services.scheduler)
 }
 
 const kinds: Record<Event['type'], string> = {

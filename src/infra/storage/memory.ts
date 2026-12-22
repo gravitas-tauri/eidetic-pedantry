@@ -34,6 +34,7 @@ export function createMemoryStorage(scheduler: Scheduler): PurgeableStorage & { 
   }
 
   return {
+    lexiconStore: { savedLexemes: async () => structuredClone([...data.saved.values()]) },
     readImportLexicon: () => structuredClone(data),
     async purge() {
       data.saved.clear()
@@ -59,12 +60,13 @@ export function createMemoryStorage(scheduler: Scheduler): PurgeableStorage & { 
     },
     async restoreBackup(backup, expected) {
       const copy = structuredClone(backup)
-      const additions = verifyRestore({ events, settings, settingsHistory }, copy, expected, scheduler, sources)
+      const additions = verifyRestore({ events, settings, settingsHistory, savedLexemes: [...data.saved.values()] }, copy, expected, scheduler, sources)
       if (!additions) throw new StaleRestoreError()
       // Build everything that can fail first, then apply with steps that cannot throw.
       // A loop, not push(...events), so large backups stay under the argument limit.
       const records = [...settingsHistory.records, ...additions.history]
       settingsHistory = { version: 1, records }
+      for (const item of additions.savedLexemes) data.saved.set(item.lexeme.id, item)
       for (const event of additions.events) events.push(event)
       settings = additions.settings
     },

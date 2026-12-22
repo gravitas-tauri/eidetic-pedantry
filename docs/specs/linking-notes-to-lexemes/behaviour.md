@@ -1,6 +1,6 @@
 # Linking notes to lexemes
 
-Status: planned. Issues: [BUG-05 #114](https://github.com/gravitas-tauri/eidetic-pedantry/issues/114), [FD-18 #23](https://github.com/gravitas-tauri/eidetic-pedantry/issues/23), [FD-24 #100](https://github.com/gravitas-tauri/eidetic-pedantry/issues/100), [UC-14 #39](https://github.com/gravitas-tauri/eidetic-pedantry/issues/39), [UC-41 #102](https://github.com/gravitas-tauri/eidetic-pedantry/issues/102), [FD-25 #101](https://github.com/gravitas-tauri/eidetic-pedantry/issues/101). Feeds [FD-19 #24](https://github.com/gravitas-tauri/eidetic-pedantry/issues/24). See the [implementation](implementation.md).
+Status: current. Issues: [BUG-05 #114](https://github.com/gravitas-tauri/eidetic-pedantry/issues/114), [FD-18 #23](https://github.com/gravitas-tauri/eidetic-pedantry/issues/23), [FD-24 #100](https://github.com/gravitas-tauri/eidetic-pedantry/issues/100), [UC-14 #39](https://github.com/gravitas-tauri/eidetic-pedantry/issues/39), [UC-41 #102](https://github.com/gravitas-tauri/eidetic-pedantry/issues/102), [FD-25 #101](https://github.com/gravitas-tauri/eidetic-pedantry/issues/101). Feeds [FD-19 #24](https://github.com/gravitas-tauri/eidetic-pedantry/issues/24). See the [implementation](implementation.md).
 
 ## Purpose
 

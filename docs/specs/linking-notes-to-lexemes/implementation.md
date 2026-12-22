@@ -1,6 +1,6 @@
 # Linking notes to lexemes
 
-Status: planned. [FD-18 #23](https://github.com/gravitas-tauri/eidetic-pedantry/issues/23) · [FD-24 #100](https://github.com/gravitas-tauri/eidetic-pedantry/issues/100) · [UC-14 #39](https://github.com/gravitas-tauri/eidetic-pedantry/issues/39) · [UC-41 #102](https://github.com/gravitas-tauri/eidetic-pedantry/issues/102) · [FD-25 #101](https://github.com/gravitas-tauri/eidetic-pedantry/issues/101) · [Behaviour](behaviour.md) · [Layer boundaries](../../development/layer-boundaries.md)
+Status: current. [FD-18 #23](https://github.com/gravitas-tauri/eidetic-pedantry/issues/23) · [FD-24 #100](https://github.com/gravitas-tauri/eidetic-pedantry/issues/100) · [UC-14 #39](https://github.com/gravitas-tauri/eidetic-pedantry/issues/39) · [UC-41 #102](https://github.com/gravitas-tauri/eidetic-pedantry/issues/102) · [FD-25 #101](https://github.com/gravitas-tauri/eidetic-pedantry/issues/101) · [Behaviour](behaviour.md) · [Layer boundaries](../../development/layer-boundaries.md)
 
 ## Increments
 
@@ -12,7 +12,7 @@ Each increment is one issue and one pull request, and leaves the app working. Th
 | 2 | [FD-24 #100](https://github.com/gravitas-tauri/eidetic-pedantry/issues/100) | Lexicon port and adapter, background checks, saved lexemes, lexicon updates on device, the Lexicons panel on Data | J6, E6, E7, E15, E17 | current |
 | 3 | [UC-14 #39](https://github.com/gravitas-tauri/eidetic-pedantry/issues/39) | Link events, Link words sub-page, Library prompt, the Word section on Edit note | J3, J5, E8–E11, E13, E14, E18 | current |
 | 4 | [UC-41 #102](https://github.com/gravitas-tauri/eidetic-pedantry/issues/102) | Auto-link at import | J4, E7, E12, E17, E19 | current |
-| 5 | [FD-25 #101](https://github.com/gravitas-tauri/eidetic-pedantry/issues/101) | Saved lexemes in backup and restore, and purge | J7, E16 | planned |
+| 5 | [FD-25 #101](https://github.com/gravitas-tauri/eidetic-pedantry/issues/101) | Saved lexemes in backup and restore, and purge | J7, E16 | current |
 
 The [note grammar and plural lookup work (#114)](https://github.com/gravitas-tauri/eidetic-pedantry/issues/114) covers J1, J3–J5 and scenarios 24–25 independently of FD-25.
 

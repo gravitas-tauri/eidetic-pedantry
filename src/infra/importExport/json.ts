@@ -1,3 +1,5 @@
+import type { SavedLexeme } from '../../core/ports/LexiconStore'
+import { validLexeme } from '../lexicon/validate'
 import { validGrammar, validLexemeId } from '../../core/lexicon'
 import type { Event } from '../../core/events'
 import { BackupFormatError } from '../../core/restore'
@@ -8,7 +10,7 @@ export type JsonBackup = {
   readonly settings: Settings
 } & (
   | { readonly version: 1 }
-  | { readonly version: 2; readonly settingsHistory: SettingsHistory }
+  | { readonly version: 2; readonly savedLexemes?: readonly SavedLexeme[]; readonly settingsHistory: SettingsHistory }
 )
 
 function fail(path: string): never {
@@ -101,7 +103,21 @@ function validate(value: unknown): asserts value is JsonBackup {
   object(value, '$')
   if (value.version !== 1 && value.version !== 2) fail('$.version')
   const mixed = value.version === 2
-  fields(value, '$', ['version', 'events', 'settings', ...(mixed ? ['settingsHistory'] : [])])
+  fields(value, '$', ['version', 'events', 'settings', ...(mixed ? ['settingsHistory'] : [])], mixed ? ['savedLexemes'] : [])
+  if ('savedLexemes' in value) {
+    if (!Array.isArray(value.savedLexemes)) fail('$.savedLexemes')
+    const ids = new Set<string>()
+    value.savedLexemes.forEach((item: unknown, i: number) => {
+      const path = `$.savedLexemes[${i}]`
+      fields(item, path, ['version', 'inLexicon', 'lexeme'])
+      if (typeof item.version !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(item.version)) fail(`${path}.version`)
+      if (typeof item.inLexicon !== 'boolean') fail(`${path}.inLexicon`)
+      const word = item.lexeme
+      object(word, `${path}.lexeme`)
+      if (!validLexemeId(word.id) || !validLexeme(word, word.id.split(':')[0]!) || ids.has(word.id)) fail(`${path}.lexeme`)
+      ids.add(word.id)
+    })
+  }
   if (mixed) {
     const history = value.settingsHistory
     fields(history, '$.settingsHistory', ['version', 'records'])
@@ -193,8 +209,8 @@ function rejectDuplicateKeys(source: string): void {
  * Throws on unsupported structures or non-JSON values rather than dropping them.
  * Does not access storage or verify event references or replayability.
  */
-export function writeJsonBackup(events: readonly Event[], settings: Settings, settingsHistory: SettingsHistory = { version: 1, records: [] }): string {
-  const backup: JsonBackup = { version: 2, events, settings, settingsHistory }
+export function writeJsonBackup(events: readonly Event[], settings: Settings, settingsHistory: SettingsHistory = { version: 1, records: [] }, savedLexemes: readonly SavedLexeme[] = []): string {
+  const backup: JsonBackup = { version: 2, events, settings, settingsHistory, savedLexemes }
   validate(backup)
   return JSON.stringify(backup)
 }
