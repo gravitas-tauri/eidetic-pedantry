@@ -2,6 +2,16 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-22 · Restore preview · Greptile P2 on #91
+
+**Setting additions are hidden**
+
+**Verdict — Valid.** The regression showed four events and one history record but omitted the one setting to add. The event count took precedence on the confirmation button.
+
+**Resolution.** Always show setting additions. Keep the device retention count conditional because merging history can change existing values.
+
+**Pre-PR check.** Run `npm test -- tests/restore-page.test.ts` and verify that a mixed backup shows all three counts before confirmation.
+
 ## 2026-12-22 · Settings history · Codex review of #91
 
 **Verdict — Three valid findings.** Targeted tests reproduced all three failures before the fixes.

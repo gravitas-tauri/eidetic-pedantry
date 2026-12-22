@@ -207,8 +207,8 @@ async function copyDetails() {
         {{ fileName }} · {{ count(plan.events.length + plan.alreadyPresent, 'event') }} · {{ plan.events.length.toLocaleString('en-US') }} to add · {{ plan.alreadyPresent.toLocaleString('en-US') }} already on this device
       </p>
       <p>Notes on this device: {{ plan.notesBefore.toLocaleString('en-US') }} now, {{ plan.notesAfter.toLocaleString('en-US') }} after restoring</p>
-      <p v-if="!plan.history.length">
-        Settings: {{ plan.settingKeys.length.toLocaleString('en-US') }} to add · {{ plan.keptSettings.toLocaleString('en-US') }} kept as set on this device
+      <p>
+        Settings: {{ plan.settingKeys.length.toLocaleString('en-US') }} to add<span v-if="!plan.history.length"> · {{ plan.keptSettings.toLocaleString('en-US') }} kept as set on this device</span>
       </p>
       <p v-if="plan.history.length">
         {{ count(plan.history.length, 'settings history record') }} to add.

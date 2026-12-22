@@ -328,3 +328,12 @@ it('applies the restored theme immediately', async () => {
     else document.documentElement.dataset.theme = previous
   }
 })
+
+it('shows setting additions alongside history when the restore button counts events', async () => {
+  const { container } = await setup()
+  const events = backupEvents(1)
+  select(container, writeJsonBackup(events, { studySession: { size: 12, minimumNew: 2 } }))
+  await vi.waitFor(() => expect(button(container, `Restore ${events.length} events`)).toBeDefined())
+  expect(text(container)).toContain('1 settings history record to add')
+  expect(text(container)).toContain('Settings: 1 to add')
+})
