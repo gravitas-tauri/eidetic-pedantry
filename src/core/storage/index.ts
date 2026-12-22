@@ -173,6 +173,7 @@ export interface Storage {
   readCards(): Promise<readonly Card[]>
   /** Return empty settings until explicitly saved. */
   readSettings(): Promise<Settings>
+  readSettingsSnapshot?(): Promise<{ settings: Settings, settingsHistory: SettingsHistory }>
   readSettingsHistory(): Promise<SettingsHistory>
   /** Atomically update one key. False means the expected preferences are stale. */
   updateSetting(update: SettingUpdate): Promise<boolean>

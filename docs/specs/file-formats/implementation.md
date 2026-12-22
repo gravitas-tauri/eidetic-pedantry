@@ -16,7 +16,7 @@ Older readers reject backup 2. This reader preserves each event as supplied, inc
 
 Event 2 requires `parentIds` and a UTC millisecond `reportedAt`, except that reviews use only `review.timestamp`. Reported time cannot exceed ordering time. Parent IDs are distinct, strictly earlier changes in the same note, deck or link history. A note edit, note deletion or deck deletion needs a parent. Creation, independent reviews and undo have none. Ordinary edits cite the visible version under the write lock. References to required objects in the payload remain prerequisites, checked during replay. An atomic capture batch retains its common ordering time and ordered IDs. An undo must reference a preceding review. Version 1 retains its original replay rules.
 
-The separate `settingsHistory` contains `version: 1` and a `records` array. Each record has an immutable ID, UTC ordering timestamp, kind (`entry` or `decision`) and opaque JSON `data`. Store and restore these records by ID without applying values or inventing history for plain settings. Interpretation belongs to [#91](https://github.com/gravitas-tauri/eidetic-pedantry/issues/91).
+The separate `settingsHistory` contains `version: 1` and a `records` array. Each record has an immutable ID, UTC ordering timestamp, kind (`entry` or `decision`) and opaque JSON `data`. Preserve untagged payloads unchanged. For `format: setting-v1`, restore interprets the setting key, complete value, parent IDs, reported time, initial flag and selected parent for a decision. See [#91](https://github.com/gravitas-tauri/eidetic-pedantry/issues/91).
 
 Verify mixed backups, invalid ancestry and recovery in [schema tests](../../../tests/schema-evolution.test.ts).
 

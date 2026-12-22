@@ -18,7 +18,7 @@ Follow the [layer boundaries](../../development/layer-boundaries.md).
 
 ## Common log conventions (J1.4, E5–E7)
 
-[Log operations](../../../src/core/log/index.ts) implement [#123](https://github.com/gravitas-tauri/eidetic-pedantry/issues/123) in core. Union operates on one log at a time, independently of storage and input order. Compare JSON objects independently of property order and arrays in order. Event replay uses the same normalisation as merge. Merge returns detached data. Replay still validates domain references. Version 1 has no general parent metadata and settings remain plain values.
+[Log operations](../../../src/core/log/index.ts) implement [#123](https://github.com/gravitas-tauri/eidetic-pedantry/issues/123) in core. Union operates on one log at a time, independently of storage and input order. Compare JSON objects independently of property order and arrays in order. Event replay uses the same normalisation as merge. Merge returns detached data. Replay still validates domain references. Version 1 has no general parent metadata and plain settings have unknown ancestry.
 
 For histories with explicit ancestry, group changes by object or setting. A known root has an empty parent list. Unknown ancestry stays unknown. Only explicit parent references remove heads. A decision cites every head it reconciles. A prerequisite orders an entry without superseding anything. Missing, repeated, cross-history parent or non-earlier references invalidate the combined history. Strictly earlier dependencies also exclude cycles.
 
@@ -34,13 +34,13 @@ Use the later of reported time and one millisecond after the latest direct depen
 
 Union sorts unique entries in O(n log n) time with O(n) space, plus duplicate content comparisons. Checking ordered dependencies takes linear time in entries and references. [Log tests](../../../tests/log.test.ts) cover union laws, branches and clocks. [Event tests](../../../tests/events.test.ts) cover version 1 compatibility. Keep the [glossary](../../glossary.md) aligned.
 
-Settings history uses a separate union by record ID. Include missing records in preview and confirmation. Recheck that union under the same transaction as events and plain settings. A conflicting record stops the whole restore (E5a). The [file formats](../file-formats/implementation.md) define both versions.
+For E5b, replay tagged setting entries and decisions by parent ID. Decisions reference the selected entry and retain its reported time. Compare the device history and choices again before writing. Sorting costs O(n log n) for n records. Test ties, future clocks, legacy imports and repeated merges. Settings history uses a separate union by record ID. Include missing records in preview and confirmation. Recheck that union under the same transaction as events and plain settings. A conflicting record stops the whole restore (E5a). The [file formats](../file-formats/implementation.md) define both versions.
 
 ## Checking and preview
 
 1. **J1.3, E1.** Use a native file input with `accept=".json,application/json"`. A `change` event with no file returns to the idle state.
 2. **J1.4, E2–E3.** Read with `File.arrayBuffer()`. A rejection is E2. Decode with `new TextDecoder('utf-8', { fatal: true })`. A decoding failure, a `SyntaxError` and every `BackupFormatError` are E3. Map the error's path to the [format problems](behaviour.md#format-problems) table: an unsupported version number gives the version text, a repeated key gives its text, `$.events[i]…` gives event `i + 1` and the field names, `$.settings.KEY` gives the key, and anything else gives the top-level text.
-3. **J1.4, E4–E7.** Await `readEvents()`, `readSettings()` and `readSettingsHistory()`, then call `planRestore`:
+3. **J1.4, E4–E7.** Await `readEvents()` and one snapshot of settings and history, then call `planRestore`:
    1. Replay the backup's events alone. A `ReplayError` is E4, located in the backup.
    2. Replay the device's events to count current notes. A failure here is unexpected, because every stored append was validated. Report it and show E8's text.
    3. Call `mergeEvents(device, backup)`. A conflict is E5, located in both logs by ID.

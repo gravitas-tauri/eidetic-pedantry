@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { defaultPreferences } from '../src/core/preferences'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createApp, h, shallowRef } from 'vue'
 import { RouterView } from 'vue-router'
@@ -47,7 +48,7 @@ const backupFile = writeJsonBackup(backupEvents(5), { theme: 'light', goal: 20, 
 
 it('previews, restores once and reports the result (J1, E10)', async () => {
   const { container, storage } = await setup(localNotes, { theme: 'dark' })
-  expect(text(container)).toContain('It never removes or changes anything already here.')
+  expect(text(container)).toContain('It preserves your history and asks you to resolve conflicting settings.')
   expect(container.querySelector('label')!.textContent).toContain('Choose backup file')
   select(container, backupFile)
   await vi.waitFor(() => expect(text(container)).toContain('eidetic-pedantry-backup-2026-12-01.json · 16 events · 16 to add · 0 already on this device'))
@@ -282,6 +283,7 @@ it('ignores a check that completes after leaving (E11)', async () => {
 
 it('previews and restores settings history alone without applying the archived choice', async () => {
   const { container, storage } = await setup([], { theme: 'dark' })
+  const before = await storage.readSettingsHistory()
   const history = { version: 1, records: [
     { id: 'choice', kind: 'entry', timestamp: '2026-01-02T00:00:00.000Z', data: { theme: 'light' } },
   ] } as const
@@ -290,5 +292,48 @@ it('previews and restores settings history alone without applying the archived c
   button(container, 'Restore 1 settings history record')!.click()
   await vi.waitFor(() => expect(document.activeElement!.textContent).toContain('1 settings history record added'))
   expect(await storage.readSettings()).toEqual({ theme: 'dark' })
-  expect(await storage.readSettingsHistory()).toEqual(history)
+  expect(await storage.readSettingsHistory()).toEqual({ version: 1, records: [...before.records, ...history.records] })
+})
+
+it('requires a complete session choice before confirming and records the decision', async () => {
+  const { container, storage } = await setup([], { studySession: { size: 12, minimumNew: 2 } })
+  select(container, writeJsonBackup([], { studySession: { size: 20, minimumNew: 4 } }))
+  await vi.waitFor(() => expect(container.querySelectorAll('input[type=radio]')).toHaveLength(2))
+  expect(text(container)).toContain('Time unknown')
+  expect(text(container)).toContain('minimum new cards: 4')
+  expect(text(container)).toContain('minimum new cards: 2')
+  const action = button(container, 'Restore 1 settings history record')!
+  expect(action.disabled).toBe(true)
+  container.querySelector<HTMLInputElement>('input[type=radio]')!.click()
+  await vi.waitFor(() => expect(action.disabled).toBe(false))
+  action.click()
+  await vi.waitFor(() => expect(document.activeElement!.textContent).toContain('Backup restored'))
+  expect((await storage.readSettings()).studySession).toEqual({ size: 20, minimumNew: 4 })
+  expect((await storage.readSettingsHistory()).records.some(record => record.kind === 'decision')).toBe(true)
+})
+
+it('applies the restored theme immediately', async () => {
+  const { container } = await setup()
+  const previous = document.documentElement.dataset.theme
+  try {
+    document.documentElement.dataset.theme = 'light'
+    const preferences = { ...defaultPreferences(), theme: 'dark' }
+    select(container, writeJsonBackup([], { preferences }))
+    await vi.waitFor(() => expect(button(container, 'Restore 1 setting')).toBeDefined())
+    button(container, 'Restore 1 setting')!.click()
+    await vi.waitFor(() => expect(text(container)).toContain('Backup restored'))
+    expect(document.documentElement.dataset.theme).toBe('dark')
+  } finally {
+    if (previous === undefined) delete document.documentElement.dataset.theme
+    else document.documentElement.dataset.theme = previous
+  }
+})
+
+it('shows setting additions alongside history when the restore button counts events', async () => {
+  const { container } = await setup()
+  const events = backupEvents(1)
+  select(container, writeJsonBackup(events, { studySession: { size: 12, minimumNew: 2 } }))
+  await vi.waitFor(() => expect(button(container, `Restore ${events.length} events`)).toBeDefined())
+  expect(text(container)).toContain('1 settings history record to add')
+  expect(text(container)).toContain('Settings: 1 to add')
 })

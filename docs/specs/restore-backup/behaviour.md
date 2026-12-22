@@ -1,10 +1,10 @@
 # Restore a backup: functional specification
 
-Status: current. [#124](https://github.com/gravitas-tauri/eidetic-pedantry/issues/124). Issues: [#123](https://github.com/gravitas-tauri/eidetic-pedantry/issues/123), [#57 (UC-32)](https://github.com/gravitas-tauri/eidetic-pedantry/issues/57). Design: [implementation](implementation.md).
+Status: current. [#124](https://github.com/gravitas-tauri/eidetic-pedantry/issues/124). Issues: [#91](https://github.com/gravitas-tauri/eidetic-pedantry/issues/91), [#123](https://github.com/gravitas-tauri/eidetic-pedantry/issues/123), [#57 (UC-32)](https://github.com/gravitas-tauri/eidetic-pedantry/issues/57). Design: [implementation](implementation.md).
 
 ## Purpose
 
-A person who has lost local data, or who moves to a new browser, wants their notes, cards, scheduling and review history back from a [backup](../../glossary.md) they saved with [Back up data](../backup-data/behaviour.md). Restoring adds whatever the backup has and the device lacks. It never removes or changes anything already on the device, so restoring the same file twice is harmless.
+A person who has lost local data, or who moves to a new browser, wants their notes, cards, scheduling and review history back from a [backup](../../glossary.md) they saved with [Back up data](../backup-data/behaviour.md). Restoring adds whatever the backup has and the device lacks. It preserves both histories and resolves conflicting settings once.
 
 Out of scope: replacing the device's data with the backup, choosing which events to restore, repairing a damaged backup, restoring from note files (see [importing notes](../note-importing/behaviour.md)), and sync. Sync will combine event logs the same way, without a file.
 
@@ -23,6 +23,7 @@ flowchart TD
   J1s4 -->|Backup inconsistent| E4["E4 Backup cannot be rebuilt"] --> J1s2
   J1s4 -->|Same ID, different contents| E5["E5 Conflicts with this device"] --> J1s2
   J1s4 -->|Conflicting settings history| E5a["E5a No changes"] --> J1s2
+  J1s5 -->|Different choices| E5b["E5b Choose settings"] --> J1s6
   J1s4 -->|Combination inconsistent| E6["E6 Cannot combine"] --> J1s2
   J1s4 -->|Nothing new| E7["E7 Already restored"] --> J1s2
   J1s4 --> J1s5["J1.5 Restore preview"]
@@ -43,7 +44,7 @@ flowchart TD
 **Start.** Data.
 
 1. **Person** selects **Restore backup**.
-2. **App** shows the Restore backup page with **Choose backup file** and "Restoring adds what is in the backup to this device. It never removes or changes anything already here."
+2. **App** shows the Restore backup page with **Choose backup file** and "Restoring adds what is in the backup to this device. It preserves your history and asks you to resolve conflicting settings."
 3. **Person** selects **Choose backup file** and picks `eidetic-pedantry-backup-2026-12-01.json`.
 4. **App** shows "Checking backup…". It reads the file as a [version 1 or 2 JSON backup](../file-formats/implementation.md#json-backup), rebuilds notes and cards from the backup alone, reads this device's event log and settings, combines the two logs by event ID and rebuilds notes and cards from the result. Nothing is written.
 5. **App** shows the [restore preview](#restore-preview): "eidetic-pedantry-backup-2026-12-01.json · 1,284 events · 1,284 to add · 0 already on this device", "Notes on this device: 3 now, 131 after restoring" and "Settings: 2 to add · 1 kept as set on this device". It offers **Restore 1,284 events** and **Choose another file**.
@@ -94,6 +95,14 @@ Every path except J1 leaves stored data unchanged.
 - **Path:**
   1. **App** shows "This backup conflicts with data on this device." followed by the [problem report](#problem-reports) for both copies, such as "Event ID 6f1c… is event 412 of 1,284 in the backup (note edited, 2 May 2026 08:30) and event 7 of 9 on this device (note edited, 2 May 2026 08:30). Their contents differ."
 - **Ends:** J1.2.
+
+### E5b: Choose between independent settings
+
+- **Branches from:** J1.5. **When:** surviving edits disagree.
+- **Path:**
+  1. **App** shows each distinct complete value and the reported time of its latest entry, or “Time unknown”.
+  2. **Person** selects one per conflict or chooses another file to cancel.
+- **Ends:** J1.6. Confirmation records a decision covering all branches. Keep a strictly later chosen entry. For earlier or tied choices append the value at the later of the current time and one millisecond past the latest competing entry.
 
 ### E5a: Conflicting settings history
 
@@ -164,8 +173,8 @@ Two devices can record distinct changes at the same time. Both survive, even wit
 | --- | --- |
 | Events | An event is identified by its ID. A backup event whose ID and contents match an event on the device is already there and is skipped. A backup event whose ID is not on the device is added. An ID with different contents is a conflict (E5). |
 | Event order | Added events keep their order in the backup file and follow the events already on the device. Rebuilding orders all events by time, then ID, so the order of addition does not change the result. |
-| Settings | Each top-level setting is a key. A backup key the device lacks is added with the backup's value. A key the device already has keeps the device's value, even when the values differ. Nested values are never merged. |
-| Settings history | Preview and restore missing records separately. Matching IDs with different contents stop restore (E5a). Records do not change current choices. |
+| Settings | Merge each preference and the complete study session pair independently. Preserve unrecognised keys, adding missing ones. |
+| Settings history | Preview and restore missing records separately. Matching IDs with different contents stop restore (E5a). |
 | Nothing removed | No event or setting on the device is changed or removed. A note deleted on the device stays deleted, even when the backup still has it. |
 | All or nothing | A restore adds every missing event and setting, or nothing. A partial restore is never offered. |
 | Repeat | Restoring the same file again finds nothing new (E7). |
@@ -177,7 +186,7 @@ Two devices can record distinct changes at the same time. Both survive, even wit
 | File | The file name and the number of events in the backup. |
 | Events | The number of events to add and the number already on this device. |
 | Notes | Current notes on this device now and after restoring. |
-| Settings | The number of settings to add and the number kept as set on this device. Values are not shown. |
+| Settings | Show additions and any choices needed before confirmation. |
 | Action | **Restore N events**, **Restore N settings** when only settings and their history are new, or **Restore N settings history records** for history alone. |
 
 ### Format problems
@@ -233,7 +242,8 @@ The report never shows note text, tags or setting values. **Copy details** copie
 ## Decisions
 
 - **Add only.** Restoring merges because the event log is append-only. Replacing the device's data would destroy events recorded since the backup, and sync will need the same additive merge. Replacing is deferred until someone needs it, as an explicit and separately confirmed action.
-- **The device's settings win.** Settings have no timestamps, so the app cannot tell which value is newer. Keeping the device's values follows the add-only rule. Taking the backup's values would silently undo choices made since the backup.
+- Each installation records defaults. Keep all roots. Edits take precedence over defaults and descendants over ancestors. For defaults alone or matching values use the latest ordering time then greatest ID. Object property order is immaterial. Plain legacy choices on the device and in files share a stable identity by setting and value. Their reported time is unknown. The restored theme applies immediately after confirmation succeeds.
+- Every edit follows its parents by at least one millisecond, even with a future clock. Keep the actual clock reading separately.
 - **Preview before writing.** The preview lets the person see how much will be added before anything is written, and lets them choose another file after picking the wrong one. It costs one extra tap.
 - **Refuse rather than repair.** Skipping a conflicting or inconsistent event could drop reviews or leave cards without notes, which is silent data loss. The app refuses the whole restore and says where the problem is. Repair tools are deferred.
 - **Check the backup alone first.** Rebuilding the backup on its own before combining it costs one more pass, but it separates a damaged file (E4) from a clash with this device (E6). The device's own log is already checked whenever an event is added to it.
@@ -247,6 +257,7 @@ The report never shows note text, tags or setting values. **Copy details** copie
 | # | Path | Expected |
 | --- | --- | --- |
 | H | E5a | Conflicting history records prevent every write and disclose no setting values. |
+| H2 | E5b | Choosing an earlier session pair survives another restore of either branch. |
 | 1 | J1 | 9 device events and a 1,284-event backup with no overlap produce 1,293 events, 131 notes, and the backup's card schedules and review history including undo. The device's 3 notes are unchanged. Two settings are added and the device's value of the shared key is kept. |
 | 2 | J1 into an empty device | Restoring a backup on an empty device reproduces exactly the notes, cards, decks, schedules, reviews and settings rebuilt from the backup. |
 | 3 | J1 with overlap | A backup sharing 1,000 identical events with the device adds only the other 284. The preview says "284 to add · 1,000 already on this device". |

@@ -7,7 +7,7 @@ import type { Storage } from '../../core/storage'
 
 export interface RestoreServices {
   scheduler: Scheduler
-  storage: Pick<Storage, 'readEvents' | 'readSettings' | 'readSettingsHistory' | 'restoreBackup'>
+  storage: Pick<Storage, 'readEvents' | 'readSettings' | 'readSettingsHistory' | 'readSettingsSnapshot' | 'restoreBackup'>
 }
 
 /** Parses backup text, throwing SyntaxError or BackupFormatError. */
@@ -44,9 +44,10 @@ export function describeFormatProblem(error: unknown): string {
 export async function checkBackup(services: RestoreServices, backup: RestoreSource, signal: AbortSignal): Promise<RestoreCheck | null> {
   const events = await services.storage.readEvents()
   if (signal.aborted) return null
-  const settings = await services.storage.readSettings()
+  const snapshot = await services.storage.readSettingsSnapshot?.()
+  const settings = snapshot?.settings ?? await services.storage.readSettings()
   if (signal.aborted) return null
-  const settingsHistory = await services.storage.readSettingsHistory()
+  const settingsHistory = snapshot?.settingsHistory ?? await services.storage.readSettingsHistory()
   if (signal.aborted) return null
   return planRestore({ events, settings, settingsHistory }, backup, services.scheduler)
 }

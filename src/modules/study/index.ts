@@ -3,7 +3,7 @@ import type { Card, Deck, Grade, Note } from '../../core/model'
 import type { Clock } from '../../core/ports/Clock'
 import type { IdGenerator } from '../../core/ports/IdGenerator'
 import type { Scheduler } from '../../core/scheduler'
-import { studyCards } from '../../core/preferences'
+import { defaultSession, studyCards } from '../../core/preferences'
 import { selectSession } from '../../core/selection'
 import type { SelectionCard, SessionSelection } from '../../core/selection'
 import type { Storage } from '../../core/storage'
@@ -15,7 +15,7 @@ export interface StudyServices {
   storage: Storage
 }
 
-export const DEFAULT_SESSION_SETTINGS: SessionSelection = { size: 10, minimumNew: 5 }
+export const DEFAULT_SESSION_SETTINGS: SessionSelection = defaultSession
 
 function validateSettings(settings: SessionSelection): void {
   if (!Number.isSafeInteger(settings.size) || settings.size < 1

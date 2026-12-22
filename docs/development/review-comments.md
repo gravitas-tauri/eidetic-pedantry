@@ -2,6 +2,26 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-22 · Restore preview · Greptile P2 on #91
+
+**Setting additions are hidden**
+
+**Verdict — Valid.** The regression showed four events and one history record but omitted the one setting to add. The event count took precedence on the confirmation button.
+
+**Resolution.** Always show setting additions. Keep the device retention count conditional because merging history can change existing values.
+
+**Pre-PR check.** Run `npm test -- tests/restore-page.test.ts` and verify that a mixed backup shows all three counts before confirmation.
+
+## 2026-12-22 · Settings history · Codex review of #91
+
+**Verdict — Three valid findings.** Targeted tests reproduced all three failures before the fixes.
+
+- Migration assigned a random ID to a plain setting. Restoring the original file after a later edit prompted again. Use the same stable identity for both sources.
+- Three branches with two matching values presented three options. Group by canonical value, keep the latest representative and include every parent in the decision.
+- Restoring a dark theme left the document light. Refresh the theme after commit and handle read errors independently.
+
+**Pre-PR check.** Run `npm test -- tests/settings-history.test.ts tests/restore-page.test.ts`. Verify an old file adds nothing after migration, three branches offer two choices and the restored theme applies without reloading.
+
 ## 2026-12-21 · German language pack · Greptile P1
 
 **Merging adjectives loses forms**
