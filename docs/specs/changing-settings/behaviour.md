@@ -26,6 +26,9 @@ flowchart TD
  E5 --> J1s4
  J1s4 -->|Stale| E6["E6 Reload choices"]
  E6 --> J1s2
+ J1s4 -->|Leave during save| E8["E8 Protect pending save"]
+ E8 -->|Stay| J1s5
+ E8 -->|Leave browser page| Exit["Exit with result unknown"]
  J1s4 --> J1s5["J1.5 Saved"]
  J1s5 --> J1s6["J1.6 Study"]
  J1s6 -->|All cards excluded| E7["E7 Adjust settings"]
@@ -47,7 +50,7 @@ flowchart TD
 
 **End.** The learner is in Study. All four cards remain stored.
 
-**Paths that leave this journey:** E1 and E2 at J1.2, E3 at J1.3, E4–E6 at J1.4, E7 at J1.6.
+**Paths that leave this journey:** E1 and E2 at J1.2, E3 at J1.3, E4–E6 and E8 at J1.4, E7 at J1.6.
 
 ## Exception paths
 
@@ -96,6 +99,13 @@ flowchart TD
   2. **App** returns focus to “Start a new session”.
 - **Ends:** Study without a session or writes.
 
+### E8: Leave during a save
+- **Branches from:** J1.4. **When:** The learner tries to leave while the save is pending.
+- **Path:**
+  1. **App** blocks in-app navigation and requests a browser warning on reload or tab close. Browsers may suppress the warning.
+  2. **Person** stays to await the result or leaves through the browser.
+- **Ends:** Staying lets the save finish at J1.5, E5 or E6. Leaving ends the task without confirmation of what was stored.
+
 ## Reference
 
 | Choice | Values and defaults |
@@ -123,4 +133,5 @@ Filtering at study time keeps disabled cards recoverable without regenerating th
 | E4 | Clearing either group blocks save and restores focus. |
 | E5 | Failed save keeps the Dark preview. Leaving restores Light. |
 | E6 | A second window cannot silently replace a saved edit. |
+| E8 | Only a pending save blocks navigation and requests a browser warning. An unsaved draft, success, failure and conflict allow leaving. |
 | E7 | German only with French cards yields zero counts and guidance. “Start a new session” is enabled and focused. |

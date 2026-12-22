@@ -26,6 +26,7 @@ Review the applicable items before completing an implementation or bug fix. When
 - [ ] Are loading, empty, ready, busy, success and error states handled?
 - [ ] Can repeated clicks or keystrokes trigger duplicate operations?
 - [ ] Can the person safely cancel, leave or retry?
+- [ ] For pending writes, check in-app navigation, reload and tab close separately. Do guards clear after success, failure and unmount?
 - [ ] Are controls enabled and disabled at the right times?
 - [ ] Is user input preserved after a recoverable failure?
 - [ ] Are stale asynchronous results ignored after navigation or unmounting?

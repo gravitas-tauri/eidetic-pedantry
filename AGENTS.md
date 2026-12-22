@@ -19,10 +19,14 @@ These are initial defaults for review, not final architectural decisions. Use [t
 - Handle loading, empty, offline, and error states explicitly. Do not risk silent loss of user data; consider migration and backup implications when changing persisted data.
 - Report unexpected UI failures with `reportError` from `src/shared/reportError.ts` and show appropriate user-facing feedback. When deliberately throwing an exception caught in the same scope, place `// noinspection ExceptionCaughtLocallyJS` immediately before the throw; handle expected conditions such as conflicts separately.
 - Follow established project conventions as the codebase develops. Avoid unrelated refactors and document non-obvious decisions or setup requirements.
-- Before creating or updating a GitHub issue, read and follow [the issue workflow](docs/issues/AGENTS.md). Use the Markdown files and import script even when the request starts in chat.
+- Before creating or updating a GitHub issue, read and follow [the issue workflow](docs/issues/AGENTS.md). Write the Markdown files but **never** run the import script yourself.
 - Follow the [spec-writing guidance](docs/specs/AGENTS.md) when writing or updating specifications. Check its spec-first rules before implementing a feature or fixing a bug.
 - Check the [glossary](docs/glossary.md) before naming anything. Use its terms consistently in code, interface text and specifications. Keep one word per concept and one concept per word.
 - Follow the [GitHub branching guide](docs/branching.md).
+
+## Review comments
+
+- Whenever you receive or assess a code review comment, including one pasted into chat, record it in the [review comment log](docs/review-comments.md) without waiting for a separate request. Check the evidence and include the source, severity if supplied, verdict, resolution or outstanding action and a concrete pre-PR check. Keep rejected findings with the reason. Update an existing entry for the same finding instead of duplicating it.
 
 ## Quality and verification
 

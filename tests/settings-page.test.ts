@@ -105,3 +105,26 @@ it('accepts one selection immediately after saving and rolls back an unsaved pre
   expect(document.documentElement.dataset.theme).toBe('dark')
   expect(await storage.readSettings()).toMatchObject({ preferences: { theme: 'dark' } })
 })
+
+it.each(['success', 'failure', 'conflict'])('guards navigation and unload only during a save ending in %s', async outcome => {
+  const { root, storage, router } = await mount()
+  const unloadAllowed = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+  let finish!: () => void
+  const pending = new Promise<void>(resolve => { finish = resolve })
+  vi.spyOn(storage, 'updateSetting').mockImplementationOnce(async () => {
+    await pending
+    if (outcome === 'failure') throw new Error('Write failed')
+    return outcome === 'success'
+  })
+  root.querySelector<HTMLInputElement>('input')!.click()
+  expect(unloadAllowed()).toBe(true)
+  root.querySelector('button')!.click()
+  expect(unloadAllowed()).toBe(false)
+  await router.push('/away')
+  expect(router.currentRoute.value.path).toBe('/')
+  finish()
+  await vi.waitFor(() => expect(root.textContent).not.toContain('Saving…'))
+  expect(unloadAllowed()).toBe(true)
+  await router.push('/away')
+  expect(router.currentRoute.value.path).toBe('/away')
+})

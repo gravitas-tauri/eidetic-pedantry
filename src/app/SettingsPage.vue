@@ -82,6 +82,17 @@ async function save() {
   }
 }
 
+function beforeUnload(event: BeforeUnloadEvent) {
+  event.preventDefault()
+  event.returnValue = ''
+}
+
+watch(saving, (pending, _, onCleanup) => {
+  if (!pending) return
+  window.addEventListener('beforeunload', beforeUnload)
+  onCleanup(() => window.removeEventListener('beforeunload', beforeUnload))
+}, { flush: 'sync' })
+
 onMounted(load)
 onBeforeRouteLeave(() => !saving.value)
 </script>
