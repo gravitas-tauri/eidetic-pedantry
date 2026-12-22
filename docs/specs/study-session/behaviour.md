@@ -8,7 +8,7 @@ A learner studies a manageable mix of due and new cards. This describes spaced-r
 
 ## Where it fits
 
-The learner starts on Study, the first page of the app, after adding or importing notes. They return there after a session or an empty result. The [app navigation](../app-navigation/behaviour.md) spec describes the page frame during a session. Each card uses [its note’s deck languages](../choosing-deck-languages/behaviour.md) for its prompt and answer. Reveal moves focus to the answer. Reviews remain available to scheduling and backup.
+The learner starts on Study, the first page of the app, after adding or importing notes. They return there after a session or an empty result. The [app navigation](../app-navigation/behaviour.md) spec describes the page frame during a session. Each card uses [its note’s deck languages](../choosing-deck-languages/behaviour.md) for its prompt and answer. Reveal moves focus to the answer. Reviews remain available to scheduling and backup. Below the session setup, “View stats” opens [Stats](../viewing-stats/behaviour.md); it is hidden during a session and its summary.
 
 ```mermaid
 flowchart TD

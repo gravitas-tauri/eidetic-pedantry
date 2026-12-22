@@ -47,7 +47,10 @@ Examples of clearer issue titles
 - **Due date**: the date and time a card is next scheduled to be reviewed. A reviewed card is **due** at that time or once it has passed.
 - **Overdue**: due for some time already. How overdue a card is matters for ordering, especially in catch-up mode.
 - **New card**: a card with no active recorded review, including one whose reviews have all been undone.
-- **Learning / mature**: maturity stages after a card is first seen. Learning cards have short intervals; mature cards have long, stable ones. The exact threshold is open (see end).
+- **Learning / mature**: maturity stages of a reviewed card. A **learning** card has a current interval under 21 days. A **mature** card has one of 21 days or more.
+- **Measured review**: a review at least 24 hours after the same card's previous one, counted in retention.
+- **Retention**: the share of measured reviews graded Hard, Good or Easy. Not the same as **target retention**.
+- **Review forecast**: the number of reviewed cards due on each coming day.
 - **Lapse**: forgetting a card that was already learned, recorded when it is graded Again. A high lapse count marks a **weak spot**.
 - **Weak spot**: a lemma, tag or grammar category with a high lapse rate.
 - **Catch-up mode**: after time away, caps the session size and prioritises the cards most at risk of being forgotten, instead of showing the whole backlog.
@@ -174,5 +177,4 @@ A lexeme's part of speech decides which features apply, what its lemma is, and w
 ## Open points
 
 1. **Close versus grade.** Should the app suggest a grade from the typed-answer verdict (for example, close suggests Hard), or leave grading entirely to the person?
-2. **Maturity threshold.** When does a card count as mature? Anki's convention is an interval of 21 days or more. Pick a value, or leave it as a setting.
-3. **Target retention default.** FSRS commonly defaults to 90%. Confirm, and decide whether it's a user setting.
+2. **Target retention default.** FSRS commonly defaults to 90%. Confirm, and decide whether it's a user setting.

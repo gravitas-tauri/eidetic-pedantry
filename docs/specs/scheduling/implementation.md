@@ -30,6 +30,7 @@ The scheduling state (`fsrs-6/v1`) holds due date, stability, difficulty, elapse
 | Library page load | 1 | Notes, language pairs and card counts |
 | Edit note page load | 1 | The note, its languages and its card count |
 | Every 60 s, and on returning to the tab | 1 | Due count |
+| Stats page load, and on returning to it | 1 | Retention, maturity and forecast |
 | Adding a note | 2 | Validation and initial state |
 | Starting a session | 1 | Queue, notes and decks from the same snapshot |
 | Grading a card | 2, then 1 to refresh the count | Card lookup and validation on append |

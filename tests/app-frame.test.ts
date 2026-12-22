@@ -80,6 +80,17 @@ describe('page frame', () => {
     expect(back(element)?.getAttribute('aria-label')).toBe('Back to Data')
   })
 
+  it('opens Stats as a sub-page of Study', async () => {
+    const { element, router } = await mount('/')
+    await router.push('/study/stats')
+    await flush()
+    expect(title(element)).toBe('Stats')
+    expect(document.activeElement).toBe(element.querySelector('h1'))
+    expect(currentTab(element)).toBe('Study')
+    expect(back(element)?.getAttribute('aria-label')).toBe('Back to Study')
+    expect(back(element)?.getAttribute('href')).toBe('/')
+  })
+
   it('moves focus to the page title after navigating (scenario 3)', async () => {
     const { element, router } = await mount('/')
     await router.push('/data/backup')

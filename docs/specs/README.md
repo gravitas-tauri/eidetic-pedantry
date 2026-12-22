@@ -32,6 +32,7 @@ Start with the person's task. Each behaviour spec describes the journey and its 
 | --- | --- | --- |
 | [Study session](study-session/behaviour.md) | Choose a queue, reveal answers, grade and finish. The session plan is marked planned. | [app/StudyPage.vue, modules/study, core/selection](study-session/implementation.md) |
 | [Scheduling](scheduling/behaviour.md) | Derive each card's next due date from its review history. See also the [planned clock handling](scheduling/clock-changes.md). | [core/scheduler, infra/scheduler, core/events](scheduling/implementation.md) |
+| [Viewing stats](viewing-stats/behaviour.md) | See retention, card maturity and upcoming reviews. | [modules/stats, core/stats](viewing-stats/implementation.md) |
 
 ## Data
 

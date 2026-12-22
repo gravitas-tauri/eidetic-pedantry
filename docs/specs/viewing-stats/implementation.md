@@ -1,0 +1,45 @@
+# Viewing stats: implementation
+
+Status: current. See [behaviour](behaviour.md).
+
+## Boundaries
+
+| Layer | Gains |
+| --- | --- |
+| `core/stats` | A pure function that takes the included cards, active reviews, scheduler, current time and local day boundaries, and returns the retention counts, maturity counts and forecast. No clock, time zone or storage access. |
+| `modules/study` | `StudySnapshot` also returns the active reviews that replay already produces. |
+| `modules/stats` | Loading, local day boundaries and `StatsPage.vue`. |
+| `app` | The `stats` route at `#/study/stats` (area `study`, title “Stats”, back to `study`), `StatsRoute.ts`, which supplies services, and the link in `StudyPage.vue`. |
+
+Events, storage, settings, backups, the `Scheduler` interface and the FSRS adapter do not change. There are no new dependencies.
+
+## Design
+
+- **One snapshot (J1.2, E2, E3).** `modules/stats` calls `loadStudySnapshot`, so card filtering, the new-card rule and the current time are the ones Study uses. `hasStoredCards` separates E2 from E3.
+- **Retention (E4).** Group reviews by card in one pass over the active reviews, which are in replay order, keeping each card's previous review time. Ignore reviews whose card is not included. Return counts and let the page calculate the percentage, so zero measured reviews cannot divide by zero.
+- **Maturity.** The interval is `scheduler.dueDate(state)` minus the card's latest active review time. This keeps the scheduling state opaque and works with any scheduler. FSRS sets due dates in exact multiples of 24 hours from the review, so the 21-day boundary is exact across clock changes.
+- **Forecast (E5).** The module passes the 7 local midnights that end each day, each built from calendar fields so that clock changes are handled. Core compares ISO strings.
+- **Page (E1, E6).** A request counter discards stale and unmounted results, as in `DueSummary.vue`. A refresh on `visibilitychange` keeps the figures visible. There is no timer. Focus moves to the new outcome only when the focused element inside the page has gone, so retries, a refresh from E1 and a change of outcome share one rule. Unexpected failures go to `reportError`.
+- **Bars.** CSS widths inside a table, hidden from assistive technology, using existing colour tokens. No chart library.
+
+## Cost and limits
+
+Opening the page and each return to it cost one full replay. The calculation is linear in cards plus reviews. See the [cost of replay](../scheduling/implementation.md#cost-of-replaying-everything).
+
+## Related documents
+
+- [App navigation](../app-navigation/behaviour.md): the Stats row in areas and pages, and its address.
+- [Study session](../study-session/behaviour.md): the link in Where it fits.
+- [Scheduling implementation](../scheduling/implementation.md): Stats in “When calculations happen”.
+- [Glossary](../../glossary.md): retention, measured review, review forecast, learning and mature.
+
+## Verification
+
+Numbers refer to the [acceptance scenarios](behaviour.md#acceptance-scenarios).
+
+| Scenarios | Checks |
+| --- | --- |
+| 1–4 | `tests/stats.test.ts`: core rules with fixed times and a stub scheduler for exact boundaries, plus replayed logs for undo and deletion. Day boundaries in a time zone with clock changes. |
+| 1, 5, 7–13 | `tests/stats-page.test.ts`: each state, focus after retry, refresh, stale results and unchanged storage. |
+| 6 | `tests/app-frame.test.ts`: title, back target and current tab. `tests/study-frame.test.ts`: the link, hidden during a session and its summary. Layout and keyboard use in a browser at 390 × 844 and 1024 × 768. |
+| 14 | The built PWA in a browser, offline. |
