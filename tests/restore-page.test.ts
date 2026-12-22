@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { makeDeckEvent } from './fixtures'
+import { makeDeckEvent, makeLexeme } from './fixtures'
 import { defaultPreferences } from '../src/core/preferences'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createApp, h, shallowRef } from 'vue'
@@ -67,6 +67,23 @@ it('previews, restores once and reports the result (J1, E10)', async () => {
   expect(container.querySelector('a[href$="/library"]')).not.toBeNull()
   expect(await storage.readNotes()).toHaveLength(8)
   expect(await storage.readSettings()).toEqual({ theme: 'dark', goal: 20, language: 'fr' })
+})
+
+it('previews and restores a saved lexeme when nothing else needs restoring', async () => {
+  const { container, storage } = await setup()
+  const saved = { lexeme: makeLexeme(), version: '2026-10-01', inLexicon: true }
+  select(container, writeJsonBackup([], {}, undefined, [saved]))
+
+  await vi.waitFor(() => expect(text(container)).toContain('1 saved lexeme to restore.'))
+  expect(document.activeElement?.textContent).toContain('1 saved lexeme to restore.')
+  expect(storage.readImportLexicon().saved.size).toBe(0)
+  const action = button(container, 'Restore 1 saved lexeme')!
+  expect(action.disabled).toBe(false)
+  action.click()
+
+  await vi.waitFor(() => expect(text(container)).toContain('Backup restored · 0 events added · 0 settings added · 1 saved lexeme restored'))
+  expect(document.activeElement?.textContent).toContain('1 saved lexeme restored')
+  expect(storage.readImportLexicon().saved.get(saved.lexeme.id)).toEqual(saved)
 })
 
 it('ignores a dismissed picker (E1)', async () => {
