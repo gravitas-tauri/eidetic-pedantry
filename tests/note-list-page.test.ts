@@ -198,3 +198,38 @@ it('stays on the Library while a deletion is pending, so a failure can be seen a
   await router.push('/')
   expect(router.currentRoute.value.name).toBe('study')
 })
+
+it('combines Library filters and restores rows and search focus on clear', async () => {
+  const { container, storage } = await setup('/')
+  await seed(storage)
+  await storage.appendEvent(makeDeckEvent({ id: 'travel', name: 'Travel', targetLanguageCode: 'de' }, 'travel'))
+  await storage.appendEvent({
+    id: 'add-de', schemaVersion: 1, timestamp: time, type: 'noteAdded',
+    note: makeNote({ id: 'de', deckId: 'travel', targetText: 'hallo', tags: ['greetings'] }),
+  })
+  await router.push('/library')
+  await vi.waitFor(() => expect(container.textContent).toContain('3 notes'))
+  const search = container.querySelector('input')!
+  const [deck, tag, language] = container.querySelectorAll('select')
+  function choose(control: HTMLSelectElement, value: string) {
+    control.value = value
+    control.dispatchEvent(new Event('change'))
+  }
+  search.value = ' HEL '
+  search.dispatchEvent(new Event('input'))
+  await vi.waitFor(() => expect(container.querySelectorAll('li')).toHaveLength(2))
+  choose(tag!, 'greetings')
+  await vi.waitFor(() => expect(container.querySelectorAll('li')).toHaveLength(1))
+  expect(container.querySelector('li')?.textContent).toContain('hallo')
+  choose(deck!, note.deckId)
+  await vi.waitFor(() => expect(container.textContent).toContain('No matching notes.'))
+  choose(deck!, 'travel')
+  choose(language!, 'fr')
+  await vi.waitFor(() => expect(container.querySelector('li')).toBeNull())
+  choose(language!, 'de')
+  await vi.waitFor(() => expect(container.querySelector('[data-edit]')?.getAttribute('href')).toContain('/de/edit'))
+  buttonIn(container, 'Clear filters').click()
+  await vi.waitFor(() => expect(container.querySelectorAll('li')).toHaveLength(3))
+  expect(document.activeElement).toBe(search)
+  expect(search.value).toBe('')
+})

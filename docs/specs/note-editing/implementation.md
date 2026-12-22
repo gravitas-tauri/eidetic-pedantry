@@ -16,6 +16,8 @@ Capture prepares a provisional deck and a note and recognition card with sorted 
 
 An edit sends a complete replacement note in `noteEdited`; deletion sends the note ID in `noteDeleted`. Both compare the entire loaded note snapshot with current derived state by canonical value inside the same IndexedDB readwrite transaction as validation and append. Missing or changed notes raise `StaleNoteError`; no event is appended. The memory adapter follows the same contract. Edits require matching IDs; unchanged normalized edits return without checking staleness or writing. A changed edit or deletion gets a valid unique event ID and a timestamp strictly later than the current log maximum when the supplied clock is not later; timestamp overflow fails atomically.
 
+For J3 and E3 the list derives options from the local snapshot and filters it in memory. Each query scans the notes and their searchable content once. Only row rendering and deletion focus use the filtered rows. No search terms enter storage or the URL.
+
 J1 uses the existing capture destination transaction. J2 filters the loaded deck list in linear time and checks the destination again under the write lock (E1). Tags and deck participate in draft comparison (E2). Test moves, rejected writes and unchanged reviews in replay and the editor. No record format changes are needed.
 
 On replay, `noteEdited` replaces note content without changing cards. `noteDeleted` removes the note and its cards from derived state, but leaves prior events and active review records in history. This does not erase content from IndexedDB or backups. The comparison detects current note values only: an intervening change later reversed is invisible, and card or review changes alone do not conflict. Local transactions do not resolve cross-device conflicts, causal ordering or merged-log conflicts. The [deck language design](../choosing-deck-languages/implementation.md) defines record versions.
@@ -28,6 +30,7 @@ An IndexedDB read or write failure rejects the operation; write validation and a
 
 ## Verification expectations
 
+- Test J3 and E3 with combined criteria, no matches, reset and keyboard focus.
 - Test capture atomicity, required fields, normalization, default-deck language races and failure retention; test the list's loading, empty, retry, navigation and refresh states.
 - Test edit/delete success, protected fields, unchanged edits, stale and missing notes, retained drafts, explicit confirmations and failures. Exercise concurrent IndexedDB connections, ordering, clock rollback and overflow, plus memory adapter parity.
 - Verify replay retains event and review history while deletion removes only the target note's cards. Exercise offline use after precaching and storage failure separately; offline availability does not imply backup or sync.

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
-import type { Deck, Note } from '../../core/model'
+import { languageName, type Deck, type Note } from '../../core/model'
 import { reportError } from '../../shared/reportError'
 import { LibraryLinks } from '../lexicon'
 import { DeleteNoteDialog } from '../note-edit'
 import type { NoteEditServices } from '../note-edit'
+import { filterNotes } from './filterNotes'
 
 const props = defineProps<{ services: NoteEditServices | null }>()
 const router = useRouter()
@@ -31,7 +32,28 @@ onMounted(() => window.addEventListener('beforeunload', beforeUnload))
 onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
 const countLine = ref<HTMLElement | null>(null)
 const list = ref<HTMLElement | null>(null)
-const countText = computed(() => `${notes.value.length} ${notes.value.length === 1 ? 'note' : 'notes'}`)
+const search = ref<HTMLInputElement | null>(null)
+const emptyFilters = { text: '', deckId: '', tag: '', language: '' }
+const filters = ref({ ...emptyFilters })
+const tags = computed(() => {
+  const values = new Set(notes.value.flatMap(note => note.tags))
+  // Keep the selected tag visible after deleting its last note.
+  if (filters.value.tag) values.add(filters.value.tag)
+  return [...values].sort()
+})
+const languages = computed(() => [...new Set([...decks.value.values()].map(deck => deck.targetLanguageCode))])
+const results = computed(() => filterNotes(notes.value, decks.value, filters.value))
+const countText = computed(() => {
+  if (!notes.value.length) return 'No notes yet.'
+  const count = results.value.length
+  if (!count) return 'No matching notes.'
+  return count === 1 ? '1 note' : `${count} notes`
+})
+
+function clearFilters() {
+  filters.value = { ...emptyFilters }
+  search.value?.focus()
+}
 
 async function load() {
   loading.value = true
@@ -80,7 +102,7 @@ async function focusNear(noteId: string, index: number) {
 async function deleted() {
   const removed = deleting.value
   if (!removed) return
-  const index = notes.value.findIndex(note => note.id === removed.id)
+  const index = results.value.findIndex(note => note.id === removed.id)
   deleting.value = null
   notes.value = notes.value.filter(note => note.id !== removed.id)
   announcement.value = 'Note deleted'
@@ -93,7 +115,7 @@ async function closeDialog() {
   if (!staleAfterConflict.value || !closed) return
   // Reloading replaces the rows, including the Delete that opened the dialog, so focus returns after loading.
   staleAfterConflict.value = false
-  const index = notes.value.findIndex(note => note.id === closed.id)
+  const index = results.value.findIndex(note => note.id === closed.id)
   await load()
   if (!error.value) await focusNear(closed.id, index)
 }
@@ -133,12 +155,74 @@ onMounted(async () => {
     </button>
   </div>
   <template v-else>
+    <div
+      v-if="notes.length"
+      class="filters"
+      role="search"
+      aria-label="Library"
+    >
+      <label>
+        Search notes
+        <input
+          ref="search"
+          v-model="filters.text"
+          type="search"
+          placeholder="Text, meaning, context or source"
+        >
+      </label>
+      <label>
+        Deck
+        <select v-model="filters.deckId">
+          <option value="">All decks</option>
+          <option
+            v-for="deck in decks.values()"
+            :key="deck.id"
+            :value="deck.id"
+          >
+            {{ deck.name }}
+          </option>
+        </select>
+      </label>
+      <label>
+        Note tag
+        <select v-model="filters.tag">
+          <option value="">All tags</option>
+          <option
+            v-for="tag in tags"
+            :key="tag"
+            :value="tag"
+          >
+            {{ tag }}
+          </option>
+        </select>
+      </label>
+      <label>
+        Target language
+        <select v-model="filters.language">
+          <option value="">All languages</option>
+          <option
+            v-for="code in languages"
+            :key="code"
+            :value="code"
+          >
+            {{ languageName(code) ?? code }}
+          </option>
+        </select>
+      </label>
+      <button
+        type="button"
+        @click="clearFilters"
+      >
+        Clear filters
+      </button>
+    </div>
     <p
       ref="countLine"
+      role="status"
       class="muted"
       tabindex="-1"
     >
-      {{ notes.length === 0 ? 'No notes yet.' : countText }}
+      {{ countText }}
     </p>
     <LibraryLinks
       v-if="services?.linking && notes.length"
@@ -146,13 +230,13 @@ onMounted(async () => {
       :count="notes.length"
     />
     <ul
-      v-if="notes.length"
+      v-if="results.length"
       ref="list"
       class="note-list"
       aria-label="Notes"
     >
       <li
-        v-for="note in notes"
+        v-for="note in results"
         :key="note.id"
         class="note-row"
       >
@@ -200,6 +284,13 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.filters {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  align-items: end; gap: var(--space-2); margin-top: var(--space-3);
+}
+.filters label { display: grid; gap: var(--space-1); min-width: 0; }
+.filters label:first-child { grid-column: 1 / -1; }
+.filters :is(input, select) { width: 100%; min-width: 0; font-weight: 400; }
 .note-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .note-list > li { margin: 0; }
 .note-row {
