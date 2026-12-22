@@ -93,8 +93,8 @@ it('explains a file that is not a backup (E3)', async () => {
   await vi.waitFor(() => expect(text(container)).toContain('This file is not a backup this app can restore.The file is not valid JSON.'))
   expect(button(container, 'Copy details')).toBeUndefined()
   expect(document.activeElement!.textContent).toContain('not a backup')
-  select(container, '{"version":2,"events":[],"settings":{}}')
-  await vi.waitFor(() => expect(text(container)).toContain('Backup version 2 is not supported.'))
+  select(container, '{"version":3,"events":[],"settings":{}}')
+  await vi.waitFor(() => expect(text(container)).toContain('Backup version 3 is not supported.'))
   select(container, async () => new Uint8Array([0x7b, 0xff, 0x7d]).buffer)
   await vi.waitFor(() => expect(text(container)).toContain('The file is not valid JSON.'))
 })
@@ -278,4 +278,17 @@ it('ignores a check that completes after leaving (E11)', async () => {
   await new Promise(resolve => setTimeout(resolve))
   expect(error).not.toHaveBeenCalled()
   expect(write).not.toHaveBeenCalled()
+})
+
+it('previews and restores settings history alone without applying the archived choice', async () => {
+  const { container, storage } = await setup([], { theme: 'dark' })
+  const history = { version: 1, records: [
+    { id: 'choice', kind: 'entry', timestamp: '2026-01-02T00:00:00.000Z', data: { theme: 'light' } },
+  ] } as const
+  select(container, writeJsonBackup([], {}, history))
+  await vi.waitFor(() => expect(document.activeElement!.textContent).toContain('1 settings history record to add'))
+  button(container, 'Restore 1 settings history record')!.click()
+  await vi.waitFor(() => expect(document.activeElement!.textContent).toContain('1 settings history record added'))
+  expect(await storage.readSettings()).toEqual({ theme: 'dark' })
+  expect(await storage.readSettingsHistory()).toEqual(history)
 })

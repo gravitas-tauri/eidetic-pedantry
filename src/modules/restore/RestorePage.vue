@@ -44,6 +44,12 @@ function show(next: State, text = '') {
   void focus()
 }
 
+function restoreCount(plan: RestorePlan) {
+  if (plan.events.length) return count(plan.events.length, 'event')
+  if (plan.settingKeys.length) return count(plan.settingKeys.length, 'setting')
+  return count(plan.history.length, 'settings history record')
+}
+
 function showProblem(found: RestoreProblem) {
   if (found.kind === 'backup') reportError('Check backup', diagnoseBackupProblem(found))
   problem.value = describeProblem(found)
@@ -60,7 +66,7 @@ async function check(notice = '') {
     if (!result) return
     if (!result.ok) return showProblem(result.problem)
     plan.value = result.plan
-    if (!result.plan.events.length && !result.plan.settingKeys.length) {
+    if (!result.plan.events.length && !result.plan.settingKeys.length && !result.plan.history.length) {
       backup.value = null
       return show('nothing')
     }
@@ -171,13 +177,16 @@ async function copyDetails() {
       </p>
       <p>Notes on this device: {{ plan.notesBefore.toLocaleString('en-US') }} now, {{ plan.notesAfter.toLocaleString('en-US') }} after restoring</p>
       <p>Settings: {{ plan.settingKeys.length.toLocaleString('en-US') }} to add · {{ plan.keptSettings.toLocaleString('en-US') }} kept as set on this device</p>
+      <p v-if="plan.history.length">
+        {{ count(plan.history.length, 'settings history record') }} to add. These records leave your current settings unchanged.
+      </p>
       <button
         type="button"
         class="button-primary"
         :disabled="state === 'writing'"
         @click="restore"
       >
-        Restore {{ plan.events.length ? count(plan.events.length, 'event') : count(plan.settingKeys.length, 'setting') }}
+        Restore {{ restoreCount(plan) }}
       </button>
       <button
         type="button"
@@ -195,7 +204,7 @@ async function copyDetails() {
         ref="focusTarget"
         tabindex="-1"
       >
-        Backup restored · {{ count(plan.events.length, 'event') }} added · {{ count(plan.settingKeys.length, 'setting') }} added · {{ count(plan.notesAfter, 'note') }} on this device
+        Backup restored · {{ count(plan.events.length, 'event') }} added · {{ count(plan.settingKeys.length, 'setting') }} added · <span v-if="plan.history.length">{{ count(plan.history.length, 'settings history record') }} added · </span>{{ count(plan.notesAfter, 'note') }} on this device
       </p>
       <p><RouterLink :to="{ name: 'library' }">Library</RouterLink></p>
     </div>

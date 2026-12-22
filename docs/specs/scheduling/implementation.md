@@ -6,7 +6,7 @@ Status: current. See [behaviour](behaviour.md).
 
 The [FSRS adapter](../../../src/infra/scheduler/fsrs.ts) uses the established `ts-fsrs` implementation behind the [scheduler interface](../../../src/core/scheduler/index.ts) so replay is deterministic and testable.
 
-The caller supplies UTC timestamps with millisecond precision in ISO format. The adapter returns a fresh scheduler-neutral `SchedulingState` and leaves its input untouched. The state serialises dates as strings. Preserve replay results across library, parameter and format changes or version the adapter and plan a migration. See the [clock proposal](clock-changes.md) for the planned distinction between event order and review time.
+The caller supplies UTC timestamps with millisecond precision in ISO format. The adapter returns a fresh scheduler-neutral `SchedulingState` and leaves its input untouched. The state serialises dates as strings. Preserve replay results across library, parameter and format changes or version the adapter and plan a migration. Version 2 events can carry a review time earlier than the ordering time. Replay passes the review time to the scheduler. See the [clock proposal](clock-changes.md) for grading and per-card ordering.
 
 ## What is stored against what
 
@@ -61,7 +61,7 @@ Options, cheapest first:
 
 ## How logs are merged
 
-`mergeEvents(a, b)` combines both logs, keeps one copy of identical events, and rejects the merge if one ID has two different contents. It sorts by timestamp, then ID. It does not replay or check references.
+`mergeEvents(a, b)` combines both logs, keeps one copy of identical events, and rejects the merge if one ID has two different contents. It sorts by timestamp, then ID. It checks explicit parents. Replay checks references to notes, decks, cards and reviews.
 
 Restore validates the merged log and writes missing events atomically.
 
@@ -79,7 +79,7 @@ Clock differences between devices can affect merge order.
 
 ## Local development
 
-IndexedDB uses the same stores and schema version. There is no migration. Developers with incompatible test data must clear site storage before testing. Backups containing scheduling fields fail version 1 validation.
+See [local storage](../local-storage/implementation.md) for the database upgrade and [file formats](../file-formats/implementation.md) for version compatibility. Both backup versions reject persisted scheduling fields.
 
 ## Verification
 

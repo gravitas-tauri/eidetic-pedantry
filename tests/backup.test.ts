@@ -18,7 +18,7 @@ const events: Event[] = [
   { ...base, id: '2', type: 'noteDeleted', noteId: note.id },
 ]
 const settings = { language: 'fr', nested: [true, null] }
-const storage = { readEvents: async () => events, readSettings: async () => settings }
+const storage = { readSettingsHistory: async () => ({ version: 1 as const, records: [] }), readEvents: async () => events, readSettings: async () => settings }
 const services = { clock, scheduler, storage }
 
 it('checks exact UTF-8 bytes and preserves deleted content, order, local date and settings', async () => {
@@ -26,7 +26,7 @@ it('checks exact UTF-8 bytes and preserves deleted content, order, local date an
   expect(result).toMatchObject({ notes: 0, events: 3, file: { name: 'eidetic-pedantry-backup-2026-01-02.json', mime: 'application/json' } })
   expect(result!.file.bytes[0]).toBe(123)
   const copy = readJsonBackup(new TextDecoder().decode(result!.file.bytes))
-  expect(copy).toEqual({ version: 1, events, settings })
+  expect(copy).toEqual({ version: 2, events, settings, settingsHistory: { version: 1, records: [] } })
   expect(reduceEvents(copy.events, scheduler)).toEqual(reduceEvents(events, scheduler))
 })
 
@@ -44,7 +44,7 @@ it('rejects corruption, reordered events and changed settings before delivery', 
 it('uses the captured log and later settings read without a second event read', async () => {
   const log = events.slice(0, 2)
   const result = await prepareBackup({ clock, scheduler, storage: {
-    readEvents: async () => log.slice(),
+    ...storage, readEvents: async () => log.slice(),
     readSettings: async () => { log.push(events[2]!); return settings },
   } }, codec)
   expect(result?.notes).toBe(1)

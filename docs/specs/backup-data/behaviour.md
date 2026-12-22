@@ -1,6 +1,6 @@
 # Back up data: functional specification
 
-Status: current. Issue: [#56 (UC-31)](https://github.com/gravitas-tauri/eidetic-pedantry/issues/56). Design: [implementation](implementation.md).
+Status: current. [#124](https://github.com/gravitas-tauri/eidetic-pedantry/issues/124). Issue: [#56 (UC-31)](https://github.com/gravitas-tauri/eidetic-pedantry/issues/56). Design: [implementation](implementation.md).
 
 ## Purpose
 
@@ -55,7 +55,7 @@ All paths leave stored data unchanged.
 
 ### E1: Nothing to back up
 
-- **Branches from:** J1.2. **When:** both the event log and settings are empty.
+- **Branches from:** J1.2. **When:** the event log, settings and settings history are all empty.
 - **Path:**
   1. **App** disables **Save backup** and shows "Nothing to back up yet. Add a note first."
   2. **Person** selects the back button.
@@ -135,10 +135,10 @@ The person always selects **Save backup**. The app chooses the delivery method a
 
 | Rule | Detail |
 | --- | --- |
-| Format | [JSON version 1](../file-formats/implementation.md#json-backup), UTF-8 without a byte order mark. The suggested name is `eidetic-pedantry-backup-YYYY-MM-DD.json` using the local date at J1.2. |
-| Contents | All events in append order, including edits, deletions, reviews and undo events, plus all settings, even an empty object. Settings exclude credentials. Events preserve IDs, deck membership, optional note grammar, card addition times and review grades and times. Replay derives scheduling state. |
+| Format | [JSON version 2](../file-formats/implementation.md#json-backup), including separate settings history, UTF-8 without a byte order mark. The suggested name is `eidetic-pedantry-backup-YYYY-MM-DD.json` using the local date at J1.2. |
+| Contents | All events in append order, including edits, deletions, reviews and undo events, plus all settings and separate settings history, including decisions. Settings exclude credentials. Events preserve IDs, deck membership, optional note grammar, card addition times and review grades and times. Replay derives scheduling state. |
 | Availability | A backup requires at least one event or one saved setting. Settings alone qualify because recreating them takes time. |
-| Read order | The event log is read first, then settings. Each read includes committed changes visible at that read. The two reads can represent different moments. The counts and file reflect those reads. Later edits require reopening **Back up data**. |
+| Read order | Read the event log, settings and settings history in that order. Each read includes committed changes visible at that read. The reads can represent different moments. The counts and file reflect those reads. Later edits require reopening **Back up data**. |
 | Access | Works offline without an account. Controls have accessible labels and keyboard support. Progress, results and errors are announced. Only one action can run at a time. |
 | Persistence | The app writes nothing to local storage, including backup dates. The device controls saving after delivery. |
 

@@ -143,7 +143,7 @@ describe('IndexedDB storage', () => {
   })
 
   it('rejects databases created with a newer schema without changing them', async () => {
-    const request = indexedDB.open('newer-schema', 3)
+    const request = indexedDB.open('newer-schema', 4)
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
       request.onupgradeneeded = () => request.result.createObjectStore('future')
       request.onsuccess = () => resolve(request.result)
@@ -156,7 +156,7 @@ describe('IndexedDB storage', () => {
       check.onsuccess = () => resolve(check.result)
       check.onerror = () => reject(check.error)
     })
-    expect(unchanged.version).toBe(3)
+    expect(unchanged.version).toBe(4)
     expect(unchanged.objectStoreNames.contains('future')).toBe(true)
     unchanged.close()
   })

@@ -7,7 +7,7 @@ import type { Storage } from '../../core/storage'
 
 export interface RestoreServices {
   scheduler: Scheduler
-  storage: Pick<Storage, 'readEvents' | 'readSettings' | 'restoreBackup'>
+  storage: Pick<Storage, 'readEvents' | 'readSettings' | 'readSettingsHistory' | 'restoreBackup'>
 }
 
 /** Parses backup text, throwing SyntaxError or BackupFormatError. */
@@ -46,7 +46,9 @@ export async function checkBackup(services: RestoreServices, backup: RestoreSour
   if (signal.aborted) return null
   const settings = await services.storage.readSettings()
   if (signal.aborted) return null
-  return planRestore({ events, settings }, backup, services.scheduler)
+  const settingsHistory = await services.storage.readSettingsHistory()
+  if (signal.aborted) return null
+  return planRestore({ events, settings, settingsHistory }, backup, services.scheduler)
 }
 
 const kinds: Record<Event['type'], string> = {
@@ -80,6 +82,7 @@ function reasonText(reason: ReplayReason, detail?: ReplayError['detail']): strin
       return `changes a deck language from ${name(detail?.from ?? '')} to ${name(detail?.to ?? '')}`
     }
     case 'conflictingId': return 'has the same ID as another event with different contents'
+    case 'invalidAncestry': return 'has invalid parent references or ordering'
     case 'invalidMetadata':
     case 'unknownType': return 'has an invalid ID, time or kind'
   }
@@ -111,6 +114,7 @@ export interface ProblemText {
 /** E4–E6 text. Contains event kinds, times, positions and IDs, never note text or settings. */
 export function describeProblem(problem: RestoreProblem): ProblemText {
   const write = (full: boolean) => {
+    if (problem.kind === 'historyConflict') return 'The settings history contains incompatible records. Nothing was restored.'
     if (problem.kind === 'conflict') {
       const id = full ? problem.backup.event.id : `${problem.backup.event.id.slice(0, 4)}…`
       return `Event ID ${id} is ${position(problem.backup)} in the backup (${describeEvent(problem.backup, full, false)}) and ${position(problem.device)} on this device (${describeEvent(problem.device, full, false)}). Their contents differ.`
@@ -120,6 +124,7 @@ export function describeProblem(problem: RestoreProblem): ProblemText {
   }
   const heading = {
     backup: 'This backup cannot be restored because its history is inconsistent.',
+    historyConflict: 'This backup contains conflicting settings history.',
     conflict: 'This backup conflicts with data on this device.',
     combined: 'This backup cannot be combined with the data on this device.',
   }[problem.kind]

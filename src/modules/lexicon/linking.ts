@@ -106,7 +106,8 @@ export function useWords(service: Linking, followChecks = true) {
     pending.value = true
     error.value = ''
     try {
-      const base = { id: service.ids.generate(), timestamp: service.clock.now(), schemaVersion: 1, noteId: word.note.id } as const
+      const timestamp = service.clock.now()
+      const base = { id: service.ids.generate(), timestamp, reportedAt: timestamp, schemaVersion: 2, parentIds: word.decision ? [word.decision.id] : [], noteId: word.note.id } as const
       const event: LinkEvent = action === 'link'
         ? { ...base, type: 'noteLinked', lexemeId: lexemeId!, side: 'target', via: 'person' }
         : { ...base, type: action === 'decline' ? 'noteLinkDeclined' : 'noteUnlinked' }

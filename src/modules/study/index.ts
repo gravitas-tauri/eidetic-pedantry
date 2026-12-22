@@ -102,7 +102,7 @@ export async function gradeCard(cardId: string, grade: Grade, services: StudySer
   if (!id || events.some(event => event.id === id)) throw new Error('Invalid or duplicate event ID')
   const latest = events[events.length - 1]
   if (latest && (latest.timestamp > timestamp || (latest.timestamp === timestamp && latest.id >= id))) throw new Error('Review time does not preserve event order')
-  await services.storage.appendEvent({ id, schemaVersion: 1, timestamp, type: 'cardReviewed', review: {
+  await services.storage.appendEvent({ id, schemaVersion: 2, parentIds: [], timestamp, type: 'cardReviewed', review: {
     id, schemaVersion: 1, cardId, timestamp, grade,
   } })
 }

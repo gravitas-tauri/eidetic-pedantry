@@ -35,17 +35,19 @@ export async function createServices(onInvalidated?: () => void): Promise<Servic
   try {
     const log = await storage.readEvents()
     const incompatible = log.some(event => {
+      if (event.schemaVersion !== 1 && event.schemaVersion !== 2) return true
       switch (event.type) {
         case 'deckChanged': return event.deck.schemaVersion !== 2
         case 'noteAdded':
         case 'noteEdited': return event.note.schemaVersion !== 2
         case 'cardAdded': return event.card.schemaVersion !== 2
+        case 'cardReviewed': return event.review.schemaVersion !== 1
         default: return false
       }
     })
     if (incompatible) {
       // noinspection ExceptionCaughtLocallyJS
-      throw new IncompatibleData('Unsupported local deck, note or card format')
+      throw new IncompatibleData('Unsupported local event or payload format')
     }
   } catch (error) {
     storage.close()

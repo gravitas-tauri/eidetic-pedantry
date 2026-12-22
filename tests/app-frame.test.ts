@@ -107,6 +107,13 @@ describe('page frame', () => {
     expect(document.title).toBe('Back up data · Eidetic Pedantry')
   })
 
+  it('explains how to reopen after a blocked upgrade without suggesting data removal', async () => {
+    const { element } = await mount('/', Promise.reject(new DOMException('blocked', 'UpgradeBlockedError')))
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain('Close other windows of this app, then reload')
+    expect(element.querySelector('[role="alert"] a')).toBeNull()
+    expect(tabs(element)).toBeNull()
+  })
+
   it('shows the storage error without tabs and offers purge (E3, scenario 9)', async () => {
     const { element } = await mount('/', Promise.reject(new Error('unavailable')))
     expect(title(element)).toBe('Storage unavailable')

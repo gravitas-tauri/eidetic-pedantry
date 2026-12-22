@@ -9,7 +9,7 @@ export class LogError extends Error {
   }
 }
 
-function validTime(time: string): boolean {
+export function validTime(time: string): boolean {
   return typeof time === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(time)
     && Number.isFinite(Date.parse(time)) && new Date(time).toISOString() === time
 }
@@ -60,9 +60,14 @@ export interface Change extends Entry {
 
 /** Validate the complete combined history. Only parents cease to be heads. */
 export function historyHeads<T extends Change>(entries: readonly T[]): T[] {
+  return orderedHistoryHeads(normalizeLog(entries))
+}
+
+/** For callers that already validated IDs and sorted the union with normalizeLog. */
+export function orderedHistoryHeads<T extends Change>(entries: readonly T[]): T[] {
   const seen = new Map<string, T>()
   const heads = new Map<string, T>()
-  for (const entry of normalizeLog(entries)) {
+  for (const entry of entries) {
     const references = new Set<string>()
     function check(id: string, parent: boolean) {
       const prior = seen.get(id)

@@ -1,6 +1,6 @@
 # Restore a backup: functional specification
 
-Status: current. Issues: [#123](https://github.com/gravitas-tauri/eidetic-pedantry/issues/123), [#57 (UC-32)](https://github.com/gravitas-tauri/eidetic-pedantry/issues/57). Design: [implementation](implementation.md).
+Status: current. [#124](https://github.com/gravitas-tauri/eidetic-pedantry/issues/124). Issues: [#123](https://github.com/gravitas-tauri/eidetic-pedantry/issues/123), [#57 (UC-32)](https://github.com/gravitas-tauri/eidetic-pedantry/issues/57). Design: [implementation](implementation.md).
 
 ## Purpose
 
@@ -22,6 +22,7 @@ flowchart TD
   J1s4 -->|Not a backup| E3["E3 Not a backup"] --> J1s2
   J1s4 -->|Backup inconsistent| E4["E4 Backup cannot be rebuilt"] --> J1s2
   J1s4 -->|Same ID, different contents| E5["E5 Conflicts with this device"] --> J1s2
+  J1s4 -->|Conflicting settings history| E5a["E5a No changes"] --> J1s2
   J1s4 -->|Combination inconsistent| E6["E6 Cannot combine"] --> J1s2
   J1s4 -->|Nothing new| E7["E7 Already restored"] --> J1s2
   J1s4 --> J1s5["J1.5 Restore preview"]
@@ -44,7 +45,7 @@ flowchart TD
 1. **Person** selects **Restore backup**.
 2. **App** shows the Restore backup page with **Choose backup file** and "Restoring adds what is in the backup to this device. It never removes or changes anything already here."
 3. **Person** selects **Choose backup file** and picks `eidetic-pedantry-backup-2026-12-01.json`.
-4. **App** shows "Checking backup…". It reads the file as a [version 1 JSON backup](../file-formats/implementation.md#json-backup), rebuilds notes and cards from the backup alone, reads this device's event log and settings, combines the two logs by event ID and rebuilds notes and cards from the result. Nothing is written.
+4. **App** shows "Checking backup…". It reads the file as a [version 1 or 2 JSON backup](../file-formats/implementation.md#json-backup), rebuilds notes and cards from the backup alone, reads this device's event log and settings, combines the two logs by event ID and rebuilds notes and cards from the result. Nothing is written.
 5. **App** shows the [restore preview](#restore-preview): "eidetic-pedantry-backup-2026-12-01.json · 1,284 events · 1,284 to add · 0 already on this device", "Notes on this device: 3 now, 131 after restoring" and "Settings: 2 to add · 1 kept as set on this device". It offers **Restore 1,284 events** and **Choose another file**.
 6. **Person** selects **Restore 1,284 events**.
 7. **App** disables both buttons, shows "Restoring…" and blocks navigation within the app. In one atomic write it re-checks the combination against the data stored at that moment, appends the 1,284 events missing from the device in backup file order, and adds the 2 settings the device lacks.
@@ -75,7 +76,7 @@ Every path except J1 leaves stored data unchanged.
 
 ### E3: Not a backup
 
-- **Branches from:** J1.4. **When:** the file is not UTF-8 JSON, or it does not match the version 1 backup format.
+- **Branches from:** J1.4. **When:** the file is not UTF-8 JSON, or it does not match a supported backup format.
 - **Path:**
   1. **App** shows "This file is not a backup this app can restore." followed by the [format problem](#format-problems), such as "Event 13 of 1,284 has an invalid timestamp."
 - **Ends:** J1.2.
@@ -94,6 +95,13 @@ Every path except J1 leaves stored data unchanged.
   1. **App** shows "This backup conflicts with data on this device." followed by the [problem report](#problem-reports) for both copies, such as "Event ID 6f1c… is event 412 of 1,284 in the backup (note edited, 2 May 2026 08:30) and event 7 of 9 on this device (note edited, 2 May 2026 08:30). Their contents differ."
 - **Ends:** J1.2.
 
+### E5a: Conflicting settings history
+
+- **Branches from:** J1.4. **When:** settings history records share an ID but have different contents.
+- **Path:**
+  1. **App** shows "This backup contains conflicting settings history." and "The settings history contains incompatible records. Nothing was restored."
+- **Ends:** J1.2 with local data unchanged.
+
 ### E6: Cannot combine
 
 - **Branches from:** J1.4. **When:** the backup and this device's log each rebuild correctly on their own, but their combination does not.
@@ -103,7 +111,7 @@ Every path except J1 leaves stored data unchanged.
 
 ### E7: Already restored
 
-- **Branches from:** J1.4. **When:** every event in the backup is already on this device and every backup setting key is already set here.
+- **Branches from:** J1.4. **When:** every event and settings history record in the backup is already on this device and every backup setting key is already set here.
 - **Path:**
   1. **App** shows "Everything in this backup is already on this device. Nothing needs restoring." and offers **Choose another file**. The back button returns to Data.
 - **Ends:** J1.2.
@@ -146,7 +154,7 @@ Every path except J1 leaves stored data unchanged.
 
 ## Reference
 
-Version 1 rejects schedulingState on a card and stateBefore or stateAfter on a review. E3 identifies the event and field.
+Each version rejects schedulingState on a card and stateBefore or stateAfter on a review. E3 identifies the event and field.
 
 ### Combining rules
 
@@ -157,6 +165,7 @@ Two devices can record distinct changes at the same time. Both survive, even wit
 | Events | An event is identified by its ID. A backup event whose ID and contents match an event on the device is already there and is skipped. A backup event whose ID is not on the device is added. An ID with different contents is a conflict (E5). |
 | Event order | Added events keep their order in the backup file and follow the events already on the device. Rebuilding orders all events by time, then ID, so the order of addition does not change the result. |
 | Settings | Each top-level setting is a key. A backup key the device lacks is added with the backup's value. A key the device already has keeps the device's value, even when the values differ. Nested values are never merged. |
+| Settings history | Preview and restore missing records separately. Matching IDs with different contents stop restore (E5a). Records do not change current choices. |
 | Nothing removed | No event or setting on the device is changed or removed. A note deleted on the device stays deleted, even when the backup still has it. |
 | All or nothing | A restore adds every missing event and setting, or nothing. A partial restore is never offered. |
 | Repeat | Restoring the same file again finds nothing new (E7). |
@@ -169,7 +178,7 @@ Two devices can record distinct changes at the same time. Both survive, even wit
 | Events | The number of events to add and the number already on this device. |
 | Notes | Current notes on this device now and after restoring. |
 | Settings | The number of settings to add and the number kept as set on this device. Values are not shown. |
-| Action | **Restore N events**, or **Restore N settings** when no event is new. |
+| Action | **Restore N events**, **Restore N settings** when only settings and their history are new, or **Restore N settings history records** for history alone. |
 
 ### Format problems
 
@@ -178,7 +187,7 @@ E3 names the first problem found and where it is, counting events from 1 in file
 | Problem | Text shown |
 | --- | --- |
 | Not valid UTF-8 or JSON | "The file is not valid JSON." |
-| `version` is a number other than 1 | "Backup version N is not supported. It may come from a newer version of the app." |
+| `version` is a number other than 1 or 2 | "Backup version N is not supported. It may come from a newer version of the app." |
 | Repeated field name | "The backup repeats a field name." |
 | Missing or invalid top-level field | "The backup is missing its events or settings, or has fields this app does not know." |
 | Invalid event | "Event N of T has an invalid FIELD." |
@@ -237,6 +246,7 @@ The report never shows note text, tags or setting values. **Copy details** copie
 
 | # | Path | Expected |
 | --- | --- | --- |
+| H | E5a | Conflicting history records prevent every write and disclose no setting values. |
 | 1 | J1 | 9 device events and a 1,284-event backup with no overlap produce 1,293 events, 131 notes, and the backup's card schedules and review history including undo. The device's 3 notes are unchanged. Two settings are added and the device's value of the shared key is kept. |
 | 2 | J1 into an empty device | Restoring a backup on an empty device reproduces exactly the notes, cards, decks, schedules, reviews and settings rebuilt from the backup. |
 | 3 | J1 with overlap | A backup sharing 1,000 identical events with the device adds only the other 284. The preview says "284 to add · 1,000 already on this device". |
@@ -244,7 +254,7 @@ The report never shows note text, tags or setting values. **Copy details** copie
 | 5 | J1 with settings only | Every event already present and one missing setting key gives **Restore 1 setting**, which adds that key and no events. |
 | 6 | E1 | Dismissing the picker shows no message and reads nothing. |
 | 7 | E2 | A failed file read shows the read message and writes nothing. |
-| 8 | E3 | Invalid JSON, version 2, an unknown top-level field, an invalid timestamp in event 13 and an invalid setting each show the matching text from the format problems table. Nothing is written. |
+| 8 | E3 | Invalid JSON, version 3, an unknown top-level field, an invalid timestamp in event 13 and an invalid setting each show the matching text from the format problems table. Nothing is written. |
 | 9 | E4 | A backup whose event 1,042 reviews a missing card names that event, its position, kind, date and short ID, says "In the backup", and writes nothing. |
 | 10 | E5 | One event ID with different contents names both positions and writes nothing, including none of the other new events. |
 | 11 | E6 | A German default deck in the backup and a French one on the device show the deck language reason with the backup event's position, and write nothing. |

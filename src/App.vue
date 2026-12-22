@@ -13,6 +13,7 @@ import { reportError } from './shared/reportError'
 
 const services = shallowRef<Services | null>(null)
 const incompatible = ref(false)
+const upgradeBlocked = ref(false)
 const storageError = shallowRef(false)
 const themeError = ref(false)
 const opening = ref(true)
@@ -57,8 +58,9 @@ async function openStorage() {
     incompatible.value = false
     storageError.value = false
   } catch (cause) {
+    upgradeBlocked.value = cause instanceof DOMException && cause.name === 'UpgradeBlockedError'
     incompatible.value = cause instanceof IncompatibleData
-    if (!incompatible.value) reportError('Open local storage', cause)
+    if (!incompatible.value && !upgradeBlocked.value) reportError('Open local storage', cause)
     storageError.value = true
   }
 }
@@ -264,11 +266,18 @@ async function retry() {
       role="alert"
     >
       <p
-        v-if="incompatible"
+        v-if="upgradeBlocked"
         ref="message"
         tabindex="-1"
       >
-        This app cannot read the stored deck, note or card format. Your data is unchanged.
+        Close other windows of this app, then reload this window to finish opening your local data.
+      </p>
+      <p
+        v-else-if="incompatible"
+        ref="message"
+        tabindex="-1"
+      >
+        This app cannot read the stored data format. Your data is unchanged.
         Open a compatible version to make a backup before removing any local data.
       </p>
       <p
@@ -279,7 +288,7 @@ async function retry() {
         {{ removedButCannotOpen ? 'Local data was removed, but storage could not be opened. Check your browser settings and reload.' : 'Local storage could not be opened. Check your browser settings and reload to try again.' }}
       </p>
       <RouterLink
-        v-if="!removedButCannotOpen"
+        v-if="!removedButCannotOpen && !upgradeBlocked"
         :to="{ name: 'purge' }"
       >Purge local data</RouterLink>
     </div>

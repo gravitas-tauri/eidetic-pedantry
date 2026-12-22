@@ -1,6 +1,6 @@
 import { orderingTime } from '../log'
 import type { LexiconCheck, SavedLexeme } from '../ports/LexiconStore'
-import { reduceEvents } from '../events'
+import { reduceEvents, visibleParent } from '../events'
 import type { Event, LinkEvent } from '../events'
 import { DEFAULT_DECK_ID, samePair, validPair } from '../model'
 import type { Card, Deck, JsonValue, LanguagePair, Note } from '../model'
@@ -14,6 +14,19 @@ export interface ImportLexiconData {
 
 /** JSON-compatible user settings; their concrete fields are defined by consumers. */
 export type Settings = { readonly [key: string]: JsonValue }
+
+/** The backup envelope preserves these records without interpreting their payloads. */
+export interface SettingsHistoryRecord {
+  readonly id: string
+  readonly timestamp: string
+  readonly kind: 'entry' | 'decision'
+  readonly data: JsonValue
+}
+
+export interface SettingsHistory {
+  readonly version: 1
+  readonly records: readonly SettingsHistoryRecord[]
+}
 
 export type SettingUpdate =
   | { key: 'studySession', value: JsonValue }
@@ -58,15 +71,18 @@ export function prepareSettingsRecovery(settings: Settings, log: readonly Settin
   return { id, timestamp, reason: 'invalid-study-session-settings', original: settings.studySession!, replacement }
 }
 
-function prepareNoteChange(log: readonly Event[], expected: Note, eventId: string, now: string, scheduler: Scheduler): string {
+function prepareNoteChange(log: readonly Event[], expected: Note, eventId: string, now: string, scheduler: Scheduler) {
   const current = reduceEvents(log, scheduler).notes.find(note => note.id === expected.id)
   if (!current || canonical(current) !== canonical(expected)) throw new StaleNoteError()
-  return nextTimestamp(log, eventId, now)
+  return {
+    id: eventId, schemaVersion: 2 as const, timestamp: nextTimestamp(log, eventId, now),
+    reportedAt: now, parentIds: visibleParent(log, 'note', expected.id),
+  }
 }
 
 export function nextTimestamp(log: readonly Event[], eventId: string, now: string): string {
   if (!eventId || log.some(event => event.id === eventId)) throw new Error('Invalid or duplicate event ID')
-  // Version 1 writers retain their existing whole-log ordering constraint.
+  // These writers retain their existing whole-log ordering constraint.
   const latest = log.reduce<Event | undefined>((max, event) =>
     !max || event.timestamp > max.timestamp ? event : max, undefined)
   return orderingTime(now, latest ? [latest] : [])
@@ -87,8 +103,11 @@ export function deckNameTaken(decks: readonly Deck[], name: string, except?: str
 /** Recheck the visible snapshot and constraints inside the append transaction. */
 export function prepareDeckChange(log: readonly Event[], command: DeckCommand, id: string, now: string, scheduler: Scheduler): Event {
   const { decks, notes } = reduceEvents(log, scheduler)
-  const base = { id, schemaVersion: 1 as const, timestamp: nextTimestamp(log, id, now) }
   const original = command.kind === 'create' ? command.deck : command.expected
+  const base = {
+    id, schemaVersion: 2 as const, timestamp: nextTimestamp(log, id, now),
+    reportedAt: now, parentIds: visibleParent(log, 'deck', original.id),
+  }
   const current = decks.find(deck => deck.id === original.id)
   if (original.id === DEFAULT_DECK_ID) throw new StaleDeckError()
   if (command.kind === 'create') {
@@ -109,16 +128,16 @@ export function prepareDeckChange(log: readonly Event[], command: DeckCommand, i
 /** Prepare and validate an edit against a log held exclusively by the adapter. */
 export function prepareNoteEdit(log: readonly Event[], expected: Note, edited: Note, eventId: string, now: string, scheduler: Scheduler): Event {
   if (expected.id !== edited.id) throw new Error('Note IDs must match')
-  const timestamp = prepareNoteChange(log, expected, eventId, now, scheduler)
-  const event: Event = { id: eventId, schemaVersion: 1, timestamp, type: 'noteEdited', note: edited }
+  const base = prepareNoteChange(log, expected, eventId, now, scheduler)
+  const event: Event = { ...base, type: 'noteEdited', note: edited }
   reduceEvents([...log, event], scheduler)
   return event
 }
 
 /** Prepare and validate a deletion against a log held exclusively by the adapter. */
 export function prepareNoteDeletion(log: readonly Event[], expected: Note, eventId: string, now: string, scheduler: Scheduler): Event {
-  const timestamp = prepareNoteChange(log, expected, eventId, now, scheduler)
-  const event: Event = { id: eventId, schemaVersion: 1, timestamp, type: 'noteDeleted', noteId: expected.id }
+  const base = prepareNoteChange(log, expected, eventId, now, scheduler)
+  const event: Event = { ...base, type: 'noteDeleted', noteId: expected.id }
   reduceEvents([...log, event], scheduler)
   return event
 }
@@ -154,6 +173,7 @@ export interface Storage {
   readCards(): Promise<readonly Card[]>
   /** Return empty settings until explicitly saved. */
   readSettings(): Promise<Settings>
+  readSettingsHistory(): Promise<SettingsHistory>
   /** Atomically update one key. False means the expected preferences are stale. */
   updateSetting(update: SettingUpdate): Promise<boolean>
   /** Replace the complete settings object. */

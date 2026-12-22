@@ -7,9 +7,12 @@ import type { RestoreExpectation, RestoreSource } from '../../core/restore'
 import type { Scheduler } from '../../core/scheduler'
 import type { CapturePair } from '../../core/storage'
 import { updatedSettings, prepareAppend, prepareDeckChange, prepareNoteDeletion, prepareNoteEdit, prepareSettingsRecovery } from '../../core/storage'
-import type { ImportLexiconData, Settings, SettingsRecoveryEntry, Storage } from '../../core/storage'
+import type { ImportLexiconData, Settings, SettingsHistory, SettingsRecoveryEntry, Storage } from '../../core/storage'
 
-const DATABASE_VERSION = 2
+// The version gate excludes cached writers which only understand event version 1.
+// No stored events are rewritten during the upgrade.
+const DATABASE_VERSION = 3
+const SETTINGS_HISTORY = 'history'
 const EVENTS = 'events'
 const SETTINGS = 'settings'
 const RECOVERY_LOG = 'recoveryLog'
@@ -53,7 +56,7 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
     }
     request.onblocked = () => {
       blocked = true
-      reject(new Error('IndexedDB upgrade blocked by another connection'))
+      reject(new DOMException('IndexedDB upgrade blocked by another connection', 'UpgradeBlockedError'))
     }
     request.onerror = () => reject(request.error)
     request.onsuccess = () => {
@@ -116,17 +119,25 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
       const settings = transaction.objectStore(SETTINGS)
       const readEventsRequest = events.getAll()
       const readSettingsRequest = settings.get('current')
+      const history = settings.get(SETTINGS_HISTORY)
       let failure: unknown
-      // Requests in one transaction succeed in order, so both reads are done here.
-      readSettingsRequest.onsuccess = () => {
+      // IndexedDB completes the earlier reads first.
+      history.onsuccess = () => {
         try {
-          const stored = { events: readEventsRequest.result as Event[], settings: (readSettingsRequest.result as Settings | undefined) ?? {} }
+          const stored = {
+            settingsHistory: history.result as SettingsHistory | undefined,
+            events: readEventsRequest.result as Event[],
+            settings: (readSettingsRequest.result as Settings | undefined) ?? {},
+          }
           const additions = verifyRestore(stored, copy, expected, scheduler)
           if (!additions) {
             // noinspection ExceptionCaughtLocallyJS
             throw new StaleRestoreError()
           }
           for (const event of additions.events) events.add(event)
+          if (additions.history.length) {
+            settings.put({ version: 1, records: [...(stored.settingsHistory?.records ?? []), ...additions.history] }, SETTINGS_HISTORY)
+          }
           if (additions.settingKeys.length) settings.put(restoredSettings(stored.settings, copy.settings, additions.settingKeys), 'current')
         } catch (error) {
           failure = error
@@ -192,6 +203,14 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
     },
     async readCards() {
       return reduceEvents(await readEvents(), scheduler).cards
+    },
+    readSettingsHistory() {
+      return new Promise((resolve, reject) => {
+        const transaction = db.transaction(SETTINGS, 'readonly')
+        const request = transaction.objectStore(SETTINGS).get(SETTINGS_HISTORY)
+        transaction.oncomplete = () => resolve(request.result ?? { version: 1, records: [] })
+        transaction.onabort = () => reject(transaction.error ?? new Error('IndexedDB read aborted'))
+      })
     },
     readSettings() {
       return new Promise((resolve, reject) => {
