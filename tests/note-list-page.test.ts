@@ -126,6 +126,55 @@ it('deletes from the list in a dialog, keeping the place and announcing it (J3, 
   expect(events[events.length - 1]).toMatchObject({ type: 'noteDeleted', noteId: 'n' })
 })
 
+async function openFilteredDeletion(remainingMatches: number) {
+  const { container, storage } = await setup('/')
+  await seed(storage)
+  for (const targetText of ['merci beaucoup', 'mille mercis'].slice(0, remainingMatches)) {
+    await storage.appendEvent({
+      id: `add-${targetText}`, schemaVersion: 1, timestamp: time, type: 'noteAdded',
+      note: makeNote({ id: targetText, targetText, meaning: 'many thanks' }),
+    })
+  }
+  await router.push('/library')
+  await vi.waitFor(() => expect(container.querySelectorAll('li')).toHaveLength(2 + remainingMatches))
+  const search = container.querySelector('input')!
+  search.value = 'thank'
+  search.dispatchEvent(new Event('input'))
+  await vi.waitFor(() => expect(container.querySelectorAll('li')).toHaveLength(1 + remainingMatches))
+  container.querySelector<HTMLButtonElement>('[aria-label="Delete merci"]')!.click()
+  await vi.waitFor(() => expect(dialog(container).open).toBe(true))
+  return { container, storage }
+}
+
+it.each(['delete', 'stale reload'])('focuses the next visible match after %s with a hidden leading note', async outcome => {
+  // The full list index would skip merci beaucoup and focus mille mercis.
+  const { container, storage } = await openFilteredDeletion(2)
+  if (outcome === 'stale reload') {
+    await storage.appendNoteEdit(second, { ...second, meaning: 'cheers' }, 'other', time)
+  }
+  buttonIn(dialog(container), 'Delete note').click()
+  if (outcome === 'stale reload') {
+    await vi.waitFor(() => expect(dialog(container).textContent).toContain('Nothing was deleted'))
+    buttonIn(dialog(container), 'Cancel').click()
+  }
+  await vi.waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toBe('Edit merci beaucoup'))
+  expect(container.querySelector('input')?.value).toBe('thank')
+  expect(container.querySelectorAll('li')).toHaveLength(2)
+  expect(container.querySelector('[aria-label="Edit merci"]')).toBeNull()
+  expect(container.querySelector('[aria-label="Edit bonjour"]')).toBeNull()
+  expect(await storage.readNotes()).toHaveLength(outcome === 'delete' ? 3 : 4)
+})
+
+it('focuses the count after deleting the only match while a hidden note remains', async () => {
+  const { container, storage } = await openFilteredDeletion(0)
+  buttonIn(dialog(container), 'Delete note').click()
+  await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe('No matching notes.'))
+  expect(document.activeElement?.getAttribute('role')).toBe('status')
+  expect(container.querySelector('li')).toBeNull()
+  expect(container.querySelector('input')?.value).toBe('thank')
+  expect(await storage.readNotes()).toEqual([note])
+})
+
 it('reports a stale delete in the dialog and reloads the list on cancel (E6)', async () => {
   const { container, storage } = await setup('/')
   await seed(storage)
