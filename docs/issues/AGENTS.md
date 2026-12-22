@@ -12,6 +12,12 @@ GitHub holds the work scope, priority and acceptance criteria. The [specs](../sp
 
 An issue spec is used once. After upload the script moves it to `archive/`. Never edit an archived file, and never treat it as current: read the issue on GitHub.
 
+## Link to the governing specs
+
+When preparing a new issue or updating an open one, check the [spec index](../specs/README.md). Link directly to each existing behaviour or implementation spec that governs the work, including rules the change must preserve. Name the relevant journey, rule or section where useful. Keep the scope and acceptance criteria readable on their own.
+
+Use full GitHub URLs on `main`. If no relevant spec exists yet, omit the section and describe the intended behaviour in the issue. The PR links to any new specs. Leave historical issues and archived files alone.
+
 ## When a change affects existing issues
 
 Before writing an issue spec, check which existing issues its behaviour touches, and whether each is open or closed on GitHub.
@@ -49,6 +55,10 @@ depends-on: UC-24, FD-13, #12
 ---
  
 One or two sentences on what the person can do, and why.
+
+## Relevant specs
+
+- [Study session](https://github.com/gravitas-tauri/eidetic-pedantry/blob/main/docs/specs/study-session/behaviour.md)
  
 ## Behaviour
  

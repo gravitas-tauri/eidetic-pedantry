@@ -1,6 +1,6 @@
 # Specifications
 
-Start with the person's task. Each behaviour spec describes the journey and its exceptions. The implementation link explains the design. Check the status before assuming the app supports the whole journey. Code paths are relative to [src](../../src). See the [glossary](../glossary.md), [layer rules](../development/layer-boundaries.md) and [spec guide](AGENTS.md).
+Start with the person's task. Each behaviour spec describes a journey and its exceptions or the rules that determine an outcome. The implementation link explains the design. Check the status before assuming the app supports the behaviour. Code paths are relative to [src](../../src). See the [glossary](../glossary.md), [layer rules](../development/layer-boundaries.md) and [spec guide](AGENTS.md).
 
 ## Which source to use
 
@@ -49,6 +49,7 @@ Start with the person's task. Each behaviour spec describes the journey and its 
 
 - **Session selection and scheduling.** Use scheduling for replay and due dates. Use study session for queue order and limits. Both describe counts and grading. Check both when changing `gradeCard` in [study](../../src/modules/study/index.ts). The review time rule also affects how restored reviews combine.
 - **Decks and notes.** Deck management and language choice share one module. Language choice defines which pair a note inherits. Import and editing both consume that rule. The note spec spans three modules, so a change to browsing alone belongs in its list journey.
+- [Generate inflected forms and drill questions](generating-inflected-forms/behaviour.md) using [language packs](generating-inflected-forms/implementation.md).
 - **Grammar and lookup.** Capture, editing and import share language packs. Keep parsing and matching rules with lexeme linking and describe each screen's response in its own spec. Linking also covers the maintainer's lexicon build, which can change independently of the learner's decisions.
 - **File validation and recovery.** File formats owns structural checks. Import owns row and duplicate decisions. Restore owns event references and replay. Backup and restore must agree on versions, including saved lexemes.
 - **Local data and the app shell.** Startup, theme loading, storage errors and purge share [App.vue](../../src/App.vue). Storage owns transaction guarantees. Purge owns confirmation and deletion. Repair is a separate proposal for the same failure path.
@@ -57,6 +58,6 @@ Start with the person's task. Each behaviour spec describes the journey and its 
 
 The [rough draft](../archive/Language%20Flashcard%20App%20Rough%20Spec.md) records product ideas. The [development guides](../development/README.md) cover engineering practice. Use the specs above for behaviour and the [issue tracker](https://github.com/gravitas-tauri/eidetic-pedantry/issues) for outstanding work.
 
-- **Phase 0.** The library, study and data specs cover the core loop. [#56](https://github.com/gravitas-tauri/eidetic-pedantry/issues/56) includes CSV export. The CSV writer exists, but the backup journey only covers JSON and the app has no call to `writeNotes`. A user-facing notes export journey is missing.
-- **Later work.** Examples include [typed answers](https://github.com/gravitas-tauri/eidetic-pedantry/issues/48), [form generation](https://github.com/gravitas-tauri/eidetic-pedantry/issues/41), [audio](https://github.com/gravitas-tauri/eidetic-pedantry/issues/52), [weak spots](https://github.com/gravitas-tauri/eidetic-pedantry/issues/59), [Drive sync](https://github.com/gravitas-tauri/eidetic-pedantry/issues/61) and [onboarding](https://github.com/gravitas-tauri/eidetic-pedantry/issues/62).
+- **Phase 0.** The library, study and data specs cover the core loop. The CSV writer exists, but the backup journey only covers JSON and the app has no call to `writeNotes`. A user-facing notes export journey is missing.
+- **Later work.** Examples include typed answers, generating drill cards, audio, weak spots, Drive sync and onboarding.
 - **Unconfirmed ideas.** No clear commitment found for the ten-second capture target, personalised FSRS tuning, configurable interleaving, swipe controls, quiet notifications, optional streaks, Anki export, link sharing, browser extension, reading mode, pronunciation practice or native wrapper. Keep these as proposals pending a product decision.

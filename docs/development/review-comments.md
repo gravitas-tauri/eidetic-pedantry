@@ -2,6 +2,22 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-22 · Ticket references in current specs · User feedback on #24
+
+**Verdict — Valid.** Maintaining issue lists can change a spec without changing its behaviour. The issue and PR guides did not require links to governing specs.
+
+**Resolution.** Require links from issues and PRs. Remove ticket references from spec files when they otherwise need editing. Retain the reasons for decisions and the planned or current status.
+
+**Pre-PR check.** Verify that the PR links to governing specs, including unchanged ones, and that no spec changed solely for ticket bookkeeping.
+
+## 2026-12-22 · Ambiguous forms terminology · User question on #24
+
+**Verdict — Valid for standalone wording.** The glossary prefers “inflected forms” in specs, issues and screens. It permits contextual shorthand by example. The pack method `inflectedForms` returns prompts and accepted answers as well as gaps, while `Lexeme.forms` stores spellings.
+
+**Resolution.** Use `generateInflectedForms` and `InflectedForm` terminology for the generator, types, files and tests. Retain `Lexeme.forms` for saved data compatibility.
+
+**Pre-PR check.** Compare the generator examples in the spec with the glossary’s “Generate forms” row and the return type in `src/core/grammar/inflectedForms.ts`.
+
 ## 2026-12-22 · Filtered deletion lacks test coverage · Greptile P2 on #36
 
 **Verdict — Valid.** The filter test clears the search before any deletion. Existing deletion tests show every note, so the full list and visible rows have identical indexes.
