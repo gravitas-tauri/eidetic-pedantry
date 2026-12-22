@@ -31,18 +31,18 @@ export function validManifest(data: unknown, language: string): data is LexiconM
       && split.has(key.slice(0, 2)) === key.includes('-') && count(size) && size > 0)
 }
 
+export function validLexeme(item: unknown, language: string): item is Lexeme {
+  const pack = languagePack(language)
+  return !!pack && record(item) && validIdentity(pack, item)
+    && record(item.forms) && Object.values(item.forms).every(strings) && strings(item.tags)
+}
+
 export function validFile(data: unknown, manifest: LexiconManifest, key: string): data is Lexeme[] {
-  const pack = languagePack(manifest.language)
-  if (!pack) return false
   const split = new Set(manifest.split)
   const ids = new Set<string>()
   return Array.isArray(data) && data.length > 0 && data.every((item: unknown) => {
-    if (!record(item)) return false
-    const { id, lemma, forms, tags } = item
-    if (typeof lemma !== 'string' || lexiconFileName(lemma, split) !== key
-      || typeof id !== 'string' || !validIdentity(pack, item) || ids.has(id)
-      || !record(forms) || !Object.values(forms).every(strings) || !strings(tags)) return false
-    ids.add(id)
+    if (!validLexeme(item, manifest.language) || lexiconFileName(item.lemma, split) !== key || ids.has(item.id)) return false
+    ids.add(item.id)
     return true
   })
 }

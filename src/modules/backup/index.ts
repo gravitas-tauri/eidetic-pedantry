@@ -1,3 +1,4 @@
+import type { SavedLexeme } from '../../core/ports/LexiconStore'
 import { reduceEvents } from '../../core/events'
 import type { Event } from '../../core/events'
 import type { Clock } from '../../core/ports/Clock'
@@ -7,12 +8,12 @@ import type { Settings, SettingsHistory, Storage } from '../../core/storage'
 export interface BackupServices {
   clock: Clock
   scheduler: Scheduler
-  storage: Pick<Storage, 'readEvents' | 'readSettings' | 'readSettingsHistory' | 'readSettingsSnapshot'>
+  storage: Pick<Storage, 'lexiconStore' | 'readEvents' | 'readSettings' | 'readSettingsHistory' | 'readSettingsSnapshot'>
 }
 
 export interface BackupCodec {
-  write(events: readonly Event[], settings: Settings, history: SettingsHistory): string
-  read(text: string): { events: readonly Event[]; settings: Settings; settingsHistory?: SettingsHistory }
+  write(events: readonly Event[], settings: Settings, history: SettingsHistory, savedLexemes: readonly SavedLexeme[]): string
+  read(text: string): { events: readonly Event[]; settings: Settings; settingsHistory?: SettingsHistory; savedLexemes?: readonly SavedLexeme[] }
 }
 
 // Both inputs are validated JSON. Object key order is immaterial, array indices matter.
@@ -40,16 +41,18 @@ export async function prepareBackup({ clock, storage, scheduler }: BackupService
   const settings = snapshot?.settings ?? await storage.readSettings()
   if (signal?.aborted) return null
   const history = snapshot?.settingsHistory ?? await storage.readSettingsHistory()
-  if (signal?.aborted || (!events.length && !Object.keys(settings).length && !history.records.length)) return null
+  if (signal?.aborted) return null
+  const savedLexemes = await storage.lexiconStore?.savedLexemes() ?? []
+  if (signal?.aborted || (!savedLexemes.length && !events.length && !Object.keys(settings).length && !history.records.length)) return null
 
   const notes = reduceEvents(events, scheduler).notes.length
-  const bytes = new TextEncoder().encode(codec.write(events, settings, history))
+  const bytes = new TextEncoder().encode(codec.write(events, settings, history, savedLexemes))
   let checked
   try {
     checked = codec.read(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
   } catch {
     throw new BackupCheckError()
   }
-  if (!sameValue(events, checked.events) || !sameValue(settings, checked.settings) || !sameValue(history, checked.settingsHistory)) throw new BackupCheckError()
+  if (!sameValue(savedLexemes, checked.savedLexemes) || !sameValue(events, checked.events) || !sameValue(settings, checked.settings) || !sameValue(history, checked.settingsHistory)) throw new BackupCheckError()
   return { notes, events: events.length, file: { name, mime: 'application/json', bytes } }
 }

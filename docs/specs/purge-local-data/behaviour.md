@@ -4,7 +4,7 @@ Status: current. Issues: [#111](https://github.com/gravitas-tauri/eidetic-pedant
 
 ## Purpose
 
-A learner can remove the app's local data to recover from damaged data or start a fresh import. Purging is a deliberate exception to the append-only event log: it removes the whole local history rather than recording note deletions. It cannot be undone inside the app.
+A learner can remove the app's local data to recover from damaged data or start a fresh import. Purging is a deliberate exception to the append-only event log: it removes the whole local history, saved lexemes and lexicon checks rather than recording note deletions. It cannot be undone inside the app.
 
 Purging does not repair damaged backups, delete saved files, clear other sites' data, or remove data from another device. Sync and remote corruption recovery are out of scope. [Repair local data](../repair-local-data/behaviour.md) is a proposed alternative for readable damaged events. See [Back up data](../backup-data/behaviour.md), [Restore a backup](../restore-backup/behaviour.md) and [Import notes](../note-importing/behaviour.md).
 

@@ -26,7 +26,7 @@ it('checks exact UTF-8 bytes and preserves deleted content, order, local date an
   expect(result).toMatchObject({ notes: 0, events: 3, file: { name: 'eidetic-pedantry-backup-2026-01-02.json', mime: 'application/json' } })
   expect(result!.file.bytes[0]).toBe(123)
   const copy = readJsonBackup(new TextDecoder().decode(result!.file.bytes))
-  expect(copy).toEqual({ version: 2, events, settings, settingsHistory: { version: 1, records: [] } })
+  expect(copy).toEqual({ version: 2, savedLexemes: [], events, settings, settingsHistory: { version: 1, records: [] } })
   expect(reduceEvents(copy.events, scheduler)).toEqual(reduceEvents(events, scheduler))
 })
 

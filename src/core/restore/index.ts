@@ -1,3 +1,4 @@
+import type { SavedLexeme } from '../ports/LexiconStore'
 import { mergeSettings, withLegacy, type Conflict, type Sources } from '../storage/history'
 import { canonical } from '../log'
 import { deckNameKey, DEFAULT_DECK_ID, samePair } from '../model'
@@ -9,6 +10,7 @@ import type { Settings, SettingsHistory, SettingsHistoryRecord } from '../storag
 
 /** An event log and settings, either stored on the device or read from a backup. */
 export interface RestoreSource {
+  readonly savedLexemes?: readonly SavedLexeme[]
   readonly version?: number
   readonly settingsHistory?: SettingsHistory
   readonly events: readonly Event[]
@@ -34,6 +36,7 @@ export type RestoreProblem =
 export interface RestorePlan {
   readonly conflicts: Conflict[]
   readonly snapshot?: string
+  readonly savedLexemes: readonly SavedLexeme[]
   readonly history: readonly SettingsHistoryRecord[]
   /** Backup events missing from the device, in backup file order. */
   readonly events: readonly Event[]
@@ -64,6 +67,7 @@ export class StaleRestoreError extends Error {
 export interface RestoreExpectation {
   readonly choices?: readonly string[]
   readonly snapshot?: string
+  readonly lexemeIds?: readonly string[]
   readonly historyIds: readonly string[]
   readonly eventIds: readonly string[]
   readonly settingKeys: readonly string[]
@@ -124,7 +128,7 @@ export function planRestore(device: RestoreSource, backup: RestoreSource, schedu
   return {
     ok: true,
     plan: {
-      history, conflicts, snapshot: snapshot(device),
+      savedLexemes: additions.savedLexemes, history, conflicts, snapshot: snapshot(device),
       events: additions.events,
       settingKeys: additions.settingKeys,
       keptSettings: Object.keys(backup.settings).length - additions.settingKeys.length,
@@ -166,7 +170,7 @@ function snapshot(device: RestoreSource) {
 
 function missingHistory(device: RestoreSource, backup: RestoreSource): SettingsHistoryRecord[] {
   if ((backup.version !== undefined && backup.version !== 1 && backup.version !== 2)
-    || (backup.version === 1 && (backup.settingsHistory || backup.events.some(event => event.schemaVersion !== 1)))
+    || (backup.version === 1 && (backup.savedLexemes || backup.settingsHistory || backup.events.some(event => event.schemaVersion !== 1)))
     || (backup.version === 2 && !backup.settingsHistory)) throw new BackupFormatError('$.version')
   for (const history of [device.settingsHistory, backup.settingsHistory]) {
     if (history && (history.version !== 1 || !Array.isArray(history.records))) throw new BackupFormatError('$.settingsHistory')
@@ -187,12 +191,14 @@ function selectAdditions(device: RestoreSource, backup: RestoreSource) {
     return true
   })
   const settingKeys = Object.keys(backup.settings).filter(key => !Object.prototype.hasOwnProperty.call(device.settings, key))
-  return { events, settingKeys }
+  const versions = new Map(device.savedLexemes?.map(item => [item.lexeme.id, item.version]))
+  const savedLexemes = (backup.savedLexemes ?? []).filter(item => item.version > (versions.get(item.lexeme.id) ?? ''))
+  return { events, settingKeys, savedLexemes }
 }
 
 /** The parts of a plan to compare again inside the write. */
 export function expectationOf(plan: RestorePlan, choices?: readonly string[]): RestoreExpectation {
-  return { ...(choices && { choices }), ...(plan.snapshot && { snapshot: plan.snapshot }), historyIds: plan.history.map(item => item.id), eventIds: plan.events.map(event => event.id), settingKeys: plan.settingKeys, deviceEvents: plan.deviceEvents }
+  return { lexemeIds: plan.savedLexemes.map(item => item.lexeme.id), ...(choices && { choices }), ...(plan.snapshot && { snapshot: plan.snapshot }), historyIds: plan.history.map(item => item.id), eventIds: plan.events.map(event => event.id), settingKeys: plan.settingKeys, deviceEvents: plan.deviceEvents }
 }
 
 /**
@@ -201,10 +207,11 @@ export function expectationOf(plan: RestorePlan, choices?: readonly string[]): R
  * longer valid. Relies on planRestore having checked the same backup alone, and on the
  * stored log being valid, so neither is replayed again here.
  */
-export function verifyRestore(device: RestoreSource, backup: RestoreSource, expected: RestoreExpectation, scheduler: Scheduler, sources?: Sources): Pick<RestorePlan, 'events' | 'settingKeys' | 'history'> & { settings: Settings } | null {
+export function verifyRestore(device: RestoreSource, backup: RestoreSource, expected: RestoreExpectation, scheduler: Scheduler, sources?: Sources): Pick<RestorePlan, 'events' | 'settingKeys' | 'history' | 'savedLexemes'> & { settings: Settings } | null {
   if (snapshot(device) !== expected.snapshot || device.events.length !== expected.deviceEvents) return null
   const additions = selectAdditions(device, backup)
   const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((value, i) => value === b[i])
+  if (!same(additions.savedLexemes.map(item => item.lexeme.id), expected.lexemeIds ?? [])) return null
   if (!same(additions.events.map(event => event.id), expected.eventIds) || !same(additions.settingKeys, expected.settingKeys)) return null
   try {
     const history = missingHistory(device, backup)

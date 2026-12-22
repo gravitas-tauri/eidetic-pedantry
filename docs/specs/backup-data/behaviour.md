@@ -135,7 +135,7 @@ The person always selects **Save backup**. The app chooses the delivery method a
 
 | Rule | Detail |
 | --- | --- |
-| Format | [JSON version 2](../file-formats/implementation.md#json-backup), including separate settings history, UTF-8 without a byte order mark. The suggested name is `eidetic-pedantry-backup-YYYY-MM-DD.json` using the local date at J1.2. |
+| Format | [JSON version 2](../file-formats/implementation.md#json-backup), including separate settings history and all saved lexemes, excluding lexicon checks, UTF-8 without a byte order mark. The suggested name is `eidetic-pedantry-backup-YYYY-MM-DD.json` using the local date at J1.2. |
 | Contents | All events in append order, including empty decks, deck creation, renaming and deletion, note edits and deletions, reviews and undo events, plus all settings and separate settings history, including decisions. Settings exclude credentials. Events preserve IDs, deck membership, optional note grammar, card addition times and review grades and times. Replay derives scheduling state. |
 | Availability | A backup requires at least one event or one saved setting. Settings alone qualify because recreating them takes time. |
 | Read order | Read the event log then a consistent snapshot of settings and settings history. Each read includes committed changes visible at that read. The reads can represent different moments. The counts and file reflect those reads. Later edits require reopening **Back up data**. |

@@ -1,5 +1,5 @@
 import { orderingTime } from '../log'
-import type { LexiconCheck, SavedLexeme } from '../ports/LexiconStore'
+import type { LexiconStore, LexiconCheck, SavedLexeme } from '../ports/LexiconStore'
 import { reduceEvents, visibleParent } from '../events'
 import type { Event, LinkEvent } from '../events'
 import { deckNameKey, DEFAULT_DECK_ID, samePair, validPair } from '../model'
@@ -149,6 +149,7 @@ export function prepareNoteDeletion(log: readonly Event[], expected: Note, event
  * Returned values and arguments must not share mutable state with storage.
  */
 export interface Storage {
+  readonly lexiconStore?: Pick<LexiconStore, 'savedLexemes'>
   /** Append an event atomically; reject invalid logs without changing storage. */
   appendEvent(event: Event): Promise<void>
   /** Append atomically. Capture supplies its expected pair and a provisional

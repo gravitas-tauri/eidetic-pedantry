@@ -4,7 +4,7 @@ Status: current. [#124](https://github.com/gravitas-tauri/eidetic-pedantry/issue
 
 ## Purpose
 
-A person who has lost local data, or who moves to a new browser, wants their notes, cards, scheduling and review history back from a [backup](../../glossary.md) they saved with [Back up data](../backup-data/behaviour.md). Restoring adds whatever the backup has and the device lacks. It preserves both histories and resolves conflicting settings once.
+A person who has lost local data, or who moves to a new browser, wants their notes, cards, scheduling and review history back from a [backup](../../glossary.md) they saved with [Back up data](../backup-data/behaviour.md). Restoring adds whatever the backup has and the device lacks. The preview counts saved lexemes to restore, even when the events already exist. The same commit fills missing copies and replaces strictly older versions. Links work offline as described in [J7](../linking-notes-to-lexemes/behaviour.md#journey-j7-restore-links-on-a-new-phone). It preserves both histories and resolves conflicting settings once.
 
 Out of scope: replacing the device's data with the backup, choosing which events to restore, repairing a damaged backup, restoring from note files (see [importing notes](../note-importing/behaviour.md)), and sync. Sync will combine event logs the same way, without a file.
 

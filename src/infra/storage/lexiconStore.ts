@@ -5,6 +5,7 @@ import type { Scheduler } from '../../core/scheduler'
 import type { LexiconCheck, LexiconStore, RefreshCounts, SavedLexeme } from '../../core/ports/LexiconStore'
 
 const saved = 'savedLexemes'
+export { saved as savedLexemeStore }
 const checks = 'lexiconChecks'
 
 export const lexiconStores = [saved, checks]

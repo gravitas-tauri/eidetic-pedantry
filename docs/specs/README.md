@@ -49,7 +49,7 @@ Start with the person's task. Each behaviour spec describes the journey and its 
 - **Session selection and scheduling.** Use scheduling for replay and due dates. Use study session for queue order and limits. Both describe counts and grading. Check both when changing `gradeCard` in [study](../../src/modules/study/index.ts). The proposed clock rule also affects event ordering on restore.
 - **Decks and notes.** Deck management and language choice share one module. Language choice defines which pair a note inherits. Import and editing both consume that rule. The note spec spans three modules, so a change to browsing alone belongs in its list journey.
 - **Grammar and lookup.** Capture, editing and import share language packs. Keep parsing and matching rules with lexeme linking and describe each screen's response in its own spec. Linking also covers the maintainer's lexicon build, which can change independently of the learner's decisions.
-- **File validation and recovery.** File formats owns structural checks. Import owns row and duplicate decisions. Restore owns event references and replay. Backup and restore must agree on versions, including any planned extension for saved lexemes.
+- **File validation and recovery.** File formats owns structural checks. Import owns row and duplicate decisions. Restore owns event references and replay. Backup and restore must agree on versions, including saved lexemes.
 - **Local data and the app shell.** Startup, theme loading, storage errors and purge share [App.vue](../../src/App.vue). Storage owns transaction guarantees. Purge owns confirmation and deletion. Repair is a separate proposal for the same failure path.
 
 ## Coverage of the original drafts
