@@ -296,10 +296,9 @@ it('reports unmapped German inflections by sorted tags without counting delibera
   ])
   await run({ language: 'de', file })
   const warning = lines.find(line => line.startsWith('Inflected forms with no feature key'))
-  expect(warning).toContain('Inflected forms with no feature key: 4.')
+  expect(warning).toContain('Inflected forms with no feature key: 3.')
   expect(warning).toContain('verb: past singular ×2')
   expect(warning).toContain('noun: locative ×1')
-  expect(warning).toContain('adj: comparative predicative ×1')
   const files = await published()
   expect(JSON.parse(files['/public/lexicon/de/2026-12-23T091530.000Z/ge.json']!)).toEqual([
     { id: 'de:gehen:verb', lemma: 'gehen', pos: 'verb', forms: { 'ind.pres.3.sg': ['geht'] }, tags: ['aux:sein'] },

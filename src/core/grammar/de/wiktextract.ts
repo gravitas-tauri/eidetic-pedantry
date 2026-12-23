@@ -11,25 +11,66 @@ const persons = { 'first-person': '1', 'second-person': '2', 'third-person': '3'
 // Table metadata, spelling variants and compound constructions are not missing inflections.
 const ignoredTags = new Set([
   'table-tags', 'inflection-template', 'class', 'canonical', 'romanization', 'alternative', 'multiword-construction',
+  'diminutive', 'diminutive-form', 'counterpart', 'noun-counterpart', 'compound', 'compound-construction',
 ])
+
+function templateText(record: Record<string, unknown>) {
+  return [
+    ...objects(record.head_templates),
+    ...objects(record.inflection_templates),
+  ].flatMap(template => [
+    typeof template.expansion === 'string' ? template.expansion : '',
+    ...Object.values(template.args && typeof template.args === 'object' && !Array.isArray(template.args)
+      ? template.args as Record<string, unknown>
+      : {}).filter((value): value is string => typeof value === 'string'),
+  ])
+}
+
+function principalParts(record: Record<string, unknown>) {
+  const text = templateText(record).join(' ')
+  const past = /(?:past tense|preterite|präteritum)\s*:?\s*([^,;.]+)/iu.exec(text)?.[1]?.trim()
+  const participle = /past participle\s*:?\s*([^,;.]+)/iu.exec(text)?.[1]?.trim()
+  return { past, participle }
+}
+
+function adjectiveKnownForms(record: Record<string, unknown>, lemma: string) {
+  const known = new Set([lemma])
+  for (const item of objects(record.forms)) {
+    if (typeof item.form === 'string') known.add(item.form)
+  }
+  for (const item of objects(record.forms)) {
+    const form = item.form
+    const features = new Set(strings(item.tags))
+    if (typeof form !== 'string') continue
+    if (features.has('nominative') && features.has('feminine') && features.has('singular') && form.endsWith('e')) {
+      known.add(form.slice(0, -1))
+      known.add(form)
+    }
+  }
+  return known
+}
 
 function feature(tags: Set<string>, options: Record<string, string>) {
   return Object.entries(options).find(([tag]) => tags.has(tag))?.[1]
 }
 
-function verbKey(tags: Set<string>, number?: string) {
+function verbKey(tags: Set<string>, number?: string, form?: string) {
   if (tags.has('multiword-construction')) return
   if (tags.has('participle')) return tags.has('past') ? 'ptcp.past' : tags.has('present') ? 'ptcp.pres' : undefined
   if (tags.has('infinitive')) return tags.has('infinitive-zu') ? 'inf.zu' : 'inf'
+  if (tags.has('impersonal') && form && /^es\s+/iu.test(form)) {
+    if (tags.has('present')) return 'ind.pres.3.sg'
+    if (tags.has('preterite') || tags.has('past')) return 'ind.pret.3.sg'
+  }
   const person = feature(tags, persons)
   if (!person || !number) return
-  const mood = feature(tags, { 'subjunctive-ii': 'subj.ii', 'subjunctive-i': 'subj.i', imperative: 'imp.pres', preterite: 'ind.pret', present: 'ind.pres' })
+  const mood = feature(tags, { 'subjunctive-ii': 'subj.ii', 'subjunctive-i': 'subj.i', imperative: 'imp.pres', preterite: 'ind.pret', past: 'ind.pret', present: 'ind.pres' })
   if (mood) return [mood, person, number].join('.')
 }
 
-function formKey(pos: PartOfSpeech, tags: Set<string>) {
+function formKey(pos: PartOfSpeech, tags: Set<string>, form?: string) {
   const number = feature(tags, { singular: 'sg', plural: 'pl' })
-  if (pos === 'verb') return verbKey(tags, number)
+  if (pos === 'verb') return verbKey(tags, number, form)
   const grammaticalCase = feature(tags, cases)
   if (pos === 'noun') {
     if (number === 'pl' && (!grammaticalCase || grammaticalCase === 'nom')) return 'pl'
@@ -103,17 +144,52 @@ export function fromWiktextract(input: unknown): Conversion {
   const tags = new Set(['strong', 'weak', 'mixed', 'irregular', 'reflexive', 'plural-only'].filter(tag => traits.has(tag)))
   const forms: Record<string, string[]> = {}
   const unmapped: string[] = []
+  const principal: { past?: string; participle?: string } = pos === 'verb' ? principalParts(record) : {}
+  const knownAdjectiveForms = pos === 'adj' ? adjectiveKnownForms(record, lemma) : undefined
   for (const item of objects(record.forms)) {
     const form = item.form
     if (typeof form !== 'string' || !/\p{L}/u.test(form)) continue
     const features = new Set(strings(item.tags))
     // The lexeme format cannot retain usage qualifiers on individual forms.
     if (features.has('nonstandard') || features.has('obsolete') || features.has('archaic')) continue
+    if (features.has('proscribed')) {
+      const proscribedKey = pos === 'verb' ? verbKey(features, feature(features, { singular: 'sg', plural: 'pl' }), form) : formKey(pos, features, form)
+      if (proscribedKey) tags.add(`proscribed:${proscribedKey}:${form}`)
+      unmapped.push(`proscribed conflict: ${pos}: ${form}`)
+      continue
+    }
+    if (pos === 'adj' && features.has('predicative')) {
+      if (knownAdjectiveForms?.has(form)) continue
+      const labels = [...features]
+      unmapped.push(`adj: ${labels.sort().join(' ')}`)
+      continue
+    }
     if (pos === 'verb' && features.has('auxiliary')) {
       for (const aux of ['sein', 'haben']) if (form.split(' or ').includes(aux)) tags.add('aux:' + aux)
       continue
     }
-    const key = formKey(pos, features)
+    if (pos === 'verb' && principal.past && features.has('past') && form === principal.past) {
+      const number = feature(features, { singular: 'sg', plural: 'pl' })
+      if (number === 'pl') {
+        for (const person of ['1', '2', '3']) {
+          const key = `ind.pret.${person}.pl`
+          if (!forms[key]?.length) forms[key] = [form]
+        }
+      } else {
+        for (const person of ['1', '3']) {
+          const key = `ind.pret.${person}.sg`
+          if (!forms[key]?.length) forms[key] = [form]
+        }
+      }
+      continue
+    }
+    if (pos === 'verb' && features.has('past') && !feature(features, persons) &&
+        !features.has('participle') && !features.has('preterite') && !principal.past) {
+      const labels = [...features]
+      if (!labels.some(tag => ignoredTags.has(tag))) unmapped.push(`${pos}: ${labels.sort().join(' ') || '(untagged)'}`)
+      continue
+    }
+    const key = formKey(pos, features, form)
     if (!key) {
       const labels = [...features]
       if (!labels.some(tag => ignoredTags.has(tag))) {
@@ -123,6 +199,21 @@ export function fromWiktextract(input: unknown): Conversion {
     }
     const variants = (forms[key] ??= [])
     if (!variants.includes(form)) variants.push(form)
+  }
+  if (pos === 'verb') {
+    if (principal.past) {
+      for (const key of ['ind.pret.1.sg', 'ind.pret.3.sg']) {
+        if (!forms[key]?.length) forms[key] = [principal.past]
+      }
+    }
+    if (principal.participle && !forms['ptcp.past']?.length) {
+      forms['ptcp.past'] = [principal.participle]
+    }
+  }
+  for (const [key, variants] of Object.entries(forms)) {
+    if (!variants.some(form => /^es\s+/iu.test(form))) continue
+    if (key === 'ind.pres.3.sg') tags.add('impersonal:pres')
+    if (key === 'ind.pret.3.sg') tags.add('impersonal:pret')
   }
   if (pos === 'verb' && tags.has('reflexive')) {
     for (const tag of reflexiveTags(senses, forms)) tags.add(tag)

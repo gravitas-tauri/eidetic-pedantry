@@ -40,6 +40,9 @@ The French examples below show how a headword determines the ID and which gramma
 - **German reflexive pronouns** depend on [**case**](../../glossary.md#grammatical-case). Keep evidence of plain use and, for reflexive-only verbs, the pronoun **case** where the source establishes it. Keep the grammatical information without storing example sentences. See [German selections](../generating-inflected-forms/behaviour.md#r5--german-selections).
 
 Forms with no recognised [**feature key**](../../glossary.md#feature-key) are omitted and counted. Other forms of the same **lexeme** remain available.
+German predicative adjectives do not warn when the spelling is already represented by the lemma, a comparative or superlative, or a recorded stem. Counterpart nouns, diminutives, metadata and compound constructions are deliberate omissions. A past-tense spelling is redundant only after the same lexeme, spelling and grammatical feature is matched across merged entries; a past-participle match does not establish a missing preterite form.
+German impersonal verb forms beginning with *es* keep the impersonal construction and any separated prefix. The extraction does not infer first- or second-person forms. Reliable principal-part summaries fill a missing preterite or past participle when no recorded contradictory form exists. A conflicting summary leaves the recorded form unchanged.
+A spelling marked proscribed is excluded from the published forms, including when an unqualified conjugation table repeats it. The updater reports the unresolved conflict for review. Valid alternatives remain published.
 
 ## R3 — Files and indexes
 
