@@ -51,6 +51,9 @@ function agreement(word: Lexeme) {
 const subjects = ['ich', 'du', 'er', 'wir', 'ihr', 'sie']
 const haben = ['habe', 'hast', 'hat', 'haben', 'habt', 'haben']
 const sein = ['bin', 'bist', 'ist', 'sind', 'seid', 'sind']
+const hatten = ['hatte', 'hattest', 'hatte', 'hatten', 'hattet', 'hatten']
+const waren = ['war', 'warst', 'war', 'waren', 'wart', 'waren']
+const werden = ['werde', 'wirst', 'wird', 'werden', 'werdet', 'werden']
 
 const accusative = ['mich', 'dich', 'sich', 'uns', 'euch', 'sich']
 const dative = ['mir', 'dir', 'sich', 'uns', 'euch', 'sich']
@@ -88,18 +91,24 @@ export function inflectedForms(word: Lexeme): InflectedFormResult[] {
   const auxiliaries = new Set(word.tags.filter(tag => tag.startsWith('aux:')))
   const table = auxiliaries.size !== 1 ? undefined
     : auxiliaries.has('aux:haben') ? haben : auxiliaries.has('aux:sein') ? sein : undefined
+  const pastTable = auxiliaries.size !== 1 ? undefined
+    : auxiliaries.has('aux:haben') ? hatten : auxiliaries.has('aux:sein') ? waren : undefined
 
-  return ['pres', 'pret', 'perf'].flatMap(tense => persons.map((person, i): InflectedFormResult => {
+  return ['pres', 'pret', 'perf', 'plup', 'fut1'].flatMap(tense => persons.map((person, i): InflectedFormResult => {
     const features = 'ind.' + tense + '.' + person
     if (reflexive && !pronouns) return { kind: 'conjugation', features, status: 'unavailable', reason: 'Reflexive use unclear' }
     const impersonal = (tense === 'pres' && word.tags.includes('impersonal:pres')) ||
       (tense === 'pret' && word.tags.includes('impersonal:pret'))
     const subject = impersonal && i === 2 ? 'es' : subjects[i]!
     const pronoun = pronouns?.[i]
-    if (tense === 'perf') {
-      const auxiliary = table?.[i]
+    if (tense === 'perf' || tense === 'plup') {
+      const auxiliary = (tense === 'perf' ? table : pastTable)?.[i]
       const prefix = auxiliary && pronoun ? auxiliary + ' ' + pronoun : auxiliary
-      return compound(participles, features, lemma + ' · Perfekt', subject, prefix)
+      return compound(participles, features, lemma + (tense === 'perf' ? ' · Perfekt' : ' · Plusquamperfekt'), subject, prefix)
+    }
+    if (tense === 'fut1') {
+      const prefix = [werden[i], pronoun].filter(Boolean).join(' ')
+      return question('conjugation', features, lemma + ' · Futur I', word.lemma.trim() ? [prefix + ' ' + word.lemma] : [], subject)
     }
     const label = tense === 'pres' ? 'Präsens' : 'Präteritum'
     const recorded = word.forms[features] ?? []

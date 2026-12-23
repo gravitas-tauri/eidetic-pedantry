@@ -2,6 +2,14 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-23 · Starting form interrupts noun · User feedback on #40
+
+**Verdict — Valid.** The nominative cell displays “die Starting form: Umgebung”, inserting the label between the article and noun.
+
+**Resolution.** Place a subtle marker after the lemma, with a visible and accessible explanation that it is the starting form rather than a generated answer.
+
+**Pre-PR check.** Run `npm test -- tests/inflected-forms-table.test.ts` and check the marker and its explanation with a screen reader and on mobile.
+
 ## 2026-12-23 · Preterite summaries compared across persons · Greptile P1 on #145
 
 **Verdict — Valid; fixed.** The extractor compared the singular summary with every preterite slot. A normal second-person form such as *stolziertest* rejected *stolzierte* and prevented filling the first- and third-person singular.

@@ -26,6 +26,7 @@ Start with the person's task. Each behaviour spec describes a journey and its ex
 | [Note importing](note-importing/behaviour.md) | Preview a file, resolve duplicates and add notes to a deck. | [modules/note-import, infra/importExport/noteFile.ts](note-importing/implementation.md) |
 | [Publishing lexicons](publishing-lexicons/behaviour.md) | Extract and index lexemes, compare publications and report coverage. | [../scripts, core/grammar, core/lexicon](publishing-lexicons/implementation.md) |
 | [Linking notes to lexemes](linking-notes-to-lexemes/behaviour.md) | Look up words, choose links and refresh saved lexemes. Includes planned work. | [modules/lexicon, core/grammar, core/lexicon, infra/lexicon](linking-notes-to-lexemes/implementation.md) |
+| [Viewing inflected forms](viewing-inflected-forms/behaviour.md) | Inspect supported forms of a linked word. | [modules/lexicon, core/grammar](viewing-inflected-forms/implementation.md) |
 
 ## Study
 

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
+import { generateInflectedForms } from '../../core/grammar'
 import { languageName } from '../../core/model'
 import { describe, stateLabel, useWords, type Linking } from './linking'
+import InflectedFormsTable from './InflectedFormsTable.vue'
 import WordChoices from './WordChoices.vue'
 
 const props = defineProps<{ service: Linking, noteId: string, target: string }>()
@@ -17,6 +19,16 @@ const heading = ref<HTMLElement>()
 const choices = ref<InstanceType<typeof WordChoices>>()
 const change = ref<HTMLButtonElement>()
 const removed = computed(() => word.value?.warning === 'removed' && matches.value.length > 0)
+const viewing = ref(false)
+const opening = ref(false)
+const forms = computed(() => {
+  const current = word.value
+  if (!current || current.decision?.type !== 'noteLinked') return
+  return generateInflectedForms({ language: current.language, lexemeId: current.decision.lexemeId,
+    link: current.decision, saved: current.saved })
+})
+
+watch(linked, () => { viewing.value = false })
 
 watch(() => props.target, () => {
   editing.value = false
@@ -25,11 +37,28 @@ watch(() => props.target, () => {
 }, { immediate: true })
 
 async function toggle(open: boolean) {
+  viewing.value = false
   editing.value = open
   error.value = notice.value = ''
   await nextTick()
   if (open) choices.value?.focus()
   else change.value?.focus()
+}
+
+async function toggleForms() {
+  if (opening.value) return
+  if (viewing.value) {
+    viewing.value = false
+    return
+  }
+  const requestedLink = decision.value?.id
+  opening.value = true
+  try {
+    await load()
+    if (!failed.value && linked.value && !editing.value && decision.value?.id === requestedLink) viewing.value = true
+  } finally {
+    opening.value = false
+  }
 }
 
 async function decide(action: 'link' | 'unlink', id?: string) {
@@ -90,6 +119,31 @@ async function decide(action: 'link' | 'unlink', id?: string) {
       <p v-if="removed">
         The lexicon now has {{ describe(matches[0]!) }}.
       </p>
+      <template v-if="linked && !editing">
+        <button
+          type="button"
+          :aria-expanded="viewing"
+          :disabled="pending"
+          :aria-busy="opening"
+          @click="toggleForms"
+        >
+          {{ viewing ? 'Hide inflected forms' : 'View inflected forms' }}
+        </button>
+        <div v-if="viewing && forms">
+          <p v-if="forms.status === 'linked-word-unavailable'">
+            The linked word is unavailable.
+          </p>
+          <p v-else-if="forms.status === 'unsupported' || !forms.results.length">
+            No inflected forms are available for this word.
+          </p>
+          <InflectedFormsTable
+            v-else-if="word.linked"
+            :language="word.language"
+            :word="word.linked"
+            :results="forms.results"
+          />
+        </div>
+      </template>
       <WordChoices
         v-if="matches.length && (editing || word.available)"
         ref="choices"
