@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { LexiconBuilder, languagePack, matchesWord, validGrammar, validLexemeId } from '../src/core/lexicon'
+import { LexiconBuilder, languagePack, matchesWord, mergeLexemes, validGrammar, validLexemeId } from '../src/core/lexicon'
 import { adjectiveForms, german } from '../src/core/grammar/de'
 import { readJsonBackup, writeJsonBackup } from '../src/infra/importExport/json'
 import { reduceEvents } from '../src/core/events'
@@ -47,6 +47,132 @@ it('keeps German verb and adjective forms under distinct feature keys', () => {
     { form: 'schöner', tags: ['comparative'] },
     { form: 'schönes', tags: ['neuter', 'strong', 'singular', 'nominative'] },
   ] })).toMatchObject({ lexeme: { forms: { comp: ['schöner'], 'strong.nom.n.sg': ['schönes'] } } })
+})
+
+it('recognises predicative adjectives and impersonal verb forms', () => {
+  expect(german.fromWiktextract({ lang_code: 'de', word: 'schön', pos: 'adj', forms: [
+    { form: 'schön', tags: ['predicative'] },
+    { form: 'schöner', tags: ['comparative'] },
+    { form: 'schöner', tags: ['comparative', 'predicative'] },
+  ] })).toMatchObject({ kind: 'kept', unmapped: [] })
+  expect(german.fromWiktextract({ lang_code: 'de', word: 'schön', pos: 'adj', forms: [
+    { form: 'schönlich', tags: ['predicative'] },
+  ] })).toMatchObject({ kind: 'kept', unmapped: ['adj: predicative'] })
+  expect(german.fromWiktextract({ lang_code: 'de', word: 'schön', pos: 'adj', forms: [
+    { form: 'schönlicher', tags: ['comparative', 'predicative'] },
+  ] })).toMatchObject({ kind: 'kept', unmapped: ['adj: comparative predicative'] })
+
+  const hagelt = german.fromWiktextract({ lang_code: 'de', word: 'hageln', pos: 'verb', senses: [{}], forms: [
+    { form: 'es hagelt', tags: ['impersonal', 'present', 'singular', 'third-person'] },
+  ] })
+  expect(hagelt).toMatchObject({
+    kind: 'kept',
+    lexeme: { forms: { 'ind.pres.3.sg': ['es hagelt'] }, tags: ['impersonal:pres'] },
+  })
+  if (hagelt.kind === 'kept') {
+    expect(german.inflectedForms(hagelt.lexeme).find(result => result.features === 'ind.pres.3.sg'))
+      .toMatchObject({ answers: ['hagelt'], subject: 'es' })
+  }
+  const trifft = german.fromWiktextract({ lang_code: 'de', word: 'treffen', pos: 'verb', senses: [{}], forms: [
+    { form: 'es trifft zu', tags: ['impersonal', 'present'] },
+  ] })
+  expect(trifft).toMatchObject({
+    kind: 'kept',
+    lexeme: { forms: { 'ind.pres.3.sg': ['es trifft zu'] } },
+  })
+})
+
+it('fills reliable principal parts without replacing contradictory forms', () => {
+  const stolz = german.fromWiktextract({
+    lang_code: 'de', word: 'stolzieren', pos: 'verb', senses: [{}],
+    head_templates: [{ name: 'de-verb', expansion: 'stolzieren (weak, past tense stolzierte, past participle stolziert, auxiliary sein)' }],
+  })
+  expect(stolz).toMatchObject({
+    kind: 'kept',
+    lexeme: { forms: { 'ind.pret.1.sg': ['stolzierte'], 'ind.pret.3.sg': ['stolzierte'], 'ptcp.past': ['stolziert'] } },
+  })
+
+  const kellern = german.fromWiktextract({
+    lang_code: 'de', word: 'einkellern', pos: 'verb', senses: [{}],
+    head_templates: [{ name: 'de-verb', expansion: 'einkellern (weak, past tense munterte auf, past participle eingekellert, auxiliary haben)' }],
+    forms: [{ form: 'kellerte ein', tags: ['past', 'singular', 'third-person'] }],
+  })
+  expect(kellern).toMatchObject({
+    kind: 'kept',
+    lexeme: { forms: { 'ind.pret.3.sg': ['kellerte ein'], 'ptcp.past': ['eingekellert'] } },
+  })
+  expect(kellern).not.toMatchObject({ lexeme: { forms: { 'ind.pret.1.sg': ['munterte auf'] } } })
+
+  const backen = german.fromWiktextract({
+    lang_code: 'de', word: 'backen', pos: 'verb', senses: [{}],
+    head_templates: [{ name: 'de-verb', expansion: 'backen (past tense buk or backte, past participle gebacken, auxiliary haben)' }],
+  })
+  expect(backen).toMatchObject({
+    kind: 'kept',
+    lexeme: { forms: { 'ind.pret.1.sg': ['buk', 'backte'], 'ind.pret.3.sg': ['buk', 'backte'], 'ptcp.past': ['gebacken'] } },
+  })
+
+  const conflicting = german.fromWiktextract({
+    lang_code: 'de', word: 'backen', pos: 'verb', senses: [{}],
+    head_templates: [
+      { name: 'de-verb', expansion: 'backen (past tense buk)' },
+      { name: 'de-verb', expansion: 'backen (past tense backte)' },
+    ],
+  })
+  expect(conflicting).toMatchObject({ kind: 'kept', lexeme: { forms: {} } })
+})
+
+it('removes proscribed forms and keeps valid alternatives in either merge order', () => {
+  const valid = german.fromWiktextract({
+    lang_code: 'de', word: 'liken', pos: 'verb', senses: [{}],
+    forms: [{ form: 'likete', tags: ['past', 'singular', 'third-person'] }, { form: 'likte', tags: ['past', 'singular', 'third-person'] }],
+  })
+  const proscribed = german.fromWiktextract({
+    lang_code: 'de', word: 'liken', pos: 'verb', senses: [{}],
+    forms: [{ form: 'likete', tags: ['proscribed', 'past', 'singular', 'third-person'] }],
+  })
+  if (valid.kind !== 'kept' || proscribed.kind !== 'kept') throw new Error('Expected German verbs')
+  const forward = mergeLexemes(valid.lexeme, proscribed.lexeme)
+  const reverse = mergeLexemes(proscribed.lexeme, valid.lexeme)
+  expect(forward.forms['ind.pret.3.sg']).toEqual(['likte'])
+  expect(reverse.forms['ind.pret.3.sg']).toEqual(['likte'])
+  expect(mergeLexemes(forward, valid.lexeme).forms['ind.pret.3.sg']).toEqual(['likte'])
+
+  const bare = german.fromWiktextract({
+    lang_code: 'de', word: 'liken', pos: 'verb', senses: [{}],
+    forms: [
+      { form: 'likete', tags: ['past', 'singular', 'proscribed'] },
+      { form: 'likete', tags: ['past', 'singular', 'third-person'] },
+      { form: 'likte', tags: ['past', 'singular', 'third-person'] },
+    ],
+  })
+  if (bare.kind !== 'kept') throw new Error('Expected a German verb')
+  expect(bare.lexeme.forms['ind.pret.3.sg']).toEqual(['likte'])
+})
+
+it('withholds bare proscribed past forms across records and repeated merges', () => {
+  const ban = german.fromWiktextract({ lang_code: 'de', word: 'liken', pos: 'verb', senses: [{}], forms: [
+    { form: 'likete', tags: ['past', 'singular', 'proscribed'] },
+  ] })
+  const table = german.fromWiktextract({ lang_code: 'de', word: 'liken', pos: 'verb', senses: [{}], forms: [
+    { form: 'likete', tags: ['past', 'singular', 'third-person'] },
+    { form: 'likte', tags: ['past', 'singular', 'third-person'] },
+    { form: 'likete', tags: ['present', 'singular', 'third-person'] },
+    { form: 'likete', tags: ['past', 'participle'] },
+    { form: 'likete', tags: ['past', 'plural', 'third-person'] },
+  ] })
+  if (ban.kind !== 'kept' || table.kind !== 'kept') throw new Error('Expected German verbs')
+  expect(ban.unmapped).toContain('proscribed conflict: verb: likete')
+  for (const entries of [[ban.lexeme, table.lexeme, table.lexeme], [table.lexeme, ban.lexeme, table.lexeme]]) {
+    const builder = new LexiconBuilder()
+    for (const entry of entries) builder.add(entry)
+    const [word] = builder.lexemes()
+    expect(word?.forms['ind.pret.3.sg']).toEqual(['likte'])
+    expect(word?.forms['ind.pres.3.sg']).toEqual(['likete'])
+    expect(word?.forms['ptcp.past']).toEqual(['likete'])
+    expect(word?.forms['ind.pret.3.pl']).toEqual(['likete'])
+    expect(word?.tags.some(tag => tag.startsWith('proscribed:'))).toBe(false)
+  }
 })
 
 it('replays German neuter links from backup while requiring noun genders', () => {

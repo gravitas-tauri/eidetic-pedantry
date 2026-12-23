@@ -11,25 +11,85 @@ const persons = { 'first-person': '1', 'second-person': '2', 'third-person': '3'
 // Table metadata, spelling variants and compound constructions are not missing inflections.
 const ignoredTags = new Set([
   'table-tags', 'inflection-template', 'class', 'canonical', 'romanization', 'alternative', 'multiword-construction',
+  'diminutive', 'diminutive-form', 'counterpart', 'noun-counterpart', 'compound', 'compound-construction',
 ])
+
+function templateText(record: Record<string, unknown>) {
+  return [
+    ...objects(record.head_templates),
+    ...objects(record.inflection_templates),
+  ].flatMap(template => [
+    typeof template.expansion === 'string' ? template.expansion : '',
+    ...Object.values(template.args && typeof template.args === 'object' && !Array.isArray(template.args)
+      ? template.args as Record<string, unknown>
+      : {}).filter((value): value is string => typeof value === 'string'),
+  ])
+}
+
+function principalParts(record: Record<string, unknown>) {
+  const sources = [...new Set(templateText(record).filter(text => text.length))]
+  const agreed = (pattern: RegExp) => {
+    const matches = sources.map(text => [...text.matchAll(pattern)].map(match => match[1]!.trim())
+      .flatMap(value => value.split(/\s+or\s+/iu).map(alternative => alternative.trim())))
+      .filter(values => values.length)
+    if (!matches.length) return
+    const reference = matches[0]!.join('\n')
+    if (matches.some(values => values.join('\n') !== reference)) return
+    if (matches[0]!.some(value => !value || /\s/.test(value))) return
+    return matches[0]
+  }
+  const past = agreed(/(?:past tense|preterite|präteritum)\s*:?\s*([^,;.]+)/giu)
+  const participle = agreed(/past participle\s*:?\s*([^,;.]+)/giu)
+  return { past, participle }
+}
+
+function adjectiveKnownForms(record: Record<string, unknown>, lemma: string) {
+  const known = new Set([lemma])
+  const sourceForms: Record<string, string[]> = {}
+  for (const item of objects(record.forms)) {
+    const form = item.form
+    const features = new Set(strings(item.tags))
+    if (typeof form !== 'string') continue
+    if (!features.has('predicative') && (features.has('comparative') || features.has('superlative'))) known.add(form)
+    const key = formKey('adj', features, form)
+    if (key) (sourceForms[key] ??= []).push(form)
+  }
+  for (const prefix of ['', 'comp.', 'sup.']) {
+    const nominatives = sourceForms[prefix + 'strong.nom.f.sg']
+    if (!nominatives?.length) continue
+    const stems = nominatives.map(form => form.endsWith('e') ? form.slice(0, -1) : '')
+    if (stems.some(stem => !stem)) continue
+    const declensions = ['strong', 'weak', 'mixed']
+    const cases = ['nom', 'acc', 'dat', 'gen']
+    const columns = ['m.sg', 'f.sg', 'n.sg', 'pl']
+    const complete = declensions.every(declension => cases.every(name => columns.every(column =>
+      sourceForms[prefix + [declension, name, column].join('.')]?.length)))
+    if (complete) for (const stem of stems) known.add(stem)
+  }
+  return known
+}
 
 function feature(tags: Set<string>, options: Record<string, string>) {
   return Object.entries(options).find(([tag]) => tags.has(tag))?.[1]
 }
 
-function verbKey(tags: Set<string>, number?: string) {
+function verbKey(tags: Set<string>, number?: string, form?: string) {
   if (tags.has('multiword-construction')) return
   if (tags.has('participle')) return tags.has('past') ? 'ptcp.past' : tags.has('present') ? 'ptcp.pres' : undefined
   if (tags.has('infinitive')) return tags.has('infinitive-zu') ? 'inf.zu' : 'inf'
+  if (tags.has('impersonal') && form && /^es\s+/iu.test(form)) {
+    if (tags.has('present')) return 'ind.pres.3.sg'
+    if (tags.has('preterite') || tags.has('past')) return 'ind.pret.3.sg'
+  }
   const person = feature(tags, persons)
   if (!person || !number) return
-  const mood = feature(tags, { 'subjunctive-ii': 'subj.ii', 'subjunctive-i': 'subj.i', imperative: 'imp.pres', preterite: 'ind.pret', present: 'ind.pres' })
+  const mood = feature(tags, { 'subjunctive-ii': 'subj.ii', 'subjunctive-i': 'subj.i', imperative: 'imp.pres', preterite: 'ind.pret', past: 'ind.pret', present: 'ind.pres' })
   if (mood) return [mood, person, number].join('.')
 }
 
-function formKey(pos: PartOfSpeech, tags: Set<string>) {
+function formKey(pos: PartOfSpeech, tags: Set<string>, form?: string) {
   const number = feature(tags, { singular: 'sg', plural: 'pl' })
-  if (pos === 'verb') return verbKey(tags, number)
+  if (pos === 'verb') return verbKey(tags, number, form)
   const grammaticalCase = feature(tags, cases)
   if (pos === 'noun') {
     if (number === 'pl' && (!grammaticalCase || grammaticalCase === 'nom')) return 'pl'
@@ -103,17 +163,43 @@ export function fromWiktextract(input: unknown): Conversion {
   const tags = new Set(['strong', 'weak', 'mixed', 'irregular', 'reflexive', 'plural-only'].filter(tag => traits.has(tag)))
   const forms: Record<string, string[]> = {}
   const unmapped: string[] = []
+  const principal: { past?: string[]; participle?: string[] } = pos === 'verb' ? principalParts(record) : {}
+  const knownAdjectiveForms = pos === 'adj' ? adjectiveKnownForms(record, lemma) : undefined
+  const unresolvedProscribed: { form: string; features: Set<string> }[] = []
   for (const item of objects(record.forms)) {
     const form = item.form
     if (typeof form !== 'string' || !/\p{L}/u.test(form)) continue
     const features = new Set(strings(item.tags))
     // The lexeme format cannot retain usage qualifiers on individual forms.
     if (features.has('nonstandard') || features.has('obsolete') || features.has('archaic')) continue
+    if (features.has('proscribed')) {
+      const proscribedKey = pos === 'verb' ? verbKey(features, feature(features, { singular: 'sg', plural: 'pl' }), form) : formKey(pos, features, form)
+      if (proscribedKey) tags.add(`proscribed:${proscribedKey}:${form}`)
+      else unresolvedProscribed.push({ form, features })
+      unmapped.push(`proscribed conflict: ${pos}: ${form}`)
+      continue
+    }
+    if (pos === 'adj' && features.has('predicative')) {
+      if (knownAdjectiveForms?.has(form)) continue
+      const labels = [...features]
+      unmapped.push(`adj: ${labels.sort().join(' ')}`)
+      continue
+    }
     if (pos === 'verb' && features.has('auxiliary')) {
       for (const aux of ['sein', 'haben']) if (form.split(' or ').includes(aux)) tags.add('aux:' + aux)
       continue
     }
-    const key = formKey(pos, features)
+    if (pos === 'verb' && principal.past?.includes(form) && features.has('past') &&
+        !features.has('plural') && !feature(features, persons)) {
+      continue
+    }
+    if (pos === 'verb' && features.has('past') && !feature(features, persons) &&
+        !features.has('participle') && !features.has('preterite') && !principal.past) {
+      const labels = [...features]
+      if (!labels.some(tag => ignoredTags.has(tag))) unmapped.push(`${pos}: ${labels.sort().join(' ') || '(untagged)'}`)
+      continue
+    }
+    const key = formKey(pos, features, form)
     if (!key) {
       const labels = [...features]
       if (!labels.some(tag => ignoredTags.has(tag))) {
@@ -123,6 +209,50 @@ export function fromWiktextract(input: unknown): Conversion {
     }
     const variants = (forms[key] ??= [])
     if (!variants.includes(form)) variants.push(form)
+  }
+  if (pos === 'verb') {
+    for (const banned of unresolvedProscribed) {
+      if ((banned.features.has('past') || banned.features.has('preterite')) && !banned.features.has('participle')) {
+        // Preserve the ban for preterite forms supplied by other records.
+        const specifiedNumber = feature(banned.features, { singular: 'sg', plural: 'pl' })
+        for (const number of specifiedNumber ? [specifiedNumber] : ['sg', 'pl']) {
+          for (const person of ['1', '2', '3']) tags.add(`proscribed:ind.pret.${person}.${number}:${banned.form}`)
+        }
+      }
+      for (const [key, variants] of Object.entries(forms)) {
+        const number = feature(banned.features, { singular: 'sg', plural: 'pl' })
+        if (key.startsWith('ind.pret.') && (!number || key.endsWith('.' + number)) && variants.includes(banned.form)) {
+          tags.add(`proscribed:${key}:${banned.form}`)
+        }
+      }
+      if (!banned.features.has('plural') && principal.past?.includes(banned.form)) {
+        tags.add(`proscribed:ind.pret.1.sg:${banned.form}`)
+        tags.add(`proscribed:ind.pret.3.sg:${banned.form}`)
+      }
+    }
+    const recordedPreterites = ['ind.pret.1.sg', 'ind.pret.3.sg'].flatMap(key => forms[key] ?? [])
+    const pastConflict = recordedPreterites.some(form => !principal.past?.includes(form))
+    if (principal.past && !pastConflict) {
+      for (const key of ['ind.pret.1.sg', 'ind.pret.3.sg']) {
+        if (!forms[key]?.length) forms[key] = [...principal.past]
+      }
+    }
+    if (principal.participle && !forms['ptcp.past']?.length) {
+      forms['ptcp.past'] = [...principal.participle]
+    }
+  }
+  for (const [key, variants] of Object.entries(forms)) {
+    if (!variants.some(form => /^es\s+/iu.test(form))) continue
+    if (key === 'ind.pres.3.sg') tags.add('impersonal:pres')
+    if (key === 'ind.pret.3.sg') tags.add('impersonal:pret')
+  }
+  for (const tag of tags) {
+    if (!tag.startsWith('proscribed:')) continue
+    const separator = tag.indexOf(':', 'proscribed:'.length)
+    if (separator < 0) continue
+    const key = tag.slice('proscribed:'.length, separator)
+    const form = tag.slice(separator + 1)
+    if (forms[key]) forms[key] = forms[key]!.filter(value => value !== form)
   }
   if (pos === 'verb' && tags.has('reflexive')) {
     for (const tag of reflexiveTags(senses, forms)) tags.add(tag)

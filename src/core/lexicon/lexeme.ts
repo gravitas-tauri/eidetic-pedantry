@@ -37,10 +37,19 @@ export function canonicalLexeme(lexeme: Lexeme): Lexeme {
   for (const key of nounFeatureKeys) if (lexeme[key] !== undefined) features[key] = lexeme[key]
   const forms: Record<string, string[]> = {}
   for (const key of Object.keys(source).sort()) forms[key] = [...source[key]!]
+  const cleanTags = [...tags]
+  for (const tag of tags) {
+    if (!tag.startsWith('proscribed:')) continue
+    const separator = tag.indexOf(':', 'proscribed:'.length)
+    if (separator < 0) continue
+    const key = tag.slice('proscribed:'.length, separator)
+    const form = tag.slice(separator + 1)
+    if (forms[key]) forms[key] = forms[key]!.filter(value => value !== form)
+  }
   return {
     id, lemma, pos, ...features,
     forms,
-    tags: [...tags].sort(),
+    tags: cleanTags.filter(tag => !tag.startsWith('proscribed:')).sort(),
   }
 }
 
@@ -55,6 +64,15 @@ export function mergeLexemes(a: Lexeme, b: Lexeme): Lexeme {
     }
   }
   const tags = new Set([...a.tags, ...b.tags])
+  for (const tag of tags) {
+    if (!tag.startsWith('proscribed:')) continue
+    const separator = tag.indexOf(':', 'proscribed:'.length)
+    if (separator < 0) continue
+    const key = tag.slice('proscribed:'.length, separator)
+    const form = tag.slice(separator + 1)
+    const values = forms[key]
+    if (values) forms[key] = values.filter(value => value !== form)
+  }
   // Exclusive use must hold for every entry sharing the lexeme ID.
   if (tags.has('reflexive-only') && !(a.tags.includes('reflexive-only') && b.tags.includes('reflexive-only'))) {
     tags.delete('reflexive-only')

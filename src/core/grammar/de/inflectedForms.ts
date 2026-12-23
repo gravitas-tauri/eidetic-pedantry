@@ -92,7 +92,9 @@ export function inflectedForms(word: Lexeme): InflectedFormResult[] {
   return ['pres', 'pret', 'perf'].flatMap(tense => persons.map((person, i): InflectedFormResult => {
     const features = 'ind.' + tense + '.' + person
     if (reflexive && !pronouns) return { kind: 'conjugation', features, status: 'unavailable', reason: 'Reflexive use unclear' }
-    const subject = subjects[i]!
+    const impersonal = (tense === 'pres' && word.tags.includes('impersonal:pres')) ||
+      (tense === 'pret' && word.tags.includes('impersonal:pret'))
+    const subject = impersonal && i === 2 ? 'es' : subjects[i]!
     const pronoun = pronouns?.[i]
     if (tense === 'perf') {
       const auxiliary = table?.[i]
@@ -100,7 +102,9 @@ export function inflectedForms(word: Lexeme): InflectedFormResult[] {
       return compound(participles, features, lemma + ' · Perfekt', subject, prefix)
     }
     const label = tense === 'pres' ? 'Präsens' : 'Präteritum'
-    const values = pronoun ? simpleForms(word.forms[features] ?? [], pronoun) : word.forms[features]
+    const recorded = word.forms[features] ?? []
+    const values = pronoun ? simpleForms(recorded, pronoun)
+      : impersonal && i === 2 ? recorded.map(value => value.replace(/^es\s+/iu, '')) : recorded
     return question('conjugation', features, lemma + ' · ' + label, values, subject)
   }))
 }
