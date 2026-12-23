@@ -53,7 +53,10 @@ async function decide(action: 'link' | 'unlink', id?: string) {
 </script>
 
 <template>
-  <section v-if="failed || error || (word && (!word.available || word.check))">
+  <section
+    v-if="failed || error || (word && (!word.available || word.check))"
+    class="panel"
+  >
     <h2
       ref="heading"
       tabindex="-1"

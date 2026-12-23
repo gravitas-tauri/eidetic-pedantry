@@ -394,6 +394,8 @@ When checking finishes, an empty or completed list shows newly matched notes and
 
 ### Link states
 
+On Edit note, a border groups the “Lexeme link” heading, details, choices and link actions. **Save** and **Cancel** sit below and outside this group.
+
 | State | Shown on Edit note | Listed in Link words |
 | --- | --- | --- |
 | Not checked | Nothing | Counted as "not yet checked" |
