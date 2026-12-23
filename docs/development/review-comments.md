@@ -167,3 +167,17 @@ Check the evidence for each finding. Record the source, severity if supplied, ev
 **Resolution.** [Settings](../../src/app/SettingsPage.vue) requests a browser warning only during the write. The listener is removed as soon as the write settles or the page unmounts. The browser decides whether to show the warning.
 
 **Pre-PR check.** Hold a write open and check both route navigation and a cancelable unload event. Verify that an unsaved draft and each completed outcome allow leaving.
+
+## 2026-12-23 · German proscribed and summary extraction · Greptile P1/P2 on #120
+
+**Verdict — Six valid findings.** The PR introduced six order-sensitive or incomplete German extraction cases.
+
+- A banned spelling could return after a later merge or through a bare past form that had no person tag.
+- A conflicting principal-part summary could fill unrelated preterite slots.
+- Summary text could become a single spelling, including alternatives or conflicting templates.
+- Impersonal prompts supplied `es` while practice answers repeated it.
+- Predicative adjective detection treated the predicative spelling itself as independently known and hid unfamiliar variants.
+
+**Resolution.** Preserve proscribed markers through every merge and remove them only during publication; resolve bare past bans against merged table features and summaries; reject conflicting or ambiguous principal parts; preserve separate alternatives only when unambiguous; strip a leading `es` from impersonal practice answers; and derive adjective knowledge only from the lemma, independent comparative or superlative forms and stems from complete degree tables.
+
+**Pre-PR check.** Run `npm test -- tests/german.test.ts tests/lexicon-update.test.ts tests/inflectedForms.test.ts`. Merge banned forms in every order and through a third record, reject conflicting and whitespace-containing summaries, verify bare past bans, exact impersonal answers and warning-visible adjective variants.

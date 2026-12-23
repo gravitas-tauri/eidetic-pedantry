@@ -73,7 +73,6 @@ export function mergeLexemes(a: Lexeme, b: Lexeme): Lexeme {
     const values = forms[key]
     if (values) forms[key] = values.filter(value => value !== form)
   }
-  for (const tag of [...tags]) if (tag.startsWith('proscribed:')) tags.delete(tag)
   // Exclusive use must hold for every entry sharing the lexeme ID.
   if (tags.has('reflexive-only') && !(a.tags.includes('reflexive-only') && b.tags.includes('reflexive-only'))) {
     tags.delete('reflexive-only')
