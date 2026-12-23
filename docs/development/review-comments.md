@@ -2,6 +2,54 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-23 · German answers repeat pronouns · Greptile P1 on #24
+
+**Verdict — Valid.** The shipped *sputen* entry records both *spute mich* and *mich spute*, plus *sich gesputet*. With accusative evidence, inserting the pronoun unconditionally duplicates it and accepts subordinate word order.
+
+**Resolution.** Read case evidence from recorded finite forms. Keep the main-clause pronoun once, exclude pronoun-first variants and strip leading *sich* from the participle before composing the perfect.
+
+**Pre-PR check.** Run `npm test -- tests/inflectedForms.test.ts`. Check the exact accepted answers for the shipped paradigm and a selection with only subordinate word order.
+
+## 2026-12-23 · Void function return value is used · WebStorm warning on #24
+
+**Verdict — False positive.** The helper in `tests/inflectedForms.test.ts` throws or returns an array. The adjective test used that array's `slice(1)` result.
+
+**Resolution.** Declare the helper's return type and assert all three agreement selections explicitly.
+
+**Pre-PR check.** Run `npm test -- tests/inflectedForms.test.ts` and check the adjective assertion in WebStorm.
+
+## 2026-12-22 · German answers omit required pronouns · Greptile P1 on #24
+
+**Verdict — Valid.** The German builder merges sense tags. Both *erholen* and *machen* carry `reflexive`, but only *machen* has a plain use in the source. Reading the bare paradigm for *erholen* yields incomplete answers in all three tenses.
+
+**Resolution.** Extract mixed use and obligatory reflexive use from German senses. Retain the case from tags or a matching example. Withhold ambiguous answers until better evidence is available. Include the pronoun after the finite verb and before the participle. Keep plain questions for verbs with a documented plain use.
+
+**Pre-PR check.** Run `npm test -- tests/inflectedForms.test.ts`. Check *erholen* with extracted usage across all persons and tenses and retain the plain *machen* assertions.
+
+## 2026-12-22 · French answers repeat the pronoun · Greptile P1 on #24
+
+**Verdict — Valid.** The shipped *souvenir*, *repentir* and *fier* entries carry `reflexive` without `reflexive-only`. Their present forms already include the pronoun. Checking the tag alone turns *me souviens* into *me me souviens*. The previous *fier* assertion inspected the first plain result.
+
+**Resolution.** Recognise tagged and elided reflexive infinitives during extraction. Check each recorded answer for the expected full or elided pronoun before adding it. Preserve the recorded spelling.
+
+**Pre-PR check.** Run `npm test -- tests/inflectedForms.test.ts`. Select the reflexive present explicitly for all six persons of *souvenir* and *repentir*, and check plain and already elided inputs.
+
+## 2026-12-22 · Ticket references in current specs · User feedback on #24
+
+**Verdict — Valid.** Maintaining issue lists can change a spec without changing its behaviour. The issue and PR guides did not require links to governing specs.
+
+**Resolution.** Require links from issues and PRs. Remove ticket references from spec files when they otherwise need editing. Retain the reasons for decisions and the planned or current status.
+
+**Pre-PR check.** Verify that the PR links to governing specs, including unchanged ones, and that no spec changed solely for ticket bookkeeping.
+
+## 2026-12-22 · Ambiguous forms terminology · User question on #24
+
+**Verdict — Valid for standalone wording.** The glossary prefers “inflected forms” in specs, issues and screens. It permits contextual shorthand by example. The pack method `inflectedForms` returns prompts and accepted answers as well as gaps, while `Lexeme.forms` stores spellings.
+
+**Resolution.** Use `generateInflectedForms` and `InflectedForm` terminology for the generator, types, files and tests. Retain `Lexeme.forms` for saved data compatibility.
+
+**Pre-PR check.** Compare the generator examples in the spec with the glossary’s “Generate forms” row and the return type in `src/core/grammar/inflectedForms.ts`.
+
 ## 2026-12-22 · Filtered deletion lacks test coverage · Greptile P2 on #36
 
 **Verdict — Valid.** The filter test clears the search before any deletion. Existing deletion tests show every note, so the full list and visible rows have identical indexes.

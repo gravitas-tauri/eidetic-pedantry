@@ -51,6 +51,8 @@ export function fromWiktextract(record: unknown, language: string): Conversion {
     if (!values.includes(form)) values.push(form)
   }
 
+  let reflexiveInfinitive = false
+  let plainInfinitive = false
   let gender: Gender | undefined
   if (partOfSpeech === 'noun') {
     const found = nounGender(record, senseTags)
@@ -69,15 +71,18 @@ export function fromWiktextract(record: unknown, language: string): Conversion {
       if (typeof text !== 'string' || !text.trim()) continue
       const formTags = strings(form.tags)
       if (partOfSpeech === 'verb') {
-        const auxiliary = /^(?:s')?(avoir|être) \+ /.exec(text)
+        if (formTags.includes('infinitive') && !formTags.includes('multiword-construction')) {
+          if (/^(se |s['’])/.test(text)) reflexiveInfinitive = true
+          else if (text === word) plainInfinitive = true
+        }
+        const auxiliary = /^(?:s['’])?(avoir|être) \+ /.exec(text)
         if (auxiliary && formTags.includes('infinitive')) tags.push(`aux:${auxiliary[1] === 'être' ? 'etre' : 'avoir'}`)
-        // A reflexive-only verb, such as *se fier*, gives its forms with the pronoun.
-        if (formTags.length === 1 && formTags[0] === 'infinitive' && /^(se |s')/.test(text)) tags.push('reflexive', 'reflexive-only')
         const plain = formTags.filter((tag) => tag !== 'reflexive')
         if (ignoredVerbForm(plain)) continue
         const key = verbFeatureKey(plain)
         if (!key) unmapped.push(`verb: ${[...formTags].sort().join(' ')}`)
-        else if (plain.length === formTags.length) add(key, text)
+        // Elided forms such as m'abonne can lack the reflexive tag.
+        else if (plain.length === formTags.length && !/^(?:me |te |se |nous |vous |[mts]['’])/.test(text)) add(key, text)
         else (reflexiveForms[key] ??= []).push(text)
       } else {
         if (ignoredAdjectiveForm(formTags)) continue
@@ -87,6 +92,11 @@ export function fromWiktextract(record: unknown, language: string): Conversion {
       }
     }
     if (partOfSpeech === 'verb') {
+      if (reflexiveInfinitive) {
+        const plainPresent = Object.keys(result).some(key => key.startsWith('ind.pres.'))
+        if (!plainInfinitive && !plainPresent) tags.unshift('reflexive', 'reflexive-only')
+        else tags.push('reflexive')
+      }
       // Many verbs add a reflexive table (*se chercher*) to the plain one; keep
       // its forms only where the plain table has none, as for *se fier*.
       for (const [key, values] of Object.entries(reflexiveForms)) {
