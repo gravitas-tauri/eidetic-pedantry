@@ -1,5 +1,4 @@
 import type { LinkEvent } from '../events'
-import type { Lexeme } from '../lexicon'
 import type { SavedLexeme } from '../ports/LexiconStore'
 
 export interface InflectedFormSelection {
@@ -40,9 +39,9 @@ export function question(kind: InflectedFormSelection['kind'], features: string,
 
 export const persons = ['1.sg', '2.sg', '3.sg', '1.pl', '2.pl', '3.pl'] as const
 
-export function compound(word: Lexeme, features: string, label: string, subject: string,
+export function compound(values: readonly string[] | undefined, features: string, label: string, subject: string,
   auxiliary: string | undefined): InflectedFormResult {
-  const participles = distinct(word.forms['ptcp.past'] ?? [])
+  const participles = distinct(values ?? [])
   if (!auxiliary || !participles.length) {
     return { kind: 'conjugation', features, status: 'unavailable',
       reason: auxiliary ? 'Missing past participle' : 'Auxiliary verb unclear' }

@@ -89,7 +89,7 @@ For nouns, article questions precede declension questions. Both use the followin
 | Adjective, agreement | Use the positive degree, strong, weak then mixed. Within each pattern use the case order above, then masculine, feminine, neuter singular and plural for each case. Accept complete phrases including determiners. | gut · schwach · Dativ Plural → den guten |
 | Verb, indicative | Offer present, preterite then perfect. Use recorded simple forms. For the perfect combine the sole auxiliary (*haben* or *sein*) in the present with each recorded past participle. | gehen · Perfekt · ich ___ → bin gegangen |
 
-Verb order is *ich, du, er, wir, ihr, sie*. A verb can have both plain and reflexive uses. Use the plain form where a plain use is documented, as for *machen*. For a reflexive-only verb with a known case, name the infinitive with *sich*. Place the pronoun immediately after the finite verb, before any separated particle or past participle.
+Verb order is *ich, du, er, wir, ihr, sie*. A verb can have both plain and reflexive uses. Use the plain form where a plain use is documented, as for *machen*. For a reflexive-only verb with a known case, name the infinitive with *sich*. Keep exactly one pronoun immediately after the finite verb, before any separated particle or past participle. Exclude subordinate word order. In the perfect, replace the infinitive pronoun *sich* with the pronoun for the subject.
 
 | Case | ich | du | er | wir | ihr | sie |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -135,3 +135,4 @@ For example, *aller* with *être* alone is outside French compound coverage. Mis
 | 11 | R3, R5 | *Haus* dative singular article and dative plural noun, *gut* weak dative plural | *dem*, *Häusern* and *den guten* respectively. |
 | 12 | R3, R5, R6 | First person singular perfect of *gehen* and *machen* | *bin gegangen* and *habe gemacht*. With both auxiliaries recorded for one word, only its perfect is unavailable. |
 | 13 | R5, R6 | Present, preterite and perfect of *sich erholen* with *ich* and recorded accusative | Accept only *erhole mich*, *erholte mich* and *habe mich erholt*. Unresolved reflexive use gives no bare answers. |
+| 14 | R5, R6 | *spute mich*, *mich spute* and *sich gesputet* with *ich* | Accept only *spute mich* and *habe mich gesputet* for present and perfect respectively. A pronoun-first variant alone gives no present answer. |

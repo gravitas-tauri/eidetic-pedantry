@@ -45,6 +45,11 @@ function formKey(pos: PartOfSpeech, tags: Set<string>) {
 }
 
 // Only first and second person singular distinguish the pronoun cases.
+function pronounCase(person: string, pronoun: string | undefined) {
+  if (pronoun === (person === '1' ? 'mich' : 'dich')) return 'reflexive:acc'
+  if (pronoun === (person === '1' ? 'mir' : 'dir')) return 'reflexive:dat'
+}
+
 // Match the actual finite verb so another clause cannot supply the evidence.
 function exampleCase(text: string, forms: Record<string, string[]>) {
   const match = /^(ich|du) (\p{L}+) (mich|mir|dich|dir)\b/iu.exec(text)
@@ -53,8 +58,7 @@ function exampleCase(text: string, forms: Record<string, string[]>) {
   const person = subject === 'ich' ? '1' : '2'
   if (!['pres', 'pret'].some(tense => forms['ind.' + tense + '.' + person + '.sg']
     ?.some(form => form.split(' ')[0] === finite))) return
-  if (pronoun === (person === '1' ? 'mich' : 'dich')) return 'reflexive:acc'
-  if (pronoun === (person === '1' ? 'mir' : 'dir')) return 'reflexive:dat'
+  return pronounCase(person, pronoun)
 }
 
 function reflexiveTags(senses: Record<string, unknown>[], forms: Record<string, string[]>) {
@@ -63,6 +67,14 @@ function reflexiveTags(senses: Record<string, unknown>[], forms: Record<string, 
     return ['plain-use']
   }
   const tags = ['reflexive-only']
+  for (const person of ['1', '2']) {
+    for (const tense of ['pres', 'pret']) {
+      for (const value of forms['ind.' + tense + '.' + person + '.sg'] ?? []) {
+        const evidence = pronounCase(person, value.split(' ')[1])
+        if (evidence) tags.push(evidence)
+      }
+    }
+  }
   for (const sense of senses) {
     const traits = strings(sense.tags)
     if (traits.includes('impersonal')) continue

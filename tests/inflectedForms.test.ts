@@ -254,3 +254,23 @@ it('separates elided French forms even without reflexive tags', () => {
   expect(both.tags).toEqual(['reflexive'])
   expect(both.forms['ind.pres.1.sg']).toEqual(['abonne'])
 })
+
+it('accepts one German main-clause pronoun in the recorded sputen paradigm', () => {
+  const saved = published('de:sputen:verb', 'sp-u')
+  const word = { ...saved, tags: [...saved.tags, 'reflexive-only', 'reflexive:acc'] }
+  expect(results(word)).toMatchObject([
+    'spute mich', 'sputest dich', 'sputet sich', 'sputen uns', 'sputet euch', 'sputen sich',
+    'sputete mich', 'sputetest dich', 'sputete sich', 'sputeten uns', 'sputetet euch', 'sputeten sich',
+    'habe mich gesputet', 'hast dich gesputet', 'hat sich gesputet',
+    'haben uns gesputet', 'habt euch gesputet', 'haben sich gesputet',
+  ].map(answer => ({ answers: [answer] })))
+  const subordinate = { ...word, forms: { 'ind.pres.1.sg': ['mich spute'] } }
+  expect(results(subordinate, verb('ind.pres.1.sg'))).toMatchObject([{ status: 'unavailable' }])
+})
+
+it('extracts German reflexive case from recorded finite forms', () => {
+  const saved = published('de:sputen:verb', 'sp-u')
+  const forms = saved.forms['ind.pres.1.sg']!.map(form => ({ form, tags: ['first-person', 'present', 'singular'] }))
+  const word = extracted('de', 'sputen', [{ tags: ['reflexive'] }], forms)
+  expect(word.tags).toEqual(expect.arrayContaining(['reflexive-only', 'reflexive:acc']))
+})

@@ -62,11 +62,18 @@ function reflexivePronouns(tags: string[]) {
   if (acc !== dat) return acc ? accusative : dative
 }
 
+const reflexiveWords = new Set([...accusative, ...dative])
+
 function simpleForms(values: string[], pronoun: string) {
-  const variants = distinct(values)
+  // A subject-first prompt cannot take subordinate order such as "mich spute".
+  const variants = distinct(values).filter(value => !reflexiveWords.has(value.split(' ')[0]!))
   // Separable verbs can also include the joined subordinate-clause spelling.
   const split = variants.filter(value => value.includes(' '))
-  return (split.length ? split : variants).map(value => value.replace(/^\S+/, finite => finite + ' ' + pronoun))
+  return (split.length ? split : variants).map(value => {
+    const [finite, ...rest] = value.split(' ')
+    if (rest[0] === pronoun) return value
+    return [finite, pronoun, ...rest].join(' ')
+  })
 }
 
 export function inflectedForms(word: Lexeme): InflectedFormResult[] {
@@ -76,6 +83,8 @@ export function inflectedForms(word: Lexeme): InflectedFormResult[] {
     (word.tags.includes('reflexive') && !word.tags.includes('plain-use'))
   const pronouns = reflexivePronouns(word.tags)
   const lemma = reflexive ? 'sich ' + word.lemma : word.lemma
+  const recorded = word.forms['ptcp.past']
+  const participles = pronouns ? recorded?.map(value => value.replace(/^sich(?:\s+|$)/, '')) : recorded
   const auxiliaries = new Set(word.tags.filter(tag => tag.startsWith('aux:')))
   const table = auxiliaries.size !== 1 ? undefined
     : auxiliaries.has('aux:haben') ? haben : auxiliaries.has('aux:sein') ? sein : undefined
@@ -88,7 +97,7 @@ export function inflectedForms(word: Lexeme): InflectedFormResult[] {
     if (tense === 'perf') {
       const auxiliary = table?.[i]
       const prefix = auxiliary && pronoun ? auxiliary + ' ' + pronoun : auxiliary
-      return compound(word, features, lemma + ' · Perfekt', subject, prefix)
+      return compound(participles, features, lemma + ' · Perfekt', subject, prefix)
     }
     const label = tense === 'pres' ? 'Präsens' : 'Präteritum'
     const values = pronoun ? simpleForms(word.forms[features] ?? [], pronoun) : word.forms[features]

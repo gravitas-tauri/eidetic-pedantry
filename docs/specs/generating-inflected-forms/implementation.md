@@ -43,7 +43,7 @@ Treat an absent or empty array as missing data. Deduplicate nonblank strings in 
 | Adjective | Expand compact positive forms with [adjectiveForms](../../../src/core/grammar/de/adjectives.ts), preserving explicit overrides. Read declension, case and gender/number keys such as `weak.dat.pl`. |
 | Verb | Read `ind.pres` and `ind.pret` by person and number. Combine `ptcp.past` with the local table selected by `aux:haben` or `aux:sein`. |
 
-Use the [extracted verb tags](../linking-notes-to-lexemes/implementation.md) on the saved copy. For German, `reflexive` alone gives `Reflexive use unclear`. With `plain-use`, generate plain forms. With `reflexive-only`, require one pronoun case. Insert the pronoun after the finite verb or auxiliary. For separable verbs use the split main-clause variant. No auxiliary or lexical lookup is needed.
+Use the [extracted verb tags](../linking-notes-to-lexemes/implementation.md) on the saved copy. For German, `reflexive` alone gives `Reflexive use unclear`. With `plain-use`, generate plain forms. With `reflexive-only`, require one pronoun case. Discard pronoun-first forms before choosing split variants. Keep an existing pronoun after the finite verb or insert it there. Strip a leading `sich` from participles before combining them with the auxiliary and personal pronoun. For separable verbs use the split main-clause variant. No auxiliary or lexical lookup is needed.
 
 ### Produce questions (R2, R7)
 
@@ -74,6 +74,6 @@ Run `npm test -- tests/inflectedForms.test.ts` for the [generator tests](../../.
 | 7–8 | Exercise missing pack, unsupported combination, missing or empty forms, absent and conflicting auxiliary tags, and mixed results. |
 | 11 | Check the article and noun independently against *Haus*. Compare compact *gut* with explicit adjective data. |
 | 12 | Check the shipped *gehen* entry and refreshed *machen* data and a synthetic conflicting auxiliary choice. |
-| 13 | Check every person and tense of *erholen*, ambiguous reflexive use and the existing plain *machen* questions. |
+| 13–14 | Check the recorded *sputen* paradigm and every person and tense of *erholen*, ambiguous reflexive use and the existing plain *machen* questions. |
 
 Cross-check the auxiliary table against the shipped *avoir* lexeme. Check the dependency boundary with the project's lint and type checks. UI and storage integration tests cover viewing inflected forms and saving drill cards.

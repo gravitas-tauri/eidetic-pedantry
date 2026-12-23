@@ -82,6 +82,6 @@ export function inflectedForms(word: Lexeme): InflectedFormResult[] {
   const auxiliaries = new Set(word.tags.filter(tag => tag.startsWith('aux:')))
   if (auxiliaries.size === 1 && auxiliaries.has('aux:etre')) return results
   const known = auxiliaries.size === 1 && auxiliaries.has('aux:avoir')
-  return results.concat(persons.map((person, i) => compound(word, 'ind.pc.' + person,
+  return results.concat(persons.map((person, i) => compound(word.forms['ptcp.past'], 'ind.pc.' + person,
     word.lemma + ' · passé composé', i === 0 ? 'j’' : subjects[i]!, known ? avoir[i] : undefined)))
 }
