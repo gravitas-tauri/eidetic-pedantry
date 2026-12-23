@@ -52,11 +52,15 @@ it('keeps German verb and adjective forms under distinct feature keys', () => {
 it('recognises predicative adjectives and impersonal verb forms', () => {
   expect(german.fromWiktextract({ lang_code: 'de', word: 'schön', pos: 'adj', forms: [
     { form: 'schön', tags: ['predicative'] },
+    { form: 'schöner', tags: ['comparative'] },
     { form: 'schöner', tags: ['comparative', 'predicative'] },
   ] })).toMatchObject({ kind: 'kept', unmapped: [] })
   expect(german.fromWiktextract({ lang_code: 'de', word: 'schön', pos: 'adj', forms: [
     { form: 'schönlich', tags: ['predicative'] },
   ] })).toMatchObject({ kind: 'kept', unmapped: ['adj: predicative'] })
+  expect(german.fromWiktextract({ lang_code: 'de', word: 'schön', pos: 'adj', forms: [
+    { form: 'schönlicher', tags: ['comparative', 'predicative'] },
+  ] })).toMatchObject({ kind: 'kept', unmapped: ['adj: comparative predicative'] })
 
   const hagelt = german.fromWiktextract({ lang_code: 'de', word: 'hageln', pos: 'verb', senses: [{}], forms: [
     { form: 'es hagelt', tags: ['impersonal', 'present', 'singular', 'third-person'] },
@@ -144,6 +148,31 @@ it('removes proscribed forms and keeps valid alternatives in either merge order'
   })
   if (bare.kind !== 'kept') throw new Error('Expected a German verb')
   expect(bare.lexeme.forms['ind.pret.3.sg']).toEqual(['likte'])
+})
+
+it('withholds bare proscribed past forms across records and repeated merges', () => {
+  const ban = german.fromWiktextract({ lang_code: 'de', word: 'liken', pos: 'verb', senses: [{}], forms: [
+    { form: 'likete', tags: ['past', 'singular', 'proscribed'] },
+  ] })
+  const table = german.fromWiktextract({ lang_code: 'de', word: 'liken', pos: 'verb', senses: [{}], forms: [
+    { form: 'likete', tags: ['past', 'singular', 'third-person'] },
+    { form: 'likte', tags: ['past', 'singular', 'third-person'] },
+    { form: 'likete', tags: ['present', 'singular', 'third-person'] },
+    { form: 'likete', tags: ['past', 'participle'] },
+    { form: 'likete', tags: ['past', 'plural', 'third-person'] },
+  ] })
+  if (ban.kind !== 'kept' || table.kind !== 'kept') throw new Error('Expected German verbs')
+  expect(ban.unmapped).toContain('proscribed conflict: verb: likete')
+  for (const entries of [[ban.lexeme, table.lexeme, table.lexeme], [table.lexeme, ban.lexeme, table.lexeme]]) {
+    const builder = new LexiconBuilder()
+    for (const entry of entries) builder.add(entry)
+    const [word] = builder.lexemes()
+    expect(word?.forms['ind.pret.3.sg']).toEqual(['likte'])
+    expect(word?.forms['ind.pres.3.sg']).toEqual(['likete'])
+    expect(word?.forms['ptcp.past']).toEqual(['likete'])
+    expect(word?.forms['ind.pret.3.pl']).toEqual(['likete'])
+    expect(word?.tags.some(tag => tag.startsWith('proscribed:'))).toBe(false)
+  }
 })
 
 it('replays German neuter links from backup while requiring noun genders', () => {

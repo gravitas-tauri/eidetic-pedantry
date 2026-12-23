@@ -50,7 +50,7 @@ function adjectiveKnownForms(record: Record<string, unknown>, lemma: string) {
     const form = item.form
     const features = new Set(strings(item.tags))
     if (typeof form !== 'string') continue
-    if (features.has('comparative') || features.has('superlative')) known.add(form)
+    if (!features.has('predicative') && (features.has('comparative') || features.has('superlative'))) known.add(form)
     const key = formKey('adj', features, form)
     if (key) (sourceForms[key] ??= []).push(form)
   }
@@ -189,19 +189,8 @@ export function fromWiktextract(input: unknown): Conversion {
       for (const aux of ['sein', 'haben']) if (form.split(' or ').includes(aux)) tags.add('aux:' + aux)
       continue
     }
-    if (pos === 'verb' && principal.past?.includes(form) && features.has('past')) {
-      const number = feature(features, { singular: 'sg', plural: 'pl' })
-      if (number === 'pl') {
-        for (const person of ['1', '2', '3']) {
-          const key = `ind.pret.${person}.pl`
-          if (!forms[key]?.length) forms[key] = [form]
-        }
-      } else {
-        for (const person of ['1', '3']) {
-          const key = `ind.pret.${person}.sg`
-          if (!forms[key]?.length) forms[key] = [form]
-        }
-      }
+    if (pos === 'verb' && principal.past?.includes(form) && features.has('past') &&
+        !features.has('plural') && !feature(features, persons)) {
       continue
     }
     if (pos === 'verb' && features.has('past') && !feature(features, persons) &&
@@ -223,19 +212,25 @@ export function fromWiktextract(input: unknown): Conversion {
   }
   if (pos === 'verb') {
     for (const banned of unresolvedProscribed) {
+      if ((banned.features.has('past') || banned.features.has('preterite')) && !banned.features.has('participle')) {
+        // Preserve the ban for preterite forms supplied by other records.
+        const specifiedNumber = feature(banned.features, { singular: 'sg', plural: 'pl' })
+        for (const number of specifiedNumber ? [specifiedNumber] : ['sg', 'pl']) {
+          for (const person of ['1', '2', '3']) tags.add(`proscribed:ind.pret.${person}.${number}:${banned.form}`)
+        }
+      }
       for (const [key, variants] of Object.entries(forms)) {
-        if (key.startsWith('ind.pret.') && variants.includes(banned.form)) {
+        const number = feature(banned.features, { singular: 'sg', plural: 'pl' })
+        if (key.startsWith('ind.pret.') && (!number || key.endsWith('.' + number)) && variants.includes(banned.form)) {
           tags.add(`proscribed:${key}:${banned.form}`)
         }
       }
-      if (principal.past?.includes(banned.form)) {
+      if (!banned.features.has('plural') && principal.past?.includes(banned.form)) {
         tags.add(`proscribed:ind.pret.1.sg:${banned.form}`)
         tags.add(`proscribed:ind.pret.3.sg:${banned.form}`)
       }
     }
-    const recordedPreterites = [...Object.entries(forms)]
-      .filter(([key]) => key.startsWith('ind.pret.'))
-      .flatMap(([, variants]) => variants)
+    const recordedPreterites = ['ind.pret.1.sg', 'ind.pret.3.sg'].flatMap(key => forms[key] ?? [])
     const pastConflict = recordedPreterites.some(form => !principal.past?.includes(form))
     if (principal.past && !pastConflict) {
       for (const key of ['ind.pret.1.sg', 'ind.pret.3.sg']) {
