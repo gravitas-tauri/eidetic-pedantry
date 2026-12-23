@@ -2,6 +2,16 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-23 · Unchanged builds hide skipped records · Greptile P2
+
+**Verdict — Valid.** The [updater](../../scripts/lexicon-update.ts) returned on a matching content hash before reporting unreadable lines and unmapped forms.
+
+**Evidence.** The [regression test](../../tests/lexicon-update.test.ts) rebuilt an unchanged German entry with an unsupported locative form and one malformed line in 100. The previous output omitted both warnings.
+
+**Resolution.** Report both warnings before the unchanged-content check, as specified by [R7](../specs/publishing-lexicons/behaviour.md#r7--changes-and-coverage).
+
+**Pre-PR check.** Introduce source warnings without changing the generated data. Verify the warnings, the unchanged result and the contents and paths of all published files.
+
 ## 2026-12-23 · German answers repeat pronouns · Greptile P1 on #24
 
 **Verdict — Valid.** The shipped *sputen* entry records both *spute mich* and *mich spute*, plus *sich gesputet*. With accusative evidence, inserting the pronoun unconditionally duplicates it and accepts subordinate word order.

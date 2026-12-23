@@ -89,6 +89,12 @@ export async function updateLexicon(options: UpdateOptions): Promise<UpdateResul
   const { files, split } = partitionLexemes(lexemes)
   const index = pluralFiles(lexemes, split, pack)
   const hash = contentHash(files, split, index)
+  if (read.bad.count) log(`Unreadable lines: ${number(read.bad.count)}. ${read.bad.examples.join('; ')}`)
+  if (read.unmapped.size) {
+    const top = [...read.unmapped].sort((a, b) => b[1] - a[1]).slice(0, 10)
+    log(`Inflected forms with no feature key: ${number([...read.unmapped.values()].reduce((a, b) => a + b, 0))}. Most common: ${top.map(([tags, count]) => `${tags} ×${count}`).join('; ')}`)
+  }
+
   // Date-only snapshots may already be cached with different bytes.
   if (previous?.manifest.contentHash === hash) {
     log(`No content changes. Keeping ${language} lexicon ${previous.manifest.version}.`)
@@ -112,11 +118,6 @@ export async function updateLexicon(options: UpdateOptions): Promise<UpdateResul
   log(`${name} lexicon ${version}: ${number(manifest.counts.noun)} nouns, ${number(manifest.counts.verb)} verbs, ${number(manifest.counts.adj)} adjectives in ${number(files.size)} files, ${megabytes(totalBytes)}.`)
   log(`Skipped: ${describeSkips(read.skipped, pack)}.`)
   if (split.length) log(`Split by a third letter: ${split.join(', ')}.`)
-  if (read.bad.count) log(`Unreadable lines: ${number(read.bad.count)}. ${read.bad.examples.join('; ')}`)
-  if (read.unmapped.size) {
-    const top = [...read.unmapped].sort((a, b) => b[1] - a[1]).slice(0, 10)
-    log(`Inflected forms with no feature key: ${number([...read.unmapped.values()].reduce((a, b) => a + b, 0))}. Most common: ${top.map(([tags, count]) => `${tags} ×${count}`).join('; ')}`)
-  }
   if (previous) reportChanges(previous.lexemes, lexemes, log)
   await reportCoverage(root, pack, lexemes, log)
   return { manifest, outputDirectory }

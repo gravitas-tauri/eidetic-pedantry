@@ -200,6 +200,25 @@ it('skips and lists a few unreadable lines (E2)', async () => {
   expect(lines).toContain('Unreadable lines: 3. line 998: not valid JSON; line 999: no word; line 1000: no word')
 })
 
+it('reports new source warnings even when the published content is unchanged', async () => {
+  const house = { lang_code: 'de', word: 'Haus', pos: 'noun', senses: [{ tags: ['neuter'] }] }
+  await run({ language: 'de', file: await extract('clean.gz', [house]) })
+  const before = await published()
+  lines = []
+
+  const otherLanguages = Array.from({ length: 98 }, () => noun('livre', 'm'))
+  const file = await extract('warnings.gz', [
+    { ...house, forms: [{ form: 'Hause', tags: ['locative'] }] },
+    ...otherLanguages,
+  ], ['{"lang_code":"de", x'])
+  await run({ language: 'de', file })
+
+  expect(lines).toContain('Unreadable lines: 1. line 100: not valid JSON')
+  expect(lines).toContain('Inflected forms with no feature key: 1. Most common: noun: locative ×1')
+  expect(lines).toContainEqual(expect.stringContaining('No content changes'))
+  expect(await published()).toEqual(before)
+})
+
 describe('downloading the source', () => {
   const page = '<p>The enwiktionary dump dated 2026-10-01 …</p>'
   const body = () => gzipSync(JSON.stringify(records[0]))

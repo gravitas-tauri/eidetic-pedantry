@@ -55,6 +55,8 @@ Write the manifest and files to `public/lexicon/.<lang>-new-<pid>`. Verify them 
 
 ### Reporting (R7)
 
+Report unreadable lines and unmapped forms from the current extract before the unchanged-content check. These warnings do not contribute to the **content hash**.
+
 Compare **lexemes** by ID and group additions by [**lemma**](../../glossary.md#lemma) to show replacements beside removals. Check sample CSVs against the generated **lexemes** using the same **language pack** as the app. Coverage results do not participate in the hash.
 
 ## Cost and limits

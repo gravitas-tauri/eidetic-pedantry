@@ -77,7 +77,9 @@ If the existing publication cannot be verified, comparison fails or the candidat
 
 ## R7 — Changes and coverage
 
-A new publication reports the version, counts by **part of speech**, file count, size, skipped entries and common unmapped forms. For a replacement, report the numbers added, removed and changed. List every removed ID with any new ID for the same **lemma**, and the first 50 changed IDs with the fields that changed.
+Report unreadable lines and unmapped forms on every completed build, even when the published content is unchanged. Include the most common unmapped tag combinations.
+
+A new publication reports the version, counts by **part of speech**, file count, size and skipped entries. For a replacement, report the numbers added, removed and changed. List every removed ID with any new ID for the same **lemma**, and the first 50 changed IDs with the fields that changed.
 
 Coverage runs even for unchanged content. For every sample CSV in `data/<language>-*/`, apply the [**lookup** cleaning rules](../linking-notes-to-lexemes/behaviour.md#cleaning-rules) to the target text. Count each [**row**](../../glossary.md#row) once. The header is **row** 1.
 
@@ -107,6 +109,7 @@ Coverage gaps and removals are advisory. A device [flags a removed **lexeme**](.
 | R4, R5 | At `09:15:30.000Z` correct one spelling without changing its byte length. Repeat the clock for an index-only correction, then move it back an hour for another change | Versions on that day end in `.000Z`, `.001Z`, `.002Z`. Each has a distinct hash and directory. German stays untouched |
 | R6 | One malformed line in 100, then two in 100, with valid headwords elsewhere | Skip and report the first. Reject the second build |
 | R6 | Unknown language, invalid date, interrupted download, truncated gzip, no eligible entries, corrupted baseline, invalid candidate or failed write | Each reports its cause and leaves the previous files intact |
+| R4, R6, R7 | Rebuild with one malformed line in 100 and one unmapped form that leave the output unchanged | Report both warnings and “No content changes”. Keep all published files untouched |
 | R7 | One addition and one removal with the same **lemma**, plus one changed plural | Report one of each, pair the IDs and identify the changed plural |
 | R7 | French sample of 71 [**notes**](../../glossary.md#note) including *la livre* | 57 found, including 13 with several matches. Count 11 non-words, 3 missing and 0 disagreements |
 | R7 | **Row** 43 has a feminine hint and only a masculine match | Report the disagreement on **row** 43. Publication succeeds |
