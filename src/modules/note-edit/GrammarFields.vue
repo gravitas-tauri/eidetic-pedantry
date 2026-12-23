@@ -1,8 +1,17 @@
 <script setup lang="ts">
-import type { GrammarField, NoteGrammar } from '../../core/grammar'
+import { computed } from 'vue'
+import type { Lexeme } from '../../core/lexicon'
+import { resolveGrammar, type GrammarField, type NoteGrammar } from '../../core/grammar'
 
-defineProps<{ fields: readonly GrammarField[] }>()
+const props = defineProps<{ fields: readonly GrammarField[], word?: Lexeme }>()
 const grammar = defineModel<NoteGrammar>()
+
+const resolved = computed(() => resolveGrammar(props.fields, grammar.value, props.word))
+
+function inheritedLabel(field: GrammarField) {
+  const value = resolved.value.defaults[field.key]
+  return value && field.choices[value]
+}
 
 function change(field: GrammarField, event: Event) {
   const value = (event.target as HTMLSelectElement).value
@@ -25,7 +34,9 @@ function change(field: GrammarField, event: Event) {
         :value="grammar?.[field.key] ?? ''"
         @change="change(field, $event)"
       >
-        <option value="">Not specified</option>
+        <option value="">
+          {{ inheritedLabel(field) ? inheritedLabel(field) + ' (from linked word)' : 'Not specified' }}
+        </option>
         <option
           v-for="(label, value) in field.choices"
           :key="value"
@@ -34,6 +45,11 @@ function change(field: GrammarField, event: Event) {
           {{ label }}
         </option>
       </select>
+      <span
+        v-if="resolved.conflicts.has(field.key)"
+        role="status"
+        class="warning"
+      >Check the link. The linked word gives {{ inheritedLabel(field) }}.</span>
     </label>
   </fieldset>
 </template>
@@ -44,5 +60,7 @@ function change(field: GrammarField, event: Event) {
   min-width: 0; gap: var(--space-3);
 }
 .grammar legend { padding: 0 0 var(--space-2); font-weight: 600; }
+.warning { font-weight: 400; }
+.grammar select { min-width: 0; }
 .grammar label { min-width: 0; margin: 0; }
 </style>

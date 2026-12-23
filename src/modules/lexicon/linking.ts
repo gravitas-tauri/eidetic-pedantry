@@ -22,6 +22,7 @@ export interface Word {
   decision?: LinkEvent
   check?: LexiconCheck
   linked?: Lexeme
+  grammarSource?: Lexeme
   saved?: SavedLexeme
   warning?: 'missing' | 'removed' | 'mismatch'
   available: boolean
@@ -58,10 +59,9 @@ async function readWords({ storage, store }: Linking) {
       else {
         word.linked = copy.lexeme
         word.saved = copy
+        if (input.kind === 'word' && matchesWord(copy.lexeme, pack, input)) word.grammarSource = copy.lexeme
         if (!copy.inLexicon) word.warning = 'removed'
-        else if (input.kind !== 'word' || !matchesWord(copy.lexeme, pack, input)) {
-          word.warning = 'mismatch'
-        }
+        else if (!word.grammarSource) word.warning = 'mismatch'
       }
     }
     words.push(word)

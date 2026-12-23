@@ -26,9 +26,12 @@ Read and follow the relevant [development guides](docs/development/README.md).
 | Working on language-specific rules | [Language pack guide](docs/development/adding-a-language-pack.md) |
 | Writing tests or verifying changes | [Testing guide](docs/development/testing.md) |
 | Before completing an implementation or bug fix | Verify all applicable items in the [coding checklist](docs/development/coding-checklist.md) |
+| Checking readiness for a pull request | Use [ready-for-pr](.agents/skills/ready-for-pr/SKILL.md) with a separate, fresh-context reviewer. Use `$ready-for-pr fix` only when corrections are requested. |
+| Drafting a PR title and body only | Use [write-pr-message](.agents/skills/write-pr-message/SKILL.md) directly. |
 
 ## Agent responsibilities
 
 - Prepare issue Markdown only. Never run the issue import script, including `--pull` and `--dry-run`.
-- Whenever you receive or assess a code review comment, including one pasted into chat, record it in the [review comment log](docs/development/review-comments.md) without waiting for a separate request.
+- Record only external PR review comments in the [review comment log](docs/development/review-comments.md). Log comments from human reviewers and external tools such as Greptile when received or assessed, including comments pasted into chat. Include rejected findings with reasons and update existing entries for recurring feedback.
+- Keep findings from implementation, testing, readiness checks and independent review agents out of the log. Report them in the task or readiness report.
 - Report verification commands and results, skipped checks and outstanding limitations.

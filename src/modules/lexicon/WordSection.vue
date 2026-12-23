@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { generateInflectedForms } from '../../core/grammar'
-import { languageName } from '../../core/model'
+import { generateInflectedForms, sameGrammar } from '../../core/grammar'
+import type { Lexeme } from '../../core/lexicon'
+import { languageName, type Note } from '../../core/model'
 import { describe, stateLabel, useWords, type Linking } from './linking'
 import InflectedFormsTable from './InflectedFormsTable.vue'
 import WordChoices from './WordChoices.vue'
 
-const props = defineProps<{ service: Linking, noteId: string, target: string }>()
-const emit = defineEmits<{ saving: [value: boolean] }>()
+const props = defineProps<{ service: Linking, note: Pick<Note, 'id' | 'targetText' | 'grammar'>, hideControls: boolean }>()
+const emit = defineEmits<{ saving: [value: boolean], linkedWord: [word?: Lexeme] }>()
 const { words, load, save, pending, failed, error } = useWords(props.service)
-const word = computed(() => words.value.find(item => item.note.id === props.noteId && item.note.targetText === props.target))
+const word = computed(() => words.value.find(item => item.note.id === props.note.id && item.note.targetText === props.note.targetText))
+const controlsReady = computed(() => !props.hideControls && sameGrammar(word.value?.note.grammar, props.note.grammar))
 const decision = computed(() => word.value?.decision)
 const linked = computed(() => decision.value?.type === 'noteLinked' ? decision.value.lexemeId : undefined)
 const matches = computed(() => word.value?.check?.candidates ?? [])
@@ -28,9 +30,16 @@ const forms = computed(() => {
     link: current.decision, saved: current.saved })
 })
 
+const grammarSource = computed(() => failed.value ? undefined : word.value?.grammarSource)
+watch(grammarSource, source => emit('linkedWord', source), { immediate: true })
+
 watch(linked, () => { viewing.value = false })
 
-watch(() => props.target, () => {
+watch(() => props.hideControls, hidden => {
+  if (hidden) editing.value = viewing.value = false
+})
+
+watch(() => props.note, () => {
   editing.value = false
   notice.value = error.value = ''
   void load()
@@ -83,7 +92,7 @@ async function decide(action: 'link' | 'unlink', id?: string) {
 
 <template>
   <section
-    v-if="failed || error || (word && (!word.available || word.check))"
+    v-if="failed || error || (controlsReady && word && (!word.available || word.check))"
     class="panel"
   >
     <h2
@@ -112,7 +121,7 @@ async function decide(action: 'link' | 'unlink', id?: string) {
     <p role="status">
       {{ notice }}
     </p>
-    <template v-if="word && !failed">
+    <template v-if="controlsReady && word && !failed">
       <p v-if="!word.available">
         {{ stateLabel(word) }}
       </p>

@@ -1,16 +1,18 @@
 // @vitest-environment jsdom
-import { makeCaptureInput, makeDeckEvent, makeNote, makeNoteEvents } from './fixtures'
+import 'fake-indexeddb/auto'
+import { IDBFactory } from 'fake-indexeddb'
+import { makeCaptureInput, makeDeckEvent, makeLexeme, makeNote, makeNoteEvents } from './fixtures'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createApp, nextTick, shallowRef } from 'vue'
 import StartSession from '../src/app/StartSession.vue'
-import { servicesKey } from '../src/app/providers'
+import { createServices, servicesKey, type Services } from '../src/app/providers'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createMemoryStorage } from '../src/infra/storage/memory'
 import { addNote } from '../src/modules/capture'
 import { gradeCard } from '../src/modules/study'
 
 let cleanup: (() => void) | undefined
-afterEach(() => { cleanup?.(); cleanup = undefined; vi.restoreAllMocks() })
+afterEach(() => { cleanup?.(); cleanup = undefined; vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 function setup(invalidSettings = false, configure?: (storage: ReturnType<typeof createMemoryStorage>) => void) {
   const scheduler = createFsrsScheduler()
@@ -19,13 +21,17 @@ function setup(invalidSettings = false, configure?: (storage: ReturnType<typeof 
   configure?.(storage)
   let id = 0
   const services = { scheduler, storage, clock: { now: () => '2026-01-01T12:00:00.000Z' }, ids: { generate: () => `id-${String(++id).padStart(4, '0')}` } }
+  return { services, storage, ...mountSession(services) }
+}
+
+function mountSession(services: Services) {
   const container = document.createElement('div')
   document.body.append(container)
   const app = createApp(StartSession)
   app.provide(servicesKey, shallowRef(services))
   app.mount(container)
-  cleanup = () => { app.unmount(); container.remove() }
-  return { services, storage, container, app }
+  cleanup = () => { app.unmount(); container.remove(); services.closeStorage?.() }
+  return { container, app }
 }
 
 it('announces recovered invalid defaults and allows studying', async () => {
@@ -427,7 +433,7 @@ it('blocks grading and offers a way back when the deck is missing', async () => 
   expect(await storage.readEvents()).toEqual([])
 })
 
-async function revealFirstCard(setupResult: ReturnType<typeof setup>) {
+async function revealFirstCard(setupResult: { container: HTMLElement }) {
   const { container } = setupResult
   const button = (label: string) => [...container.querySelectorAll('button')].find(item => item.textContent?.trim() === label)!
   await vi.waitFor(() => expect(button('Start session').disabled).toBe(false))
@@ -481,6 +487,50 @@ it('returns focus to the chosen grade after a save fails and clears a clock mess
   fail(new Error('disk failed'))
   await vi.waitFor(() => expect(view.container.querySelector('[role="alert"]')?.textContent?.trim()).toBe('Could not save your review. Please try again.'))
   await vi.waitFor(() => expect(document.activeElement).toBe(button('Good')))
+})
+
+it('clears a grammar override offline during Study and returns to the same reviewed card', async () => {
+  vi.stubGlobal('indexedDB', new IDBFactory())
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  const fetch = vi.fn()
+  vi.stubGlobal('fetch', fetch)
+  const services = await createServices()
+  const { storage } = services
+  const lexeme = makeLexeme({ lemma: 'maison' })
+  await storage.appendEvents([
+    makeDeckEvent(),
+    ...makeNoteEvents({ note: { targetText: 'la maison', meaning: 'house', grammar: { gender: 'm' } } }),
+    { id: 'link', type: 'noteLinked', schemaVersion: 1, noteId: 'n', lexemeId: lexeme.id,
+      timestamp: '2026-01-02T00:00:00.000Z', side: 'target', via: 'import' },
+  ])
+  await services.linking!.store.saveLexeme({ lexeme, version: '2026-01-01', inLexicon: true })
+  await gradeCard('c', 'good', { ...services, clock: { now: () => '2026-01-03T00:00:00.000Z' } })
+  services.clock = { now: () => '2026-06-01T00:00:00.000Z' }
+  const cards = await storage.readCards()
+  const events = await storage.readEvents()
+  const view = mountSession(services)
+  const button = await revealFirstCard(view)
+  button('Edit note').click()
+  const { container } = view
+  await vi.waitFor(() => expect(container.textContent).toContain('Noun (from linked word)'))
+  const [pos, gender] = container.querySelectorAll<HTMLSelectElement>('.grammar select')
+  expect(pos!.selectedOptions[0]?.textContent).toContain('Noun (from linked word)')
+  expect(gender!.value).toBe('m')
+  expect(container.textContent).toContain('Check the link')
+  for (const action of ['Change', 'Unlink', 'View inflected forms']) expect(button(action)).toBeUndefined()
+  gender!.value = ''
+  gender!.dispatchEvent(new Event('change'))
+  await nextTick()
+  expect(gender!.selectedOptions[0]?.textContent).toContain('Feminine (from linked word)')
+  expect(container.textContent).not.toContain('Check the link')
+  button('Save').click()
+  await vi.waitFor(() => expect(container.querySelector('.answer')?.textContent?.trim()).toBe('house'))
+  expect(document.activeElement).toBe(container.querySelector('.answer'))
+  expect(container.querySelector('.prompt')?.textContent?.trim()).toBe('la maison')
+  expect((await storage.readNotes())[0]).not.toHaveProperty('grammar')
+  expect((await storage.readEvents()).slice(events.length).map(event => event.type)).toEqual(['noteEdited'])
+  expect(await storage.readCards()).toEqual(cards)
+  expect(fetch).not.toHaveBeenCalled()
 })
 
 it('edits the revealed note in place and cancels without grading', async () => {
