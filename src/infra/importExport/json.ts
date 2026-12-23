@@ -4,6 +4,7 @@ import { validGrammar, validLexemeId, validLexiconVersion } from '../../core/lex
 import type { Event } from '../../core/events'
 import { BackupFormatError } from '../../core/restore'
 import type { Settings, SettingsHistory } from '../../core/storage'
+import { validDefaultCardTypes } from '../../core/model'
 
 export type JsonBackup = {
   readonly events: readonly Event[]
@@ -74,7 +75,7 @@ function record(value: unknown, path: string, kind: 'note' | 'card' | 'deck' | '
     deck: ['name', 'targetLanguageCode', 'baseLanguageCode'],
     review: ['cardId', 'timestamp', 'grade'],
   }[kind]
-  fields(value, path, [...common, ...required], kind === 'note' ? ['context', 'source', 'grammar'] : kind === 'review' ? ['elapsedTimeMs'] : [])
+  fields(value, path, [...common, ...required], kind === 'note' ? ['context', 'source', 'grammar'] : kind === 'review' ? ['elapsedTimeMs'] : kind === 'deck' ? ['cardTypes'] : [])
   text(value.id, `${path}.id`, true)
   if (value.schemaVersion !== (kind === 'review' ? 1 : 2)) fail(`${path}.schemaVersion`)
   if (kind === 'note') {
@@ -90,6 +91,7 @@ function record(value: unknown, path: string, kind: 'note' | 'card' | 'deck' | '
     text(value.name, `${path}.name`)
     text(value.targetLanguageCode, `${path}.targetLanguageCode`)
     text(value.baseLanguageCode, `${path}.baseLanguageCode`)
+    if ('cardTypes' in value && !validDefaultCardTypes(value.cardTypes)) fail(`${path}.cardTypes`)
   } else {
     text(value.cardId, `${path}.cardId`, true)
     timestamp(value.timestamp, `${path}.timestamp`)

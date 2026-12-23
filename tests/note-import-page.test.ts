@@ -51,7 +51,81 @@ it('previews valid and problem rows before saving', async () => {
   container.querySelector('button')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Added 1 notes'))
   expect(await storage.readNotes()).toHaveLength(1)
-  expect(await storage.readCards()).toHaveLength(1)
+  expect((await storage.readCards()).map(card => card.type)).toEqual(['recognition', 'production'])
+})
+
+it('chooses card types for a new named deck and retains them after a failed save', async () => {
+  const { container, storage } = await setup()
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.spyOn(storage, 'appendEvents').mockRejectedValueOnce(new Error('failed'))
+  await selectFile(container, 'fr,en\nbonjour,hello')
+  const destination = container.querySelector<HTMLSelectElement>('select[aria-label="Deck"]')!
+  destination.value = ''
+  destination.dispatchEvent(new Event('change', { bubbles: true }))
+  await nextTick()
+  await vi.waitFor(() => expect(destination.disabled).toBe(false))
+  await vi.waitFor(() => expect(container.querySelector('input[value="recognition"]')).not.toBeNull())
+  const name = container.querySelector<HTMLInputElement>('input[aria-describedby="deck-name-help"]')!
+  name.value = 'Travel'
+  name.dispatchEvent(new Event('input', { bubbles: true }))
+  const recognition = container.querySelector<HTMLInputElement>('input[value="recognition"]')!
+  const production = container.querySelector<HTMLInputElement>('input[value="production"]')!
+  expect(recognition.checked && production.checked).toBe(true)
+  recognition.click()
+  await nextTick()
+  production.click()
+  await nextTick()
+  const button = [...container.querySelectorAll('button')].find(item => item.textContent?.includes('Import 1 notes'))!
+  expect(button.disabled).toBe(true)
+  production.click()
+  await nextTick()
+  button.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('Could not import notes'))
+  expect(await storage.readNotes()).toHaveLength(0)
+  expect(container.querySelector<HTMLInputElement>('input[value="production"]')!.checked).toBe(true)
+  container.querySelector<HTMLButtonElement>('.button-primary')!.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('Added 1 notes'))
+  expect((await storage.readCards()).map(card => card.type)).toEqual(['production'])
+  expect((await storage.readLibrary()).decks.find(deck => deck.name === 'Travel')?.cardTypes).toEqual(['production'])
+})
+
+it('keeps existing deck imports recognition-only', async () => {
+  const { container, storage } = await setup()
+  await storage.appendEvents([makeDeckEvent({ cardTypes: ['production'] })])
+  await selectFile(container, 'fr,en\nbonjour,hello')
+  expect(container.querySelector('input[value="production"]')).toBeNull()
+  container.querySelector<HTMLButtonElement>('.button-primary')!.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('Added 1 notes'))
+  expect((await storage.readCards()).map(card => card.type)).toEqual(['recognition'])
+})
+
+it('persists selected card types when creating Default through import', async () => {
+  const { container, storage } = await setup()
+  await selectFile(container, 'fr,en\nbonjour,hello')
+  const recognition = container.querySelector<HTMLInputElement>('input[value="recognition"]')!
+  expect(recognition.closest('label')?.classList.contains('check-choice')).toBe(true)
+  recognition.click()
+  await nextTick()
+  container.querySelector<HTMLButtonElement>('.button-primary')!.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('Added 1 notes'))
+  expect((await storage.readCards()).map(card => card.type)).toEqual(['production'])
+  expect((await storage.readLibrary()).decks[0]?.cardTypes).toEqual(['production'])
+})
+
+it('refreshes the preview if Default is created in another window', async () => {
+  const { container, storage } = await setup()
+  await selectFile(container, 'fr,en\nbonjour,hello')
+  container.querySelector<HTMLInputElement>('input[value="recognition"]')!.click()
+  await nextTick()
+  await storage.appendEvent(makeDeckEvent({ cardTypes: ['production'] }))
+  container.querySelector<HTMLButtonElement>('.button-primary')!.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('Deck unavailable'))
+  expect(await storage.readNotes()).toHaveLength(0)
+  expect(container.querySelector('input[value="production"]')).toBeNull()
+  container.querySelector<HTMLButtonElement>('.button-primary')!.click()
+  await vi.waitFor(() => expect(container.textContent).toContain('Added 1 notes'))
+  expect((await storage.readCards()).map(card => card.type)).toEqual(['recognition'])
+  expect((await storage.readLibrary()).decks[0]?.cardTypes).toEqual(['production'])
 })
 
 it('retains the preview after a failed save and permits retry', async () => {
@@ -119,7 +193,7 @@ it('recalculates the preview if another window chooses a deck language', async (
   await storage.appendEvent(makeDeckEvent({ targetLanguageCode: 'de' }, 'outside', '2026-01-01T12:00:00.000Z'))
   await vi.waitFor(() => expect(container.querySelector('button')!.disabled).toBe(false))
   container.querySelector('button')!.click()
-  await vi.waitFor(() => expect(container.textContent).toContain('Deck languages were chosen'))
+  await vi.waitFor(() => expect(container.textContent).toContain('Deck unavailable'))
   expect(container.textContent).toContain('Target language: German')
   expect(await storage.readNotes()).toHaveLength(0)
   container.querySelector('button')!.click()
@@ -157,7 +231,7 @@ async function linkingPage(text = 'oasis,water', language = 'fr') {
   const { storage, container } = await setup({ candidates, manifest: vi.fn(), currentManifest: vi.fn(), lexeme: vi.fn() })
   await storage.appendEvent(makeDeckEvent({ targetLanguageCode: language }))
   await selectFile(container, 'target,base\n' + text)
-  const checkbox = container.querySelector<HTMLInputElement>('[type=checkbox]')!
+  const checkbox = container.querySelector<HTMLInputElement>('.link-option [type=checkbox]')!
   const save = container.querySelector('button')!
   return { checkbox, save, container, storage, candidates }
 }
@@ -258,7 +332,7 @@ it('requires a fresh opt-in after changing languages or rereading the file', asy
   expect(document.activeElement).toBe(container.querySelector('.panel select'))
   await change(1, 'fr')
   await change(2, 'de')
-  const checkbox = container.querySelector<HTMLInputElement>('[type=checkbox]')!
+  const checkbox = container.querySelector<HTMLInputElement>('.link-option [type=checkbox]')!
   checkbox.click()
   await vi.waitFor(() => expect(container.textContent).toContain('1 will be linked'))
   await change(2, 'en')
@@ -266,10 +340,10 @@ it('requires a fresh opt-in after changing languages or rereading the file', asy
   expect(container.textContent).not.toContain('will be linked')
   checkbox.click()
   await change(1, 'es')
-  expect(container.querySelector('[type=checkbox]')).toBeNull()
+  expect(container.querySelector('.link-option [type=checkbox]')).toBeNull()
   await change(1, 'fr')
-  expect(container.querySelector<HTMLInputElement>('[type=checkbox]')!.checked).toBe(false)
-  container.querySelector<HTMLInputElement>('[type=checkbox]')!.click()
+  expect(container.querySelector<HTMLInputElement>('.link-option [type=checkbox]')!.checked).toBe(false)
+  container.querySelector<HTMLInputElement>('.link-option [type=checkbox]')!.click()
   await change(0, ',')
   await vi.waitFor(() => expect(container.textContent).toContain('notes to add'))
   expect(container.textContent).not.toContain('will be linked')

@@ -38,9 +38,9 @@ flowchart TD
 3. **Person** chooses “German” and “French” respectively.
 4. **App** labels the fields “Target text (German)” and “Meaning (French)”.
 5. **Person** enters “der Lehrer” and “le professeur” and selects “Save”.
-6. **App** checks the pair and saves the default deck, its note and one recognition card together. It shows “Saved.”, clears the text fields and keeps the language labels fixed for the next note.
+6. **App** checks the pair and saves the default deck, its note and the selected recognition and production cards together. It shows “Saved.”, clears the text fields and keeps the language labels fixed for the next note.
 
-**End.** Add note stays open. The Library has 1 note with 1 card.
+**End.** Add note stays open. The Library has 1 note with 2 cards.
 
 **Paths that leave this journey.** E1 (J1.2), E2 and E5 (J1.5), E3 and E4 (J1.6), E6 (J1.2–J1.5).
 
@@ -154,7 +154,7 @@ Both roles offer the same five languages so English can also be studied. The per
 
 | # | Path | Expected |
 | --- | --- | --- |
-| 1 | J1 | Offline, reopen after saving. One German–French deck owns one note and one recognition card. Add and edit show the saved languages. |
+| 1 | J1 | Offline, reopen after saving. One German–French deck owns one note and its recognition and production cards. Add and edit show the saved languages. |
 | 2 | J2 | Only “der Lehrer” appears before reveal, then “le professeur”. No review yet. |
 | 3 | J3 | “French → German” prompts with “le professeur”, hides “der Lehrer” until reveal and leaves recognition untouched. |
 | 4 | E1 | A failed lookup offers retry and cannot create a second deck. |

@@ -1,6 +1,6 @@
 import { orderedHistoryHeads, orderingTime, LogError, normalizeLog, validTime } from '../log'
 import { validGrammar, validLexemeId } from '../lexicon'
-import { DEFAULT_DECK_ID, validPair, samePair } from '../model'
+import { DEFAULT_DECK_ID, validPair, samePair, validDefaultCardTypes } from '../model'
 import type { Card, CardRecord, Deck, Note, Review } from '../model'
 import type { Scheduler } from '../scheduler'
 
@@ -277,7 +277,7 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
       case 'deckChanged': {
         const deck = event.deck
         if (retired.has(deck.id)) throw new ReplayError('Deleted deck', 'deletedDeck', event.id)
-        if (!deck.id || deck.schemaVersion !== 2 || !validPair(deck) || 'languageCode' in deck) {
+        if (!deck.id || deck.schemaVersion !== 2 || !validPair(deck) || 'languageCode' in deck || ('cardTypes' in deck && !validDefaultCardTypes(deck.cardTypes))) {
           throw new ReplayError('Invalid deck languages', 'invalidDeck', event.id)
         }
         const previous = decks.get(deck.id)

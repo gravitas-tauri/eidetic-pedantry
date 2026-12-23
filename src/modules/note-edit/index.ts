@@ -4,7 +4,7 @@ import { parseNoteTags } from '../../core/model/noteTags'
 import { samePair, type Note } from '../../core/model'
 import type { Clock } from '../../core/ports/Clock'
 import type { IdGenerator } from '../../core/ports/IdGenerator'
-import type { Storage } from '../../core/storage'
+import type { NoteCardChoice, Storage } from '../../core/storage'
 
 export interface NoteEditServices {
   linking?: Linking
@@ -40,6 +40,7 @@ function snapshot(note: Note): NoteSnapshot {
 /** Load an independent, immutable baseline, or null when the note is missing. */
 export async function loadNote(noteId: string, services: NoteEditServices) {
   const { notes, decks, cards } = await services.storage.readLibrary()
+  const settings = await services.storage.readSettings()
   const note = notes.find(item => item.id === noteId)
   if (!note) return null
   const deck = decks.find(item => item.id === note.deckId)
@@ -48,11 +49,15 @@ export async function loadNote(noteId: string, services: NoteEditServices) {
     deck,
     destinations: deck ? decks.filter(item => samePair(item, deck)) : [],
     cardCount: cards.filter(card => card.noteId === noteId).length,
+    choices: (['recognition', 'production'] as const).map(type => {
+      const matches = cards.filter(card => card.noteId === noteId && card.type === type)
+      return { type, cards: matches.map(card => ({ id: card.id, visibility: settings[`cardVisibility:${card.id}`] })), enabled: matches.some(card => settings[`cardVisibility:${card.id}`] !== 'suspended') }
+    }),
   }
 }
 
 /** Save supported fields against the baseline and return the new baseline. */
-export async function saveNote(original: NoteSnapshot, input: NoteEditInput, services: NoteEditServices, language = ''): Promise<NoteSnapshot> {
+export async function saveNote(original: NoteSnapshot, input: NoteEditInput, services: NoteEditServices, language = '', choices?: NoteCardChoice[]): Promise<NoteSnapshot> {
   const { targetText, grammar } = targetContent(language, input.targetText, 'grammar' in input ? input.grammar : original.grammar)
   const meaning = input.meaning.trim()
   if (!targetText || !meaning) throw new Error('Target text and meaning are required')
@@ -75,9 +80,15 @@ export async function saveNote(original: NoteSnapshot, input: NoteEditInput, ser
       edited.tags.every((tag, index) => tag === original.tags[index]) &&
       sameGrammar(grammar, original.grammar) && targetText === original.targetText && meaning === original.meaning &&
       (context ? context === original.context : !Object.prototype.hasOwnProperty.call(original, 'context')) &&
-      (source ? source === original.source : !Object.prototype.hasOwnProperty.call(original, 'source'))) return original
+      (source ? source === original.source : !Object.prototype.hasOwnProperty.call(original, 'source')) && !choices) return original
 
-  await services.storage.appendNoteEdit(expected, edited, services.ids.generate(), services.clock.now())
+  if (choices) {
+    for (const choice of choices) if (choice.enabled && !choice.cards.length) {
+      choice.newCardId = services.ids.generate()
+      choice.eventId = services.ids.generate()
+    }
+    await services.storage.appendNoteCardEdit(expected, edited, services.ids.generate(), services.clock.now(), choices)
+  } else await services.storage.appendNoteEdit(expected, edited, services.ids.generate(), services.clock.now())
   return snapshot(edited)
 }
 

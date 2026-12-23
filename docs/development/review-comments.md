@@ -2,6 +2,22 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-23 · Deck changes lack page tests · Review P2 on #38
+
+**Verdict — Valid.** The Add page test covers initial defaults, not selection changes or stale-default recovery.
+
+**Resolution.** Exercise switching between decks with different defaults and a stale save that preserves the draft and choices for deliberate retry.
+
+**Pre-PR check.** Run `npm test -- tests/capture-page.test.ts` and check the saved card types and absence of writes on the stale attempt.
+
+## 2026-12-23 · Card defaults layout · User feedback on #38
+
+**Verdict — Valid.** The screenshot shows oversized checkboxes separated from their labels; the card-type controls inherit full-width text-input and grid-label styles.
+
+**Resolution.** Use compact aligned checkbox rows with a full-height label for deck defaults and the same choices in Add and Edit.
+
+**Pre-PR check.** Check the three forms on desktop and mobile, including keyboard focus and checkbox activation; run the deck, capture and note-edit page tests.
+
 ## 2026-12-23 · Starting form interrupts noun · User feedback on #40
 
 **Verdict — Valid.** The nominative cell displays “die Starting form: Umgebung”, inserting the label between the article and noun.

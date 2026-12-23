@@ -18,6 +18,13 @@ const events: Event[] = [
 const settings: Settings = { theme: 'dark', nested: { array: [1, false, null, { custom: '✓' }] } }
 
 describe('JSON backup', () => {
+  it('round-trips deck card defaults and card visibility', () => {
+    const deckEvents: Event[] = [{ ...base, id: 'deck', type: 'deckChanged', deck: { id: 'default', schemaVersion: 2, name: 'Default', baseLanguageCode: 'en', targetLanguageCode: 'fr', cardTypes: ['recognition', 'production'] } }]
+    const visibility = { 'cardVisibility:production-card': 'suspended' }
+    const backup = readJsonBackup(writeJsonBackup(deckEvents, visibility))
+    expect(backup.events).toEqual(deckEvents)
+    expect(backup.settings).toEqual(visibility)
+  })
   it('round-trips every event kind, history order and arbitrary settings', () => {
     const original = structuredClone({ events, settings })
     const decoded = readJsonBackup(writeJsonBackup(events, settings))

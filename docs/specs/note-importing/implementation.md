@@ -42,12 +42,12 @@ The existing notes come from one `Storage.readLibrary()` call when the file is r
 
 `addNotes(inputs, services)` in `capture` saves a batch; `addNote` calls it with one input so that there is one event-building path:
 
-1. Build the provisional deck for Default, the selected ID or a fresh ID with the trimmed name and each note and recognition card in file order. Assign sorted event IDs and copy grammar and tags from planned rows.
+1. Build the provisional deck for Default, the selected ID or a fresh ID with the trimmed name. New decks store the selected defaults and each imported note gets those card types; existing-deck imports create recognition cards. Assign sorted event IDs and copy grammar and tags from planned rows.
 2. For J2, map results to the assigned note IDs. Emit `noteLinked` with `side: 'target'` and `via: 'import'` after each corresponding note and card. Collect saved lexemes by ID and versioned checks for every looked-up word so offline changes and confirmation work without another lookup.
 3. Call `appendEvents` once with the expected pair. The adapter replays the stored log under its write lock, checks the selected ID and pair, rejects missing existing decks and validates named creation with the deck command rules (J1, E3).
 4. Set a common timestamp later than the log maximum as needed. Validate by replaying the combined log before committing. Replay derives initial schedules. Commit events, saved lexemes and checks together in IndexedDB. Stage all three before publishing in memory. Preserve newer saved lexemes and roll back all writes on error.
 
-For N notes and L links the batch adds 2N + L events (and one for a new deck). Later reads replay them; see the [scheduling spec](../scheduling/implementation.md) on replay cost.
+For N notes, C cards and L links the batch adds N + C + L events (and one for a new deck). Later reads replay them; see the [scheduling spec](../scheduling/implementation.md) on replay cost.
 
 ## The page
 

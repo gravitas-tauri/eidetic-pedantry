@@ -6,6 +6,7 @@ import { StaleNoteError } from '../src/core/storage'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createIndexedDbStorage } from '../src/infra/storage/indexeddb'
 import { createMemoryStorage } from '../src/infra/storage/memory'
+import { addNote } from '../src/modules/capture'
 
 const initialDeck = makeDeckEvent()
 const scheduler = createFsrsScheduler()
@@ -94,6 +95,43 @@ describe.each(['memory', 'indexeddb'] as const)('%s note edit storage', kind => 
       expect(await first.readCards()).toEqual([{ ...card.card, schedulingState: scheduler.initialState(card.timestamp) }])
     } finally { close() }
   })
+
+  it('creates, suspends and resumes the same card and rejects stale choices', async () => {
+    const { first, second, close } = await setup()
+    try {
+      await first.appendEvents([initialDeck, added])
+      const create = [{ type: 'production' as const, cards: [], enabled: true, newCardId: 'production', eventId: 'card-event' }]
+      const results = await Promise.allSettled([
+        first.appendNoteCardEdit(note, note, 'edit-one', time, create),
+        second.appendNoteCardEdit(note, { ...note, meaning: 'stale' }, 'edit-two', time, create),
+      ])
+      expect(results.map(result => result.status)).toEqual(['fulfilled', 'rejected'])
+      expect(results[1]).toMatchObject({ reason: expect.any(StaleNoteError) })
+      const original = (await first.readCards())[0]!
+      await first.appendNoteCardEdit(note, note, 'disable', time, [{ type: 'production', cards: [{ id: 'production', visibility: undefined }], enabled: false }])
+      expect((await first.readSettings())['cardVisibility:production']).toBe('suspended')
+      const before = await first.readEvents()
+      await expect(second.appendNoteCardEdit(note, { ...note, meaning: 'wrong' }, 'stale', time, [{ type: 'production', cards: [{ id: 'production', visibility: undefined }], enabled: false }])).rejects.toBeInstanceOf(StaleNoteError)
+      expect(await first.readEvents()).toEqual(before)
+      await first.appendNoteCardEdit(note, note, 'resume', time, [{ type: 'production', cards: [{ id: 'production', visibility: 'suspended' }], enabled: true }])
+      expect(await first.readCards()).toEqual([original])
+      expect((await first.readSettings())['cardVisibility:production']).toBe('active')
+    } finally { close() }
+  })
+
+  it('rejects capture against stale deck defaults without writing', async () => {
+    const { first, second, close } = await setup()
+    try {
+      await first.appendEvent(initialDeck)
+      const deck = (await first.readLibrary()).decks[0]!
+      await second.appendDeckChange({ kind: 'defaults', expected: deck, cardTypes: ['recognition', 'production'] }, 'defaults', time)
+      const before = await first.readEvents()
+      let id = 0
+      const services = { storage: first, scheduler, clock: { now: () => time }, ids: { generate: () => `capture-${++id}` } }
+      await expect(addNote({ targetLanguageCode: deck.targetLanguageCode, baseLanguageCode: deck.baseLanguageCode, targetText: 'bonjour', meaning: 'hello', context: '', source: '' }, services, deck)).rejects.toThrow()
+      expect(await first.readEvents()).toEqual(before)
+    } finally { close() }
+  })
 })
 
 it('aborts an IndexedDB note edit when the write fails', async () => {
@@ -105,5 +143,21 @@ it('aborts an IndexedDB note edit when the write fails', async () => {
       await expect(storage.appendNoteEdit(note, { ...note, targetText: 'changed' }, 'edit', time)).rejects.toThrow('write failed')
     } finally { spy.mockRestore() }
     expect(await storage.readEvents()).toEqual([initialDeck, added])
+  } finally { storage.close() }
+})
+
+it('rolls back note and visibility when an IndexedDB settings write fails', async () => {
+  const storage = await createIndexedDbStorage(scheduler, 'note-card-edit-write-failure')
+  try {
+    const card: Event = { id: 'card', schemaVersion: 1, timestamp: time, type: 'cardAdded', card: makeCard() }
+    await storage.appendEvents([initialDeck, added, card])
+    const before = await storage.readEvents()
+    const settings = await storage.readSettings()
+    const spy = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => { throw new Error('write failed') })
+    try {
+      await expect(storage.appendNoteCardEdit(note, { ...note, meaning: 'changed' }, 'edit', time, [{ type: 'recognition', cards: [{ id: card.card.id, visibility: undefined }], enabled: false }])).rejects.toThrow('write failed')
+    } finally { spy.mockRestore() }
+    expect(await storage.readEvents()).toEqual(before)
+    expect(await storage.readSettings()).toEqual(settings)
   } finally { storage.close() }
 })

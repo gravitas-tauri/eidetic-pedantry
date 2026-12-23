@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { languagePack, sameGrammar } from '../../core/grammar'
 import GrammarFields from './GrammarFields.vue'
 import { languageName, type Deck } from '../../core/model'
 import { reportError } from '../../shared/reportError'
-import { StaleDeckError, StaleNoteError } from '../../core/storage'
+import { StaleDeckError, StaleNoteError, type NoteCardChoice } from '../../core/storage'
 import { WordSection } from '../lexicon'
 import { loadNote, saveNote } from './index'
 import DeleteNoteDialog from './DeleteNoteDialog.vue'
@@ -19,6 +19,8 @@ const router = useRouter()
 const deck = ref<Deck>()
 const destinations = ref<Deck[]>([])
 const baseline = ref<NoteSnapshot | null>(null)
+const choices = ref<NoteCardChoice[]>([])
+const choiceBaseline = shallowRef<NoteCardChoice[]>([])
 const draft = reactive<NoteEditInput>({ targetText: '', meaning: '', context: '', source: '' })
 const loading = ref(false)
 const linking = ref(false)
@@ -37,7 +39,8 @@ const pack = computed(() => languagePack(deck.value?.targetLanguageCode ?? ''))
 const wordChanged = computed(() => draft.targetText !== baseline.value?.targetText || !sameGrammar(draft.grammar, baseline.value?.grammar))
 const dirty = computed(() => !!baseline.value && (
   draft.deckId !== baseline.value.deckId || draft.tagText !== baseline.value.tags.join('\n') ||
-  wordChanged.value || draft.meaning !== baseline.value.meaning || draft.context !== (baseline.value.context ?? '') || draft.source !== (baseline.value.source ?? '')))
+  wordChanged.value || draft.meaning !== baseline.value.meaning || draft.context !== (baseline.value.context ?? '') || draft.source !== (baseline.value.source ?? '') ||
+  choices.value.some((choice, index) => choice.enabled !== choiceBaseline.value[index]?.enabled)))
 const targetInvalid = computed(() => attempted.value && !draft.targetText.trim())
 const meaningInvalid = computed(() => attempted.value && !draft.meaning.trim())
 
@@ -66,6 +69,8 @@ async function load(reload = false) {
     deck.value = result.deck
     destinations.value = result.destinations
     cardCount.value = result.cardCount
+    choices.value = structuredClone(result.choices)
+    choiceBaseline.value = structuredClone(result.choices)
     setBaseline(result.note)
     missing.value = false
     conflict.value = false
@@ -87,7 +92,18 @@ async function save() {
   error.value = null
   saved.value = false
   try {
-    setBaseline(await saveNote(baseline.value, { ...draft }, props.services, deck.value?.targetLanguageCode))
+    const changedChoices = choices.value.some((choice, index) => choice.enabled !== choiceBaseline.value[index]?.enabled)
+    const changes: NoteCardChoice[] | undefined = changedChoices ? choices.value.flatMap((choice, index) => choice.enabled === choiceBaseline.value[index]!.enabled ? [] : [{ type: choice.type, cards: choiceBaseline.value[index]!.cards.map(card => ({ id: card.id, visibility: card.visibility })), enabled: choice.enabled }]) : undefined
+    setBaseline(await saveNote(baseline.value, { ...draft }, props.services, deck.value?.targetLanguageCode, changes))
+    if (changes) {
+      for (const choice of changes) {
+        if (choice.newCardId) choice.cards = [{ id: choice.newCardId, visibility: undefined }]
+        else choice.cards = choice.cards.map(card => ({ ...card, visibility: choice.enabled ? card.visibility === 'suspended' ? 'active' : card.visibility : 'suspended' }))
+      }
+      cardCount.value += changes.filter(choice => choice.newCardId).length
+      choiceBaseline.value = choiceBaseline.value.map(choice => changes.find(change => change.type === choice.type) ?? choice)
+      choices.value = choiceBaseline.value.map(choice => ({ ...choice, cards: choice.cards.map(card => ({ ...card })) }))
+    }
     saved.value = true
     if (props.sessionNoteId) {
       // The editor can see decks created after the session started.
@@ -273,6 +289,20 @@ watch(() => props.sessionNoteId ?? route.params.noteId, () => {
           type="text"
         ></label>
         <label>Note tags (one per line, optional) <textarea v-model="draft.tagText" /></label>
+        <fieldset>
+          <legend>Card types</legend>
+          <label
+            v-for="choice in choices"
+            :key="choice.type"
+            class="check-choice"
+          >
+            <input
+              v-model="choice.enabled"
+              type="checkbox"
+            >
+            {{ choice.type === 'recognition' ? 'Recognition' : 'Production' }}
+          </label>
+        </fieldset>
         <GrammarFields
           v-if="pack"
           v-model="draft.grammar"
