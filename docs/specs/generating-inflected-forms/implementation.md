@@ -32,7 +32,7 @@ The [French](../../../src/core/grammar/fr/inflectedForms.ts) and [German](../../
 | Noun | Read gender, `plural-only` and `forms.pl`. Keep article choice separate from the plural lookup. |
 | Adjective | Map `f.sg`, `m.pl`, `f.pl`. Include `pl` for both plural selections. |
 | Present indicative | Read `ind.pres.<person>.<number>` with persons 1–3 and numbers `sg`, `pl`. Keep subject text separate from answer text. |
-| Reflexive | Branch on `reflexive-only` before `reflexive`. Apply elision to the next spoken word. Share the French elision decision between articles and pronouns, with an explicit unknown result. |
+| Reflexive | Branch on `reflexive-only` before `reflexive`. Exclude pronoun-bearing variants from plain prompts. For each `reflexive` variant, check for the expected pronoun followed by a space or its elided spelling with a straight or curly apostrophe. Apply elision only when adding a pronoun. Share the French elision decision between articles and pronouns, with an explicit unknown result. |
 | Passé composé | Inspect the complete set of `aux:avoir` and `aux:etre` tags. Combine the pack's six auxiliary forms with `ptcp.past`. No second lexeme read. |
 
 Treat an absent or empty array as missing data. Deduplicate nonblank strings in source order. Keep the saved arrays immutable. Use explicit pack order for questions, independent of object property order and locale.
@@ -42,6 +42,8 @@ Treat an absent or empty array as missing data. Deduplicate nonblank strings in 
 | Noun | Use `def.<case>.<number>` for article selections. Read noun forms from `<case>.<number>` except nominative plural (`pl`). |
 | Adjective | Expand compact positive forms with [adjectiveForms](../../../src/core/grammar/de/adjectives.ts), preserving explicit overrides. Read declension, case and gender/number keys such as `weak.dat.pl`. |
 | Verb | Read `ind.pres` and `ind.pret` by person and number. Combine `ptcp.past` with the local table selected by `aux:haben` or `aux:sein`. |
+
+Use the [extracted verb tags](../linking-notes-to-lexemes/implementation.md) on the saved copy. For German, `reflexive` alone gives `Reflexive use unclear`. With `plain-use`, generate plain forms. With `reflexive-only`, require one pronoun case. Insert the pronoun after the finite verb or auxiliary. For separable verbs use the split main-clause variant. No auxiliary or lexical lookup is needed.
 
 ### Produce questions (R2, R7)
 
@@ -66,11 +68,12 @@ Run `npm test -- tests/inflectedForms.test.ts` for the [generator tests](../../.
 | Examples | Checks |
 | --- | --- |
 | 1–2 | Assert the exact compound components and all six prompts and answers. Reverse and duplicate selections. Freeze inputs and run twice. |
-| 3–4, 9 | Cover alternative and invariant plurals, plural-only nouns, both genders, shared adjective plurals, elision, unknown initial sound and both reflexive tags. |
+| 3–4, 4a, 9 | Cover alternative and invariant plurals, plural-only nouns, both genders, shared adjective plurals, elision, unknown initial sound and both reflexive tags. |
 | 5, 10 | Compare structured identities across equal spellings, a lexicon refresh and a removed lexeme. Verify an empty selection and no input mutation. |
 | 6 | Exercise missing link, changed ID, wrong language and absent saved copy. |
 | 7–8 | Exercise missing pack, unsupported combination, missing or empty forms, absent and conflicting auxiliary tags, and mixed results. |
 | 11 | Check the article and noun independently against *Haus*. Compare compact *gut* with explicit adjective data. |
-| 12 | Check the shipped *gehen* and *machen* entries and a synthetic conflicting auxiliary choice. |
+| 12 | Check the shipped *gehen* entry and refreshed *machen* data and a synthetic conflicting auxiliary choice. |
+| 13 | Check every person and tense of *erholen*, ambiguous reflexive use and the existing plain *machen* questions. |
 
 Cross-check the auxiliary table against the shipped *avoir* lexeme. Check the dependency boundary with the project's lint and type checks. UI and storage integration tests cover viewing inflected forms and saving drill cards.

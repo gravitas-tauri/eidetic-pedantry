@@ -26,7 +26,13 @@ const subjects = ['je', 'tu', 'il', 'nous', 'vous', 'ils']
 const pronouns = ['me', 'te', 'se', 'nous', 'vous', 'se']
 const avoir = ['ai', 'as', 'a', 'avons', 'avez', 'ont']
 
+function hasPronoun(pronoun: string, text: string) {
+  return text.startsWith(pronoun + ' ') || (pronoun.endsWith('e') &&
+    (text.startsWith(pronoun[0] + '’') || text.startsWith(pronoun[0] + "'")))
+}
+
 function attach(pronoun: string, text: string) {
+  if (hasPronoun(pronoun, text)) return text
   if (pronoun.endsWith('e')) {
     const vowel = elides(text)
     if (vowel === undefined) return
@@ -45,6 +51,8 @@ function present(word: Lexeme, reflexive: boolean, only: boolean): InflectedForm
     const answers: string[] = []
     const subjectsUsed = new Set<string>()
     for (const value of distinct(word.forms[key] ?? [])) {
+      // Older saved copies can contain both tables under the same key.
+      if (!reflexive && hasPronoun(pronouns[i]!, value)) continue
       const answer = reflexive && !only ? attach(pronouns[i]!, value) : value
       if (!answer) return unclear
       const vowel = i === 0 && elides(answer)

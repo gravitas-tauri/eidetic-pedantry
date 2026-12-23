@@ -54,5 +54,13 @@ export function mergeLexemes(a: Lexeme, b: Lexeme): Lexeme {
       for (const value of values) if (!target.includes(value)) target.push(value)
     }
   }
-  return { ...a, forms, tags: [...new Set([...a.tags, ...b.tags])] }
+  const tags = new Set([...a.tags, ...b.tags])
+  // Exclusive use must hold for every entry sharing the lexeme ID.
+  if (tags.has('reflexive-only') && !(a.tags.includes('reflexive-only') && b.tags.includes('reflexive-only'))) {
+    tags.delete('reflexive-only')
+    tags.delete('reflexive:acc')
+    tags.delete('reflexive:dat')
+    tags.add('plain-use')
+  }
+  return { ...a, forms, tags: [...tags] }
 }

@@ -2,6 +2,30 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-23 · Void function return value is used · WebStorm warning on #24
+
+**Verdict — False positive.** The helper in `tests/inflectedForms.test.ts` throws or returns an array. The adjective test used that array's `slice(1)` result.
+
+**Resolution.** Declare the helper's return type and assert all three agreement selections explicitly.
+
+**Pre-PR check.** Run `npm test -- tests/inflectedForms.test.ts` and check the adjective assertion in WebStorm.
+
+## 2026-12-22 · German answers omit required pronouns · Greptile P1 on #24
+
+**Verdict — Valid.** The German builder merges sense tags. Both *erholen* and *machen* carry `reflexive`, but only *machen* has a plain use in the source. Reading the bare paradigm for *erholen* yields incomplete answers in all three tenses.
+
+**Resolution.** Extract mixed use and obligatory reflexive use from German senses. Retain the case from tags or a matching example. Withhold ambiguous answers until better evidence is available. Include the pronoun after the finite verb and before the participle. Keep plain questions for verbs with a documented plain use.
+
+**Pre-PR check.** Run `npm test -- tests/inflectedForms.test.ts`. Check *erholen* with extracted usage across all persons and tenses and retain the plain *machen* assertions.
+
+## 2026-12-22 · French answers repeat the pronoun · Greptile P1 on #24
+
+**Verdict — Valid.** The shipped *souvenir*, *repentir* and *fier* entries carry `reflexive` without `reflexive-only`. Their present forms already include the pronoun. Checking the tag alone turns *me souviens* into *me me souviens*. The previous *fier* assertion inspected the first plain result.
+
+**Resolution.** Recognise tagged and elided reflexive infinitives during extraction. Check each recorded answer for the expected full or elided pronoun before adding it. Preserve the recorded spelling.
+
+**Pre-PR check.** Run `npm test -- tests/inflectedForms.test.ts`. Select the reflexive present explicitly for all six persons of *souvenir* and *repentir*, and check plain and already elided inputs.
+
 ## 2026-12-22 · Ticket references in current specs · User feedback on #24
 
 **Verdict — Valid.** Maintaining issue lists can change a spec without changing its behaviour. The issue and PR guides did not require links to governing specs.

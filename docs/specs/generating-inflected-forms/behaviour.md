@@ -61,8 +61,8 @@ The table gives the group order for each part of speech.
 | Noun, singular definite article | Before a consonant use *le* for masculine, *la* for feminine and accept both for a noun of both genders. Before a known vowel sound use *l’*, which gives no gender cue. | ___ chat → le |
 | Noun, plural | Accept every recorded plural, including one identical to the lemma. A plural-only noun allows neither of these noun drills. | travail · pluriel → travaux, travails |
 | Adjective, agreement | Starting from masculine singular, offer feminine singular, masculine plural and feminine plural in that order. Include shared plurals after any gender-specific plurals. | heureux · féminin pluriel → heureuses |
-| Verb, present indicative | Use the recorded form for each person and number. | avoir · présent de l’indicatif · nous ___ → avons |
-| Verb, reflexive present indicative | For a verb with both uses, add the reflexive pronoun to the plain form. For reflexive-only verbs offer only this group and keep the recorded pronoun exactly once. | se laver · présent de l’indicatif · nous ___ → nous lavons |
+| Verb, present indicative | Use the recorded plain form for each person and number. A recorded form with a reflexive pronoun belongs only to the reflexive question. | avoir · présent de l’indicatif · nous ___ → avons |
+| Verb, reflexive present indicative | Keep the expected pronoun when the recorded form already includes it, even in elided form. Add it to plain forms. Reflexive-only verbs offer only this group. | se laver · présent de l’indicatif · nous ___ → nous lavons |
 | Verb, passé composé | Combine the corresponding present form of *avoir* with each past participle for plain use with *avoir* as the sole auxiliary. | manger · passé composé · j’___ → ai mangé |
 
 Verb order is *je, tu, il, nous, vous, ils*. The corresponding reflexive pronouns are *me, te, se, nous, vous, se*. A reflexive question names the reflexive infinitive. The subject belongs to the prompt and the reflexive pronoun to the answer, as in *je* + *m’aime*.
@@ -89,7 +89,14 @@ For nouns, article questions precede declension questions. Both use the followin
 | Adjective, agreement | Use the positive degree, strong, weak then mixed. Within each pattern use the case order above, then masculine, feminine, neuter singular and plural for each case. Accept complete phrases including determiners. | gut · schwach · Dativ Plural → den guten |
 | Verb, indicative | Offer present, preterite then perfect. Use recorded simple forms. For the perfect combine the sole auxiliary (*haben* or *sein*) in the present with each recorded past participle. | gehen · Perfekt · ich ___ → bin gegangen |
 
-Verb order is *ich, du, er, wir, ihr, sie*. Comparisons, other tenses and separate reflexive drills are unsupported.
+Verb order is *ich, du, er, wir, ihr, sie*. A verb can have both plain and reflexive uses. Use the plain form where a plain use is documented, as for *machen*. For a reflexive-only verb with a known case, name the infinitive with *sich*. Place the pronoun immediately after the finite verb, before any separated particle or past participle.
+
+| Case | ich | du | er | wir | ihr | sie |
+| --- | --- | --- | --- | --- | --- | --- |
+| Accusative | mich | dich | sich | uns | euch | sich |
+| Dative | mir | dir | sich | uns | euch | sich |
+
+For example, *ich erhole mich* establishes the accusative for *sich erholen*. The other tenses give *ich erholte mich* and *ich habe mich erholt*. A saved entry that records only the possibility of reflexive use cannot establish whether a bare answer is valid. Leave its questions unavailable until a refresh supplies that evidence. Missing or conflicting pronoun case for a required reflexive also leaves the question unavailable. Comparisons, other tenses and separate reflexive drills are unsupported.
 
 ## R6 — What happens when evidence is incomplete?
 
@@ -118,6 +125,7 @@ For example, *aller* with *être* alone is outside French compound coverage. Mis
 | 2 | R2, R4, R7 | All six present selections for *avoir* in reverse order, *nous* twice | Six answers in order — *ai, as, a, avons, avez, ont*. Choosing none gives zero. |
 | 3 | R2, R4 | *travail* plural, *chat* article, *heureux* feminine plural | One plural question accepts *travaux* and *travails*. The article is *le* and the adjective is *heureuses*. |
 | 4 | R4 | Reflexive *laver* with *nous*, *aimer* with *je*, reflexive-only *fier* with *je* | Answers *nous lavons*, *m’aime*, *me fie*. |
+| 4a | R4 | Reflexive present with *je*, recorded as *me souviens* and *me repens* | Answers remain *me souviens* and *me repens*. |
 | 5 | R2, R5 | First and third person plural present of *machen*, then refresh one answer | Two distinct selections initially accept *machen*. Both identities survive the refresh. |
 | 6 | R1, R6 | Unlink, switch lexemes, change target language or lose the saved copy | Linked word unavailable. No questions or automatic relinking. |
 | 7 | R4, R6 | No language pack, or *aller* with *être* alone | No questions without a pack. For *aller*, *vais* remains available and the compound is unsupported. |
@@ -126,3 +134,4 @@ For example, *aller* with *être* alone is outside French compound coverage. Mis
 | 10 | R1, R7 | The saved lexeme is marked as removed but still linked | Same results as before removal. No change to stored data. |
 | 11 | R3, R5 | *Haus* dative singular article and dative plural noun, *gut* weak dative plural | *dem*, *Häusern* and *den guten* respectively. |
 | 12 | R3, R5, R6 | First person singular perfect of *gehen* and *machen* | *bin gegangen* and *habe gemacht*. With both auxiliaries recorded for one word, only its perfect is unavailable. |
+| 13 | R5, R6 | Present, preterite and perfect of *sich erholen* with *ich* and recorded accusative | Accept only *erhole mich*, *erholte mich* and *habe mich erholt*. Unresolved reflexive use gives no bare answers. |

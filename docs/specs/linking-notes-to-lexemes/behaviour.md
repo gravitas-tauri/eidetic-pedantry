@@ -361,7 +361,8 @@ The sample's 57 matches in J1 include the 13 with several candidates. The previe
 - **Several forms per feature are allowed,** such as two plurals.
 - **Compound tenses are left out.** [Language packs](../generating-inflected-forms/behaviour.md) build them from the auxiliary and the participle.
 - **Also left out:** proper nouns, phrases and other parts of speech.
-- **A reflexive verb is one lexeme.** *se perdre* is the lexeme *perdre*, tagged reflexive. A reflexive-only verb such as *se fier* or *s'évanouir* keeps its forms with the pronoun, as Wiktionary gives them (*me fie*, *nous fions*, *fions-nous*). Other verbs keep their plain forms only (*cherche*, not *me cherche*). Drills build the reflexive forms.
+- **A reflexive verb is one lexeme.** Distinguish required reflexive use from a verb that also has a plain use. A French reflexive-only verb such as *se fier* keeps its recorded pronouns (*me fie*, *nous fions*). For a verb with both uses, keep the plain forms (*cherche*) and build the reflexive forms for practice.
+- **German reflexive pronouns** depend on case. Keep evidence of plain use and, for reflexive-only verbs, the pronoun case where the source establishes it. Keep the grammatical information without storing example sentences. See [German selections](../generating-inflected-forms/behaviour.md#r5--german-selections).
 - **A past participle that Wiktionary lists as its own verb,** such as *dit* or *accusé*, is left out. It belongs to its verb (*dire*, *accuser*).
 
 ### Cleaning rules

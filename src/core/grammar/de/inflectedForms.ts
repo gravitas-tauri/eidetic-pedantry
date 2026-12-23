@@ -1,5 +1,5 @@
 import type { Lexeme } from '../../lexicon'
-import { compound, persons, question, type InflectedFormResult } from '../inflectedForms'
+import { compound, distinct, persons, question, type InflectedFormResult } from '../inflectedForms'
 import { adjectiveForms } from './adjectives'
 
 const cases = [
@@ -52,19 +52,46 @@ const subjects = ['ich', 'du', 'er', 'wir', 'ihr', 'sie']
 const haben = ['habe', 'hast', 'hat', 'haben', 'habt', 'haben']
 const sein = ['bin', 'bist', 'ist', 'sind', 'seid', 'sind']
 
+const accusative = ['mich', 'dich', 'sich', 'uns', 'euch', 'sich']
+const dative = ['mir', 'dir', 'sich', 'uns', 'euch', 'sich']
+
+function reflexivePronouns(tags: string[]) {
+  if (!tags.includes('reflexive-only')) return
+  const acc = tags.includes('reflexive:acc')
+  const dat = tags.includes('reflexive:dat')
+  if (acc !== dat) return acc ? accusative : dative
+}
+
+function simpleForms(values: string[], pronoun: string) {
+  const variants = distinct(values)
+  // Separable verbs can also include the joined subordinate-clause spelling.
+  const split = variants.filter(value => value.includes(' '))
+  return (split.length ? split : variants).map(value => value.replace(/^\S+/, finite => finite + ' ' + pronoun))
+}
+
 export function inflectedForms(word: Lexeme): InflectedFormResult[] {
   if (word.pos === 'noun') return noun(word)
   if (word.pos === 'adj') return agreement(word)
-  const results: InflectedFormResult[] = []
-  for (const [tense, label] of Object.entries({ pres: 'Präsens', pret: 'Präteritum' })) {
-    persons.forEach((person, i) => {
-      const key = 'ind.' + tense + '.' + person
-      results.push(question('conjugation', key, word.lemma + ' · ' + label, word.forms[key], subjects[i]))
-    })
-  }
+  const reflexive = word.tags.includes('reflexive-only') ||
+    (word.tags.includes('reflexive') && !word.tags.includes('plain-use'))
+  const pronouns = reflexivePronouns(word.tags)
+  const lemma = reflexive ? 'sich ' + word.lemma : word.lemma
   const auxiliaries = new Set(word.tags.filter(tag => tag.startsWith('aux:')))
   const table = auxiliaries.size !== 1 ? undefined
     : auxiliaries.has('aux:haben') ? haben : auxiliaries.has('aux:sein') ? sein : undefined
-  return results.concat(persons.map((person, i) => compound(word, 'ind.perf.' + person,
-    word.lemma + ' · Perfekt', subjects[i]!, table?.[i])))
+
+  return ['pres', 'pret', 'perf'].flatMap(tense => persons.map((person, i): InflectedFormResult => {
+    const features = 'ind.' + tense + '.' + person
+    if (reflexive && !pronouns) return { kind: 'conjugation', features, status: 'unavailable', reason: 'Reflexive use unclear' }
+    const subject = subjects[i]!
+    const pronoun = pronouns?.[i]
+    if (tense === 'perf') {
+      const auxiliary = table?.[i]
+      const prefix = auxiliary && pronoun ? auxiliary + ' ' + pronoun : auxiliary
+      return compound(word, features, lemma + ' · Perfekt', subject, prefix)
+    }
+    const label = tense === 'pres' ? 'Präsens' : 'Präteritum'
+    const values = pronoun ? simpleForms(word.forms[features] ?? [], pronoun) : word.forms[features]
+    return question('conjugation', features, lemma + ' · ' + label, values, subject)
+  }))
 }

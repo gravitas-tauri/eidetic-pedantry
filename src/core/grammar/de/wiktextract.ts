@@ -44,6 +44,39 @@ function formKey(pos: PartOfSpeech, tags: Set<string>) {
   return [degree, declension, grammaticalCase, gender, number].filter(Boolean).join('.')
 }
 
+// Only first and second person singular distinguish the pronoun cases.
+// Match the actual finite verb so another clause cannot supply the evidence.
+function exampleCase(text: string, forms: Record<string, string[]>) {
+  const match = /^(ich|du) (\p{L}+) (mich|mir|dich|dir)\b/iu.exec(text)
+  if (!match) return
+  const [, subject, finite, pronoun] = match.map(value => value.toLowerCase())
+  const person = subject === 'ich' ? '1' : '2'
+  if (!['pres', 'pret'].some(tense => forms['ind.' + tense + '.' + person + '.sg']
+    ?.some(form => form.split(' ')[0] === finite))) return
+  if (pronoun === (person === '1' ? 'mich' : 'dich')) return 'reflexive:acc'
+  if (pronoun === (person === '1' ? 'mir' : 'dir')) return 'reflexive:dat'
+}
+
+function reflexiveTags(senses: Record<string, unknown>[], forms: Record<string, string[]>) {
+  const labels = senses.map(sense => strings(sense.tags))
+  if (labels.some(tags => !tags.includes('reflexive') || tags.includes('transitive') || tags.includes('intransitive'))) {
+    return ['plain-use']
+  }
+  const tags = ['reflexive-only']
+  for (const sense of senses) {
+    const traits = strings(sense.tags)
+    if (traits.includes('impersonal')) continue
+    if (traits.includes('accusative')) tags.push('reflexive:acc')
+    if (traits.includes('dative')) tags.push('reflexive:dat')
+    for (const example of objects(sense.examples)) {
+      if (typeof example.text !== 'string') continue
+      const evidence = exampleCase(example.text, forms)
+      if (evidence) tags.push(evidence)
+    }
+  }
+  return tags
+}
+
 export function fromWiktextract(input: unknown): Conversion {
   const entry = headword(input)
   if (entry.kind !== 'headword') return entry
@@ -78,6 +111,9 @@ export function fromWiktextract(input: unknown): Conversion {
     }
     const variants = (forms[key] ??= [])
     if (!variants.includes(form)) variants.push(form)
+  }
+  if (pos === 'verb' && tags.has('reflexive')) {
+    for (const tag of reflexiveTags(senses, forms)) tags.add(tag)
   }
   return {
     kind: 'kept', unmapped,

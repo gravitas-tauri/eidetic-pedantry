@@ -9,7 +9,7 @@ export interface InflectedFormSelection {
 }
 
 type Gap = 'Missing form' | 'Missing past participle' | 'Auxiliary verb unclear'
-  | 'Initial sound unclear' | 'Gender unclear'
+  | 'Initial sound unclear' | 'Gender unclear' | 'Reflexive use unclear'
 
 export type InflectedFormResult = InflectedFormSelection & (
   | { status: 'available'; prompt: string; answers: string[]; subject?: string }
