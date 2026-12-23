@@ -5,7 +5,7 @@ import type { Event } from '../../core/events'
 import { StaleRestoreError, verifyRestore } from '../../core/restore'
 import type { Scheduler } from '../../core/scheduler'
 import type { CapturePair } from '../../core/storage'
-import { updatedSettings, prepareAppend, prepareDeckChange, prepareNoteDeletion, prepareNoteEdit, prepareSettingsRecovery } from '../../core/storage'
+import { updatedSettings, prepareAppend, prepareDeckChange, prepareNoteDeletion, prepareNoteEdit, prepareNoteCardEdit, prepareSettingsRecovery } from '../../core/storage'
 import type { ImportLexiconData, PurgeableStorage, Settings, SettingsHistory, SettingsRecoveryEntry } from '../../core/storage'
 
 /** Create isolated, non-persistent storage, primarily for tests. */
@@ -54,6 +54,13 @@ export function createMemoryStorage(scheduler: Scheduler): PurgeableStorage & { 
     async appendNoteEdit(expected, edited, eventId, now) {
       const [expectedCopy, editedCopy] = structuredClone([expected, edited])
       events.push(prepareNoteEdit(events, expectedCopy!, editedCopy!, eventId, now, scheduler))
+    },
+    async appendNoteCardEdit(expected, edited, eventId, now, choices) {
+      const result = prepareNoteCardEdit(events, settings, structuredClone(expected), structuredClone(edited), eventId, now, structuredClone(choices), scheduler)
+      const history = recordSettings(settingsHistory.records, settings, result.settings, sources)
+      events.push(...result.events)
+      settings = result.settings
+      settingsHistory = history
     },
     async appendNoteDeletion(expected, eventId, now) {
       events.push(prepareNoteDeletion(events, structuredClone(expected), eventId, now, scheduler))

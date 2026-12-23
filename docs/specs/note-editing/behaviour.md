@@ -1,6 +1,6 @@
 # Note management: functional specification
 
-Status: current. [UC-11 #36](https://github.com/gravitas-tauri/eidetic-pedantry/issues/36). [UC-10 #35](https://github.com/gravitas-tauri/eidetic-pedantry/issues/35). See [implementation notes](implementation.md) for persistence and concurrency details.
+Status: planned. See [implementation notes](implementation.md) for persistence and concurrency details.
 
 ## Purpose
 
@@ -22,7 +22,7 @@ flowchart TD
 
 ## Journey J1: Organise a new note
 
-A learner has two decks and starts at **+ Add**.
+A learner has two decks, Travel defaults to recognition only, and the learner starts at **+ Add**.
 
 1. **Person** chooses Travel, enters bonjour and hello, enters greetings and day one on separate lines under Note tags and selects Save.
 2. **App** saves one note and one recognition card in Travel and shows “Saved.”
@@ -80,7 +80,7 @@ Branches from J2.1 on navigation.
 
 Add starts on Default and offers existing decks. Edit offers only decks with the same ordered language pair to preserve the meaning and grammar. Cards inherit the note’s deck as defined by [deck languages](../choosing-deck-languages/behaviour.md). Enter one note tag per line. Trim each entry, ignore blanks and keep the first occurrence of each exact label. Unedited tags survive other edits unchanged.
 
-### Note grammar ([BUG-05 #114](https://github.com/gravitas-tauri/eidetic-pedantry/issues/114))
+### Note grammar
 
 On capture, edit and Simple import, the target language recognises complete grammar annotations at the end of the text. French recognises gender (`m.`, `f.`, `m./f.`), number (`sg.`, `pl.`) and part of speech (`n.`, `adj.`, `v.`). Gender without an explicit part of speech indicates a noun. Keep unfamiliar or mixed prose, an annotation with no target text and annotations specific to separate alternatives intact.
 
@@ -92,12 +92,20 @@ Grammar belongs to the note, works offline and can be corrected or cleared even 
 
 - On Add note, opened with **+ Add** in the Library, enter target text and meaning, and optionally context and source. Target text and meaning must contain non-whitespace text; validation identifies missing fields without discarding input.
 - For the first note in Default, choose [two distinct languages](../choosing-deck-languages/behaviour.md) for the default deck. Each selected deck supplies its own fixed pair. Trim content on save; omit blank optional fields.
-- A successful save creates the note and one recognition card in the selected deck together, clears the content fields and reports success. The initial default deck is created if needed.
+- A successful save creates the note and its selected cards in the selected deck together, clears the content fields and reports success. The initial default deck is created if needed. [Card type choices](#card-type-choices) determine the cards.
 - While saving, prevent duplicate submissions. If loading the default deck fails, show an error and offer retry. If saving fails, retain entries and offer another attempt. If another window chose a different default deck pair, show the saved languages and ask the person to check their entries before retrying.
 
-Implemented in: UC-01
+For adding notes from a file, see the [note import specification](../note-importing/behaviour.md). Import creates new cards rather than restoring their scheduling or history.
 
-For adding notes from a file, see the [note import specification](../note-importing/behaviour.md). Import creates new notes and recognition cards rather than restoring their scheduling or history.
+## Card type choices
+
+The learner can choose recognition and production for an individual [**note**](../../glossary.md#note), and set defaults for future notes added in the app in a [**deck**](../../glossary.md#deck). Recognition prompts with target text; production prompts with the meaning. New decks default to both; older decks without stored defaults retain recognition only. A new note and deck defaults require at least one type; existing cards may all be suspended. Deck defaults do not change existing notes or their [**cards**](../../glossary.md#card); moving a note does not apply the destination's defaults. These choices are separate from the global study filter.
+
+Enabling a [**card type**](../../glossary.md#card-type) on an existing note creates its card if none exists. Disabling an existing card suspends it from study without deleting it, its identity, schedule or review history. Re-enabling a suspended card resumes that same card and schedule, rather than creating another. A content-only edit leaves cards unchanged. No ordinary type choice removes review history. Cloze is outside this scope.
+
+Saving note and card changes succeeds together or leaves them all unchanged. On a stale or failed save, retain the draft and explain the conflict or error; never create a duplicate card or silently overwrite another window's change. Work remains local and available offline.
+
+On Add, choosing a different deck replaces the draft's card choices with that deck's defaults. If defaults change in another window, reject the save and retain the draft for review.
 
 ## List notes
 
@@ -107,25 +115,19 @@ For adding notes from a file, see the [note import specification](../note-import
 - Search notes matches a trimmed, case-insensitive substring in target text, meaning, context or source. Accents matter. Combine it with one exact deck, note tag and target language in any combination. Empty criteria impose no restriction.
 - Update results as controls change, preserving row order. Filters last for this Library visit. Deletion keeps remaining results filtered and moves focus within them or to the count. Link actions still cover the whole library. The direct editor remains usable with a known note ID.
 
-(UC-04)
-
 ## Edit a note
 
 - Open a known note at `#/library/:noteId/edit`. Show loading, missing-note and retryable load-error states. Edit target text, meaning, context and source; require nonblank target text and meaning. Trim saved values and remove blank optional fields.
 - The [linking part of the Word section](../linking-notes-to-lexemes/behaviour.md) uses the saved target text. It stays hidden while the target text or grammar has unsaved changes. Link decisions save independently of the note draft.
-- Preserve identity and language pair. An edit does not change cards, their scheduling state or the review log. An unchanged normalized save writes nothing but reports success.
+- Preserve identity and language pair. A content-only edit does not change cards, their scheduling state or the review log. An unchanged normalized save writes nothing but reports success. Card type changes follow [card type choices](#card-type-choices).
 - On success, show saved feedback only while the displayed draft is unchanged. While loading or saving, block conflicting actions and navigation. Warn before leaving an unsaved draft or reloading it; browser unload also requests a warning for a dirty or busy editor.
 - On save failure, retain the draft and allow retry. If the note changed or was deleted elsewhere, retain the draft, explain the conflict and disable save and deletion. Offer an explicit reload with confirmation; a failed reload or missing note retains the draft. A successful reload replaces it with the current note.
-
-(UC-02)
 
 ## Delete a note
 
 - From the Library or the editor, require explicit confirmation in a dialog. It shows the note's target text and meaning and "This deletes the note and its 1 card. Review history is kept in the event log.", with the note's card count, and adds "Your unsaved changes will be lost." when the editor has an unsaved draft. Cancelling changes nothing and returns focus to the **Delete** that opened it. The [app navigation](../app-navigation/behaviour.md) spec describes the dialog.
 - On success from the Library, remove the row, announce "Note deleted" and focus the next row. On success from the editor, return to the Library and announce "Note deleted". The note and its cards are no longer available for ordinary use; other notes and cards are unaffected. Deletion is not secure erasure and has no undo in this increment.
 - While deletion is in flight, from the Library or the editor, block other actions and navigation, and warn before the tab is closed or reloaded. A failure keeps the dialog open with "Could not delete your note. Nothing was deleted. Please try again.", retains any draft and allows retry. A stale or missing note keeps the dialog open with "This note changed or was deleted elsewhere. Nothing was deleted." and disables deletion; the editor then handles it as the edit conflict above and focuses **Reload note**, and the Library reloads its list and focuses the same note's **Delete** or the nearest row, rather than deleting newer content.
-
-(UC-03)
 
 ## Offline, durability and recovery
 
@@ -148,3 +150,11 @@ After the app shell has been successfully loaded and cached, these local operati
 3. Edit required and optional fields: reject blank required text, normalize saved content, preserve protected fields and card scheduling, and retain a failed draft.
 4. Open the same note in two windows: after one changes or deletes it, a changed save or delete from the stale editor is rejected without discarding its draft; deliberate reload warns before replacement.
 5. Cancel deletion and confirm deletion with a dirty draft, from the Library and from the editor: cancellation changes nothing and returns focus; confirmation removes current note and cards but retains the event and review history, and the Library announces "Note deleted".
+6. With production enabled as a deck default, add a note: its selected cards have independent schedules. Changing the default leaves existing notes, cards and reviews unchanged.
+7. Enable production on a recognition-only note, review it, disable it and re-enable it: the same production card and review history return with the same schedule; recognition is unchanged.
+8. Race two editors enabling production or fail the save: no duplicate card or partial note and card changes appear; the losing draft is retained.
+
+## Open questions
+
+- Should imported notes inherit deck defaults? Proposed: yes, after the import preview makes the resulting card choices clear and stale defaults are handled atomically; until decided, the import specification retains recognition-only creation.
+- How should visibility conflicts from restored backups be resolved? Proposed: specify a merge policy before promising cross-device restoration of type choices; existing individual-card settings do not guarantee it.

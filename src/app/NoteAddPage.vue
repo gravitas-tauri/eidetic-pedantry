@@ -12,6 +12,7 @@ import { reportError } from '../shared/reportError'
 const services = inject(servicesKey)
 const decks = ref<readonly Deck[]>([])
 const deckId = ref<string>(DEFAULT_DECK_ID)
+const deckSelectionVersion = ref(0)
 const otherDecks = computed(() => decks.value.filter(deck => deck.id !== DEFAULT_DECK_ID))
 const selected = computed(() => decks.value.find(deck => deck.id === deckId.value))
 const defaultPair = ref<LanguagePair | null>(null)
@@ -47,18 +48,35 @@ async function load() {
 
 async function save(input: CaptureInput) {
   if (!services?.value || busy.value) return
+  if (deckId.value !== DEFAULT_DECK_ID && !selected.value) {
+    error.value = 'That deck is unavailable. Choose another deck before saving.'
+    return
+  }
   busy.value = true
   saved.value = false
   error.value = null
   try {
     await addNote(input, services.value, selected.value)
-    if (!selected.value) defaultPair.value = { targetLanguageCode: input.targetLanguageCode, baseLanguageCode: input.baseLanguageCode }
+    if (!selected.value) {
+      defaultPair.value = { targetLanguageCode: input.targetLanguageCode, baseLanguageCode: input.baseLanguageCode }
+      try {
+        decks.value = await captureDecks(services.value)
+      } catch (cause) {
+        reportError('Refresh decks after saving note', cause)
+      }
+    }
     saved.value = true
   } catch (cause) {
     if (cause instanceof StaleDeckError) {
-      decks.value = decks.value.filter(deck => deck.id !== deckId.value)
-      deckId.value = DEFAULT_DECK_ID
-      error.value = 'That deck is unavailable. Nothing was saved. Check the deck and languages before saving.'
+      try {
+        decks.value = await captureDecks(services.value)
+        if (deckId.value !== DEFAULT_DECK_ID && !decks.value.some(deck => deck.id === deckId.value)) {
+          deckId.value = DEFAULT_DECK_ID
+        }
+      } catch (refreshError) {
+        reportError('Refresh decks', refreshError)
+      }
+      error.value = 'That deck is unavailable or its defaults changed. Nothing was saved. Check the deck, languages and card types before saving.'
     } else if (cause instanceof DeckConflict) {
       decks.value = [...decks.value.filter(deck => deck.id !== cause.deck.id), cause.deck]
       error.value = `This deck uses ${languageName(cause.deck.targetLanguageCode)} and ${languageName(cause.deck.baseLanguageCode)}. Check your entries before saving.`
@@ -101,7 +119,7 @@ onMounted(load)
       <select
         v-model="deckId"
         :disabled="busy"
-        @change="saved = false; error = null"
+        @change="saved = false; error = null; deckSelectionVersion++"
       >
         <option :value="DEFAULT_DECK_ID">Default</option>
         <option
@@ -116,6 +134,8 @@ onMounted(load)
     <CaptureForm
       ref="captureForm"
       :pair="pair"
+      :selection-version="deckSelectionVersion"
+      :card-defaults="selected ? selected.cardTypes ?? ['recognition'] : ['recognition', 'production']"
       :busy="busy"
       :error="error"
       :saved="saved"

@@ -28,6 +28,13 @@ export interface Note {
 
 export type CardType = 'recognition' | 'production' | 'cloze' | 'gender' | 'conjugation' | 'declension' | 'listening'
 
+export type DefaultCardType = 'recognition' | 'production'
+
+export function validDefaultCardTypes(value: unknown): value is DefaultCardType[] {
+  return Array.isArray(value) && value.length > 0 && value.length <= 2 &&
+    value.every(type => type === 'recognition' || type === 'production') && new Set(value).size === value.length
+}
+
 export interface CardRecord {
   id: string
   schemaVersion: number
@@ -43,6 +50,7 @@ export interface Deck extends LanguagePair {
   id: string
   schemaVersion: number
   name: string
+  cardTypes?: DefaultCardType[]
 }
 
 export interface Language {

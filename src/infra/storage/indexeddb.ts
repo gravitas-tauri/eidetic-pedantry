@@ -8,7 +8,7 @@ import { StaleRestoreError, verifyRestore } from '../../core/restore'
 import type { RestoreExpectation, RestoreSource } from '../../core/restore'
 import type { Scheduler } from '../../core/scheduler'
 import type { CapturePair } from '../../core/storage'
-import { updatedSettings, prepareAppend, prepareDeckChange, prepareNoteDeletion, prepareNoteEdit, prepareSettingsRecovery } from '../../core/storage'
+import { updatedSettings, prepareAppend, prepareDeckChange, prepareNoteDeletion, prepareNoteEdit, prepareNoteCardEdit, prepareSettingsRecovery } from '../../core/storage'
 import type { ImportLexiconData, Settings, SettingsHistory, SettingsRecoveryEntry, Storage } from '../../core/storage'
 
 // The version gate excludes cached writers which write settings without history.
@@ -218,6 +218,34 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
     async appendNoteEdit(expected, edited, eventId, now) {
       const [expectedCopy, editedCopy] = structuredClone([expected, edited])
       await appendChange(events => prepareNoteEdit(events, expectedCopy!, editedCopy!, eventId, now, scheduler))
+      libraryChanged?.()
+    },
+    async appendNoteCardEdit(expected, edited, eventId, now, choices) {
+      const copy = structuredClone({ expected, edited, choices })
+      await new Promise<void>((resolve, reject) => {
+        const transaction = db.transaction([EVENTS, SETTINGS], 'readwrite')
+        const eventStore = transaction.objectStore(EVENTS)
+        const settingsStore = transaction.objectStore(SETTINGS)
+        const events = eventStore.getAll()
+        const current = settingsStore.get('current')
+        const history = settingsStore.get(SETTINGS_HISTORY)
+        let failure: unknown
+        history.onsuccess = () => {
+          try {
+            const settings = (current.result as Settings | undefined) ?? {}
+            const result = prepareNoteCardEdit(events.result as Event[], settings, copy.expected, copy.edited, eventId, now, copy.choices, scheduler)
+            const updated = recordSettings(historyRecords(history.result), settings, result.settings, sources)
+            for (const event of result.events) eventStore.add(event)
+            settingsStore.put(result.settings, 'current')
+            settingsStore.put(updated, SETTINGS_HISTORY)
+          } catch (error) {
+            failure = error
+            transaction.abort()
+          }
+        }
+        transaction.oncomplete = () => resolve()
+        transaction.onabort = () => reject(failure ?? transaction.error ?? new Error('IndexedDB edit aborted'))
+      })
       libraryChanged?.()
     },
     async appendNoteDeletion(expected, eventId, now) {

@@ -2,8 +2,8 @@ import { orderingTime } from '../log'
 import type { LexiconStore, LexiconCheck, SavedLexeme } from '../ports/LexiconStore'
 import { reduceEvents, visibleParent } from '../events'
 import type { Event, LinkEvent } from '../events'
-import { deckNameKey, DEFAULT_DECK_ID, samePair, validPair } from '../model'
-import type { Card, Deck, JsonValue, LanguagePair, Note } from '../model'
+import { deckNameKey, DEFAULT_DECK_ID, samePair, validPair, validDefaultCardTypes } from '../model'
+import type { Card, Deck, DefaultCardType, JsonValue, LanguagePair, Note } from '../model'
 import type { Scheduler } from '../scheduler'
 import type { RestoreExpectation, RestoreSource } from '../restore'
 
@@ -101,6 +101,7 @@ export type DeckCommand =
   | { kind: 'create', deck: Deck }
   | { kind: 'rename', expected: Deck, name: string }
   | { kind: 'delete', expected: Deck }
+  | { kind: 'defaults', expected: Deck, cardTypes: DefaultCardType[] }
 
 export class StaleDeckError extends Error {}
 
@@ -118,12 +119,16 @@ export function prepareDeckChange(log: readonly Event[], command: DeckCommand, i
     reportedAt: now, parentIds: visibleParent(log, 'deck', original.id),
   }
   const current = decks.find(deck => deck.id === original.id)
-  if (original.id === DEFAULT_DECK_ID) throw new StaleDeckError()
+  if (original.id === DEFAULT_DECK_ID && command.kind !== 'defaults') throw new StaleDeckError()
   if (command.kind === 'create') {
-    if (!original.id || 'languageCode' in original || original.schemaVersion !== 2 || !validPair(original)) throw new Error('Invalid deck')
+    if (!original.id || 'languageCode' in original || original.schemaVersion !== 2 || !validPair(original) || ('cardTypes' in original && !validDefaultCardTypes(original.cardTypes))) throw new Error('Invalid deck')
     if (current || log.some(event => event.type === 'deckDeleted' && event.deckId === original.id)) throw new StaleDeckError()
   } else if (!current || canonical(current) !== canonical(original)) {
     throw new StaleDeckError()
+  }
+  if (command.kind === 'defaults') {
+    if (!validDefaultCardTypes(command.cardTypes)) throw new Error('Invalid card defaults')
+    return { ...base, type: 'deckChanged', deck: { ...original, cardTypes: [...command.cardTypes] } }
   }
   if (command.kind === 'delete') {
     if (notes.some(note => note.deckId === original.id)) throw new StaleDeckError()
@@ -141,6 +146,34 @@ export function prepareNoteEdit(log: readonly Event[], expected: Note, edited: N
   const event: Event = { ...base, type: 'noteEdited', note: edited }
   reduceEvents([...log, event], scheduler)
   return event
+}
+
+export type NoteCardChoice = { type: DefaultCardType, cards: readonly { id: string, visibility: unknown }[], enabled: boolean, newCardId?: string, eventId?: string }
+
+/** Prepare all changes before either the log or settings are modified. */
+export function prepareNoteCardEdit(log: readonly Event[], settings: Settings, expected: Note, edited: Note, eventId: string, now: string, choices: readonly NoteCardChoice[], scheduler: Scheduler) {
+  const { cards } = reduceEvents(log, scheduler)
+  let pending: Event[] = []
+  const next = { ...settings }
+  for (const choice of choices) {
+    const current = cards.filter(card => card.noteId === expected.id && card.type === choice.type)
+      .map(card => ({ id: card.id, visibility: settings[`cardVisibility:${card.id}`] })).sort((a, b) => a.id.localeCompare(b.id))
+    if (canonical(current) !== canonical([...choice.cards].sort((a, b) => a.id.localeCompare(b.id)))) throw new StaleNoteError()
+    if (choice.enabled && !current.length) {
+      if (!choice.newCardId || !choice.eventId) throw new Error('Missing card identity')
+      const timestamp = nextTimestamp([...log, ...pending], choice.eventId, now)
+      pending.push({ id: choice.eventId, schemaVersion: 2, timestamp, reportedAt: now, parentIds: [], type: 'cardAdded', card: { id: choice.newCardId, schemaVersion: 2, noteId: expected.id, type: choice.type } })
+    }
+    for (const card of current) {
+      if (choice.enabled && card.visibility === 'suspended') next[`cardVisibility:${card.id}`] = 'active'
+      else if (!choice.enabled && card.visibility !== 'suspended') next[`cardVisibility:${card.id}`] = 'suspended'
+    }
+  }
+  const noteEvent = prepareNoteEdit(log, expected, edited, eventId, now, scheduler)
+  // Give each appended event a distinct ordering time, irrespective of generated IDs.
+  pending = pending.map(event => ({ ...event, timestamp: nextTimestamp([...log, noteEvent], event.id, event.timestamp) }))
+  reduceEvents([...log, noteEvent, ...pending], scheduler)
+  return { events: [noteEvent, ...pending], settings: next }
 }
 
 /** Prepare and validate a deletion against a log held exclusively by the adapter. */
@@ -167,6 +200,7 @@ export interface Storage {
   appendDeckChange(command: DeckCommand, eventId: string, now: string): Promise<void>
   /** Atomically append an edit if the complete current note matches expected. */
   appendNoteEdit(expected: Note, edited: Note, eventId: string, now: string): Promise<void>
+  appendNoteCardEdit(expected: Note, edited: Note, eventId: string, now: string, choices: readonly NoteCardChoice[]): Promise<void>
   /** Atomically append a deletion if the complete current note matches expected. */
   appendNoteDeletion(expected: Note, eventId: string, now: string): Promise<void>
   /**
@@ -206,7 +240,7 @@ export interface PurgeableStorage extends Storage {
   purge(): Promise<void>
 }
 
-export type CapturePair = LanguagePair & { destination?: 'existing' | 'new' }
+export type CapturePair = LanguagePair & { destination?: 'existing' | 'new', checkDefaults?: boolean, createDefault?: boolean }
 
 export class DeckConflict extends Error {
   constructor(readonly deck: Deck) {
@@ -229,7 +263,9 @@ export function prepareAppend(log: readonly Event[], batch: readonly Event[], sc
     } else {
       const deck = reduceEvents(log, scheduler).decks.find(item => item.id === creation.deck.id)
       if (!deck && pair.destination === 'existing') throw new StaleDeckError()
+      if (deck && pair.createDefault) throw new StaleDeckError()
       if (deck && !samePair(deck, pair)) throw new DeckConflict(deck)
+      if (deck && pair.checkDefaults && canonical(deck.cardTypes ?? ['recognition']) !== canonical(creation.deck.cardTypes ?? ['recognition'])) throw new StaleDeckError()
       if (deck) pending = batch.slice(1)
     }
     const latest = log.reduce((max, event) => event.timestamp > max ? event.timestamp : max, '')

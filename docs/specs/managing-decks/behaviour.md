@@ -1,10 +1,10 @@
 # Managing decks
 
-Status: current. Issue [UC-09 #34](https://github.com/gravitas-tauri/eidetic-pedantry/issues/34). See the [implementation](implementation.md).
+Status: planned. See the [implementation](implementation.md).
 
 ## Purpose
 
-A learner organises notes by language pair or topic. Only [decks](../../glossary.md) that own notes are in scope. Combined or filtered groups, assigning or moving notes, tags and study options are separate work.
+A learner organises notes by language pair or topic and chooses defaults for new notes. Only [**decks**](../../glossary.md#deck) that own notes are in scope. Combined or filtered groups, assigning or moving notes, tags and study filters are separate work.
 
 ## Where it fits
 
@@ -36,7 +36,7 @@ flowchart TD
 1. **Person** selects “Manage decks”.
 2. **App** reads local decks and current note counts and shows “Default · German → English · 12 notes”.
 3. **Person** selects “Create deck”.
-4. **App** shows empty “Name”, “Target language” and “Base language” fields.
+4. **App** shows empty “Name”, “Target language” and “Base language” fields and card defaults with Recognition and Production selected.
 5. **Person** enters “Travel”, chooses German and French respectively and selects “Save”.
 6. **App** checks the [rules](#reference), stores one deck and shows “Deck created.” and “Travel · German → French · 0 notes”.
 
@@ -145,13 +145,14 @@ flowchart TD
 | Languages | Use the [local language list](../choosing-deck-languages/behaviour.md#reference). Require two distinct choices at creation. Show “Choose a target language.”, “Choose a base language.” or “Choose two different languages.” |
 | Default | First capture or import creates Default with the chosen pair even with other decks present. Existing pairs stay intact. |
 | Deletion | Count current notes only. Reusing a deleted name creates a separate deck with no inherited history. |
+| Card defaults | New decks start with recognition and production selected; the learner can choose at least one at creation and change defaults later, including in Default. Older decks without stored defaults retain recognition only. Changes leave existing notes, cards, schedules and review history untouched. See [card type choices](../note-editing/behaviour.md#card-type-choices). Import follows its own specification. |
 | Persistence | All actions work offline and survive reopening. They leave notes, cards, schedules and review history untouched. |
 
 ## Decisions
 
 Combined and filtered groups need separate membership rules because they can span language pairs.
 
-Default cannot be renamed or deleted, so learners can identify the destination for capture and import. The learner chooses both languages under [#97](../choosing-deck-languages/behaviour.md). English is optional so learners can keep meanings in their own language.
+Default cannot be renamed or deleted, so learners can identify the destination for capture and import. The learner chooses both languages under [deck languages](../choosing-deck-languages/behaviour.md). English is optional so learners can keep meanings in their own language.
 
 Refusing deletion of populated decks avoids accidental loss and moving meanings into a deck with the wrong languages. Learners can [move notes](../note-editing/behaviour.md) before deleting a deck.
 
@@ -170,3 +171,5 @@ Refusing deletion of populated decks avoids accidental loss and moving meanings 
 | 9 | E6 | Fail each write. Retry from the retained form completes exactly once. |
 | 10 | E7 | Double submission of each action produces one result. |
 | 11 | E8 | Cancel, navigate or close each form before submission. Reopening shows the original list. |
+| 12 | Card defaults | Set production for Default and reopen offline. A future note can use that default; existing cards and reviews are unchanged. |
+| 13 | Card defaults | A failed or conflicting save leaves the stored defaults and existing cards unchanged and lets the learner retry. |

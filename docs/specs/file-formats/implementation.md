@@ -12,7 +12,7 @@ The codecs described here operate on local strings; they do not themselves read 
 
 ### Compatibility and replay
 
-Older readers reject backup 2. This reader preserves each event as supplied, including IDs and payloads. Version 1 ancestry is unknown. Its reported time is unknown except for reviews. Never infer either from replay order.
+Older readers reject backup 2. Deck snapshots may contain `cardTypes`, a nonempty array of distinct `recognition` and `production` values; absence means recognition only. Older readers that reject unknown deck fields cannot read backups containing this field. This reader preserves each event as supplied, including IDs and payloads. Version 1 ancestry is unknown. Its reported time is unknown except for reviews. Never infer either from replay order.
 
 Event 2 requires `parentIds` and a UTC millisecond `reportedAt`, except that reviews use only `review.timestamp`. Reported time cannot exceed ordering time. Parent IDs are distinct, strictly earlier changes in the same note, deck or link history. A note edit, note deletion or deck deletion needs a parent. Creation, independent reviews and undo have none. Ordinary edits cite the visible version under the write lock. References to required objects in the payload remain prerequisites, checked during replay. An atomic capture batch retains its common ordering time and ordered IDs. An undo must reference a preceding review. Version 1 retains its original replay rules.
 

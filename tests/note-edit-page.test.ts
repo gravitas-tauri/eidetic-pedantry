@@ -68,6 +68,23 @@ it('opens a direct route, validates, retains failed entries and saves', async ()
   expect((await storage.readNotes())[0]?.targetText).toBe('salut')
 })
 
+it('enables, suspends and resumes a production card from the editor', async () => {
+  const { container, storage } = await setup()
+  await vi.waitFor(() => expect(container.querySelector('fieldset input[type="checkbox"]')).not.toBeNull())
+  const production = [...container.querySelectorAll('fieldset label')].find(label => label.textContent?.includes('Production'))!.querySelector('input')!
+  production.click()
+  submit(container)
+  await vi.waitFor(async () => expect((await storage.readCards()).filter(card => card.type === 'production')).toHaveLength(1))
+  const card = (await storage.readCards()).find(item => item.type === 'production')!
+  production.click()
+  submit(container)
+  await vi.waitFor(async () => expect((await storage.readSettings())[`cardVisibility:${card.id}`]).toBe('suspended'))
+  production.click()
+  submit(container)
+  await vi.waitFor(async () => expect((await storage.readSettings())[`cardVisibility:${card.id}`]).toBe('active'))
+  expect((await storage.readCards()).find(item => item.type === 'production')).toEqual(card)
+})
+
 it('keeps a stale draft until an explicitly confirmed successful reload', async () => {
   const { container, storage } = await setup()
   await vi.waitFor(() => expect(container.querySelector('form')).not.toBeNull())

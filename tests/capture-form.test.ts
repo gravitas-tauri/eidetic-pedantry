@@ -33,6 +33,23 @@ function mount(languageCode: string | null = null) {
 }
 
 describe('capture form', () => {
+  it('lets the learner select production and requires at least one card type', async () => {
+    const view = mount('fr')
+    await view.fill('Target text', 'Bonjour')
+    await view.fill('Meaning', 'Hello')
+    const recognition = view.field('Recognition') as HTMLInputElement
+    const production = view.field('Production') as HTMLInputElement
+    recognition.click()
+    await nextTick()
+    view.submit()
+    await nextTick()
+    expect(view.onSubmit).not.toHaveBeenCalled()
+    expect(view.container.textContent).toContain('Choose at least one card type.')
+    production.click()
+    await nextTick()
+    view.submit()
+    expect(view.onSubmit).toHaveBeenCalledWith(expect.objectContaining({ cardTypes: ['production'] }))
+  })
   it('requires a language and both sides before emitting the entered values', async () => {
     const view = mount()
     expect([...view.field('Target language').querySelectorAll('option')].map((option) => option.value)).toEqual(['', 'en', 'fr', 'de', 'it', 'es'])
@@ -49,7 +66,7 @@ describe('capture form', () => {
     await view.fill('Source', 'Book')
     expect(view.form.checkValidity()).toBe(true)
     view.submit()
-    expect(view.onSubmit).toHaveBeenCalledWith({ targetText: 'Guten Tag', meaning: 'Good day', baseLanguageCode: 'en', targetLanguageCode: 'de', context: 'Greeting', source: 'Book' })
+    expect(view.onSubmit).toHaveBeenCalledWith({ targetText: 'Guten Tag', meaning: 'Good day', baseLanguageCode: 'en', targetLanguageCode: 'de', context: 'Greeting', source: 'Book', cardTypes: ['recognition'] })
   })
 
   it('uses and displays a fixed language and permits empty optional fields', async () => {
@@ -59,7 +76,7 @@ describe('capture form', () => {
     await view.fill('Target text', 'Bonjour')
     await view.fill('Meaning', 'Hello')
     view.submit()
-    expect(view.onSubmit).toHaveBeenCalledWith({ targetText: 'Bonjour', meaning: 'Hello', baseLanguageCode: 'en', targetLanguageCode: 'fr', context: '', source: '' })
+    expect(view.onSubmit).toHaveBeenCalledWith({ targetText: 'Bonjour', meaning: 'Hello', baseLanguageCode: 'en', targetLanguageCode: 'fr', context: '', source: '', cardTypes: ['recognition'] })
     view.props.pair!.targetLanguageCode = 'de'
     await nextTick()
     expect(view.container.textContent).toContain('Target text (German)')
@@ -85,7 +102,7 @@ describe('capture form', () => {
     expect(view.container.textContent).toContain('Enter a meaning')
     await view.fill('Meaning', ' Hello ')
     view.submit()
-    expect(view.onSubmit).toHaveBeenCalledWith({ targetText: ' Bonjour ', meaning: ' Hello ', baseLanguageCode: 'en', targetLanguageCode: 'fr', context: 'Keep me', source: '' })
+    expect(view.onSubmit).toHaveBeenCalledWith({ targetText: ' Bonjour ', meaning: ' Hello ', baseLanguageCode: 'en', targetLanguageCode: 'fr', context: 'Keep me', source: '', cardTypes: ['recognition'] })
   })
 
   it('preserves input on error, disables controls while busy, and clears text on a save transition', async () => {

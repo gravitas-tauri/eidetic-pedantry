@@ -13,6 +13,31 @@ const scheduler = createFsrsScheduler()
 const travel = makeDeck({ id: 'travel', name: 'Travel' })
 const now = '2026-04-01T00:00:00.000Z'
 
+it('persists defaults atomically, rejects stale edits and round-trips backups', async () => {
+  const first = await createIndexedDbStorage(scheduler, 'deck-default-races')
+  const second = await createIndexedDbStorage(scheduler, 'deck-default-races')
+  try {
+    await first.appendEvents([makeDeckEvent(), ...makeNoteEvents()])
+    const before = await first.readLibrary()
+    const expected = before.decks[0]!
+    await first.appendDeckChange({ kind: 'defaults', expected, cardTypes: ['production'] }, 'defaults', now)
+    await expect(second.appendDeckChange({ kind: 'defaults', expected, cardTypes: ['recognition'] }, 'stale', now)).rejects.toBeInstanceOf(StaleDeckError)
+    const after = await second.readLibrary()
+    expect(after).toEqual({ ...before, decks: [{ ...expected, cardTypes: ['production'] }] })
+    const events = await first.readEvents()
+    const backup = readJsonBackup(writeJsonBackup(events, {}))
+    expect(reduceEvents(backup.events, scheduler).decks).toEqual(after.decks)
+    await expect(first.appendDeckChange({ kind: 'defaults', expected: after.decks[0]!, cardTypes: [] }, 'invalid', now)).rejects.toThrow()
+    expect(await first.readEvents()).toEqual(events)
+  } finally { first.close(); second.close() }
+})
+
+it.each([[], ['recognition', 'recognition'], ['cloze'], 'production'])('rejects invalid serialized defaults %j', cardTypes => {
+  const event = makeDeckEvent({ cardTypes: cardTypes as never })
+  expect(() => reduceEvents([event], scheduler)).toThrow()
+  expect(() => readJsonBackup(JSON.stringify({ version: 1, events: [event], settings: {} }))).toThrow()
+})
+
 it('serializes competing names, renames and stale deletes between windows', async () => {
   const first = await createIndexedDbStorage(scheduler, 'deck-races')
   const second = await createIndexedDbStorage(scheduler, 'deck-races')
@@ -58,7 +83,7 @@ it.each(['capture', 'import'])('creates and protects Default on first %s after a
   const input = makeCaptureInput({ targetLanguageCode: 'de', baseLanguageCode: 'fr' })
   if (method === 'capture') await addNote(input, services)
   else await addNotes([input], services)
-  const expected = makeDeck({ targetLanguageCode: 'de', baseLanguageCode: 'fr' })
+  const expected = makeDeck({ targetLanguageCode: 'de', baseLanguageCode: 'fr', cardTypes: ['recognition', 'production'] })
   expect((await storage.readLibrary()).decks).toEqual([travel, expected])
   expect((await storage.readNotes())[0]?.deckId).toBe('default')
   await expect(storage.appendDeckChange({ kind: 'rename', expected, name: 'Other' }, 'x', now)).rejects.toBeInstanceOf(StaleDeckError)

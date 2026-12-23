@@ -10,7 +10,7 @@ import { planImport, swapLanguages } from './index'
 import type { ImportRow } from './index'
 import LanguageChoices from '../../shared/LanguageChoices.vue'
 import { DeckConflict, StaleDeckError, deckNameTaken } from '../../core/storage'
-import { languages, languageName, samePair, validPair, DEFAULT_DECK_ID, type Deck, type LanguagePair, type Note } from '../../core/model'
+import { languages, languageName, samePair, validPair, DEFAULT_DECK_ID, type Deck, type DefaultCardType, type LanguagePair, type Note } from '../../core/model'
 import { reportError } from '../../shared/reportError'
 
 type Delimiter = ',' | '\t' | ';'
@@ -27,6 +27,8 @@ const decks = shallowRef<readonly Deck[]>([])
 const destination = ref<string>(DEFAULT_DECK_ID)
 const newName = ref('')
 const selectedDeck = computed(() => decks.value.find(deck => deck.id === destination.value))
+const creatingDeck = computed(() => !selectedDeck.value && (!destination.value || destination.value === DEFAULT_DECK_ID))
+const cardTypes = ref<DefaultCardType[]>(['recognition', 'production'])
 const invalidName = computed(() => !destination.value && (!newName.value.trim() || deckNameTaken(decks.value, newName.value)))
 const deckLanguage = ref<LanguagePair | null>(null)
 const language = ref<LanguagePair>({ targetLanguageCode: '', baseLanguageCode: '' })
@@ -166,22 +168,24 @@ async function choose(event: Event) {
 }
 
 async function save() {
-  if (invalidName.value || checking.value || !props.services || !plan.value || !validPair(language.value) || !plan.value.notes.length || state.value !== 'preview') return
+  if (invalidName.value || (creatingDeck.value && !cardTypes.value.length) || checking.value || !props.services || !plan.value || !validPair(language.value) || !plan.value.notes.length || state.value !== 'preview') return
   const current = plan.value
   const links = preview.value
   const selectedLanguage = language.value
+  const selectedCardTypes = creatingDeck.value ? [...cardTypes.value] : undefined
   message.value = ''
   state.value = 'saving'
   try {
     const inputs = current.notes.map(row => ({
       ...selectedLanguage,
       targetText: row.targetText, grammar: row.grammar, meaning: row.meaning, context: row.context ?? '', source: row.source ?? '',
-      tags: row.tags, check: links?.checks.get(row.number),
+      tags: row.tags, check: links?.checks.get(row.number), ...(selectedCardTypes && { cardTypes: selectedCardTypes }),
     }))
     const deck = selectedDeck.value
-    await addNotes(inputs, props.services, !destination.value
-      ? { kind: 'new', name: newName.value }
-      : deck ? { kind: 'existing', deck } : undefined)
+    const importDestination = !destination.value
+      ? { kind: 'new' as const, name: newName.value, cardTypes: selectedCardTypes! }
+      : deck ? { kind: 'existing' as const, deck } : undefined
+    await addNotes(inputs, props.services, importDestination, false, !importDestination ? selectedCardTypes : undefined)
     result.value = { linked: links?.linked, added: current.notes.length, duplicates: current.duplicates, problems: current.problems.length }
     state.value = 'saved'
     cancelCheck()
@@ -208,6 +212,7 @@ async function save() {
 function reset() {
   if (!destination.value) destination.value = DEFAULT_DECK_ID
   newName.value = ''
+  cardTypes.value = ['recognition', 'production']
   cancelCheck()
   bytes.value = null
   file.value = null
@@ -323,6 +328,25 @@ function reset() {
           Choose two different languages.
         </p>
       </template>
+      <fieldset v-if="creatingDeck">
+        <legend>Card types for new notes</legend>
+        <label class="check-choice"><input
+          v-model="cardTypes"
+          type="checkbox"
+          value="recognition"
+        > Recognition</label>
+        <label class="check-choice"><input
+          v-model="cardTypes"
+          type="checkbox"
+          value="production"
+        > Production</label>
+        <p
+          v-if="!cardTypes.length"
+          role="alert"
+        >
+          Choose at least one card type.
+        </p>
+      </fieldset>
       <p>{{ plan.notes.length }} notes to add; {{ plan.duplicates }} duplicate notes and {{ plan.problems.length }} problem rows skipped.</p>
       <ul v-if="plan.problems.length">
         <li
@@ -376,7 +400,7 @@ function reset() {
         ref="confirmButton"
         type="button"
         class="button-primary"
-        :disabled="invalidName || checking || !validPair(language)"
+        :disabled="invalidName || (creatingDeck && !cardTypes.length) || checking || !validPair(language)"
         @click="save"
       >
         Import {{ plan.notes.length }} notes<span v-if="plan.problems.length">, skip {{ plan.problems.length }} rows</span>

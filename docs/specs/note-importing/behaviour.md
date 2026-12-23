@@ -150,7 +150,7 @@ The header row is required. The layout is recognised from it.
 The app layout is the notes export format, described in [file formats](../file-formats/implementation.md). Importing it is not a restore:
 
 - File IDs and schema versions are ignored and every note gets a new ID. Reusing IDs could make merged histories unreadable.
-- Cards, scheduling and history are not in the file. Each note gets a new recognition card.
+- Cards, scheduling and history are not in the file. Each note gets new cards according to the destination rules below.
 - Importing an app file on the device it came from adds nothing, because every note is a duplicate note.
 
 Simple import separates [target grammar](../note-editing/behaviour.md) after choosing the direction and before duplicate checks and lookup. Two rows differing only in grammar count as duplicates. Keep the first row. App files preserve structured grammar.
@@ -180,6 +180,8 @@ A **row** is one record of the file. Numbers match a spreadsheet's, with the hea
 The selected existing deck supplies the [target and base languages](../choosing-deck-languages/behaviour.md). Language headers must match both deck languages in either order. Map each value by language. A mismatch follows E1 before any rows are imported.
 
 After reading the file, “Deck” offers Default, all other existing decks and “New deck”. A mismatch still allows changing decks with the same file. “New deck” requires a trimmed, non-empty “Deck name” distinct from Default and existing names ignoring case. An invalid name blocks confirmation and receives focus on preview. A taken name shows “Choose a different deck name.” A deleted selection or a name taken during save stops the import with “Deck unavailable. Check the deck and name.” Choose again or correct the name and confirm a fresh preview. Nothing is saved until confirmation.
+
+When import creates a deck, including Default, show Recognition and Production selected by default and require at least one. Save the choice as the new deck's defaults and create those cards for each imported note. Imports into an existing deck continue to create recognition cards. If another window creates Default before confirmation, reject the import and require a fresh preview.
 
 For a new deck with language headers, show the first language column as target and the second as base. **Swap languages** exchanges the two labels and the corresponding text in every row, keeping context and source in place. Focus stays on the button. With role headers or an app file, the learner chooses both languages explicitly. Changing either choice recalculates the preview from the loaded rows. Saving the first batch fixes the pair. An unsupported app file version is a file error even with simple column names.
 

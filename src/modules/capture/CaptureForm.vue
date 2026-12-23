@@ -10,6 +10,8 @@ const props = defineProps<{
   busy: boolean
   error: string | null
   saved: boolean
+  cardDefaults?: readonly ('recognition' | 'production')[]
+  selectionVersion?: number
 }>()
 
 const emit = defineEmits<{ submit: [payload: CaptureInput] }>()
@@ -21,11 +23,17 @@ const meaning = ref('')
 const context = ref('')
 const source = ref('')
 const tags = ref('')
+const cardTypes = ref<('recognition' | 'production')[]>([...(props.cardDefaults ?? ['recognition'])])
 const validationAttempted = ref(false)
 const targetInvalid = computed(() => validationAttempted.value && !targetText.value.trim())
 const meaningInvalid = computed(() => validationAttempted.value && !meaning.value.trim())
 const dirty = computed(() => Boolean(targetText.value || meaning.value || context.value || source.value || tags.value ||
-  (!props.pair && (choices.value.targetLanguageCode || choices.value.baseLanguageCode))))
+  (!props.pair && (choices.value.targetLanguageCode || choices.value.baseLanguageCode)) ||
+  JSON.stringify(cardTypes.value) !== JSON.stringify(props.cardDefaults ?? ['recognition'])))
+
+watch(() => props.selectionVersion, () => {
+  cardTypes.value = [...(props.cardDefaults ?? ['recognition'])]
+})
 
 watch(() => props.busy, busy => {
   if (!busy && props.error) void nextTick(() => target.value?.focus())
@@ -42,6 +50,7 @@ watch(() => props.saved, (saved, wasSaved) => {
     context.value = ''
     source.value = ''
     tags.value = ''
+    cardTypes.value = [...(props.cardDefaults ?? ['recognition'])]
   }
 })
 
@@ -58,7 +67,11 @@ function submit(event: Event) {
     form.querySelectorAll('textarea')[targetText.value.trim() ? 1 : 0]?.focus()
     return
   }
-  emit('submit', { targetText: targetText.value, meaning: meaning.value, targetLanguageCode, baseLanguageCode, context: context.value, source: source.value, ...(tags.value && { tags: parseNoteTags(tags.value) }) })
+  if (!cardTypes.value.length) {
+    form.querySelector<HTMLInputElement>('input[value="recognition"]')?.focus()
+    return
+  }
+  emit('submit', { targetText: targetText.value, meaning: meaning.value, targetLanguageCode, baseLanguageCode, context: context.value, source: source.value, ...(tags.value && { tags: parseNoteTags(tags.value) }), cardTypes: [...cardTypes.value] })
 }
 </script>
 
@@ -124,6 +137,25 @@ function submit(event: Event) {
         type="text"
       ></label>
       <label>Note tags (one per line, optional) <textarea v-model="tags" /></label>
+      <fieldset>
+        <legend>Card types</legend>
+        <label class="check-choice"><input
+          v-model="cardTypes"
+          type="checkbox"
+          value="recognition"
+        > Recognition</label>
+        <label class="check-choice"><input
+          v-model="cardTypes"
+          type="checkbox"
+          value="production"
+        > Production</label>
+        <p
+          v-if="validationAttempted && !cardTypes.length"
+          role="alert"
+        >
+          Choose at least one card type.
+        </p>
+      </fieldset>
       <div class="form-actions">
         <button
           type="submit"

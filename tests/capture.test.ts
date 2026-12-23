@@ -15,6 +15,38 @@ function setup() {
 }
 
 describe('capture', () => {
+  it('creates independently scheduled recognition and production cards together', async () => {
+    const services = setup()
+    await addNote({ ...input, cardTypes: ['recognition', 'production'] }, services)
+    const cards = await services.storage.readCards()
+    expect(cards.map(card => card.type)).toEqual(['recognition', 'production'])
+    expect(new Set(cards.map(card => card.id)).size).toBe(2)
+    expect(cards.map(card => services.scheduler.dueDate(card.schedulingState))).toEqual([now, now])
+  })
+  it('rejects capture against stale deck defaults without creating a note', async () => {
+    const services = setup()
+    await addNote(input, services)
+    const deck = (await defaultDeck(services))!
+    await services.storage.appendDeckChange({ kind: 'defaults', expected: deck, cardTypes: ['production'] }, services.ids.generate(), now)
+    const before = await services.storage.readEvents()
+    await expect(addNote({ ...input, cardTypes: ['recognition'] }, services, deck)).rejects.toThrow()
+    expect(await services.storage.readEvents()).toEqual(before)
+  })
+  it('imports recognition cards despite a change to unused deck defaults', async () => {
+    const services = setup()
+    await addNote(input, services)
+    const deck = (await defaultDeck(services))!
+    await services.storage.appendDeckChange({ kind: 'defaults', expected: deck, cardTypes: ['production'] }, services.ids.generate(), now)
+    await addNotes([input], services, { kind: 'existing', deck })
+    expect((await services.storage.readCards()).map(card => card.type)).toEqual(['recognition', 'recognition'])
+  })
+  it('rejects a stale attempt to create Default during import', async () => {
+    const services = setup()
+    await addNote(input, services)
+    const before = await services.storage.readEvents()
+    await expect(addNotes([{ ...input, cardTypes: ['production'] }], services, undefined, false, ['production'])).rejects.toThrow()
+    expect(await services.storage.readEvents()).toEqual(before)
+  })
   it('imports 5,000 notes in one IndexedDB batch', async () => {
     const services = setup()
     const storage = await createIndexedDbStorage(services.scheduler, 'batch-capture-5000')

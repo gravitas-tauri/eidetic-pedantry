@@ -1,6 +1,6 @@
 # Managing decks — implementation
 
-Status: current. [UC-09 #34](https://github.com/gravitas-tauri/eidetic-pedantry/issues/34) · [Behaviour and scenarios](behaviour.md) · [Layer boundaries](../../development/layer-boundaries.md)
+Status: planned. [Behaviour and scenarios](behaviour.md) · [Layer boundaries](../../development/layer-boundaries.md)
 
 ## Boundaries and design
 
@@ -12,9 +12,11 @@ Status: current. [UC-09 #34](https://github.com/gravitas-tauri/eidetic-pedantry/
 | Decks module | Own the list, forms and confirmation. Count notes by deck ID in one pass. Keep drafts local, guard pending submissions and report unexpected failures through reportError. Expose the page through the module entry point. | J1–J3, E1–E8 |
 | App | Wire the Library entry, route and services. Keep capture and import keyed to DEFAULT_DECK_ID independently of list length. | J1, E1, E8 |
 
+Card defaults require a choice on creation and an editable control for every deck, including Default, and a transactional compare-and-write against the loaded deck. New decks explicitly store both types by default; older decks without stored defaults use recognition only. A failed or stale write preserves existing defaults and cards. Coordinate capture with the selected defaults under the write lock; the [note design](../note-editing/implementation.md) covers card creation and visibility.
+
 ## Compatibility and cost
 
-The JSON reader accepts deckDeleted in the version 1 event log. Older readers reject this unknown event. Restore labels it “deck deleted” and replay validates references. [FD-26 #108](https://github.com/gravitas-tauri/eidetic-pedantry/issues/108) covers restore conflicts and compatibility across backups. Existing records and note file formats stay unchanged.
+The JSON reader accepts deckDeleted in the version 1 event log. Older readers reject this unknown event. Restore labels it “deck deleted” and replay validates references. Check the persisted representation of card defaults against the [file formats](../file-formats/implementation.md) and restore validation, including older readers and records, before implementation. Note file formats stay unchanged.
 
 Each read or command replays the event log once. Replay scans current notes for each deck deletion. For N current notes and D current decks, the list and command checks need O(N + D) extra work, O(D) space for counts and one retired ID per deletion. Avoid a second persistent index for two local users. Transaction checks cover local windows only.
 
@@ -30,3 +32,4 @@ Use shared fixtures and deterministic IDs and times. Numbers refer to the [accep
 - **Storage (4, 5, 8–10).** Test first capture and import after creating another deck, read failure, concurrent transactions, rollback, retry and event counts.
 - **Components (1–11).** Cover each journey and branch, including keyboard focus, announced errors, repeated clicks and navigation before submission.
 - **Browser (1–4, 8, 11).** Check desktop and mobile layouts, offline reload, two windows, and capture and study after deck operations.
+- **Card defaults (12–13).** Cover Default and named decks, old records, offline persistence, stale edits, failed writes and unchanged existing cards and review history.
