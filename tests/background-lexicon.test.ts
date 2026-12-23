@@ -8,11 +8,12 @@ import { gradeCard, startSession } from '../src/modules/study'
 import { makeCaptureInput, makeDeckEvent, makeLexeme, makeNoteEvents } from './fixtures'
 
 const old = '2026-10-01'
-const current = '2027-04-01'
+const current = '2027-04-01T10:20:30.000Z'
 const oasis = makeLexeme({ forms: { pl: ['oasis'] } })
 
 function manifest(version: string, files: Record<string, number> = { oa: 150 }) {
   return Response.json({
+    ...(version.includes('T') && { sourceDate: old, contentHash: 'sha256:' + '0'.repeat(64) }),
     language: 'fr', version, source: 'test', licence: 'Wiktionary contributors ' + version,
     counts: { noun: Object.keys(files).length, verb: 0, adj: 0 }, files, split: [],
   })
@@ -133,7 +134,7 @@ it.each(['Check now', 'reopen', 'new version'])('reports earlier changes once fo
   vi.spyOn(console, 'error').mockImplementation(() => {})
   const book = makeLexeme({ lemma: 'livre', gender: 'm' })
   const files = { li: 120, oa: 150 }
-  const next = retry === 'new version' ? '2027-05-01' : current
+  const next = retry === 'new version' ? '2027-04-01T10:20:30.001Z' : current
   let active = services
   try {
     await store.saveLexeme({ lexeme: { ...book, forms: {} }, version: old, inLexicon: true })

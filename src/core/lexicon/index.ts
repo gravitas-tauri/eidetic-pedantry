@@ -1,6 +1,7 @@
 export * from './lexeme'
 export * from './normalise'
 export * from './build'
+export * from './version'
 export * from '../grammar'
 export * from './match'
 export * from './identity'

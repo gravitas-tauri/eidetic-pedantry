@@ -11,6 +11,7 @@ interface Status {
   language: string
   name: string
   version?: string
+  sourceDate?: string
   updated?: boolean
   credit: string
   message: string
@@ -72,6 +73,7 @@ export function backgroundChecks(storage: Pick<Storage, 'readLibrary'>, store: L
           ? `${changed} linked word${changed === 1 ? '' : 's'} changed. ${newlyMatched} more note${newlyMatched === 1 ? '' : 's'} can be linked.`
           : 'Up to date.'
         status.version = index.version
+        status.sourceDate = index.sourceDate
         status.credit = index.licence
         verified.add(language)
       }

@@ -20,6 +20,8 @@ import {
   countByPartOfSpeech,
   diffLexicons,
   languagePack,
+  lexiconDirectory,
+  validSourceDate,
   pluralFiles,
   lexiconLanguages,
   LexiconBuilder,
@@ -34,6 +36,7 @@ import {
   type LexiconManifest,
   type SkipReason,
 } from '../src/core/lexicon'
+import { contentHash, nextVersion, readPublication } from './lexicon-publication'
 import { languageName } from '../src/core/model'
 import { parseRows } from '../src/infra/importExport/csv'
 
@@ -54,6 +57,7 @@ export interface UpdateOptions {
   file?: string
   version?: string
   log?: (line: string) => void
+  now?: () => number
   fetch?: typeof fetch
 }
 
@@ -68,43 +72,53 @@ export async function updateLexicon(options: UpdateOptions): Promise<UpdateResul
   const pack = languagePack(language)
   if (!pack) throw new UpdateError(`No lexicon for '${language}'. Supported: ${lexiconLanguages().join(', ')}`)
   if (options.file && !options.version) throw new UpdateError('--file needs --version, the source dump date (YYYY-MM-DD)')
-  if (options.version && !/^\d{4}-\d{2}-\d{2}$/.test(options.version)) throw new UpdateError(`Version must be a date (YYYY-MM-DD), not '${options.version}'`)
+  if (options.version && !validSourceDate(options.version)) throw new UpdateError(`Version must be a date (YYYY-MM-DD), not '${options.version}'`)
 
-  const { file, version } = options.file
+  const { file, version: sourceDate } = options.file
     ? { file: resolve(options.file), version: options.version! }
     : await downloadSource(root, log, options.fetch ?? fetch)
 
+  if (!validSourceDate(sourceDate)) throw new UpdateError('Invalid source date')
   const read = await readExtract(file, pack, log)
   const lexemes = read.builder.lexemes()
   if (!lexemes.length) throw new UpdateError(`No ${language} lexemes found in ${file}`)
 
   const lexiconRoot = join(root, 'public', 'lexicon')
   const outputDirectory = join(lexiconRoot, language)
-  const previous = await readPublished(outputDirectory, log)
+  const previous = await readPublished(outputDirectory, language)
   const { files, split } = partitionLexemes(lexemes)
+  const index = pluralFiles(lexemes, split, pack)
+  const hash = contentHash(files, split, index)
+  if (read.bad.count) log(`Unreadable lines: ${number(read.bad.count)}. ${read.bad.examples.join('; ')}`)
+  if (read.unmapped.size) {
+    const top = [...read.unmapped].sort((a, b) => b[1] - a[1]).slice(0, 10)
+    log(`Inflected forms with no feature key: ${number([...read.unmapped.values()].reduce((a, b) => a + b, 0))}. Most common: ${top.map(([tags, count]) => `${tags} ×${count}`).join('; ')}`)
+  }
+
+  // Date-only snapshots may already be cached with different bytes.
+  if (previous?.manifest.contentHash === hash) {
+    log(`No content changes. Keeping ${language} lexicon ${previous.manifest.version}.`)
+    await reportCoverage(root, pack, lexemes, log)
+    return { manifest: previous.manifest, outputDirectory }
+  }
+  const version = nextVersion(previous?.manifest.version, (options.now ?? Date.now)())
   const manifest: LexiconManifest = {
-    language,
-    version,
-    source: `kaikki.org raw-wiktextract-data, enwiktionary dump ${version}`,
+    language, version, sourceDate, contentHash: hash,
+    source: `kaikki.org raw-wiktextract-data, enwiktionary dump ${sourceDate}`,
     licence: LICENCE,
     counts: countByPartOfSpeech(lexemes),
     split,
-    pluralFiles: pluralFiles(lexemes, split, pack),
+    pluralFiles: index,
     files: Object.fromEntries([...files].map(([name, text]) => [name, byteLength(text)])),
   }
-  await publish(lexiconRoot, language, version, files, serialiseManifest(manifest))
+  await publish(lexiconRoot, language, lexiconDirectory(version), files, serialiseManifest(manifest))
 
   const name = languageName(language) ?? language
   const totalBytes = Object.values(manifest.files).reduce((sum, size) => sum + size, 0)
   log(`${name} lexicon ${version}: ${number(manifest.counts.noun)} nouns, ${number(manifest.counts.verb)} verbs, ${number(manifest.counts.adj)} adjectives in ${number(files.size)} files, ${megabytes(totalBytes)}.`)
   log(`Skipped: ${describeSkips(read.skipped, pack)}.`)
   if (split.length) log(`Split by a third letter: ${split.join(', ')}.`)
-  if (read.bad.count) log(`Unreadable lines: ${number(read.bad.count)}. ${read.bad.examples.join('; ')}`)
-  if (read.unmapped.size) {
-    const top = [...read.unmapped].sort((a, b) => b[1] - a[1]).slice(0, 10)
-    log(`Inflected forms with no feature key: ${number([...read.unmapped.values()].reduce((a, b) => a + b, 0))}. Most common: ${top.map(([tags, count]) => `${tags} ×${count}`).join('; ')}`)
-  }
-  if (previous) reportChanges(previous, lexemes, log)
+  if (previous) reportChanges(previous.lexemes, lexemes, log)
   await reportCoverage(root, pack, lexemes, log)
   return { manifest, outputDirectory }
 }
@@ -231,24 +245,12 @@ async function readExtract(file: string, pack: LanguagePack, log: (line: string)
   return { builder, skipped, bad, unmapped }
 }
 
-/** The published lexemes for a language, or null when none are published or they cannot be read. */
-async function readPublished(directory: string, log: (line: string) => void): Promise<Lexeme[] | null> {
-  let manifest: LexiconManifest
+async function readPublished(directory: string, language: string) {
   try {
-    manifest = JSON.parse(await readFile(join(directory, 'manifest.json'), 'utf8')) as LexiconManifest
+    if (!await exists(directory)) return
+    return await readPublication(directory, language)
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') log(`Cannot read the published manifest (${message(error)}), so there is no change report.`)
-    return null
-  }
-  try {
-    const lexemes: Lexeme[] = []
-    for (const name of Object.keys(manifest.files)) {
-      lexemes.push(...(JSON.parse(await readFile(join(directory, manifest.version, `${name}.json`), 'utf8')) as Lexeme[]))
-    }
-    return lexemes
-  } catch (error) {
-    log(`Cannot read published lexicon ${manifest.version} (${message(error)}), so there is no change report.`)
-    return null
+    throw new UpdateError(`Cannot verify published lexicon ${language}: ${message(error)}`)
   }
 }
 
@@ -265,6 +267,7 @@ async function publish(lexiconRoot: string, language: string, version: string, f
     await mkdir(join(staging, version), { recursive: true })
     for (const [name, text] of files) await writeFile(join(staging, version, `${name}.json`), text)
     await writeFile(join(staging, 'manifest.json'), manifest)
+    await readPublication(staging, language)
     const hadTarget = await exists(target)
     if (hadTarget) await rename(target, retired)
     try {
@@ -391,7 +394,15 @@ function describeSkips(skipped: ReadonlyMap<SkipReason, number>, pack: LanguageP
 const number = (value: number) => value.toLocaleString('en-GB')
 const megabytes = (bytes: number) => `${(bytes / 1_000_000).toFixed(1)} MB`
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
-const exists = (path: string) => stat(path).then(() => true, () => false)
+async function exists(path: string) {
+  try {
+    await stat(path)
+    return true
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false
+    throw error
+  }
+}
 
 export function parseArguments(args: readonly string[]): Omit<UpdateOptions, 'root'> {
   const [language, ...rest] = args

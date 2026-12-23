@@ -15,7 +15,8 @@ afterEach(() => cleanup())
 async function mount(targetLanguageCode: string) {
   const online = vi.fn(() => false)
   const fetch = vi.fn(async () => Response.json({
-    version: '2027-04-01', language: 'fr', licence: 'Wiktionary contributors', source: 'test',
+    version: '2027-04-01T09:00:00.000Z', sourceDate: '2026-10-01', contentHash: 'sha256:' + '1'.repeat(64),
+    language: 'fr', licence: 'Wiktionary contributors', source: 'test',
     files: { oa: 120 }, split: [], counts: { noun: 1, adj: 0, verb: 0 },
   }))
   const lexicon = fetchLexicon({ baseUrl: '/', online, fetch, reportError: vi.fn() })
@@ -48,7 +49,8 @@ it('keeps focus on Check now and ignores repeat presses during an offline retry'
   button.click()
   await vi.waitFor(() => expect(lexicons.busy).toBe(false))
   expect(fetch).toHaveBeenCalledOnce()
-  expect(root.textContent).toContain('2027-04-01')
+  expect(root.textContent).toContain('2027-04-01T09:00:00.000Z')
+  expect(root.textContent).toContain('Source date 2026-10-01')
   expect(root.textContent).toContain('Wiktionary contributors')
   expect(document.activeElement).toBe(button)
 })
