@@ -1,6 +1,6 @@
 # Generating inflected forms and drill cards — implementation
 
-Status: current. [Behaviour and acceptance examples](behaviour.md).
+Status: planned. [Behaviour and acceptance examples](behaviour.md).
 
 ## Boundaries
 
@@ -41,7 +41,7 @@ Treat an absent or empty array as missing data. Deduplicate nonblank strings in 
 | --- | --- |
 | Noun | Use `def.<case>.<number>` for **article** selections. Read noun forms from `<case>.<number>` except nominative plural (`pl`). |
 | Adjective | Expand compact positive forms with [adjectiveForms](../../../src/core/grammar/de/adjectives.ts), preserving explicit overrides. Read [**declension**](../../glossary.md#declension), [**case**](../../glossary.md#grammatical-case) and **gender**/**number** keys such as `weak.dat.pl`. |
-| Verb | Read `ind.pres` and `ind.pret` by **person** and **number**. Combine `ptcp.past` with the local table selected by `aux:haben` or `aux:sein`. |
+| Verb | Read `ind.pres` and `ind.pret` by **person** and **number**. Combine `ptcp.past` with the present or preterite local table selected by `aux:haben` or `aux:sein` for `ind.perf` and `ind.plup`. Combine the present of *werden* with the infinitive for `ind.fut1`. |
 
 Use the [extracted verb tags](../publishing-lexicons/implementation.md) on the saved copy. For German, `reflexive` alone gives `Reflexive use unclear`. With `plain-use`, generate plain forms. With `reflexive-only`, require one pronoun **case**. Discard pronoun-first forms before choosing split variants. Keep an existing pronoun after the finite verb or insert it there. Strip a leading `sich` from participles before combining them with the **auxiliary** and personal pronoun. For [**separable verbs**](../../glossary.md#separable-verb) use the split main-clause variant. No **auxiliary** or lexical **lookup** is needed.
 
@@ -55,7 +55,7 @@ This identifies a question within a **note**. **Drill** **card** creation must a
 
 For one **lexeme**, index the requested selections once and traverse the pack's ordered selections once. With sets for duplicate removal, expected work is linear in the number of requested and supported selections plus the text read and produced. Temporary space includes the full set of generated results before filtering, the selection index and any expanded German adjective table. No scan of the **deck**, [**event log**](../../glossary.md#event-log) or [**lexicon**](../../glossary.md#lexicon) is required.
 
-The **lexicon** does not distinguish pronunciations from written variants once both are stored under the same **feature key**. In the [French snapshot for manger](../../../public/lexicon/fr/2026-10-01/ma-n.json), the first **person** singular includes both *mange* and *mɑ̃ʒ*. This is a source-quality risk for written answers. Verify the extraction against the source before release and add a builder regression test for confirmed contamination. Keep that correction separate from French **conjugation** rules.
+The **lexicon** does not distinguish pronunciations from written variants once both are stored under the same **feature key**. In the [French snapshot for manger](../../../public/lexicon/fr/2026-12-23T110214.624Z/ma-n.json), the first **person** singular includes both *mange* and *mɑ̃ʒ*. This is a source-quality risk for written answers. Verify the extraction against the source before release and add a builder regression test for confirmed contamination. Keep that correction separate from French **conjugation** rules.
 
 ## Related documents
 
@@ -75,5 +75,6 @@ Run `npm test -- tests/inflectedForms.test.ts` for the [generator tests](../../.
 | 11 | Check the **article** and noun independently against *Haus*. Compare compact *gut* with explicit adjective data. |
 | 12 | Check the shipped *gehen* entry and refreshed *machen* data and a synthetic conflicting **auxiliary** choice. |
 | 13–14 | Check the recorded *sputen* paradigm and every **person** and [**tense**](../../glossary.md#tense--mood) of *erholen*, ambiguous reflexive use and the existing plain *machen* questions. |
+| 15 | Check both auxiliaries, all persons, reflexive placement, missing participles and unclear auxiliaries for pluperfect and future I. |
 
 Cross-check the **auxiliary** table against the shipped *avoir* **lexeme**. Check the dependency boundary with the project's lint and type checks. UI and storage integration tests cover viewing [**inflected forms**](../../glossary.md#inflected-form) and saving **drill** **cards**.

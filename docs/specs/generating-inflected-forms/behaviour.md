@@ -1,6 +1,6 @@
 # Generating inflected forms and drill cards
 
-Status: current. [Implementation](implementation.md).
+Status: planned. [Implementation](implementation.md).
 
 ## Purpose
 
@@ -87,7 +87,7 @@ For nouns, **article** questions precede **declension** questions. Both use the 
 | Noun, definite **article** | Select the **article** alone from the table. | Haus · Dativ Singular · Artikel → dem |
 | Noun, **declension** | Accept the recorded noun alone, including the nominative plural. Omit the starting nominative singular. Plural-only nouns omit all singular questions and the starting nominative plural. | Haus · Dativ Plural → Häusern |
 | Adjective, **agreement** | Use the positive degree, strong, weak then mixed. Within each pattern use the **case** order above, then masculine, feminine, neuter singular and plural for each **case**. Accept complete phrases including determiners. | gut · schwach · Dativ Plural → den guten |
-| Verb, indicative | Offer present, preterite then perfect. Use recorded simple forms. For the perfect combine the sole **auxiliary** (*haben* or *sein*) in the present with each recorded past participle. | gehen · Perfekt · ich ___ → bin gegangen |
+| Verb, indicative | Offer present, preterite, perfect, pluperfect then future I. Use recorded simple forms. Combine the sole **auxiliary** (*haben* or *sein*) in the present for perfect or preterite for pluperfect with each recorded past participle. Combine the present of *werden* with the infinitive for future I. | gehen · Perfekt · ich ___ → bin gegangen; gehen · Plusquamperfekt · ich ___ → war gegangen; gehen · Futur I · ich ___ → werde gehen |
 
 Verb order is *ich, du, er, wir, ihr, sie*. A verb can have both plain and reflexive uses. Use the plain form where a plain use is documented, as for *machen*. For a reflexive-only verb with a known **case**, name the infinitive with *sich*. Keep exactly one pronoun immediately after the finite verb, before any separated particle or past participle. Exclude subordinate word order. In the perfect, replace the infinitive pronoun *sich* with the pronoun for the subject.
 
@@ -96,7 +96,7 @@ Verb order is *ich, du, er, wir, ihr, sie*. A verb can have both plain and refle
 | Accusative | mich | dich | sich | uns | euch | sich |
 | Dative | mir | dir | sich | uns | euch | sich |
 
-For example, *ich erhole mich* establishes the accusative for *sich erholen*. The other **tenses** give *ich erholte mich* and *ich habe mich erholt*. A saved entry that records only the possibility of reflexive use cannot establish whether a bare answer is valid. Leave its questions unavailable until a refresh supplies that evidence. Missing or conflicting pronoun **case** for a required reflexive also leaves the question unavailable. Comparisons, other **tenses** and separate reflexive **drills** are unsupported.
+For example, *ich erhole mich* establishes the accusative for *sich erholen*. The other **tenses** give *ich erholte mich*, *ich habe mich erholt*, *ich hatte mich erholt* and *ich werde mich erholen*. A saved entry that records only the possibility of reflexive use cannot establish whether a bare answer is valid. Leave its questions unavailable until a refresh supplies that evidence. Missing or conflicting pronoun **case** for a required reflexive also leaves the question unavailable. Comparisons, other **tenses** and separate reflexive **drills** are unsupported.
 
 ## R6 — What happens when evidence is incomplete?
 
@@ -136,3 +136,4 @@ For example, *aller* with *être* alone is outside French compound coverage. Mis
 | 12 | R3, R5, R6 | First **person** singular perfect of *gehen* and *machen* | *bin gegangen* and *habe gemacht*. With both **auxiliaries** recorded for one word, only its perfect is unavailable. |
 | 13 | R5, R6 | Present, preterite and perfect of *sich erholen* with *ich* and recorded accusative | Accept only *erhole mich*, *erholte mich* and *habe mich erholt*. Unresolved reflexive use gives no bare answers. |
 | 14 | R5, R6 | *spute mich*, *mich spute* and *sich gesputet* with *ich* | Accept only *spute mich* and *habe mich gesputet* for present and perfect respectively. A pronoun-first variant alone gives no present answer. |
+| 15 | R5, R6 | *gehen* with *sein* and participle *gegangen*; *sich erholen* with accusative and *haben*; missing or conflicting **auxiliary** | Pluperfect gives *war gegangen* and *hatte mich erholt*; future I gives *werde gehen* and *werde mich erholen*. An unclear **auxiliary** prevents pluperfect but not future I. |

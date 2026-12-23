@@ -4,7 +4,7 @@ import { classOf, languagePack, matchesWord, type Lexeme } from '../../core/lexi
 import type { Note } from '../../core/model'
 import type { Clock } from '../../core/ports/Clock'
 import type { IdGenerator } from '../../core/ports/IdGenerator'
-import type { LexiconCheck, LexiconStore } from '../../core/ports/LexiconStore'
+import type { LexiconCheck, LexiconStore, SavedLexeme } from '../../core/ports/LexiconStore'
 import type { Storage } from '../../core/storage'
 import { reportError } from '../../shared/reportError'
 
@@ -22,6 +22,7 @@ export interface Word {
   decision?: LinkEvent
   check?: LexiconCheck
   linked?: Lexeme
+  saved?: SavedLexeme
   warning?: 'missing' | 'removed' | 'mismatch'
   available: boolean
 }
@@ -56,6 +57,7 @@ async function readWords({ storage, store }: Linking) {
       if (!copy) word.warning = 'missing'
       else {
         word.linked = copy.lexeme
+        word.saved = copy
         if (!copy.inLexicon) word.warning = 'removed'
         else if (input.kind !== 'word' || !matchesWord(copy.lexeme, pack, input)) {
           word.warning = 'mismatch'

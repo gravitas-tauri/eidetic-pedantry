@@ -39,6 +39,27 @@ function verb(...keys: string[]): InflectedFormSelection[] {
   return keys.map(features => ({ kind: 'conjugation', features }))
 }
 
+it('generates German pluperfect and future I independently of missing evidence', () => {
+  const keys = ['1.sg', '2.sg', '3.sg', '1.pl', '2.pl', '3.pl']
+  const choices = verb(...keys.map(key => 'ind.plup.' + key), ...keys.map(key => 'ind.fut1.' + key))
+  const gehen = makeLexeme({ id: 'de:gehen:verb', lemma: 'gehen', pos: 'verb', tags: ['aux:sein'], forms: { 'ptcp.past': ['gegangen'] } })
+  expect(results(gehen, choices)).toMatchObject([
+    ...['war', 'warst', 'war', 'waren', 'wart', 'waren'].map(aux => ({ answers: [aux + ' gegangen'] })),
+    ...['werde', 'wirst', 'wird', 'werden', 'werdet', 'werden'].map(aux => ({ answers: [aux + ' gehen'] })),
+  ])
+  const reflexive = { ...gehen, lemma: 'erholen', tags: ['aux:haben', 'reflexive-only', 'reflexive:acc'], forms: { 'ptcp.past': ['sich erholt'] } }
+  expect(results(reflexive, verb('ind.plup.1.sg', 'ind.fut1.1.sg'))).toMatchObject([
+    { answers: ['hatte mich erholt'] }, { answers: ['werde mich erholen'] },
+  ])
+  expect(results({ ...gehen, tags: [], forms: {} }, verb('ind.plup.1.sg', 'ind.fut1.1.sg'))).toMatchObject([
+    { reason: 'Auxiliary verb unclear' }, { answers: ['werde gehen'] },
+  ])
+  expect(results({ ...gehen, forms: {} }, verb('ind.plup.1.sg'))).toMatchObject([{ reason: 'Missing past participle' }])
+  expect(results({ ...gehen, tags: ['reflexive'] }, verb('ind.plup.1.sg', 'ind.fut1.1.sg'))).toMatchObject([
+    { reason: 'Reflexive use unclear' }, { reason: 'Reflexive use unclear' },
+  ])
+})
+
 it('uses the six shipped avoir forms in pack order for plain and compound questions', () => {
   const avoir = published('fr:avoir:verb', 'av')
   const manger = published('fr:manger:verb', 'ma-n')
@@ -186,6 +207,8 @@ it('includes the required pronoun after the finite verb in every tense of sich e
     'erhole mich', 'erholst dich', 'erholt sich', 'erholen uns', 'erholt euch', 'erholen sich',
     'erholte mich', 'erholtest dich', 'erholte sich', 'erholten uns', 'erholtet euch', 'erholten sich',
     'habe mich erholt', 'hast dich erholt', 'hat sich erholt', 'haben uns erholt', 'habt euch erholt', 'haben sich erholt',
+    'hatte mich erholt', 'hattest dich erholt', 'hatte sich erholt', 'hatten uns erholt', 'hattet euch erholt', 'hatten sich erholt',
+    'werde mich erholen', 'wirst dich erholen', 'wird sich erholen', 'werden uns erholen', 'werdet euch erholen', 'werden sich erholen',
   ].map(answer => ({ answers: [answer] })))
 })
 
@@ -265,6 +288,8 @@ it('accepts one German main-clause pronoun in the recorded sputen paradigm', () 
     'sputete mich', 'sputetest dich', 'sputete sich', 'sputeten uns', 'sputetet euch', 'sputeten sich',
     'habe mich gesputet', 'hast dich gesputet', 'hat sich gesputet',
     'haben uns gesputet', 'habt euch gesputet', 'haben sich gesputet',
+    'hatte mich gesputet', 'hattest dich gesputet', 'hatte sich gesputet', 'hatten uns gesputet', 'hattet euch gesputet', 'hatten sich gesputet',
+    'werde mich sputen', 'wirst dich sputen', 'wird sich sputen', 'werden uns sputen', 'werdet euch sputen', 'werden sich sputen',
   ].map(answer => ({ answers: [answer] })))
   const subordinate = { ...word, forms: { 'ind.pres.1.sg': ['mich spute'] } }
   expect(results(subordinate, verb('ind.pres.1.sg'))).toMatchObject([{ status: 'unavailable' }])
