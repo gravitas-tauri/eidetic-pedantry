@@ -69,6 +69,7 @@ const tools: readonly { to: string, icon: IconName, title: string, description: 
       >
         <p>{{ item.name }}: {{ item.updated ? 'updated to ' : '' }}{{ item.version ? item.version + '. ' : '' }}{{ lexicons.busy ? 'Checking…' : item.message }}</p>
         <p class="muted">
+          <span v-if="item.sourceDate">Source date {{ item.sourceDate }} · </span>
           {{ item.credit }}
         </p>
       </div>

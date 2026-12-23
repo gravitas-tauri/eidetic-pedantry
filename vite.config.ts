@@ -13,7 +13,7 @@ export default defineConfig({
       clientsClaim: true,
       globIgnores: ['lexicon/**'],
       runtimeCaching: [{
-        urlPattern: /\/lexicon\/[a-z]+\/\d{4}-\d{2}-\d{2}\/[a-z_-]+\.json$/,
+        urlPattern: /\/lexicon\/[a-z]+\/\d{4}-\d{2}-\d{2}(?:T\d{6}\.\d{3}Z)?\/[a-z_-]+\.json$/,
         handler: 'CacheFirst',
         options: { cacheName: 'eidetic-lexicon-files', cacheableResponse: { statuses: [200] } },
       }, {

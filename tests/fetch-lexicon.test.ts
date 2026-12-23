@@ -109,3 +109,33 @@ it('discards partial matches if another plural file cannot be loaded', async () 
     [makeLexeme({ lemma: 'aulx' })], new Response(null, { status: 500 }))
   expect(await lexicon.candidates('fr', cleanFrench('les aulx'))).toEqual({ kind: 'unavailable' })
 })
+
+it('switches immutable paths, evicts only older files and rejects stale manifests', async () => {
+  const version = '2026-10-01T12:34:56.001Z'
+  const updated = manifest({ version, sourceDate: '2026-10-01', contentHash: 'sha256:' + 'a'.repeat(64) })
+  const corrected = makeLexeme({ forms: { pl: ['updated'] } })
+  const queue = [manifest(), [oasis], updated, [corrected], manifest()]
+  const fetch = vi.fn<typeof globalThis.fetch>(async () => Response.json(queue.shift()))
+  const paths = ['fr/2026-10-01', 'fr/2026-10-01T123456.000Z', 'fr/2026-10-01T123456.001Z',
+    'fr/2026-10-01T123456.002Z', 'de/2026-10-01']
+  const requests = paths.map(path => new Request('https://example.org/app/lexicon/' + path + '/oa.json'))
+  const remove = vi.fn()
+  const cacheStorage = { open: async () => ({ keys: async () => requests, delete: remove }) } as unknown as CacheStorage
+  const lexicon = fetchLexicon({ baseUrl: '/app/', fetch, online: () => true, reportError: vi.fn(), cacheStorage })
+  expect(await lexicon.lexeme(oasis.id)).toMatchObject({ value: oasis })
+  await lexicon.manifest('fr')
+  expect(await lexicon.lexeme(oasis.id)).toMatchObject({ version, value: corrected })
+  expect(fetch.mock.calls[3]![0]).toBe('/app/lexicon/fr/2026-10-01T123456.001Z/oa.json')
+  expect(remove.mock.calls.map(([request]) => request)).toEqual(requests.slice(0, 2))
+  expect(await lexicon.manifest('fr')).toEqual({ kind: 'unavailable' })
+  expect(lexicon.currentManifest('fr')).toEqual(updated)
+})
+
+it('rejects invalid publication metadata', async () => {
+  const valid = { version: '2026-10-01T00:00:00.000Z', sourceDate: '2026-10-01', contentHash: 'sha256:' + '0'.repeat(64) }
+  for (const change of [{ version: '2026-02-30' }, { version: '2026-10-01T000000.000Z' },
+    { sourceDate: '2026-02-29' }, { contentHash: 'bad' }, { contentHash: undefined }]) {
+    const { lexicon } = setup(manifest({ ...valid, ...change }))
+    expect(await lexicon.manifest('fr')).toEqual({ kind: 'unavailable' })
+  }
+})

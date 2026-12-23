@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import {
   generateInflectedForms, type InflectedFormRequest, type InflectedFormResult, type InflectedFormSelection,
 } from '../src/core/grammar'
-import { languagePack, mergeLexemes, type Lexeme } from '../src/core/lexicon'
+import { languagePack, lexiconDirectory, mergeLexemes, type Lexeme } from '../src/core/lexicon'
 import { makeLexeme } from './fixtures'
 
 function extracted(language: string, word: string, senses: object[], forms: object[] = []) {
@@ -22,7 +22,9 @@ function snapshot(lexeme: Lexeme): InflectedFormRequest {
 }
 
 function published(id: string, shard: string): Lexeme {
-  const path = 'public/lexicon/' + id.split(':')[0] + '/2026-10-01/' + shard + '.json'
+  const directory = 'public/lexicon/' + id.split(':')[0]
+  const { version } = JSON.parse(readFileSync(directory + '/manifest.json', 'utf8'))
+  const path = directory + '/' + lexiconDirectory(version) + '/' + shard + '.json'
   const words: Lexeme[] = JSON.parse(readFileSync(path, 'utf8'))
   return words.find(word => word.id === id)!
 }

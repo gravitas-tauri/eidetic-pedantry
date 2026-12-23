@@ -98,6 +98,16 @@ Use `flowchart TD`, with node IDs that are step or path IDs without dots (`J1s3`
 - No module, function, file or library names in `behaviour.md`. Formats and fields the person sees are fine.
 - Use relative links in the repository, and full `https://github.com/gravitas-tauri/eidetic-pedantry/blob/main/...` URLs in text pasted into issues.
 
+## Glossary conventions
+
+In both `behaviour.md` and `implementation.md`, bold every use of a [glossary](../glossary.md) term in prose, lists and tables. Link the first use in **each file** directly to the term’s heading. For example, write `[**saved lexeme**](../../glossary.md#saved-lexeme)` first and `**saved lexemes**` later.
+
+- Treat singular and plural as the same term. Mark the whole phrase for a compound term such as **saved lexeme**. A standalone **lexeme** has its own first use.
+- Match the meaning. A German grammatical **case** uses the glossary sense. A test case does not.
+- Leave headings, code and diagrams intact. Preserve existing links to other documents and bold the term within the link text. Use the first occurrence available for a glossary link.
+
+Give each term a level-three Markdown heading in the shared glossary, such as `### Saved lexeme`. Alphabetise terms within each subject section. Use the heading as the link target and avoid HTML anchors. Explain the term in plain language with a concrete example. Where useful, show how related terms differ and how a value is represented in code.
+
 ## `implementation.md`
 
 Start with the title, `Status:` and a link to the behaviour. Follow the [layer boundaries](../development/layer-boundaries.md). Include boundaries (what each layer gains and what does not change), design tied to journey and path IDs or rule IDs, cost and limits (see the [scheduling spec](scheduling/implementation.md)), the documents to update, and the tests that show each scenario or example holds. The same rules apply: current state, complete, no history.
@@ -110,6 +120,7 @@ Start with the title, `Status:` and a link to the behaviour. Follow the [layer b
 - For rules, can a reader predict the result from the stated inputs? Do acceptance examples cover each rule and outcome by ID?
 - Do any diagrams agree with the text and do the implementation references resolve?
 - Is each reason still true? Are new and revised terms defined only in the shared glossary before merge?
+- Are glossary terms bold throughout both files, with the first use in each linked to the correct heading? Are entries alphabetical within each section?
 
 ## Rule-based template
 

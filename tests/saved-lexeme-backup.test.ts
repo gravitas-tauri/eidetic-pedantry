@@ -1,10 +1,12 @@
 import 'fake-indexeddb/auto'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { makeDeckEvent, makeLexeme, makeNote } from './fixtures'
 import { expectationOf, StaleRestoreError } from '../src/core/restore'
 import { readJsonBackup, writeJsonBackup } from '../src/infra/importExport/json'
 import { createIndexedDbStorage, purgeIndexedDbStorage } from '../src/infra/storage/indexeddb'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
+import { fetchLexicon } from '../src/infra/lexicon/fetchLexicon'
+import { refreshLexicon } from '../src/modules/lexicon'
 import { prepareBackup } from '../src/modules/backup'
 import { checkBackup } from '../src/modules/restore'
 
@@ -44,6 +46,19 @@ it('round-trips links offline, purges both stores and protects a concurrent refr
     expect(await storage.lexiconStore.savedLexemes()).toEqual([saved])
     expect(await storage.lexiconStore.checks()).toEqual(new Map())
     if (backup.version !== 2) throw new Error('Expected v2')
+    const fetch = vi.fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(Response.json({
+        language: 'fr', version: timestamp, sourceDate: saved.version, contentHash: 'sha256:' + 'b'.repeat(64),
+        licence: 'test', source: 'test', counts: { noun: 1, verb: 0, adj: 0 }, files: { oa: 120 }, split: [],
+      }))
+      .mockResolvedValueOnce(Response.json([saved.lexeme]))
+    const lexicon = fetchLexicon({ baseUrl: '/', online: () => true, fetch, reportError: vi.fn() })
+    const before = await storage.readEvents()
+    expect(await refreshLexicon('fr', timestamp, [note], lexicon, storage.lexiconStore)).toMatchObject({ complete: true })
+    expect(await storage.lexiconStore.savedLexemes()).toEqual([{ ...saved, version: timestamp, inLexicon: true }])
+    expect((await storage.lexiconStore.checks()).get(note.id)?.version).toBe(timestamp)
+    expect(await storage.readEvents()).toEqual(before)
+    expect((await preview()).savedLexemes).toEqual([])
     backup.savedLexemes![0]!.version = '2026-11-01'
     await storage.restoreBackup(backup, expectationOf(await preview()))
     expect(await storage.lexiconStore.savedLexemes()).toEqual([{ ...saved, version: '2026-11-01' }])
@@ -51,7 +66,7 @@ it('round-trips links offline, purges both stores and protects a concurrent refr
     const plan = await preview()
     expect(plan.events).toEqual([])
     expect(plan.savedLexemes).toHaveLength(1)
-    const newer = { ...saved, version: '2026-12-01' }
+    const newer = { ...saved, version: '2026-11-02T00:00:00.000Z' }
     await storage.lexiconStore.saveLexeme(newer)
     await expect(storage.restoreBackup(backup, expectationOf(plan))).rejects.toThrow(StaleRestoreError)
     expect((await preview()).savedLexemes).toEqual([])
@@ -66,5 +81,16 @@ it('accepts earlier v2 files and rejects duplicate or malformed saved copies', (
   expect(readJsonBackup(JSON.stringify(file))).toEqual(file)
   for (const savedLexemes of [[saved, saved], [{ ...saved, inLexicon: 1 }], [{ ...saved, lexeme: {} }]]) {
     expect(() => readJsonBackup(JSON.stringify({ ...file, savedLexemes }))).toThrow(/savedLexemes/)
+  }
+})
+
+it('round-trips both lexicon version formats and rejects invalid calendar dates and noncanonical times', () => {
+  const other = { ...saved, lexeme: makeLexeme({ lemma: 'livre' }), version: timestamp }
+  const copies = [saved, other]
+  expect(readJsonBackup(writeJsonBackup([], {}, { version: 1, records: [] }, copies)))
+    .toMatchObject({ savedLexemes: copies })
+  for (const version of ['2026-02-29', '2026-10-01T00:00:00Z', '2026-10-01T24:00:00.000Z', '2026-10-01T120000.000Z']) {
+    expect(() => readJsonBackup(writeJsonBackup([], {}, { version: 1, records: [] }, [{ ...saved, version }])))
+      .toThrow(/savedLexemes.*version/)
   }
 })

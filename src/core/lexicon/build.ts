@@ -5,8 +5,10 @@ import { lemmaKey, lexiconFileName, normaliseLemma } from './normalise'
 /** Describes one published lexicon version. Written as `manifest.json`. */
 export interface LexiconManifest {
   language: string
-  /** The source dump date, such as `2026-10-01`. Also the folder that holds the files. */
+  /** UTC publication time, or a date for legacy publications. */
   version: string
+  sourceDate?: string
+  contentHash?: string
   source: string
   licence: string
   counts: Record<PartOfSpeech, number>
@@ -123,6 +125,8 @@ export function serialiseManifest(manifest: LexiconManifest): string {
   const ordered: LexiconManifest = {
     language: manifest.language,
     version: manifest.version,
+    sourceDate: manifest.sourceDate,
+    contentHash: manifest.contentHash,
     source: manifest.source,
     licence: manifest.licence,
     counts: { noun: manifest.counts.noun, verb: manifest.counts.verb, adj: manifest.counts.adj },
