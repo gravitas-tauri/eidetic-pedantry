@@ -6,7 +6,7 @@ Status: current. [Behaviour](behaviour.md).
 
 | Layer | Responsibility | Paths |
 | --- | --- | --- |
-| Script `scripts/lexicon-update.ts` | Run as `npm run lexicon:update -- <lang>`. Node 22.18 or later strips types itself, and `scripts/resolve-ts.mjs` resolves the app's extensionless imports, so the script reuses `core/lexicon`, `core/model` and the CSV parser without a new dependency. Reads the dump date from kaikki.org and downloads with resume to `data-src/`. Streams the gzip with `node:zlib` and `node:readline`, parsing only lines that mention the language, so memory holds only kept lexemes. Every other line must still be one whole JSON object (`{…}`) or it counts towards the 1% unreadable limit (E2), so a wrong or broken file cannot pass as other languages. gzip's checksum catches corrupted bytes (E1). Filters on `lang_code`, `pos`, form-of senses and spaces. Writes to a staging folder (`public/lexicon/.<lang>-new-<pid>`) and swaps it in only on success. Then diffs against the previous version and runs the coverage check on `data/<lang>-*/*.csv`. Never runs in `npm run build` or CI. | J1, J2, E1–E5 |
+| Script `scripts/lexicon-update.ts` | Run as `npm run lexicon:update -- <lang>`. Node 22.18 or later strips types itself, and `scripts/resolve-ts.mjs` resolves the app's extensionless imports, so the script reuses `core/lexicon`, `core/model` and the CSV parser without a new dependency. Reads the dump date from kaikki.org and downloads with resume to `data-src/`. Streams the gzip with `node:zlib` and `node:readline`, parsing only lines that mention the language, so unrelated records are discarded. Every other line must still be one whole JSON object (`{…}`) or it counts towards the 1% unreadable limit (E2), so a wrong or broken file cannot pass as other languages. gzip's checksum catches corrupted bytes (E1). Filters on `lang_code`, `pos`, form-of senses and spaces. Writes to a staging folder (`public/lexicon/.<lang>-new-<pid>`) and swaps it in only on success. Compares content before assigning the version and runs the coverage check on `data/<lang>-*/*.csv`. Never runs in `npm run build` or CI. | J1, J2, E1–E5 |
 | Core `core/lexicon` | Pure, shared by the script and the app. Covers the `Lexeme` type and feature keys, ID building and merging, lemma normalisation and file keys, version diffs, and ranking by accent match, grammatical compatibility and ID. | J1–J5, E4, E13 |
 | Core `core/grammar` | Each pack implements `LanguagePack` in its own directory and registers once in `index.ts`. The French pack owns grammar choices, extraction, lookup cleaning, recorded plural keys and Wiktextract conversion. Future generators belong in that same directory. | J1–J5, E4, E13 |
 | Core events | `noteLinked { noteId, lexemeId, side: 'target', via: 'person' \| 'import' }`, `noteUnlinked { noteId }`, `noteLinkDeclined { noteId }`. Replay keeps the latest one per note, and deleting a note drops its link. Validation requires the note to exist and the lexeme ID to be well formed. It does not require the lexeme to be in the lexicon. Undo is the inverse event, so the log stays append-only. | J3–J5, E10, E11 |
@@ -22,15 +22,20 @@ Report unexpected fetch, parse and storage errors through [reportError](../../..
 
 ## Published files
 
+For J1, J2, E21 and E22 the builder hashes ordered file names and bytes with length boundaries, split keys and plural indexes using SHA-256. Exclude source metadata and version paths. Validate the existing publication and the staged files, including actual sizes, counts and digest. Only timestamped publications qualify for an unchanged result. Advance by at least one millisecond beyond the previous timestamp when necessary.
+
+Fixed-width UTC timestamps and legacy dates sort chronologically as strings. A timestamp follows a date with the same day. Remove colons only in directory names. J6 compares complete versions for refresh and cache eviction. J7 preserves both formats through backup and restore. Test the transition with a controlled clock, stale caches and mixed backups.
+
 ```text
 public/lexicon/fr/manifest.json
-  { "language": "fr", "version": "2026-10-01",
+  { "language": "fr", "version": "2026-11-02T09:15:30.000Z",
+    "sourceDate": "2026-10-01", "contentHash": "sha256:…",
     "source": "kaikki.org raw-wiktextract-data, enwiktionary dump 2026-10-01",
     "licence": "CC BY-SA 4.0 (Wiktionary contributors, via Wiktextract and kaikki.org)",
     "counts": { "noun": …, "verb": …, "adj": … },
     "split": ["re", …],
     "files": { "oa": 3120, "re-a": 210000, … } }
-public/lexicon/fr/2026-10-01/oa.json
+public/lexicon/fr/2026-11-02T091530.000Z/oa.json
   [
   {"id":"fr:oasis:noun:f","lemma":"oasis","pos":"noun","gender":"f","forms":{"pl":["oasis"]},"tags":[]}
   ]
@@ -49,13 +54,13 @@ For J1 and J2, classify French reflexive infinitives even when tagged both `infi
 
 For German, inspect each verb sense before combining its tags. Mark mixed use with `reflexive` and `plain-use`. Mark exclusively reflexive senses with `reflexive-only`. Retain `reflexive:acc` or `reflexive:dat` from explicit case tags, a matching first or second person singular pronoun after a recorded finite verb, or an example beginning with *ich* or *du*, a matching recorded finite verb and the corresponding unambiguous pronoun. Retain conflicting evidence so generation can decline the question. When merging records, a plain entry rules out exclusive reflexive use. Share the existing string tag format with saved copies and backups.
 
-Output is deterministic: entries are sorted by ID, keys are sorted, and the only date is the version. An inflected form whose tags have no feature key is left out and counted. The summary lists the most common unmapped tag sets, so the mapping can be extended rather than silently losing data. Failing the whole update for one odd table cell would block every update.
+Data files are deterministic. Entries are sorted by ID and keys are sorted. An inflected form whose tags have no feature key is left out and counted. The summary lists the most common unmapped tag sets, so the mapping can be extended rather than silently losing data. Failing the whole update for one odd table cell would block every update.
 
 `data-src/README.md` records the source URL, how to resume a download, and the licence. `.gitignore` excludes everything in `data-src/` except the README, and the staging folders.
 
 ## Cost and limits
 
-- **Lexicon update:** one streaming pass. Only lines that mention the language are parsed, and memory holds only the kept lexemes.
+- **Lexicon update:** one streaming pass over the source. Verification reads the previous and staged publications. Memory scales with the language’s lexemes, serialised files and indexes.
 - **Lexicon update, measured** on French from dump `2026-10-01` (3.1 GB compressed, about 11 million lines): the download, then under 2 minutes of reading on a laptop.
 - **Published size, measured:** 70,600 French lexemes in 650 files. That's 19.2 MB, or 2.2 MB compressed, committed to git. Files are split above 300 kB, but a split file can still be larger: `de-s` is 353 kB and `co-n` 306 kB. The median file is 4.7 kB.
 - **Unmapped forms, measured:** 18 inflected forms are left out: obsolete, rare or dated adjective forms (*foux*, *châtaine*), and two compound forms of the defective verb *messeoir*.
@@ -72,7 +77,7 @@ Output is deterministic: entries are sorted by ID, keys are sorted, and the only
 
 | Scenarios | Tests |
 | --- | --- |
-| 1–3, 10, 11, 24, 25 | `tests/lexicon.test.ts` covers mapping real-shaped Wiktextract records, feature keys, IDs, merging, file names, splitting, the diff, the cleaning rules on the sample CSV's cases, ranking and coverage. `tests/lexicon-update.test.ts` runs the script on small gzipped extracts written by each test. It checks exact output, byte-identical reruns, coverage lines, the change report, and downloading and resuming with a stubbed `fetch`. Each failure asserts `public/lexicon/` is unchanged. |
+| 1–3c, 10, 11, 24, 25 | `tests/lexicon.test.ts` covers mapping real-shaped Wiktextract records, feature keys, IDs, merging, file names, splitting, the diff, the cleaning rules on the sample CSV's cases, ranking and coverage. `tests/lexicon-update.test.ts` runs the script on small gzipped extracts written by each test. It checks exact output, byte-identical reruns, coverage lines, the change report, and downloading and resuming with a stubbed `fetch`. Each failure asserts `public/lexicon/` is unchanged. |
 | 4, 5, 7, 14, 15, 19 | `tests/link-words.test.ts` checks replay, undo and deletion. Component tests for Link words and the Word section, keyboard only, covering the distinction between skipping for a visit and declining a note (E20, E11), focus after each action, failing writes and a second-window conflict. |
 | 6, 12, 13, 18, 21–23 | Exercise the [import scenarios](../note-importing/behaviour.md#acceptance-scenarios). Verify the sample counts, offline Library choices, stale replies and rollback of the entire batch. |
 | 8, 13, 16, 17 | `tests/fetch-lexicon.test.ts` and `tests/lexicon-refresh.test.ts` cover file selection and reuse, failed reads, the version 1 database upgrade, removed IDs and partial refreshes. |

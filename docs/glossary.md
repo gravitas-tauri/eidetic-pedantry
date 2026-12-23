@@ -90,7 +90,9 @@ Examples of clearer issue titles
 - **Lexeme**: a word as an abstract unit: a lemma plus its part of speech, and gender for nouns (the verb *avoir*, distinct from the inflected form *ai*). It carries no meaning; meanings belong to notes. Its ID, such as `fr:livre:noun:f`, stays the same across lexicon updates.
 - **Lexeme lookup**: finding lexemes by lemma and, for plurals, recorded inflected forms. Lookup ignores case and accents but ranks exact accents first. Each result is a **candidate**. A lookup alone creates no link.
 - **Part of speech**: a grammatical category such as noun, verb or adjective.
-- **Lexicon version**: the source date of a published lexicon, such as `2026-10-01`.
+- **Source date**: the date of the Wiktionary dump used to build a lexicon.
+- **Lexicon version**: the ordered identifier of a language’s publication. A UTC timestamp identifies each distinct publication. Legacy versions use just the source date.
+- **Content hash**: a fingerprint of a language’s generated files and lookup indexes used to recognise an unchanged build.
 - **Lexicon update**: a newer published version of a language’s reference data. Each device checks for it and refreshes saved lexemes separately.
 - **Lexeme link** (link in the context of a note): a note's connection to one lexeme, chosen by the person or by opt-in import. Linked, unlinked and declined are events.
 - **Saved lexeme**: a copy of a linked lexeme kept on the device and in backups, so the link works offline and survives a lexicon update.

@@ -1,6 +1,6 @@
 import type { SavedLexeme } from '../../core/ports/LexiconStore'
 import { validLexeme } from '../lexicon/validate'
-import { validGrammar, validLexemeId } from '../../core/lexicon'
+import { validGrammar, validLexemeId, validLexiconVersion } from '../../core/lexicon'
 import type { Event } from '../../core/events'
 import { BackupFormatError } from '../../core/restore'
 import type { Settings, SettingsHistory } from '../../core/storage'
@@ -110,7 +110,7 @@ function validate(value: unknown): asserts value is JsonBackup {
     value.savedLexemes.forEach((item: unknown, i: number) => {
       const path = `$.savedLexemes[${i}]`
       fields(item, path, ['version', 'inLexicon', 'lexeme'])
-      if (typeof item.version !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(item.version)) fail(`${path}.version`)
+      if (!validLexiconVersion(item.version)) fail(`${path}.version`)
       if (typeof item.inLexicon !== 'boolean') fail(`${path}.inLexicon`)
       const word = item.lexeme
       object(word, `${path}.lexeme`)

@@ -1,5 +1,5 @@
 import {
-  cleaningRules, languagePack, lexiconFileName, matchesWord, normaliseLemma, rankCandidates,
+  cleaningRules, languagePack, lexiconDirectory, lexiconFileName, matchesWord, normaliseLemma, rankCandidates,
   type CleanedText,
   type Lexeme, type LexiconManifest,
 } from '../../core/lexicon'
@@ -41,7 +41,7 @@ export function fetchLexicon({ fetch, online, reportError, baseUrl, cacheStorage
       }
       for (const request of await cache.keys()) {
         const name = new URL(request.url).pathname
-        if (name.startsWith(prefix) && name.slice(prefix.length, prefix.length + 10) < olderThan) {
+        if (name.startsWith(prefix) && name.slice(prefix.length).split('/')[0]! < lexiconDirectory(olderThan)) {
           await cache.delete(request)
         }
       }
@@ -57,6 +57,7 @@ export function fetchLexicon({ fetch, online, reportError, baseUrl, cacheStorage
       const value: unknown = await response.json()
       if (!validManifest(value, language)) return failure(new Error('Invalid lexicon manifest'))
       const previous = manifests.get(language)
+      if (previous && value.version < previous.version) return unavailable
       if (previous && previous.version !== value.version) {
         for (const path of files.keys()) if (path.startsWith(language + '/')) files.delete(path)
       }
@@ -110,7 +111,7 @@ export function fetchLexicon({ fetch, online, reportError, baseUrl, cacheStorage
     const matches: Lexeme[] = []
     for (const file of keys) {
       if (!Object.prototype.hasOwnProperty.call(index.files, file)) continue
-      const path = `${language}/${index.version}/${file}.json`
+      const path = `${language}/${lexiconDirectory(index.version)}/${file}.json`
       const read = files.get(path) ?? loadFile(path, index, file)
       files.set(path, read)
       const result = await read

@@ -9,7 +9,7 @@ import { refreshLexicon } from '../src/modules/lexicon'
 
 const scheduler = createFsrsScheduler()
 const old = '2026-10-01'
-const version = '2027-04-01'
+const version = '2026-10-01T00:00:00.000Z'
 
 describe('local lexicon data', () => {
   it('upgrades a version 1 database without changing the log or settings', async () => {
@@ -47,7 +47,7 @@ describe('local lexicon data', () => {
     const reportError = vi.fn()
     const fetch = vi.fn<typeof globalThis.fetch>()
       .mockResolvedValueOnce(Response.json({
-        language: 'fr', version, source: 'test', licence: 'test', counts: { noun: 2, adj: 0, verb: 0 },
+        language: 'fr', version, sourceDate: old, contentHash: 'sha256:' + '1'.repeat(64), source: 'test', licence: 'test', counts: { noun: 2, adj: 0, verb: 0 },
         split: [], files: { li: 200, oa: 200 },
       }))
       .mockResolvedValueOnce(Response.json([updated]))

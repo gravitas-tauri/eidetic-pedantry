@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
+import { contentHash } from '../scripts/lexicon-publication'
 import { parseArguments, SOURCE_PAGE, SOURCE_URL, updateLexicon, UpdateError, type UpdateOptions } from '../scripts/lexicon-update'
 
 const noun = (word: string, gender: string, plural = `${word}s`) => ({
@@ -57,7 +58,7 @@ async function extract(name: string, content: readonly unknown[], extraLines: re
 }
 
 function run(options: Partial<UpdateOptions> = {}) {
-  return updateLexicon({ language: 'fr', root, version: '2026-10-01', log: (line) => lines.push(line), ...options })
+  return updateLexicon({ language: 'fr', root, now: () => Date.parse('2026-12-23T09:15:30.000Z'), version: '2026-10-01', log: (line) => lines.push(line), ...options })
 }
 
 /** Every file under public/lexicon with its contents, to show nothing changed. */
@@ -79,33 +80,39 @@ describe('creating a lexicon (J1)', () => {
     await run({ file: await extract('source.jsonl.gz', records) })
     const files = await published()
     expect(Object.keys(files).sort()).toEqual([
-      '/public/lexicon/fr/2026-10-01/li.json',
-      '/public/lexicon/fr/2026-10-01/ma.json',
-      '/public/lexicon/fr/2026-10-01/oa.json',
-      '/public/lexicon/fr/2026-10-01/pl.json',
-      '/public/lexicon/fr/2026-10-01/pr.json',
+      '/public/lexicon/fr/2026-12-23T091530.000Z/li.json',
+      '/public/lexicon/fr/2026-12-23T091530.000Z/ma.json',
+      '/public/lexicon/fr/2026-12-23T091530.000Z/oa.json',
+      '/public/lexicon/fr/2026-12-23T091530.000Z/pl.json',
+      '/public/lexicon/fr/2026-12-23T091530.000Z/pr.json',
       '/public/lexicon/fr/manifest.json',
     ])
-    expect(files['/public/lexicon/fr/2026-10-01/li.json']).toBe(
+    expect(files['/public/lexicon/fr/2026-12-23T091530.000Z/li.json']).toBe(
       '[\n{"id":"fr:livre:noun:f","lemma":"livre","pos":"noun","gender":"f","forms":{"pl":["livres"]},"tags":[]},\n'
       + '{"id":"fr:livre:noun:m","lemma":"livre","pos":"noun","gender":"m","forms":{"pl":["livres"]},"tags":[]}\n]\n')
     expect(JSON.parse(files['/public/lexicon/fr/manifest.json']!)).toEqual({
-      language: 'fr', version: '2026-10-01',
+      language: 'fr', version: '2026-12-23T09:15:30.000Z', sourceDate: '2026-10-01',
+      contentHash: expect.stringMatching(/^sha256:[a-f0-9]{64}$/),
       source: 'kaikki.org raw-wiktextract-data, enwiktionary dump 2026-10-01',
       licence: 'CC BY-SA 4.0 (Wiktionary contributors, via Wiktextract and kaikki.org)',
       counts: { noun: 4, verb: 1, adj: 1 }, split: [],
-      files: Object.fromEntries(['li', 'ma', 'oa', 'pl', 'pr'].map((name) => [name, Buffer.byteLength(files[`/public/lexicon/fr/2026-10-01/${name}.json`]!)])),
+      files: Object.fromEntries(['li', 'ma', 'oa', 'pl', 'pr'].map((name) => [name, Buffer.byteLength(files[`/public/lexicon/fr/2026-12-23T091530.000Z/${name}.json`]!)])),
     })
-    expect(lines).toContain('French lexicon 2026-10-01: 4 nouns, 1 verbs, 1 adjectives in 5 files, 0.0 MB.')
+    expect(lines).toContain('French lexicon 2026-12-23T09:15:30.000Z: 4 nouns, 1 verbs, 1 adjectives in 5 files, 0.0 MB.')
     expect(lines).toContain('Skipped: 2 other languages, 1 other parts of speech, 1 inflected-form entries, 1 phrases.')
   })
 
-  it('gives byte-identical output for the same input', async () => {
+  it('keeps publication bytes, paths and source credit even for a different source date', async () => {
     const file = await extract('source.jsonl.gz', records)
     await run({ file })
     const first = await published()
+    const path = join(root, 'public/lexicon/fr/manifest.json')
+    const before = await stat(path)
     await run({ file })
+    await run({ file, version: '2027-04-01', now: () => { throw Error('Unexpected clock read') } })
     expect(await published()).toEqual(first)
+    expect((await stat(path)).ino).toBe(before.ino)
+    expect(lines.filter(line => line.includes('No content changes'))).toHaveLength(2)
   })
 
   it('reports coverage of the sample notes by row', async () => {
@@ -125,7 +132,7 @@ describe('updating a lexicon (J2)', () => {
     expect(lines).toContain('Changes: 1 added, 1 removed, 1 changed.')
     expect(lines).toContain('  Removed fr:plaine:noun:f')
     expect(lines).toContain('  Changed fr:oasis:noun:f: forms.pl')
-    expect(await readdir(join(root, 'public', 'lexicon', 'fr'))).toEqual(['2027-04-01', 'manifest.json'])
+    expect(await readdir(join(root, 'public', 'lexicon', 'fr'))).toEqual(['2026-12-23T091530.001Z', 'manifest.json'])
   })
 
   it('names a new lexeme with the same lemma as a removed one', async () => {
@@ -149,6 +156,10 @@ describe('when the update stops, nothing is published (E1–E3)', () => {
     await expect(run(options)).rejects.toBeInstanceOf(UpdateError)
     expect(await published()).toEqual(before)
   }
+
+  it('on a candidate with an invalid lexeme identity', async () => {
+    await expectFailure({ file: await extract('invalid.gz', [noun('a:b', 'm')]) }, /Invalid lexicon file/)
+  })
 
   it('on a missing file', async () => {
     await expectFailure({ file: join(root, 'missing.jsonl.gz'), version: '2027-04-01' }, /^Cannot read .*missing\.jsonl\.gz: ENOENT/)
@@ -271,7 +282,76 @@ it('reports unmapped German inflections by sorted tags without counting delibera
   expect(warning).toContain('noun: locative ×1')
   expect(warning).toContain('adj: comparative predicative ×1')
   const files = await published()
-  expect(JSON.parse(files['/public/lexicon/de/2026-10-01/ge.json']!)).toEqual([
+  expect(JSON.parse(files['/public/lexicon/de/2026-12-23T091530.000Z/ge.json']!)).toEqual([
     { id: 'de:gehen:verb', lemma: 'gehen', pos: 'verb', forms: { 'ind.pres.3.sg': ['geht'] }, tags: ['aux:sein'] },
   ])
+})
+
+it('publishes same-size corrections with strictly increasing versions even if the clock goes back', async () => {
+  const versions = []
+  const hashes = new Set()
+  for (const plural of ['ab', 'ac', 'ad']) {
+    const file = await extract('same-source.gz', [noun('aa', 'm', plural)])
+    const { manifest } = await run({ file, now: () => plural === 'ad' ? 0 : Date.parse('2026-12-23T12:00:00Z') })
+    versions.push(manifest.version)
+    hashes.add(manifest.contentHash)
+    expect(manifest.sourceDate).toBe('2026-10-01')
+  }
+  expect(versions).toEqual(['2026-12-23T12:00:00.000Z', '2026-12-23T12:00:00.001Z', '2026-12-23T12:00:00.002Z'])
+  expect(hashes.size).toBe(3)
+})
+
+it('hashes file boundaries and lookup indexes independently of insertion order', () => {
+  const files = new Map([['aa', 'b'], ['bb', 'c']])
+  const base = contentHash(files, [], {})
+  expect(contentHash(new Map([...files].reverse()), [], undefined)).toBe(base)
+  expect(contentHash(files, ['aa'], {})).not.toBe(base)
+  expect(contentHash(files, [], { autres: ['bb'] })).not.toBe(base)
+  expect(contentHash(new Map([['a', 'ab'], ['bb', 'c']]), [], {})).not.toBe(base)
+})
+
+it('publishes an identical legacy snapshot once and leaves the other language alone', async () => {
+  const file = await extract('source.gz', records)
+  const { manifest, outputDirectory } = await run({ file })
+  const legacy = { ...manifest, version: '2026-12-23', contentHash: undefined, sourceDate: undefined }
+  await rename(join(outputDirectory, '2026-12-23T091530.000Z'), join(outputDirectory, legacy.version))
+  await writeFile(join(outputDirectory, 'manifest.json'), JSON.stringify(legacy))
+  const other = join(root, 'public/lexicon/de')
+  await mkdir(other)
+  await writeFile(join(other, 'manifest.json'), 'untouched')
+  const migrated = await run({ file, now: () => 0 })
+  expect(migrated.manifest.version).toBe('2026-12-23T00:00:00.000Z')
+  expect(migrated.manifest.contentHash).toBe(manifest.contentHash)
+  expect(await readFile(join(other, 'manifest.json'), 'utf8')).toBe('untouched')
+  const before = await published()
+  await run({ file })
+  expect(await published()).toEqual(before)
+})
+
+it('stops without replacing a publication whose content cannot be verified', async () => {
+  const file = await extract('source.gz', records)
+  const { outputDirectory } = await run({ file })
+  const path = join(outputDirectory, 'manifest.json')
+  const manifest = JSON.parse(await readFile(path, 'utf8'))
+  manifest.contentHash = 'sha256:' + '0'.repeat(64)
+  await writeFile(path, JSON.stringify(manifest))
+  const before = await published()
+  await expect(run({ file })).rejects.toThrow(/content hash mismatch/)
+  expect(await published()).toEqual(before)
+})
+
+it('publishes an index-only correction with unchanged lexeme bytes', async () => {
+  const file = await extract('source.gz', [noun('oeil', 'm', 'yeux')])
+  const { manifest, outputDirectory } = await run({ file })
+  expect(manifest.pluralFiles).toEqual({ yeux: ['oe'] })
+  const data = await readFile(join(outputDirectory, '2026-12-23T091530.000Z/oe.json'), 'utf8')
+  // Simulate a previous builder that omitted the cross-file plural index.
+  const hash = contentHash(new Map([['oe', data]]), [], {})
+  await writeFile(join(outputDirectory, 'manifest.json'), JSON.stringify({
+    ...manifest, pluralFiles: {}, contentHash: hash,
+  }))
+  const corrected = await run({ file })
+  expect(corrected.manifest.version).toBe('2026-12-23T09:15:30.001Z')
+  expect(corrected.manifest.contentHash).toBe(manifest.contentHash)
+  expect(await readFile(join(outputDirectory, '2026-12-23T091530.001Z/oe.json'), 'utf8')).toBe(data)
 })

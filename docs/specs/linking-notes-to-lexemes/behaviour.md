@@ -26,7 +26,7 @@ The maintainer publishes the lexicon outside the app (J1, J2). The learner meets
 ```mermaid
 flowchart TD
   J1s1["J1.1 npm run lexicon:update -- fr"] --> J1s6["J1.6 Commit lexicon"]
-  J2s1["J2.1 Update with newer source"] --> J2s4["J2.4 Change report"] --> J2s5["J2.5 Commit"]
+  J2s1["J2.1 Rebuild one language"] --> J2s4["J2.4 Change report"] --> J2s5["J2.5 Commit"]
   J3s1["J3.1 Library: 23 notes can be linked"] --> J3s3["J3.3 Link words: l'oasis (f.)"] --> J3s4["J3.4 Link"] --> J3s5["J3.5 Linked. Undo"]
   J3s5 --> J3s6["J3.6 livre: choose one"]
   J4s1["J4.1 Import preview"] --> J4s3["J4.3 Check 71 notes"] --> J4s5["J4.5 Imported and linked"]
@@ -37,6 +37,9 @@ flowchart TD
   J1s1 -->|bad lines| E2["E2 Skip bad lines"]
   J1s1 -->|nothing found| E3["E3 No lexemes"]
   J1s6 -->|headwords missing| E4["E4 Coverage gaps"]
+  J2s1 -->|unchanged content| E21["E21 Keep existing publication"]
+  J2s1 -->|comparison or write fails| E22["E22 Stop publication"]
+  J1s1 -->|validation or write fails| E22
   J2s4 -->|lexemes removed| E5["E5 Removed lexemes"]
   J3s1 -->|only flagged links| E18["E18 Check links"] --> J5s1
   J3s1 -->|offline| E6["E6 Not yet checked"]
@@ -68,29 +71,29 @@ flowchart TD
 1. **Maintainer** runs `npm run lexicon:update -- fr`.
 2. **Script** downloads `raw-wiktextract-data.jsonl.gz` (2.9 GB) from kaikki.org into `data-src/`, which git ignores, and shows progress. It skips the download if a file with the same source date is already there.
 3. **Script** reads the file line by line and keeps French single-word nouns, verbs and adjectives that are headwords. From each it keeps only the [lexeme fields](#lexemes): no meanings, pronunciation or etymology.
-4. **Script** writes [the published files](#published-files) to `public/lexicon/fr/`: `manifest.json` and one file per two-letter start, under `2026-10-01/`, for example `oa.json`, `pr.json`, `re-a.json`.
-5. **Script** shows a summary: "French lexicon 2026-10-01: 44,315 nouns, 7,908 verbs, 18,377 adjectives in 650 files, 19.2 MB. Skipped: 10,717,404 other languages, 19,044 other parts of speech, 300,268 inflected-form entries, 13,345 phrases, 241 nouns with no gender." It lists any inflected forms it could not map. It then runs the [coverage check](#coverage-check) on every CSV in `data/fr-*/` and shows "Coverage data/fr-de/a-plus-2-unite-2.csv: 57 of 71 found (13 several matches, 11 not words, 3 not found, 0 disagreements)." with the rows not found.
+4. **Script** writes [the published files](#published-files) to `public/lexicon/fr/`: `manifest.json` and one file per two-letter start, under `2026-11-02T091530.000Z/`, for example `oa.json`, `pr.json`, `re-a.json`.
+5. **Script** shows a summary: "French lexicon 2026-11-02T09:15:30.000Z: 44,315 nouns, 7,908 verbs, 18,377 adjectives in 650 files, 19.2 MB. Skipped: 10,717,404 other languages, 19,044 other parts of speech, 300,268 inflected-form entries, 13,345 phrases, 241 nouns with no gender." It lists any inflected forms it could not map. It then runs the [coverage check](#coverage-check) on every CSV in `data/fr-*/` and shows "Coverage data/fr-de/a-plus-2-unite-2.csv: 57 of 71 found (13 several matches, 11 not words, 3 not found, 0 disagreements)." with the rows not found.
 6. **Maintainer** reads the coverage report and commits `public/lexicon/fr/`.
 
-**End.** The next deploy publishes French lexicon version `2026-10-01`. Devices start using it at their next online start (J6).
+**End.** The next deploy publishes French lexicon version `2026-11-02T09:15:30.000Z`. Devices start using it at their next online start (J6).
 
-**Paths that leave this journey.** E1 (J1.2–J1.3), E2 and E3 (J1.3), E4 (J1.5).
+**Paths that leave this journey.** E1 (J1.2–J1.3), E2 and E3 (J1.3), E4 (J1.5), E22 (J1.4).
 
 ## Journey J2: Update the French lexicon
 
-**Who and when.** The maintainer, on 2027-04-10, after kaikki.org publishes an extract dated 2027-04-01. French lexicon `2026-10-01` is published.
+**Who and when.** The maintainer, on 2027-04-10, after kaikki.org publishes an extract dated 2027-04-01. French lexicon `2026-11-02T09:15:30.000Z` is published.
 
 **Start.** A terminal at the repository root on a feature branch.
 
 1. **Maintainer** runs `npm run lexicon:update -- fr`.
-2. **Script** downloads the newer file, then reads it and writes the lexicon as in J1.2–J1.4, under `2027-04-01/`. It deletes `2026-10-01/`.
+2. **Script** builds the files and indexes as in J1.2–J1.4. The content differs, so it replaces the previous publication with `2027-04-10T090000.000Z/`.
 3. **Script** shows the summary and coverage report as in J1.5.
 4. **Script** compares the two versions and shows, for example, "Changes: 312 added, 4 removed, 87 changed." Below that it lists every removed lexeme ID and the first 50 changed ones with what changed, for example "Changed fr:oasis:noun:f: forms.pl".
 5. **Maintainer** reviews the report and commits.
 
-**End.** The next deploy publishes `2027-04-01`. A lexeme that is still in the lexicon keeps its ID.
+**End.** The next deploy publishes `2027-04-10T09:00:00.000Z`. A lexeme that is still in the lexicon keeps its ID.
 
-**Paths that leave this journey.** E1–E3 (J2.2), E5 (J2.4).
+**Paths that leave this journey.** E1–E3, E21 and E22 (J2.2), E5 (J2.4).
 
 ## Journey J3: Link words from the Library
 
@@ -151,17 +154,17 @@ flowchart TD
 
 ## Journey J6: Receive a lexicon update
 
-**Who and when.** Alex has 61 linked French notes saved against `2026-10-01`. French lexicon `2027-04-01` was deployed yesterday.
+**Who and when.** Alex has 61 linked French notes saved against `2026-10-01`. French lexicon `2027-04-10T09:00:00.000Z` was deployed yesterday.
 
 **Start.** Alex opens the app online.
 
-1. **App** fetches the French manifest in the background and sees version `2027-04-01`.
+1. **App** fetches the French manifest in the background and sees version `2027-04-10T09:00:00.000Z`.
 2. **App** refreshes the 61 saved lexemes from the new files and re-checks the 22 notes that had no match.
-3. **App** shows on Data, under "Lexicons": "French: updated to 2027-04-01. 2 linked words changed. 1 more note can be linked."
+3. **App** shows on Data, under "Lexicons": "French: updated to 2027-04-10T09:00:00.000Z. 2 linked words changed. 1 more note can be linked."
 
 Data lists each supported target language under “Lexicons” with the Wiktionary credit and **Check now**. The result stays visible for the session. While a check runs, the button stays in place and ignores repeat presses. A first failed check shows “Could not check for updates.” without a version when none is known.
 
-**End.** Saved lexemes and checks use `2027-04-01`. Links, notes and the event log are unchanged.
+**End.** Saved lexemes and checks use `2027-04-10T09:00:00.000Z`. Links, notes and the event log are unchanged.
 
 **Paths that leave this journey.** E14 (J6.2), E15 (J6.1–J6.2).
 
@@ -203,6 +206,20 @@ Data lists each supported target language under “Lexicons” with the Wiktiona
 - **Path:**
   1. **Script** stops and shows "No lexicon for 'xx'. Supported: fr" or "No fr lexemes found in <file>".
 - **Ends:** End of task. Nothing changed.
+
+### E21: Identical publication
+
+- **Branches from:** J2.2. **When:** The completed data and lookup indexes match the current timestamped publication.
+- **Path:**
+  1. **Script** reports “No content changes” and the retained version, even for a different source date.
+- **Ends:** The manifest, source credit, data paths and contents stay untouched. There is nothing to deploy.
+
+### E22: Publication cannot be verified or written
+
+- **Branches from:** J1.4, J2.2. **When:** Validation, comparison or writing fails.
+- **Path:**
+  1. **Script** reports the failure and stops.
+- **Ends:** No partial publication replaces the last good copy.
 
 ### E4: Coverage gaps
 
@@ -338,9 +355,13 @@ The sample's 57 matches in J1 include the 13 with several candidates. The previe
 
 ### Published files
 
+Each language has its own sequence of versions. A source date identifies the input. The publication version identifies the files that devices can fetch. A change to the extracted content or lookup indexes requires a newer version even for the same dump. Two builds with different content always advance the version, including when the clock repeats or goes backwards.
+
+Date-only publications move to a fresh URL on the first successful rebuild, even for identical content. Devices may hold different bytes under that date. On startup and **Check now**, the app uses the publication version to refresh older saved lexemes and checks. It shows the source date separately for timestamped publications. Legacy files, offline copies and backups remain readable.
+
 | File | Contents |
 | --- | --- |
-| `public/lexicon/<lang>/manifest.json` | Language, current version, source and licence, counts, and every file name with its size |
+| `public/lexicon/<lang>/manifest.json` | Language, publication version, source date, content hash, source and licence, counts, indexes and file sizes |
 | `public/lexicon/<lang>/<version>/<key>.json` | Every lexeme whose cleaned lemma starts with `<key>`, as a JSON array of complete lexemes sorted by ID |
 
 - **File key:** the first two letters of the lemma, in lower case without accents. *Écrire* is in `ec.json`, and *oasis* in `oa.json`.
@@ -434,6 +455,9 @@ For each row of a sample CSV, the coverage check cleans `fr` and looks it up. Th
 | 1 | J1 | Run on a fixture extract containing French, German and English entries, inflected-form entries and phrases. Only French single-word nouns, verbs and adjectives are published, with the expected IDs, genders and forms. Summary counts match, and two runs give byte-identical output. |
 | 2 | J1 | The coverage report for the sample CSV classifies all 71 rows, with row numbers. |
 | 3 | J2 | An update that adds, removes and changes one lexeme reports exactly those. Unchanged lexemes are byte-identical, and the old version folder is gone. |
+| 3a | J2, E21 | Identical output preserves the publication. Same-size spelling changes and index-only changes each advance it. |
+| 3b | J1, J2, E22 | Failed validation or writing leaves the last publication intact. |
+| 3c | J2, J6, J7 | A date-only publication transitions once. Refresh and restore keep the newest saved copy, even with cached older files. |
 | 4 | J3 | *l'oasis (f.)* offers one choice. *la livre* offers two, with the feminine one preselected. Link saves one event and one saved lexeme. The count drops by one. |
 | 5 | J3, E20 | A skipped note returns on the next visit. Keyboard only: Link, Skip for now, Stop suggesting links for this note and Undo all work, and focus moves to the next note's **Link**. |
 | 6 | J4 | With the box ticked: 44 links and saved lexemes commit with 71 notes. The 13 ambiguous notes appear in the Library. Unticked: no links. A failed save leaves neither notes nor links. |
