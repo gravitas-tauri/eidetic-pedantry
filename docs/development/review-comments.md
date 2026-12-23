@@ -126,7 +126,7 @@ Check the evidence for each finding. Record the source, severity if supplied, ev
 
 **Merging adjectives loses forms**
 
-**Verdict — Valid.** Compacting a complete adjective table before merging a second entry with the same ID removes regular forms from the input to the merge. An explicit variant then overrides the generated form during expansion. This violates the [merged entries rule](../specs/linking-notes-to-lexemes/behaviour.md#lexemes).
+**Verdict — Valid.** Compacting a complete adjective table before merging a second entry with the same ID removes regular forms from the input to the merge. An explicit variant then overrides the generated form during expansion. This violates the [merged entries rule](../specs/publishing-lexicons/behaviour.md#r2--lexeme-identity-and-forms).
 
 **Evidence.** The regression test failed before the fix. A complete table for *groß* followed by a partial entry for *grosser* returned only *grosser* for the strong nominative masculine singular. The full dump comparison had passed because it did not exercise this combination.
 
@@ -138,7 +138,7 @@ Check the evidence for each finding. Record the source, severity if supplied, ev
 
 **Dropped forms go unreported**
 
-**Verdict — Valid.** German extraction returned an empty list of unmapped forms even when it could not assign a feature key. That prevented the updater from [reporting gaps in the mapping](../specs/linking-notes-to-lexemes/implementation.md).
+**Verdict — Valid.** German extraction returned an empty list of unmapped forms even when it could not assign a feature key. That prevented the updater from [reporting gaps in the mapping](../specs/publishing-lexicons/implementation.md).
 
 **Evidence.** Before the fix the updater emitted no warning for a fixture with four unsupported forms. The German extract dated 2026-10-01 produced 123,521 unmapped occurrences after the fix. This counts source occurrences, including repeated predicative forms, rather than distinct missing words.
 

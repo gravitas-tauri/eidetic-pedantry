@@ -1,6 +1,6 @@
 # Lexicon sources
 
-Raw data for the [lexicon](../docs/specs/linking-notes-to-lexemes/behaviour.md). Nothing here except this file is committed or shipped.
+Raw data for the [lexicon](../docs/specs/publishing-lexicons/behaviour.md). Nothing here except this file is committed or shipped.
 
 ## Updating a lexicon
 

@@ -24,6 +24,7 @@ Start with the person's task. Each behaviour spec describes a journey and its ex
 | [Choosing deck languages](choosing-deck-languages/behaviour.md) | Assign a target and base language to a deck and interpret its notes. | [core/model, modules/decks](choosing-deck-languages/implementation.md) |
 | [Note editing](note-editing/behaviour.md) | Capture, browse, edit and delete notes and manage their cards. | [modules/capture, note-list and note-edit](note-editing/implementation.md) |
 | [Note importing](note-importing/behaviour.md) | Preview a file, resolve duplicates and add notes to a deck. | [modules/note-import, infra/importExport/noteFile.ts](note-importing/implementation.md) |
+| [Publishing lexicons](publishing-lexicons/behaviour.md) | Extract and index lexemes, compare publications and report coverage. | [../scripts, core/grammar, core/lexicon](publishing-lexicons/implementation.md) |
 | [Linking notes to lexemes](linking-notes-to-lexemes/behaviour.md) | Look up words, choose links and refresh saved lexemes. Includes planned work. | [modules/lexicon, core/grammar, core/lexicon, infra/lexicon](linking-notes-to-lexemes/implementation.md) |
 
 ## Study
@@ -50,7 +51,7 @@ Start with the person's task. Each behaviour spec describes a journey and its ex
 - **Session selection and scheduling.** Use scheduling for replay and due dates. Use study session for queue order and limits. Both describe counts and grading. Check both when changing `gradeCard` in [study](../../src/modules/study/index.ts). The review time rule also affects how restored reviews combine.
 - **Decks and notes.** Deck management and language choice share one module. Language choice defines which pair a note inherits. Import and editing both consume that rule. The note spec spans three modules, so a change to browsing alone belongs in its list journey.
 - [Generate inflected forms and drill questions](generating-inflected-forms/behaviour.md) using [language packs](generating-inflected-forms/implementation.md).
-- **Grammar and lookup.** Capture, editing and import share language packs. Keep parsing and matching rules with lexeme linking and describe each screen's response in its own spec. Linking also covers the maintainer's lexicon build, which can change independently of the learner's decisions.
+- **Grammar and lookup.** Capture, editing and import share language packs. Keep parsing and matching rules with lexeme linking and describe each screen's response in its own spec. Publishing lexicons owns source extraction, indexing and version allocation. Linking owns device refresh and the learner’s choices.
 - **File validation and recovery.** File formats owns structural checks. Import owns row and duplicate decisions. Restore owns event references and replay. Backup and restore must agree on versions, including saved lexemes.
 - **Local data and the app shell.** Startup, theme loading, storage errors and purge share [App.vue](../../src/App.vue). Storage owns transaction guarantees. Purge owns confirmation and deletion. Repair is a separate proposal for the same failure path.
 

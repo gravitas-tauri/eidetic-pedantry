@@ -43,7 +43,7 @@ Treat an absent or empty array as missing data. Deduplicate nonblank strings in 
 | Adjective | Expand compact positive forms with [adjectiveForms](../../../src/core/grammar/de/adjectives.ts), preserving explicit overrides. Read declension, case and gender/number keys such as `weak.dat.pl`. |
 | Verb | Read `ind.pres` and `ind.pret` by person and number. Combine `ptcp.past` with the local table selected by `aux:haben` or `aux:sein`. |
 
-Use the [extracted verb tags](../linking-notes-to-lexemes/implementation.md) on the saved copy. For German, `reflexive` alone gives `Reflexive use unclear`. With `plain-use`, generate plain forms. With `reflexive-only`, require one pronoun case. Discard pronoun-first forms before choosing split variants. Keep an existing pronoun after the finite verb or insert it there. Strip a leading `sich` from participles before combining them with the auxiliary and personal pronoun. For separable verbs use the split main-clause variant. No auxiliary or lexical lookup is needed.
+Use the [extracted verb tags](../publishing-lexicons/implementation.md) on the saved copy. For German, `reflexive` alone gives `Reflexive use unclear`. With `plain-use`, generate plain forms. With `reflexive-only`, require one pronoun case. Discard pronoun-first forms before choosing split variants. Keep an existing pronoun after the finite verb or insert it there. Strip a leading `sich` from participles before combining them with the auxiliary and personal pronoun. For separable verbs use the split main-clause variant. No auxiliary or lexical lookup is needed.
 
 ### Produce questions (R2, R7)
 
