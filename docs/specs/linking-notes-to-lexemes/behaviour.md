@@ -92,7 +92,7 @@ flowchart TD
 
 **Start.** Edit **note** for "la chaîne · die Kette".
 
-1. **App** shows the **note** grammar under "Word (optional)" and a "**Lexeme link**" section below it: "Linked to *chaîne*: noun, feminine · plural *chaînes* · linked on **import**", with **Change** and **Unlink**.
+1. **App** shows the [explicit and inherited grammar](../note-editing/behaviour.md#inherited-grammar) under "Word (optional)" and a "**Lexeme link**" section below it: "Linked to *chaîne*: noun, feminine · plural *chaînes* · linked on **import**", with **Change** and **Unlink**.
 2. **Alex** selects **Change**.
 3. **App** lists every match for *chaîne*, with the current one selected.
 4. **Alex** keeps it and closes the list. Nothing changes.
@@ -280,7 +280,7 @@ Before matching, the target text is cleaned. The rules for each language are par
 
 - Leading **articles** are removed: *le*, *la*, *l'*, *les*, *un*, *une*, *des*.
 - *se* and *s'* are removed and mark a [**reflexive verb**](../../glossary.md#reflexive-verb).
-- For **lookup** only, ignore parenthetical text and apply the [**note** grammar](../note-editing/behaviour.md#note-grammar-bug-05-114) before **article** hints.
+- For **lookup** only, ignore parenthetical text and apply the [**note** grammar](../note-editing/behaviour.md#note-grammar) before **article** hints.
 - *qn*, *qc* and *qn/qc* mark a verb.
 - For *a/b*, the first word is used.
 - Anything still containing a space or `...` is not a word and is never looked up. When an edit turns a word into a **phrase**, the next successful check discards its old candidates.

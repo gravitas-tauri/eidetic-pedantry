@@ -86,7 +86,21 @@ On capture, edit and Simple import, the target language recognises complete gram
 
 For example, saving *les Touaregs (m./f. pl.)* with meaning *die Tuareg* keeps **les Touaregs** as target text on the note and its cards. Edit note shows three optional choices under **Word**. Part of speech is noun, Gender is masculine or feminine and Grammatical number is plural. The article, capitalisation, meaning, context and source are preserved.
 
-Grammar belongs to the note, works offline and can be corrected or cleared even without a match. Explicit choices take precedence over annotations and inferred article hints. An article alone supplies lookup hints without filling the fields. Linking, changing or removing a link leaves grammar untouched. Saving only a grammar edit preserves scheduling and review history. Leaving with unsaved grammar prompts the same warning as other edits.
+Explicit grammar belongs to the [**note**](../../glossary.md#note), including values captured from annotations or imports. Manual choices take precedence over annotations. An [**article**](../../glossary.md#article) alone supplies lookup hints without filling fields. Leaving with unsaved explicit changes prompts the usual discard warning. Saving only grammar preserves schedules and review history.
+
+#### Inherited grammar
+
+On Edit, including [during study](../study-session/behaviour.md), each empty field uses evidence from the linked [**saved lexeme**](../../glossary.md#saved-lexeme) offline. Under “Word (optional)” the default option shows the value and “from linked word” or “Not specified” without evidence. Choosing a specific value records an explicit choice even if it matches the default. Choosing the default clears that override.
+
+| Field | Evidence |
+| --- | --- |
+| [**Part of speech**](../../glossary.md#part-of-speech) | The linked word’s **part of speech**. |
+| [**Gender**](../../glossary.md#gender) | The linked noun’s recorded **gender**. A specific French **gender** is compatible with masculine or feminine. |
+| [**Grammatical number**](../../glossary.md#grammatical-number) | A plural-only noun supplies plural. Neither a dictionary headword nor a list of possible plurals establishes the number used. |
+
+An explicit value wins for its field. Show “Check the link” with the conflicting value for incompatible choices. A **part of speech** conflict also prevents inheriting noun properties for a different use. Keep the explicit choices editable. [**Note tags**](../../glossary.md#note-tag) never supply grammar.
+
+Changing the target text hides inherited values until the saved text matches the linked word. Unlinking, a missing copy or an unrelated spelling leaves explicit choices intact. A matching saved copy remains usable after removal from the dictionary. A failed read offers retry. Relinking and refreshing recompute defaults without marking the draft edited. Inherited values never enter lookup hints, saved **note** fields or exports of those fields. Viewing or saving an unchanged draft writes nothing.
 
 ## Create a note
 
@@ -153,6 +167,16 @@ After the app shell has been successfully loaded and cached, these local operati
 6. With production enabled as a deck default, add a note: its selected cards have independent schedules. Changing the default leaves existing notes, cards and reviews unchanged.
 7. Enable production on a recognition-only note, review it, disable it and re-enable it: the same production card and review history return with the same schedule; recognition is unchanged.
 8. Race two editors enabling production or fail the save: no duplicate card or partial note and card changes appear; the losing draft is retained.
+
+### Inherited grammar examples
+
+| Given | Expected |
+| --- | --- |
+| Linked *maison*, no explicit choices | Noun and feminine appear from the linked word. Number stays unspecified. Saving a meaning edit stores no grammar. |
+| Imported plural and linked *maison* | Explicit plural remains. A plural-only linked noun also supplies plural without an override. |
+| Explicit masculine with a feminine noun | Masculine remains selected with a warning. Clearing it restores inherited feminine. |
+| Explicit verb with a linked noun | Show the conflict and omit inherited noun properties. |
+| Link changes or is removed offline | Only defaults change. Existing explicit fields, schedules and history survive. |
 
 ## Open questions
 

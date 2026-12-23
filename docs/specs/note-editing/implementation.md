@@ -10,7 +10,11 @@ The append-only event log is the source of truth. `reduceEvents` replays it to d
 
 ## Writes and ordering
 
-The target language pack separates recognised grammar before capture. The editor renders the pack’s field definitions, includes grammar in dirty and unchanged checks and copies values into the note event. Grammar is optional on schema 2 notes. Backups and app note files follow [file formats](../file-formats/implementation.md). Test offline creation, manual correction, clearing, conflict protection and untouched card state.
+The target language pack separates recognised grammar before capture. The editor renders the pack’s field definitions. Only explicit grammar participates in dirty checks and the [**note**](../../glossary.md#note) event.
+
+For [inherited grammar](behaviour.md#inherited-grammar), resolve defaults and conflicts in core from the current explicit draft and matching [**saved lexeme**](../../glossary.md#saved-lexeme). Reuse the language pack’s compatibility rules. Bind the empty select option to the default and preserve a separate explicit choice for each value. The editor shares the link section’s offline read and hides linking actions during study and unsaved word changes. Recompute on draft or linked word changes without a second library scan. Resolution costs one pass over the fields and word flags. Test compatibility, overrides, clearing, missing evidence, relinking and persistence in core and editor tests. No storage or file format migration is required.
+
+Grammar is optional on schema 2 notes. Backups and app note files follow [file formats](../file-formats/implementation.md). Test offline creation, manual correction, clearing, conflict protection and untouched card state.
 
 Capture prepares a provisional deck, note and selected cards with sorted event IDs. In the write transaction the adapter compares the selected deck’s language pair and card defaults, omits a matching deck creation and rejects a conflicting or stale selection. The batch timestamp advances past the latest stored timestamp as needed. Validation and append share the transaction.
 

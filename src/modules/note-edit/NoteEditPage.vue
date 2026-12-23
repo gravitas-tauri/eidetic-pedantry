@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { languagePack, sameGrammar } from '../../core/grammar'
+import type { Lexeme } from '../../core/lexicon'
 import GrammarFields from './GrammarFields.vue'
 import { languageName, type Deck } from '../../core/model'
 import { reportError } from '../../shared/reportError'
@@ -24,6 +25,7 @@ const choiceBaseline = shallowRef<NoteCardChoice[]>([])
 const draft = reactive<NoteEditInput>({ targetText: '', meaning: '', context: '', source: '' })
 const loading = ref(false)
 const linking = ref(false)
+const linkedWord = shallowRef<Lexeme>()
 const busy = ref(false)
 const deleting = ref(false)
 const deleted = ref(false)
@@ -37,7 +39,7 @@ const attempted = ref(false)
 const saved = ref(false)
 const pack = computed(() => languagePack(deck.value?.targetLanguageCode ?? ''))
 const wordChanged = computed(() => draft.targetText !== baseline.value?.targetText || !sameGrammar(draft.grammar, baseline.value?.grammar))
-const dirty = computed(() => !!baseline.value && (
+const dirty = computed(() => baseline.value !== null && (
   draft.deckId !== baseline.value.deckId || draft.tagText !== baseline.value.tags.join('\n') ||
   wordChanged.value || draft.meaning !== baseline.value.meaning || draft.context !== (baseline.value.context ?? '') || draft.source !== (baseline.value.source ?? '') ||
   choices.value.some((choice, index) => choice.enabled !== choiceBaseline.value[index]?.enabled)))
@@ -182,6 +184,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
 watch(() => props.sessionNoteId ?? route.params.noteId, () => {
+  linkedWord.value = undefined
   baseline.value = null
   missing.value = false
   void load()
@@ -307,13 +310,15 @@ watch(() => props.sessionNoteId ?? route.params.noteId, () => {
           v-if="pack"
           v-model="draft.grammar"
           :fields="pack.fields"
+          :word="draft.targetText === baseline.targetText ? linkedWord : undefined"
         />
         <WordSection
-          v-if="!sessionNoteId && services?.linking && !wordChanged"
+          v-if="services?.linking && pack"
           :key="baseline.id"
+          :hide-controls="!!sessionNoteId || wordChanged"
+          :note="baseline"
           :service="services.linking"
-          :note-id="baseline.id"
-          :target="baseline.targetText"
+          @linked-word="linkedWord = $event"
           @saving="linking = $event"
         />
         <div class="form-actions">
