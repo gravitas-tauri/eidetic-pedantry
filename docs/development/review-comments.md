@@ -2,6 +2,22 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-23 · Preterite summaries compared across persons · Greptile P1 on #145
+
+**Verdict — Valid; fixed.** The extractor compared the singular summary with every preterite slot. A normal second-person form such as *stolziertest* rejected *stolzierte* and prevented filling the first- and third-person singular.
+
+**Resolution.** Compare the summary only with the slots it can supply, while still rejecting contradictory first- or third-person evidence.
+
+**Pre-PR check.** Add a partial second-person table alongside a valid summary and assert both supplied singular slots; retain a contradictory third-person case. Run `npm test -- tests/german.test.ts`.
+
+## 2026-12-23 · Preterite alternatives depend on source order · Greptile P1 on #145
+
+**Verdict — Valid; fixed.** The [extractor](../../src/core/grammar/de/wiktextract.ts) filled an empty slot with the first bare summary form and skipped the next.
+
+**Resolution.** Apply the complete summary after reading explicit forms, without replacing contradictory table entries.
+
+**Pre-PR check.** Test *buk* and *backte* as bare singular forms in both orders, asserting both singular slots contain both alternatives. Run `npm test -- tests/german.test.ts`.
+
 ## 2026-12-23 · Unchanged builds hide skipped records · Greptile P2
 
 **Verdict — Valid.** The [updater](../../scripts/lexicon-update.ts) returned on a matching content hash before reporting unreadable lines and unmapped forms.
@@ -179,5 +195,7 @@ Check the evidence for each finding. Record the source, severity if supplied, ev
 - Predicative adjective detection treated the predicative spelling itself as independently known and hid unfamiliar variants.
 
 **Resolution.** Preserve proscribed markers through every merge and remove them only during publication; resolve bare past bans against merged table features and summaries; reject conflicting or ambiguous principal parts; preserve separate alternatives only when unambiguous; strip a leading `es` from impersonal practice answers; and derive adjective knowledge only from the lemma, independent comparative or superlative forms and stems from complete degree tables.
+
+**Follow-up on #145.** Bare past bans persist across records and repeated merges while preserving other grammatical numbers and tenses. Predicative comparative and superlative spellings require independent evidence; a predicative entry cannot establish itself. The GitHub threads have not been resolved.
 
 **Pre-PR check.** Run `npm test -- tests/german.test.ts tests/lexicon-update.test.ts tests/inflectedForms.test.ts`. Merge banned forms in every order and through a third record, reject conflicting and whitespace-containing summaries, verify bare past bans, exact impersonal answers and warning-visible adjective variants.
