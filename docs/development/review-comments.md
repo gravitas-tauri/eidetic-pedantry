@@ -2,6 +2,14 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-23 · Linked grammar and documentation · WebStorm warnings on #141
+
+**Verdict — Valid.** The lexicon index exports `Lexeme`. The editor uses double negation on a nullable baseline. The plan links to the old location of the archived UC-44 draft. Two anchor warnings identify the same obsolete link to the “Note grammar” heading.
+
+**Resolution.** Import the type from the lexicon index. Check the baseline against null explicitly to keep the dirty flag boolean. Link to published issue #149 and use the current `#note-grammar` anchor.
+
+**Pre-PR check.** Verify the issue mapping and heading. Run `npm run build`, `npm run lint` and the grammar and note editor tests, including discard protection.
+
 ## 2026-12-23 · Deck changes lack page tests · Review P2 on #38
 
 **Verdict — Valid.** The Add page test covers initial defaults, not selection changes or stale-default recovery.
