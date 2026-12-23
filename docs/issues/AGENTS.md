@@ -105,6 +105,34 @@ Use a number not found in `bootstrap/issue-map.json`, `issue-map.json` here, any
 
 The `bootstrap/` folder holds the original use cases, their issue map and `import_issues.py`. Do not add new items to `bootstrap/use-cases.md`: `import_issues.py` would create a second issue for each.
 
+## Choosing Labels
+
+Choose as many from the following list of labels as appropriate.  
+
+| Name          | Description                                                  |  
+| ---           | ------------------------------------------------------------ |
+| bug           | Something isn't working                                      |
+| documentation | Improvements or additions to documentation                   |
+| enhancement   | New feature or request                                       |
+| capture       | Use-case area: capture                                       |
+| chore         | Maintenance task, upkeep, refactoring, dependency updates, IC, etc |
+| data          | Use-case area: progress and data                             |
+| expand        | Use-case area: expand a note                                 |
+| foundation    | Technical work the use cases depend on                       |
+| organize      | Use-case area: organize                                      |
+| phase-0       | Phase 0: MVP                                                 |
+| phase-1       | Phase 1: Usable daily driver                                 |
+| phase-2       | Phase 2: Grammar layer                                       |
+| phase-3       | Phase 3: Sync and a few users                                |
+| phase-4       | Phase 4: Nice-to-haves                                       |
+| study         | Use-case area: study                                         |
+| usecase       | Something a person does with the app                         |
+| audio         | Relates to audio and pronunciation functionality             |
+| typing        | Relates to typing responses and validation of typed answers  |
+| ui            | Fixes and improvements in the UI appearance or behaviour     |
+
+This list was downloaded, and can be updated when necessary, using `gh label list`.
+
 ## Dependencies
 
 - List only what must be finished before this work can start.
