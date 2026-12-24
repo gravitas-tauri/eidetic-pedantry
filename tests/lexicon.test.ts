@@ -43,6 +43,38 @@ const produire = {
 }
 
 describe('fromWiktextract', () => {
+  it('drops slash-delimited pronunciations with ordinary letters and preserves spelling order', () => {
+    const tags = ['second-person', 'indicative', 'present', 'plural']
+    expect(fromWiktextract({
+      word: 'asseoir', pos: 'verb', lang_code: 'fr', senses: [{}],
+      forms: ['assoyez', 'asseyez', '/a.swa.je/'].map(form => ({ form, tags, source: 'conjugation' })),
+    }, 'fr')).toMatchObject({
+      kind: 'kept',
+      lexeme: { forms: { 'ind.pres.2.pl': ['assoyez', 'asseyez'] } },
+    })
+  })
+
+  it('keeps written conjugations with IPA metadata and skips transcriptions supplied as forms', () => {
+    const forms = ['indicative', 'subjunctive'].flatMap(mood => {
+      const tags = ['first-person', mood, 'present', 'singular']
+      return ['mange', 'mɑ̃ʒ', '/mɑ̃ʒ/'].map(form => ({ form, tags, source: 'conjugation' }))
+    })
+    expect(fromWiktextract({
+      word: 'manger', pos: 'verb', lang_code: 'fr', senses: [{}],
+      forms: [
+        ...forms,
+        { form: 'mange', ipa: '/mɑ̃ʒ/', tags: ['third-person', 'indicative', 'present', 'singular'], source: 'conjugation' },
+        { form: 'mangé', tags: ['participle', 'past'] },
+      ],
+    }, 'fr')).toMatchObject({
+      kind: 'kept',
+      lexeme: { forms: {
+        'ind.pres.1.sg': ['mange'], 'sub.pres.1.sg': ['mange'], 'ind.pres.3.sg': ['mange'],
+        'ptcp.past': ['mangé'],
+      } },
+    })
+  })
+
   it('uses another person of pouvoir to identify the pronunciation of peux', () => {
     const tags = ['first-person', 'indicative', 'present', 'singular']
     const source = 'conjugation'

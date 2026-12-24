@@ -70,11 +70,12 @@ const kinds: Record<Event['type'], string> = {
 }
 
 
-function reasonText(reason: ReplayReason, detail?: ReplayError['detail']): string {
+function reasonText(reason: ReplayReason, source: 'backup' | 'combined', detail?: ReplayError['detail']): string {
   switch (reason) {
     case 'noteExists': return 'adds a note that already exists'
     case 'editMissingNote': return 'edits a note that does not exist'
     case 'deleteMissingNote': return 'deletes a note that does not exist'
+    case 'reusedCardId': return `uses a card ID already used in the ${source === 'backup' ? 'backup' : 'combined history'}`
     case 'invalidCardAddition': return 'adds a duplicate or invalid card or refers to a missing note'
     case 'reviewMissingCard': return 'reviews a card that does not exist'
     case 'reviewTimeMismatch': return 'has a review time that differs from the event time'
@@ -132,7 +133,7 @@ export function describeProblem(problem: RestoreProblem): ProblemText {
       return `Event ID ${id} is ${position(problem.backup)} in the backup (${describeEvent(problem.backup, full, false)}) and ${position(problem.device)} on this device (${describeEvent(problem.device, full, false)}). Their contents differ.`
     }
     const where = problem.kind === 'backup' || problem.backup ? 'In the backup' : 'On this device'
-    return `${located(where, problem.backup ?? (problem.kind === 'combined' ? problem.device : undefined), full)}: ${reasonText(problem.reason, problem.detail)}.`
+    return `${located(where, problem.backup ?? (problem.kind === 'combined' ? problem.device : undefined), full)}: ${reasonText(problem.reason, problem.kind, problem.detail)}.`
   }
   const heading = {
     backup: 'This backup cannot be restored because its history is inconsistent.',

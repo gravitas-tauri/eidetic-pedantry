@@ -145,7 +145,7 @@ export function planRestore(device: RestoreSource, backup: RestoreSource, schedu
 
 // Names may be reused after deletion. Only the final live decks must be distinct.
 function replayRestore(events: readonly Event[], scheduler: Scheduler) {
-  const result = reduceEvents(events, scheduler)
+  const result = reduceEvents(events, scheduler, { rejectReusedCardIds: true })
   const names = new Set<string>()
   for (const deck of result.decks) {
     const key = deckNameKey(deck.name)
