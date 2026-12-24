@@ -925,3 +925,31 @@ it.each(['New learning objective', 'Review decks', 'Saved filters'])('moves keyb
   expect(heading?.textContent).toBe(label)
   expect(document.activeElement).toBe(heading)
 })
+
+it.each(['Repeat', 'Saved filters'])('focuses retry after a failed launch from %s', async route => {
+  const { container, storage, services } = setup()
+  const { click, see } = sessionControls(container)
+  await addNote(makeCaptureInput(), services)
+  await see('What to practise')
+  click('Production')
+  await nextTick()
+  container.querySelector<HTMLInputElement>('.filter-save input')!.click()
+  click('Start session')
+  await see('Reveal answer')
+  click('End session')
+  await see('Repeat last selection')
+  if (route === 'Saved filters') {
+    click('Saved filters')
+    await see('Rename')
+  }
+  const launch = container.querySelector<HTMLButtonElement>(route === 'Repeat' ? '.routes .button-primary' : '.saved-row button')!
+  await vi.waitFor(() => expect(launch.disabled).toBe(false))
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.spyOn(storage, 'readEvents').mockRejectedValueOnce(new Error('read failed'))
+  launch.focus()
+  launch.click()
+  await see('Retry session')
+  expect(document.activeElement).toBe(container.querySelector('.actions .button-primary'))
+  click('Retry session')
+  await see('Reveal answer')
+})

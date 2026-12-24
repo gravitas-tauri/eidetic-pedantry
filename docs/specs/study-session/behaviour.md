@@ -191,7 +191,7 @@ flowchart TD
 
 - **Branches from:** J1.1. **When:** The person opens “Suspended cards” and selects “Resume” beside a prompt.
 - **Path:**
-  1. **App** clears that suspension and refreshes counts. A failed write leaves the action available for retry.
+  1. **App** clears that suspension and refreshes counts, the live summary and Preview without changing the selected criteria or session limits. A failed write leaves the action available for retry.
 - **Ends:** J1.1. Ordinary filters and due dates apply.
 
 ## Reference

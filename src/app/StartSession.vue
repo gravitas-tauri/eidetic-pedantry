@@ -25,7 +25,7 @@ const decks = shallowRef(new Map<string, Deck>())
 const index = ref(0)
 const revealed = ref(false)
 const saving = ref(false)
-defineExpose({ saving, clearEmptyResult })
+defineExpose({ saving, refreshAfterResume })
 const editing = ref(false)
 const hiding = ref(false)
 const notice = ref('')
@@ -53,7 +53,10 @@ const savedName = computed(() => practice.value.objectives.length &&
 const menu = ref<HTMLElement>()
 const destination = ref<HTMLHeadingElement>()
 
-watch(screen, () => destination.value?.focus(), { flush: 'post' })
+watch(screen, () => {
+  // A failed launch has its own recovery action.
+  if (error.value !== 'start') destination.value?.focus()
+}, { flush: 'post' })
 
 function configure(review: boolean) {
   practice.value = { ...defaultPractice(), review }
@@ -357,6 +360,14 @@ async function reveal() {
   answer.value?.focus()
 }
 
+// Reload the preview snapshot while retaining the criteria and limits owned here.
+const previewRevision = ref(0)
+function refreshAfterResume() {
+  clearEmptyResult()
+  filtersReady.value = false
+  previewRevision.value++
+}
+
 function clearEmptyResult() {
   if (queue.value?.length === 0) queue.value = null
 }
@@ -548,6 +559,7 @@ async function end() {
           Saved session defaults were invalid and have been reset to 10 and 5.
         </p>
         <SessionFilters
+          :key="previewRevision"
           ref="filters"
           v-model="practice"
           :configuring="screen === 'configure'"

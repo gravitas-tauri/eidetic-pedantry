@@ -20,13 +20,17 @@ let cleanup = () => {}
 afterEach(() => { cleanup(); vi.resetAllMocks() })
 const flush = async () => { for (let i = 0; i < 6; i++) { await Promise.resolve(); await nextTick() } }
 
-async function mount(notes: number) {
+async function mount(notes: number, suspended = false) {
   const scheduler = createFsrsScheduler()
   const storage = createMemoryStorage(scheduler)
   let id = 0
   let tick = 0
   const services = { scheduler, storage, clock: { now: () => new Date(Date.UTC(2026, 0, 1, 12) + ++tick * 1000).toISOString() }, ids: { generate: () => `id-${String(++id).padStart(4, '0')}` } }
   for (let i = 0; i < notes; i++) await addNote(makeCaptureInput({ targetText: `mot ${i}`, meaning: `word ${i}` }), services)
+  if (suspended) {
+    const [card] = await storage.readCards()
+    await storage.writeSettings({ [`cardVisibility:${card!.id}`]: 'suspended' })
+  }
   vi.mocked(createServices).mockResolvedValueOnce(services as unknown as Services)
   const router = createRouter({ history: createMemoryHistory(), routes })
   await router.push('/')
@@ -97,4 +101,28 @@ it('returns to Study with no summary when a session ends before any grade (E4)',
   await vi.waitFor(() => expect(title(element)).toBe('Study'))
   expect(tabs(element)).not.toBeNull()
   expect(button(element, 'Review decks')).toBeDefined()
+})
+
+it('refreshes the summary and preview after Resume without resetting objectives (E14)', async () => {
+  const { element } = await mount(1, true)
+  const overview = () => element.querySelector('.overview')?.textContent
+  await vi.waitFor(() => expect(overview()).toContain('0 questions'))
+  button(element, 'Production')!.click()
+  await nextTick()
+  button(element, 'Start session')!.click()
+  await vi.waitFor(() => expect(element.textContent).toContain('No eligible cards for these notes'))
+  button(element, 'Resume')!.click()
+  await vi.waitFor(() => expect(overview()).toContain('1 question'))
+  expect(element.textContent).not.toContain('No eligible cards for these notes')
+  expect(button(element, 'Production')!.getAttribute('aria-pressed')).toBe('false')
+  const dialog = element.querySelector<HTMLDialogElement>('.practice dialog')!
+  dialog.showModal = () => { dialog.open = true }
+  dialog.close = () => { dialog.open = false }
+  button(element, 'Preview')!.click()
+  await flush()
+  expect(dialog.textContent).toContain('Recognition · mot 0')
+  button(dialog, 'Done')!.click()
+  button(element, 'Start session')!.click()
+  await vi.waitFor(() => expect(title(element)).toBe('Card 1 of 1'))
+  expect(element.querySelector('.flashcard')?.textContent).toContain('mot 0')
 })
