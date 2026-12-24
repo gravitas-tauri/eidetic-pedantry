@@ -2,13 +2,21 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-24 · French adjective questions disappear · Greptile P1 on #53
+
+**Verdict — Valid.** Selecting Dative in a mixed session excluded French `f.sg`, `m.pl` and `f.pl` because the selector read gender and number as German strength and case.
+
+**Resolution.** Check the source deck’s language pack for each dimension before applying the corresponding agreement restriction in Preview and Study.
+
+**Pre-PR check.** Run `npm test -- tests/study-filters.test.ts`. Verify that case alone, strength alone and both together restrict German agreement while keeping all three French forms.
+
 ## 2026-12-24 · Missing questions go unreported · Greptile P2 on #53
 
 **Verdict — Valid.** With only a note tag selected, existing cards matched all types but the preview checked no missing types. Two regression tests reproduced the omission.
 
-**Resolution.** Check every playable type when the selection is unrestricted. Resolve available forms using each note’s source deck language and exclude existing questions.
+**Resolution.** Commit `a59079c` aligned unrestricted type matching and added regression coverage. On repeat review, the finding is obsolete. Commit `b3e58c5` removed `matchStudy`, `selectExisting` and their tests. The current `selectPractice` retains matching notes without cards and returns existing questions only. Previewing questions that can be generated belongs to #134.
 
-**Pre-PR check.** Run `npm test -- tests/study-filters.test.ts`. Check a tagged note without cards and a linked note with an existing recognition card across multiple target languages.
+**Pre-PR check.** Run `npm test -- tests/study-filters.test.ts` to verify that matching tagged notes survive an empty card list. For #134, test a tag-only selection with no cards and verify recognition and production appear as creatable without writing either card during preview.
 
 ## 2026-12-23 · Study grammar lacks test coverage · Greptile P2 on #141
 

@@ -22,7 +22,7 @@ Under **What to practise**, toggle independent [learning objectives](../../gloss
 
 - Nouns offer Gender (the singular definite article), Plural and, where supported, Declension by case including case-specific article questions.
 - Verbs offer Conjugation by tense with all applicable persons and numbers.
-- Adjectives offer Agreement with all genders and numbers. Offer case and strength where supported.
+- Adjectives offer Agreement with all genders and numbers. Apply case and strength independently where supported. In a mixed German and French session, filtering German adjective agreement by case or strength keeps all French agreement questions.
 - Show applicable refinements only under active objectives. A blank refinement includes all variations. Use each source language’s supported groups. Keep individual form choices in the note editor.
 
 Show a live summary of qualifying notes or linked classes and matching eligible questions. Preview the actual prompts grouped by note. The session size limits the running queue, independently of the total. Disable Start when no objective is selected. Distinguish no matching notes, no eligible cards, nothing due and a read failure. Keep the criteria on failure, offer retry and never fall back to a broader queue. On a failed start restore lost focus to the retry action. A failed defaults save leaves Start unchanged.
