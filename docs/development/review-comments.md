@@ -10,6 +10,14 @@ Check the evidence for each finding. Record the source, severity if supplied, ev
 
 **Pre-PR check.** Run `npm test -- tests/study-filters.test.ts`. Verify that case alone, strength alone and both together restrict German agreement while keeping all three French forms.
 
+## 2026-12-24 · Filtered cache blocks later builds · Greptile P2 on PR #156
+
+**Verdict — Valid.** In PR #156, `scripts/filter-wikextract.mjs` renames any non-empty language extract after streaming. One unreadable French record among 100 lines passes the full-dump limit but fails the updater’s subset check when only two records are French. The automatic build reads that cache first and stops.
+
+**Outstanding action.** BUG-09 tracks applying the updater’s subset checks before replacing the cache and preserving any usable extract.
+
+**Pre-PR check.** Run `npm test -- tests/lexicon-update.test.ts`. Exercise the standalone filter followed by an automatic build with and without a prior cache. Verify rejection at 50% unreadable and successful reuse at exactly 1%.
+
 ## 2026-12-24 · Missing questions go unreported · Greptile P2 on #53
 
 **Verdict — Valid.** With only a note tag selected, existing cards matched all types but the preview checked no missing types. Two regression tests reproduced the omission.
