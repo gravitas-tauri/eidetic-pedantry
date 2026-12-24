@@ -4,7 +4,7 @@ import { german } from './de'
 import { french } from './fr'
 
 export type * from './LanguagePack'
-export { resolveGrammar } from './resolveGrammar'
+export { grammarWarnings, resolveGrammar } from './resolveGrammar'
 export { nounFeatureKeys } from './LanguagePack'
 
 // Register each pack once. Capture, editing, import and lookup share this registry.

@@ -1,7 +1,14 @@
 <script setup lang="ts">
-import { computed, inject, nextTick, onMounted, onUnmounted, ref, shallowRef, watchEffect } from 'vue'
-import { cardTypeName, cardSides, languageName, type Deck, type Card, type Grade, type Note } from '../core/model'
+import { computed, inject, nextTick, onMounted, onUnmounted, ref, shallowRef, watch, watchEffect } from 'vue'
+import { cardTypeName, languageName, type Deck, type Card, type Grade, type Note } from '../core/model'
 import { ReplayError } from '../core/events'
+import { defaultPractice, objective } from '../core/selection/practice'
+import { presentQuestion } from '../core/selection/presentation'
+import type { Lexeme } from '../core/lexicon'
+import { normalise, same, type Selection } from '../core/selection/saved'
+import { sessionFilters } from '../infra/storage/sessionFilters'
+import { useSelections } from './savedSelections'
+import SessionFilters from './SessionFilters.vue'
 import { selectSession } from '../core/selection'
 import NoteEditPage from '../modules/note-edit/NoteEditPage.vue'
 import type { NoteSnapshot } from '../modules/note-edit'
@@ -18,13 +25,13 @@ const decks = shallowRef(new Map<string, Deck>())
 const index = ref(0)
 const revealed = ref(false)
 const saving = ref(false)
-defineExpose({ saving, clearEmptyResult })
+defineExpose({ saving, refreshAfterResume })
 const editing = ref(false)
 const hiding = ref(false)
 const notice = ref('')
 const saveError = ref('')
 const loading = ref(false)
-const error = ref(false)
+const error = ref<'defaults' | 'start' | null>(null)
 const languageError = 'Could not load card languages.'
 const answer = ref<HTMLElement>()
 const returnButton = ref<HTMLButtonElement>()
@@ -33,6 +40,61 @@ const loadingMessage = ref('Preparing your session…')
 const settingsLoading = ref(true)
 const settingsError = ref(false)
 const settingsRecovered = ref(false)
+const filters = ref<InstanceType<typeof SessionFilters>>()
+const practice = ref(defaultPractice())
+const screen = ref<'home' | 'saved' | 'configure'>('home')
+const { preferences, problem, remember, rename, retry } = useSelections(sessionFilters)
+const saveFilter = ref(false)
+const selection = ref<Selection>()
+const renaming = ref<Selection>()
+const newName = ref('')
+const savedName = computed(() => practice.value.objectives.length &&
+  preferences.value.saved.find(item => same(item.practice, practice.value))?.name)
+const menu = ref<HTMLElement>()
+const destination = ref<HTMLHeadingElement>()
+
+watch(screen, () => {
+  // A failed launch has its own recovery action.
+  if (error.value !== 'start') destination.value?.focus()
+}, { flush: 'post' })
+
+function configure(review: boolean) {
+  practice.value = { ...defaultPractice(), review }
+  screen.value = 'configure'
+  saveFilter.value = false
+  selection.value = undefined
+  clearEmptyResult()
+}
+
+async function launch(item: Selection) {
+  if (!filtersReady.value || loading.value) return
+  practice.value = normalise(item.practice)
+  saveFilter.value = false
+  selection.value = undefined
+  await nextTick()
+  await start()
+  if (!current.value && !validationError.value) {
+    screen.value = 'configure'
+    await nextTick()
+    if (document.activeElement === document.body) startButton.value?.focus()
+  }
+}
+
+function goHome() {
+  screen.value = 'home'
+  renaming.value = undefined
+  validationError.value = ''
+  clearEmptyResult()
+  error.value = null
+  void nextTick(() => menu.value?.querySelector('button')?.focus())
+}
+const words = shallowRef<ReadonlyMap<string, Lexeme>>(new Map())
+const restricted = computed(() => {
+  const { decks, tags, objectives } = practice.value
+  return !!(decks.length || tags.length || objectives.length !== 2 ||
+    !objectives.includes('recognition') || !objectives.includes('production'))
+})
+const filtersReady = ref(false)
 const size = ref('10')
 const minimumNew = ref('5')
 const validationError = ref('')
@@ -50,7 +112,7 @@ const emit = defineEmits<{ reviewed: [], addNote: [] }>()
 const current = computed(() => queue.value?.[index.value])
 function resolveCard(card: Card) {
   const item = notes.value.get(card.noteId)
-  return cardSides(card, item, item && decks.value.get(item.deckId))
+  return presentQuestion(card, item, item && decks.value.get(item.deckId), words.value.get(card.noteId))
 }
 const sides = computed(() => current.value && resolveCard(current.value))
 const note = computed(() => notes.value.get(current.value?.noteId ?? ''))
@@ -90,12 +152,20 @@ async function loadSettings() {
   }
 }
 
-async function retrySettings() {
-  await loadSettings()
-  if (!settingsError.value) {
+let focusWhenReady = false
+async function choicesReady(ready: boolean) {
+  filtersReady.value = ready
+  if (ready && focusWhenReady) {
+    focusWhenReady = false
     await nextTick()
-    startButton.value?.focus()
+    if (screen.value === 'configure') startButton.value?.focus()
+    else menu.value?.querySelector('button')?.focus()
   }
+}
+
+async function retrySettings() {
+  focusWhenReady = true
+  await loadSettings()
 }
 
 onMounted(loadSettings)
@@ -121,7 +191,7 @@ async function saveDefaults() {
   const settings = selectedSettings()
   if (!settings) return
   loading.value = true
-  error.value = false
+  error.value = null
   loadingMessage.value = 'Saving session defaults…'
   errorMessage.value = 'Could not save session defaults. Please try again.'
   try {
@@ -133,19 +203,20 @@ async function saveDefaults() {
     settingsSaved.value = true
   } catch (cause) {
     reportError('Save session settings', cause)
-    error.value = true
+    error.value = 'defaults'
   } finally {
     loading.value = false
   }
 }
 
 async function start() {
+  if (!practice.value.objectives.length || !filtersReady.value) return
   if (loading.value || saving.value || settingsLoading.value || settingsError.value) return
   settingsSaved.value = false
   const settings = selectedSettings()
   if (!settings) return
   loading.value = true
-  error.value = false
+  error.value = null
   loadingMessage.value = 'Preparing your session…'
   errorMessage.value = 'Could not start your session. Please try again.'
   notice.value = ''
@@ -157,7 +228,8 @@ async function start() {
       // noinspection ExceptionCaughtLocallyJS
       throw new Error('Services unavailable')
     }
-    const snapshot = await loadStudySnapshot(services.value)
+    const snapshot = await loadStudySnapshot(services.value, practice.value)
+    words.value = snapshot.words
     const cards = selectSession(snapshot.cards, services.value.scheduler, snapshot.now, settings, Math.random)
     notes.value = new Map(snapshot.notes.map(item => [item.id, item]))
     decks.value = new Map(snapshot.decks.map(item => [item.id, item]))
@@ -168,6 +240,13 @@ async function start() {
     }
     if (cards.length) {
       await saveSessionSettings(settings, services.value)
+      selection.value = { name: savedName.value || filters.value!.describe(), practice: normalise(practice.value) }
+      remember(selection.value, saveFilter.value)
+      saveFilter.value = false
+    } else if (restricted.value && !snapshot.notes.length) {
+      emptyMessage.value = 'No notes match these filters.'
+    } else if (restricted.value && !snapshot.cards.length) {
+      emptyMessage.value = 'No eligible cards for these notes. Check the session filters, Settings and hidden cards.'
     } else if (!snapshot.cards.length && snapshot.matchingCards.length) {
       emptyMessage.value = 'All matching cards are buried for today or suspended.'
     } else if (!snapshot.cards.length && snapshot.hasStoredCards) {
@@ -189,7 +268,7 @@ async function start() {
       errorMessage.value = languageError
     }
     reportError('Start session', cause)
-    error.value = true
+    error.value = 'start'
   } finally {
     loading.value = false
   }
@@ -199,7 +278,7 @@ async function start() {
   } else if (current.value) {
     await nextTick()
     revealButton.value?.focus()
-  } else if (queue.value?.length === 0) {
+  } else if (error.value === 'start' || queue.value?.length === 0) {
     await nextTick()
     if (document.activeElement === document.body) startButton.value?.focus()
   }
@@ -281,12 +360,20 @@ async function reveal() {
   answer.value?.focus()
 }
 
+// Reload the preview snapshot while retaining the criteria and limits owned here.
+const previewRevision = ref(0)
+function refreshAfterResume() {
+  clearEmptyResult()
+  filtersReady.value = false
+  previewRevision.value++
+}
+
 function clearEmptyResult() {
   if (queue.value?.length === 0) queue.value = null
 }
 
 async function reset() {
-  error.value = false
+  error.value = null
   queue.value = null
   notes.value = new Map()
   decks.value = new Map()
@@ -295,8 +382,8 @@ async function reset() {
   ended.value = false
   revealed.value = false
   saveError.value = ''
-  await nextTick()
-  startButton.value?.focus()
+  goHome()
+  focusWhenReady = true
 }
 
 async function end() {
@@ -322,9 +409,129 @@ async function end() {
     >
       Study session
     </h2>
+    <p
+      v-if="problem"
+      role="alert"
+    >
+      {{ problem }}
+      <button
+        type="button"
+        @click="retry"
+      >
+        Retry filters
+      </button>
+    </p>
     <div
       v-if="!current && !showingSummary"
-      class="panel settings"
+      ref="menu"
+      class="routes"
+    >
+      <template v-if="screen === 'home'">
+        <h2>Start session</h2>
+        <button
+          v-if="preferences.last"
+          class="button-primary"
+          :disabled="!filtersReady || loading || resuming"
+          @click="launch(preferences.last)"
+        >
+          Repeat last selection
+          <small>{{ preferences.last.name }}</small>
+        </button>
+        <button
+          :disabled="loading"
+          @click="configure(true)"
+        >
+          Review decks
+        </button>
+        <button
+          :disabled="loading"
+          @click="screen = 'saved'"
+        >
+          Saved filters
+        </button>
+        <button
+          :disabled="loading"
+          @click="configure(false)"
+        >
+          New learning objective
+        </button>
+      </template>
+      <template v-else>
+        <button
+          :disabled="loading"
+          @click="goHome"
+        >
+          Back
+        </button>
+        <h2
+          ref="destination"
+          tabindex="-1"
+        >
+          {{ screen === 'saved' ? 'Saved filters' : practice.review ? 'Review decks' : 'New learning objective' }}
+        </h2>
+        <template v-if="screen === 'saved'">
+          <p v-if="!preferences.saved.length">
+            Choose Save as filter when setting up a session or save it while studying.
+          </p>
+          <div
+            v-for="(item, i) in preferences.saved"
+            :key="i"
+            class="saved-row"
+          >
+            <form
+              v-if="renaming === item"
+              @submit.prevent="rename(item, newName); renaming = undefined"
+            >
+              <label>Filter name <input
+                v-model="newName"
+                required
+              ></label>
+              <button :disabled="!newName.trim()">
+                Save name
+              </button>
+              <button
+                type="button"
+                @click="renaming = undefined"
+              >
+                Cancel
+              </button>
+            </form>
+            <template v-else>
+              <button
+                :disabled="!filtersReady || loading || resuming"
+                @click="launch(item)"
+              >
+                {{ item.name }}
+              </button>
+              <button
+                :disabled="loading || !!problem"
+                @click="renaming = item; newName = item.name"
+              >
+                Rename
+              </button>
+            </template>
+          </div>
+        </template>
+      </template>
+    </div>
+    <div
+      v-if="selection && (current || showingSummary || (screen === 'home' && !savedName)) && !editing"
+      class="filter-save"
+    >
+      <span
+        v-if="savedName"
+        role="status"
+      >Saved · {{ savedName }}</span>
+      <button
+        v-else
+        @click="remember(selection, true)"
+      >
+        Save filter
+      </button>
+    </div>
+    <div
+      v-if="!current && !showingSummary"
+      class="settings"
     >
       <p
         v-if="settingsLoading"
@@ -351,32 +558,63 @@ async function end() {
         >
           Saved session defaults were invalid and have been reset to 10 and 5.
         </p>
-        <div class="setting">
-          <label for="session-size">Session size <span class="muted">Due and new cards</span></label>
-          <input
-            id="session-size"
-            v-model="size"
-            type="number"
-            inputmode="numeric"
-            min="1"
-            step="1"
-            :disabled="loading"
-            @input="settingsSaved = false"
+        <SessionFilters
+          :key="previewRevision"
+          ref="filters"
+          v-model="practice"
+          :configuring="screen === 'configure'"
+          :disabled="loading"
+          @ready="choicesReady"
+          @change="clearEmptyResult"
+        >
+          <label
+            v-if="screen === 'configure' && practice.objectives.length && !savedName"
+            class="filter-save"
           >
-        </div>
-        <div class="setting">
-          <label for="minimum-new">Minimum new cards <span class="muted">Included in the size</span></label>
-          <input
-            id="minimum-new"
-            v-model="minimumNew"
-            type="number"
-            inputmode="numeric"
-            min="0"
-            step="1"
-            :disabled="loading"
-            @input="settingsSaved = false"
+            <input
+              v-model="saveFilter"
+              type="checkbox"
+              :disabled="loading"
+            >
+            Save as filter
+            <small>{{ filters?.describe() }}</small>
+          </label>
+          <div class="limits">
+            <div class="setting">
+              <label for="session-size">Session size</label>
+              <input
+                id="session-size"
+                v-model="size"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                step="1"
+                :disabled="loading"
+                @input="settingsSaved = false"
+              >
+            </div>
+            <div class="setting">
+              <label for="minimum-new">Minimum new</label>
+              <input
+                id="minimum-new"
+                v-model="minimumNew"
+                type="number"
+                inputmode="numeric"
+                min="0"
+                step="1"
+                :disabled="loading"
+                @input="settingsSaved = false"
+              >
+            </div>
+          </div>
+          <button
+            type="button"
+            :disabled="loading || settingsLoading"
+            @click="saveDefaults"
           >
-        </div>
+            Save session defaults
+          </button>
+        </SessionFilters>
         <p
           v-if="validationError"
           role="alert"
@@ -387,24 +625,31 @@ async function end() {
       </template>
     </div>
     <div
-      v-if="!current && !showingSummary && !settingsError"
+      v-if="screen === 'configure' && !current && !showingSummary && !settingsError"
       class="actions"
     >
+      <div
+        v-if="filtersReady && filters"
+        class="overview"
+      >
+        <strong aria-live="polite">{{ filters.summary }}</strong>
+        <button
+          type="button"
+          :disabled="loading || !practice.objectives.length"
+          aria-haspopup="dialog"
+          @click="filters.preview()"
+        >
+          Preview
+        </button>
+      </div>
       <button
         ref="startButton"
         type="button"
         class="button-primary"
-        :disabled="resuming || loading || saving || settingsLoading"
+        :disabled="resuming || loading || saving || settingsLoading || !filtersReady || !practice.objectives.length"
         @click="start"
       >
-        {{ queue ? 'Start a new session' : 'Start session' }}
-      </button>
-      <button
-        type="button"
-        :disabled="loading || settingsLoading"
-        @click="saveDefaults"
-      >
-        Save session defaults
+        {{ error === 'start' && restricted ? 'Retry session' : queue ? 'Start a new session' : 'Start session' }}
       </button>
     </div>
     <p
@@ -523,12 +768,13 @@ async function end() {
         </Teleport>
         <article
           class="flashcard"
-          :class="{ back: revealed }"
-          :aria-label="revealed ? 'Back of card' : 'Front of card'"
+          :class="{ revealed }"
+          :data-card-type="current.type"
+          :aria-label="revealed ? 'Answer' : 'Prompt'"
         >
           <p class="face-label">
             <template v-if="current.form">
-              {{ languageName(sides.prompt.code) }} · {{ cardTypeName(current.type) }}
+              {{ languageName(sides.prompt.code) }} · {{ objective(current) === 'gender' ? 'Gender' : cardTypeName(current.type) }}
             </template>
             <template v-else>
               {{ languageName(sides.prompt.code) }} → {{ languageName(sides.answer.code) }}
@@ -536,6 +782,7 @@ async function end() {
           </p>
           <div class="face">
             <p
+              v-if="!revealed || objective(current) !== 'gender'"
               class="prompt"
               :lang="sides.prompt.code"
             >
@@ -550,6 +797,10 @@ async function end() {
               >
                 {{ sides.answer.text }}
               </p>
+              <small
+                v-if="sides.detail"
+                class="detail"
+              >{{ sides.detail }}</small>
             </template>
           </div>
           <p
@@ -559,6 +810,12 @@ async function end() {
             {{ note.context }}
           </p>
         </article>
+        <p
+          v-if="sides.conflict"
+          class="muted"
+        >
+          Check grammar · Edit note to review the conflict.
+        </p>
         <button
           v-if="!revealed"
           ref="revealButton"
@@ -650,15 +907,29 @@ async function end() {
 <style scoped>
 .study { display: flex; flex-direction: column; gap: var(--space-3); }
 .study > * { margin: 0; }
+.routes { display:grid; gap:var(--space-2); }
+.routes h2 { margin:0; }
+.routes > button { min-height:52px; }
+.routes button { text-align:left; overflow-wrap:anywhere; min-width:0; }
+.routes small,.filter-save small { display:block; font-weight:400; }
+.saved-row { display:flex; gap:var(--space-2); }
+.saved-row > :first-child { flex:1; min-width:0; }
+.filter-save { display:block; overflow-wrap:anywhere; padding-block:var(--space-2); }
+.filter-save small { color:var(--color-ink-muted); }
+.filter-save input { width:1.2rem; height:1.2rem; vertical-align:middle; }
 .settings { display: flex; flex-direction: column; gap: var(--space-3); }
 .settings > * { margin: 0; }
-.setting { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.setting + .setting { padding-top: var(--space-3); border-top: 1px solid var(--color-line); }
-.setting label { font-size: var(--text-md); }
-.setting label .muted { display: block; font-weight: 400; }
-.setting input { width: 6rem; text-align: center; font-size: var(--text-lg); font-weight: 600; }
+.limits { display:flex; gap:8px; flex-wrap:wrap; justify-content:space-between; }
+.setting { display:flex; align-items:center; gap:6px; font-size:var(--text-sm); }
+.setting input { width:4rem; text-align:center; padding:4px; }
 .card-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.actions { display: grid; gap: var(--space-2); }
+.actions { display:grid; background:var(--color-bg); padding-bottom:var(--space-2); }
+.overview { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:var(--text-sm); }
+.overview button { padding:0; min-height:44px; border:none; background:none; text-decoration:underline; }
+@media (max-width:767px) and (min-height:560px) {
+  .actions { position:sticky; bottom:calc(var(--tabs-height) + env(safe-area-inset-bottom) + 1px); z-index:2; box-shadow:0 -6px 10px var(--color-bg); }
+  .study :deep(.practice :is(button,input)) { scroll-margin-bottom:200px; }
+}
 .actions .button-primary { width: 100%; }
 .error { color: var(--color-danger); font-weight: 600; }
 .session { display: flex; flex-direction: column; gap: var(--space-3); }
@@ -668,7 +939,7 @@ async function end() {
   padding: var(--space-5);
   background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-lg);
 }
-.flashcard.back { background: var(--color-surface-muted); }
+.flashcard.revealed { background: var(--color-surface-muted); }
 .face-label {
   color: var(--color-ink-muted); font-size: var(--text-xs); font-weight: 600;
   letter-spacing: 0.08em; text-transform: uppercase;
@@ -676,8 +947,12 @@ async function end() {
 .face { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: var(--space-2); text-align: center; }
 .face > * { margin: 0; }
 .prompt { font-size: var(--text-card); line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; }
-.flashcard.back .prompt { font-size: var(--text-lg); }
-.answer { font-size: var(--text-card); line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.revealed:not([data-card-type="recognition"]) .prompt, .revealed[data-card-type="recognition"] .answer, .detail {
+  font-size: var(--text-lg); color: var(--color-ink-muted); font-weight:400;
+}
+.revealed:not([data-card-type="recognition"]) .prompt { order:1; }
+.prompt,.answer { font-weight:600; }
+.answer { outline-offset:6px; border-radius:4px; font-size: var(--text-card); line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .context { padding-top: var(--space-3); border-top: 1px solid var(--color-line); font-size: var(--text-sm); }
 .grading { display: flex; flex-direction: column; gap: var(--space-2); }
 .grading > * { margin: 0; }

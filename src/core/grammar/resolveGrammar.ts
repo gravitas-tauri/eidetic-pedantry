@@ -1,5 +1,5 @@
 import type { Lexeme } from '../lexicon'
-import type { GrammarField, NoteGrammar } from './LanguagePack'
+import type { GrammarField, LanguagePack, NoteGrammar } from './LanguagePack'
 
 /** Defaults stay separate so choosing the same value explicitly survives unlinking. */
 export function resolveGrammar(fields: readonly GrammarField[], explicit?: NoteGrammar, word?: Lexeme) {
@@ -20,4 +20,28 @@ export function resolveGrammar(fields: readonly GrammarField[], explicit?: NoteG
     }
   }
   return { defaults, conflicts, effective: { ...defaults, ...explicit } }
+}
+
+/** Display evidence separately from inheritance. A lemma does not set the note's number. */
+export function grammarWarnings(pack: LanguagePack | undefined, text: string, explicit?: NoteGrammar, word?: Lexeme) {
+  const warnings = new Map<keyof NoteGrammar, string>()
+  if (!word || !explicit || !pack) return warnings
+  const { conflicts, defaults } = resolveGrammar(pack.fields, explicit, word)
+  for (const field of pack.fields) {
+    const inherited = defaults[field.key]
+    if (inherited && conflicts.has(field.key)) {
+      warnings.set(field.key, 'The linked word gives ' + field.choices[inherited] + '. Choose the default to clear your override, or check which word is linked.')
+    }
+  }
+  if (word.pos !== 'noun' || !explicit.number || word.tags.includes('plural-only')) return warnings
+  const input = pack.clean(text, explicit)
+  if (input.kind !== 'word') return warnings
+  const plurals = pack.plurals(word)
+  const plural = plurals.includes(input.lemma)
+  if (explicit.number === 'pl' && input.lemma === word.lemma && plurals.length && !plural) {
+    warnings.set('number', 'The linked word lists ' + plurals.join(', ') + ' as plural. Change the target text or clear the plural selection.')
+  } else if (explicit.number === 'sg' && input.lemma !== word.lemma && plural) {
+    warnings.set('number', 'This is a plural of ' + word.lemma + '. Select plural or change the target text.')
+  }
+  return warnings
 }

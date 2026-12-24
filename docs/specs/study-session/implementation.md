@@ -2,6 +2,14 @@
 
 Status: planned. See [behaviour](behaviour.md).
 
+## Start session
+
+Keep the last successful selection and named filters as separate device-local preferences, independent of session limits and queue state. Store criteria and names only. Compare unordered selections in stable order and ignore inactive refinements. A failed preference write leaves study available and offers retry. Deck review bypasses objective matching before normal eligibility checks. Rebuild the queue on every launch.
+
+Use the same selection for preview and the fresh start snapshot. Derive the note scope from selected grammar objectives and the active lexeme link. The saved lexeme supplies part of speech. When its copy is missing, a stored question for that link still identifies its class. Never infer a link from explicit note grammar. Restrict each grammatical question to its own objective and feature group before ordinary eligibility checks. Consult the note’s source deck language pack before interpreting agreement features as strength and case. Use selectPractice for deck review and learning objectives. Unfiltered counts and statistics read the library directly.
+
+Language packs interpret feature keys and supply safe article formatting. Derive the displayed [prompt](../../glossary.md#prompt) and [answer](../../glossary.md#answer) without rewriting stored questions. Use the same grammar conflict check as the Library and note editor before adding an article to note text. Prefer saved answers over regenerated content. Use a matching saved noun for note expressions and keep the original text when uncertain.
+
 ## Boundaries and design
 
 | Layer | Responsibility |
@@ -15,7 +23,7 @@ The due count is due **now**, not by end of today. Re-read before starting rathe
 
 Replay and sorting cost grow with event and card counts; count refreshes and session starts must not introduce per-card storage reads.
 
-For E12, embed the note editor with an explicit note ID and return the selected deck with the saved note. Update both session maps before closing the editor so a destination absent at session start resolves without another storage read or queue selection. For E13–E14, store one opaque setting per card ID so independent writes share the existing atomic settings update and backup path. A suspension lasts until an explicit active value replaces it. Burial stores the next local midnight as an absolute instant. Expiry needs no write. Restore keeps existing device values for these keys, outside preference history. Keys for deleted cards are inert. Filtering costs one lookup per card. Test same-side return, summary totals, failed writes, independent cards, resume and midnight expiry.
+For E12, embed the note editor with an explicit note ID and return the selected deck with the saved note. Update both session maps before closing the editor so a destination absent at session start resolves without another storage read or queue selection. For E13–E14, store one opaque setting per card ID so independent writes share the existing atomic settings update and backup path. A suspension lasts until an explicit active value replaces it. Burial stores the next local midnight as an absolute instant. Expiry needs no write. Restore keeps existing device values for these keys, outside preference history. Keys for deleted cards are inert. Filtering costs one lookup per card. Test return to the same prompt or revealed answer, summary totals, failed writes, independent cards, resume and midnight expiry.
 
 ## Documents
 

@@ -4,14 +4,18 @@ import type { Clock } from '../../core/ports/Clock'
 import type { IdGenerator } from '../../core/ports/IdGenerator'
 import type { Scheduler } from '../../core/scheduler'
 import { defaultSession, studyCards } from '../../core/preferences'
+import type { LexiconStore } from '../../core/ports/LexiconStore'
 import { selectSession } from '../../core/selection'
 import type { SelectionCard, SessionSelection } from '../../core/selection'
-import type { Storage } from '../../core/storage'
+import { selectPractice, type Practice } from '../../core/selection/practice'
+import type { Lexeme } from '../../core/lexicon'
+import type { Settings, Storage } from '../../core/storage'
 
 export interface StudyServices {
   clock: Clock
   ids: IdGenerator
   scheduler: Scheduler
+  linking?: { store: LexiconStore }
   storage: Storage
 }
 
@@ -61,6 +65,7 @@ function nextMidnight(now: string) {
 }
 
 export interface StudySnapshot {
+  readonly words: ReadonlyMap<string, Lexeme>
   readonly matchingCards: readonly SelectionCard[]
   readonly suspended: readonly Card[]
   readonly notes: readonly Note[]
@@ -75,20 +80,46 @@ export interface StudySnapshot {
   readonly nextDue: string | null
 }
 
+function eligible(library: Awaited<ReturnType<Storage['readLibrary']>>, settings: Settings, now: string) {
+  const matching = studyCards(library.cards, library.notes, library.decks, settings.preferences, library.links)
+  const visible = matching.filter(card => {
+    const value = settings[`cardVisibility:${card.id}`]
+    return value !== 'suspended' && !(typeof value === 'string' && Date.parse(value) > Date.parse(now))
+  })
+  return { matching, visible }
+}
+
+export async function loadPractice(services: StudyServices) {
+  const [library, settings, copies] = await Promise.all([
+    services.storage.readLibrary(), services.storage.readSettings(),
+    (services.linking?.store ?? services.storage.lexiconStore)?.savedLexemes() ?? [],
+  ])
+  return { library, settings, copies }
+}
+
+export function previewPractice(data: Awaited<ReturnType<typeof loadPractice>>, practice: Practice, now: string) {
+  const result = selectPractice(data.library, practice, data.copies)
+  const { visible } = eligible({ ...data.library, ...result }, data.settings, now)
+  return { ...result, cards: visible }
+}
+
 /** Load a fresh event snapshot and classify active cards at one instant. */
-export async function loadStudySnapshot(services: StudyServices): Promise<StudySnapshot> {
+export async function loadStudySnapshot(services: StudyServices, practice?: Practice): Promise<StudySnapshot> {
   const events = mergeEvents(await services.storage.readEvents(), [])
   const state = reduceEvents(events, services.scheduler)
   const now = services.clock.now()
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(now) || !Number.isFinite(Date.parse(now)) || new Date(now).toISOString() !== now) throw new Error('Invalid current timestamp')
   const reviewed = new Set(state.reviews.map(review => review.cardId))
   const settings = await services.storage.readSettings()
-  const matchingCards = studyCards(state.cards, state.notes, state.decks, settings.preferences, state.links).map(card => ({ card, isNew: !reviewed.has(card.id) }))
-  const suspended = state.cards.filter(card => settings[`cardVisibility:${card.id}`] === 'suspended')
-  const cards = matchingCards.filter(({ card }) => {
-    const value = settings[`cardVisibility:${card.id}`]
-    return value !== 'suspended' && !(typeof value === 'string' && Date.parse(value) > Date.parse(now))
-  })
+  const store = services.linking?.store ?? services.storage.lexiconStore
+  const copies = practice && store ? await store.savedLexemes() : []
+  const result = practice && selectPractice(state, practice, copies)
+  const selection = result ?? state
+  const { matching, visible } = eligible({ ...state, ...selection }, settings, now)
+  const classify = (card: Card) => ({ card, isNew: !reviewed.has(card.id) })
+  const matchingCards = matching.map(classify)
+  const cards = visible.map(classify)
+  const suspended = selection.cards.filter(card => settings[`cardVisibility:${card.id}`] === 'suspended')
   let dueNow = 0
   let newCards = 0
   let nextDue: string | null = null
@@ -99,7 +130,7 @@ export async function loadStudySnapshot(services: StudyServices): Promise<StudyS
     else if (date <= now) dueNow++
     else if (nextDue === null || date < nextDue) nextDue = date
   }
-  return { cards, matchingCards, suspended, reviews: state.reviews, hasStoredCards: state.cards.length > 0, notes: state.notes, decks: state.decks, now, dueNow, newCards, nextDue }
+  return { words: result?.words ?? new Map(), cards, matchingCards, suspended, reviews: state.reviews, hasStoredCards: state.cards.length > 0, notes: selection.notes, decks: state.decks, now, dueNow, newCards, nextDue }
 }
 
 /** Prepare a fixed queue from a fresh snapshot. */

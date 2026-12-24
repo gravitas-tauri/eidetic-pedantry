@@ -26,6 +26,13 @@ const draft = reactive<NoteEditInput>({ targetText: '', meaning: '', context: ''
 const loading = ref(false)
 const linking = ref(false)
 const linkedWord = shallowRef<Lexeme>()
+const evidence = shallowRef<Lexeme>()
+
+function updateWord(source?: Lexeme, linked?: Lexeme) {
+  linkedWord.value = source
+  evidence.value = linked
+}
+
 const busy = ref(false)
 const deleting = ref(false)
 const deleted = ref(false)
@@ -184,7 +191,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
 watch(() => props.sessionNoteId ?? route.params.noteId, () => {
-  linkedWord.value = undefined
+  updateWord()
   baseline.value = null
   missing.value = false
   void load()
@@ -312,7 +319,9 @@ watch(() => props.sessionNoteId ?? route.params.noteId, () => {
         <GrammarFields
           v-if="pack"
           v-model="draft.grammar"
-          :fields="pack.fields"
+          :pack="pack"
+          :text="draft.targetText"
+          :evidence="evidence"
           :word="draft.targetText === baseline.targetText ? linkedWord : undefined"
         />
         <WordSection
@@ -321,7 +330,7 @@ watch(() => props.sessionNoteId ?? route.params.noteId, () => {
           :hide-controls="!!sessionNoteId || wordChanged"
           :note="baseline"
           :service="services.linking"
-          @linked-word="linkedWord = $event"
+          @linked-word="updateWord"
           @saving="linking = $event"
           @generated="cardCount += $event"
         />

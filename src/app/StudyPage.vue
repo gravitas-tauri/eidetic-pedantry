@@ -27,7 +27,7 @@ const pageHeader = inject(pageHeaderKey, null)
   <DueSummary
     v-show="!pageHeader?.session && !pageHeader?.title"
     ref="dueSummary"
-    @resumed="session?.clearEmptyResult()"
+    @resumed="session?.refreshAfterResume()"
   />
   <StartSession
     ref="session"

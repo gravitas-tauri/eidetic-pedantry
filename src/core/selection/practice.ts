@@ -1,0 +1,101 @@
+import { languagePack, type LanguagePack } from '../grammar'
+import type { LinkEvent } from '../events'
+import type { Lexeme, PartOfSpeech } from '../lexicon'
+import type { Card, Deck, Note } from '../model'
+import type { SavedLexeme } from '../ports/LexiconStore'
+
+export const objectives = {
+  recognition: 'Recognition', production: 'Production', gender: 'Gender', plural: 'Plural',
+  declension: 'Declension', conjugation: 'Conjugation', agreement: 'Agreement',
+}
+export type Objective = keyof typeof objectives
+export const classes = {
+  noun: ['gender', 'plural', 'declension'], verb: ['conjugation'], adj: ['agreement'],
+} as const
+
+export interface Practice {
+  review?: boolean
+  decks: string[]
+  tags: string[]
+  objectives: Objective[]
+  cases: string[]
+  tenses: string[]
+  adjectiveCases: string[]
+  strengths: string[]
+}
+
+export function defaultPractice(): Practice {
+  return { decks: [], tags: [], objectives: ['recognition', 'production'], cases: [], tenses: [], adjectiveCases: [], strengths: [] }
+}
+
+export function objective(card: Card): Objective | undefined {
+  switch (card.type) {
+    case 'article': return card.form?.features === 'def.nom.sg' || card.form?.features === 'def.sg' ? 'gender' : 'declension'
+    case 'listening': case 'gender': case 'cloze': return
+    default: return card.type
+  }
+}
+
+function matches(values: string[], key?: string) {
+  return !values.length || (!!key && values.includes(key))
+}
+
+function requested(card: Card, practice: Practice, pack?: LanguagePack) {
+  const kind = objective(card)
+  if (!kind || !practice.objectives.includes(kind)) return false
+  if (!card.form) return true
+  const parts = card.form.features.split('.')
+  switch (kind) {
+    case 'conjugation': return matches(practice.tenses, parts[parts.indexOf('ind') + 1])
+    case 'declension': return matches(practice.cases, parts[0] === 'def' ? parts[1] : parts[0])
+    case 'agreement':
+      return (!pack?.practice.strengths || matches(practice.strengths, parts[0]))
+        && (!pack?.practice.cases || matches(practice.adjectiveCases, parts[1]))
+    default: return true
+  }
+}
+
+interface Library {
+  decks: readonly Deck[]
+  notes: readonly Note[]
+  cards: readonly Card[]
+  links: ReadonlyMap<string, LinkEvent>
+}
+
+export function selectPractice(library: Library, practice: Practice, copies: readonly SavedLexeme[]) {
+  const saved = new Map(copies.map(copy => [copy.lexeme.id, copy.lexeme]))
+  const material = library.notes.filter(note => matches(practice.decks, note.deckId) &&
+    practice.tags.every(tag => note.tags.includes(tag)))
+  const words = new Map<string, Lexeme>()
+  const parts = new Map<string, PartOfSpeech>()
+  for (const note of material) {
+    const link = library.links.get(note.id)
+    if (link?.type !== 'noteLinked') continue
+    const word = saved.get(link.lexemeId)
+    if (word) {
+      words.set(note.id, word)
+      parts.set(note.id, word.pos)
+    }
+  }
+  // Restored cards may retain a valid link without the dictionary copy.
+  for (const card of library.cards) {
+    const link = library.links.get(card.noteId)
+    if (!card.form || link?.type !== 'noteLinked' || card.form.lexemeId !== link.lexemeId || parts.has(card.noteId)) continue
+    parts.set(card.noteId, card.type === 'conjugation' ? 'verb' : card.type === 'agreement' ? 'adj' : 'noun')
+  }
+  const selected = practice.review ? [] : (Object.keys(classes) as PartOfSpeech[]).filter(pos =>
+    classes[pos].some(kind => practice.objectives.includes(kind)))
+  const notes = material.filter(note => {
+    const pos = parts.get(note.id)
+    return !selected.length || (pos && selected.includes(pos))
+  })
+  const packs = new Map(library.decks.map(deck => [deck.id, languagePack(deck.targetLanguageCode)]))
+  const notePacks = new Map(notes.map(note => [note.id, packs.get(note.deckId)]))
+  const cards = library.cards.filter(card => {
+    if (!notePacks.has(card.noteId) || (!practice.review && !requested(card, practice, notePacks.get(card.noteId)))) return false
+    if (!card.form) return card.type === 'recognition' || card.type === 'production'
+    const link = library.links.get(card.noteId)
+    return link?.type === 'noteLinked' && link.lexemeId === card.form.lexemeId && card.requested === true
+  })
+  return { material, notes, cards, words, parts, selected }
+}

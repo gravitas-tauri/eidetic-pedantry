@@ -1,9 +1,20 @@
 <script setup lang="ts">
 import { watch } from 'vue'
+import { grammarWarnings, languagePack } from '../../core/grammar'
 import { useWords, type Linking } from './linking'
 
 const props = defineProps<{ service: Linking, count: number }>()
-const { failed, load, suggestions, flagged, unchecked } = useWords(props.service)
+const emit = defineEmits<{ conflicts: [ids: Set<string>] }>()
+const { words, failed, load, suggestions, flagged, unchecked } = useWords(props.service)
+watch([words, failed], () => {
+  const ids = new Set<string>()
+  if (!failed.value) {
+    for (const { note, language, linked } of words.value) {
+      if (linked && note.grammar && grammarWarnings(languagePack(language), note.targetText, note.grammar, linked).size) ids.add(note.id)
+    }
+  }
+  emit('conflicts', ids)
+})
 watch(() => props.count, load, { immediate: true })
 </script>
 

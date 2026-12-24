@@ -10,7 +10,7 @@ For R2 the IndexedDB adapter locks the event log and saved copies together. Core
 
 For R3 index [**cards**](../../glossary.md#card) by **note**, [**lexeme**](../../glossary.md#lexeme), question kind and [**feature key**](../../glossary.md#feature-key). Each generated `cardAdded` stores the prompt and alternatives and starts requested. Replay `formChoiceChanged` to update the explicit request independently of visibility. Preserve history on deselection.
 
-For R4 filter requests by active **link** before ordinary preferences and visibility in the shared study snapshot. Use the stored question for both sides. The scheduler and deck defaults are unchanged.
+For R4 filter requests by active **link** before ordinary preferences and visibility in the shared study snapshot. Use the stored question for the prompt and answer with [Study presentation](../study-session/implementation.md#start-session). The scheduler and deck defaults are unchanged.
 
 ## Cost and limits
 
