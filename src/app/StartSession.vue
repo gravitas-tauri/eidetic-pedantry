@@ -26,7 +26,7 @@ const hiding = ref(false)
 const notice = ref('')
 const saveError = ref('')
 const loading = ref(false)
-const error = ref(false)
+const error = ref<'defaults' | 'start' | null>(null)
 const languageError = 'Could not load card languages.'
 const answer = ref<HTMLElement>()
 const returnButton = ref<HTMLButtonElement>()
@@ -127,7 +127,7 @@ async function saveDefaults() {
   const settings = selectedSettings()
   if (!settings) return
   loading.value = true
-  error.value = false
+  error.value = null
   loadingMessage.value = 'Saving session defaults…'
   errorMessage.value = 'Could not save session defaults. Please try again.'
   try {
@@ -139,7 +139,7 @@ async function saveDefaults() {
     settingsSaved.value = true
   } catch (cause) {
     reportError('Save session settings', cause)
-    error.value = true
+    error.value = 'defaults'
   } finally {
     loading.value = false
   }
@@ -152,7 +152,7 @@ async function start() {
   const settings = selectedSettings()
   if (!settings) return
   loading.value = true
-  error.value = false
+  error.value = null
   loadingMessage.value = 'Preparing your session…'
   errorMessage.value = 'Could not start your session. Please try again.'
   notice.value = ''
@@ -164,7 +164,10 @@ async function start() {
       // noinspection ExceptionCaughtLocallyJS
       throw new Error('Services unavailable')
     }
-    const snapshot = await loadStudySnapshot(services.value, filtering.value ? filter.value : undefined)
+    const { decks: sources, tags, targets, bases, types, grammar } = filter.value
+    const restricted = filtering.value && (sources.length || tags.length || targets.length ||
+      bases.length || types.length || Object.values(grammar).some(Boolean))
+    const snapshot = await loadStudySnapshot(services.value, restricted ? filter.value : undefined)
     const cards = selectSession(snapshot.cards, services.value.scheduler, snapshot.now, settings, Math.random)
     notes.value = new Map(snapshot.notes.map(item => [item.id, item]))
     decks.value = new Map(snapshot.decks.map(item => [item.id, item]))
@@ -175,9 +178,9 @@ async function start() {
     }
     if (cards.length) {
       await saveSessionSettings(settings, services.value)
-    } else if (filtering.value && !snapshot.notes.length) {
+    } else if (restricted && !snapshot.notes.length) {
       emptyMessage.value = 'No notes match these filters.'
-    } else if (filtering.value && !snapshot.cards.length) {
+    } else if (restricted && !snapshot.cards.length) {
       emptyMessage.value = 'No eligible cards for these notes. Check the session filters, Settings and hidden cards.'
     } else if (!snapshot.cards.length && snapshot.matchingCards.length) {
       emptyMessage.value = 'All matching cards are buried for today or suspended.'
@@ -200,7 +203,7 @@ async function start() {
       errorMessage.value = languageError
     }
     reportError('Start session', cause)
-    error.value = true
+    error.value = 'start'
   } finally {
     loading.value = false
   }
@@ -210,7 +213,7 @@ async function start() {
   } else if (current.value) {
     await nextTick()
     revealButton.value?.focus()
-  } else if (queue.value?.length === 0) {
+  } else if (error.value === 'start' || queue.value?.length === 0) {
     await nextTick()
     if (document.activeElement === document.body) startButton.value?.focus()
   }
@@ -297,7 +300,7 @@ function clearEmptyResult() {
 }
 
 async function reset() {
-  error.value = false
+  error.value = null
   queue.value = null
   notes.value = new Map()
   decks.value = new Map()
@@ -428,7 +431,7 @@ async function end() {
         :disabled="resuming || loading || saving || settingsLoading || (filtering && !filtersReady)"
         @click="start"
       >
-        {{ error && filtering ? 'Retry session' : queue ? 'Start a new session' : 'Start session' }}
+        {{ error === 'start' && filtering ? 'Retry session' : queue ? 'Start a new session' : 'Start session' }}
       </button>
       <button
         type="button"

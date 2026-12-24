@@ -651,9 +651,19 @@ it('keeps every tag restriction through failed reads, empty results and retry', 
   await nextTick()
   click('work')
   await nextTick()
-  vi.spyOn(storage, 'readEvents').mockRejectedValueOnce(new Error('read failed'))
-  click('Start session')
+  let rejectRead!: (cause: Error) => void
+  vi.spyOn(storage, 'readEvents').mockImplementationOnce(() => new Promise((_, reject) => { rejectRead = reject }))
+  const start = container.querySelector<HTMLButtonElement>('button.button-primary')!
+  start.focus()
+  start.click()
+  // Simulate Chrome dropping focus as the button becomes disabled.
+  start.blur()
+  await nextTick()
+  expect(start.disabled).toBe(true)
+  expect(document.activeElement).toBe(document.body)
+  rejectRead(new Error('read failed'))
   await see('Could not start your session')
+  expect(document.activeElement).toBe(start)
   click('Retry session')
   await see('No notes match these filters')
   click('work')
@@ -693,13 +703,16 @@ it('combines inherited grammar with a selected form offline and retries the same
   vi.stubGlobal('fetch', fetch)
   const services = await createServices()
   const { storage } = services
-  const lexeme = makeLexeme({ lemma: 'maison' })
+  const lexeme = makeLexeme({ lemma: 'aimer', pos: 'verb' })
   const timestamp = '2026-01-02T00:00:00.000Z'
-  await storage.appendEvents([makeDeckEvent(), ...makeNoteEvents({ note: { targetText: 'maison' } }),
+  await storage.appendEvents([makeDeckEvent(), ...makeNoteEvents({ note: { targetText: 'aimer' } }),
     { id: '3', type: 'noteLinked', schemaVersion: 1, noteId: 'n', lexemeId: lexeme.id, timestamp, side: 'target', via: 'import' },
     { id: '4', type: 'cardAdded', schemaVersion: 2, timestamp, reportedAt: timestamp, parentIds: [],
-      card: { id: 'p', noteId: 'n', schemaVersion: 2, type: 'plural',
-        form: { lexemeId: lexeme.id, features: 'pl', prompt: 'maison · pluriel', answers: ['maisons'] } } },
+      card: { id: 'p', noteId: 'n', schemaVersion: 2, type: 'conjugation',
+        form: { lexemeId: lexeme.id, features: 'ind.pres.1.sg', prompt: 'aimer · je', answers: ['aime'] } } },
+    { id: '5', type: 'cardAdded', schemaVersion: 2, timestamp, reportedAt: timestamp, parentIds: [],
+      card: { id: 'q', noteId: 'n', schemaVersion: 2, type: 'conjugation',
+        form: { lexemeId: lexeme.id, features: 'ind.pres.3.sg', prompt: 'aimer · il', answers: ['aime'] } } },
   ])
   const store = services.linking!.store
   await store.saveLexeme({ lexeme, version: '2026-01-01', inLexicon: true })
@@ -710,19 +723,19 @@ it('combines inherited grammar with a selected form offline and retries the same
   await see('Target languages')
   click('French')
   await see('Grammatical number')
-  const gender = container.querySelectorAll('fieldset select')[1] as HTMLSelectElement
-  gender.value = 'f'
-  gender.dispatchEvent(new Event('change'))
-  click('Plural')
+  const pos = container.querySelectorAll('fieldset select')[0] as HTMLSelectElement
+  pos.value = 'verb'
+  pos.dispatchEvent(new Event('change'))
+  click('Conjugation')
   await see('Inflected forms (0)')
-  click('Plural · plural')
+  click('Conjugation · indicative · present · first person · singular')
   await see('Inflected forms (1)')
   vi.spyOn(store, 'savedLexemes').mockRejectedValueOnce(new Error('read failed'))
   click('Start session')
   await see('Could not start your session')
   click('Retry session')
   await see('Session started with 1 card')
-  await see('maison · pluriel')
+  await see('aimer · je')
   expect(fetch).not.toHaveBeenCalled()
 })
 
@@ -748,4 +761,36 @@ it('keeps a fixed queue and lets the learner remove the last tag after it disapp
   await nextTick()
   click('Start session')
   await see('Session started with 1 card')
+})
+
+it('keeps Start session available when saving defaults fails with filters enabled', async () => {
+  const { storage, container } = setup()
+  const { click, see } = sessionControls(container)
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  await see('Filter this session')
+  click('Filter this session')
+  await see('Card types')
+  vi.spyOn(storage, 'updateSetting').mockRejectedValueOnce(new Error('disk full'))
+  click('Save session defaults')
+  await see('Could not save session defaults')
+  expect(container.querySelector('button.button-primary')?.textContent?.trim()).toBe('Start session')
+  click('Save session defaults')
+  await see('Session defaults saved.')
+})
+
+it('restores the Add a note action after clearing filters in an empty Library', async () => {
+  const { container } = setup()
+  const { click, see } = sessionControls(container)
+  await see('Filter this session')
+  click('Filter this session')
+  await see('Card types')
+  click('Recognition')
+  await nextTick()
+  click('Start session')
+  await see('No notes match')
+  click('Clear filters')
+  await nextTick()
+  click('Start session')
+  await see('Add a note to start studying')
+  expect([...container.querySelectorAll('button')].some(button => button.textContent?.trim() === 'Add a note')).toBe(true)
 })

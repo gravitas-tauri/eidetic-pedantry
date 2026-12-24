@@ -55,7 +55,14 @@ it('matches a singular note independently of its plural and distinguishes equal 
   }
   const cards = [question('plural', 'pl'), question('article', 'def.sg'),
     question('conjugation', 'ind.pres.1.sg'), question('conjugation', 'ind.pres.3.sg')]
-  const data = { ...library, notes, cards }
+  const recognition = { ...makeCard(), schedulingState: scheduler.initialState(now) }
+  const data = { ...library, notes, cards: [...cards, recognition] }
+  const combined = matchStudy(data, {
+    ...filter, grammar: { gender: 'f', number: 'sg' }, types: ['recognition', 'conjugation', 'plural'],
+    forms: [{ kind: 'conjugation', features: 'ind.pres.3.sg' }],
+  }, [saved])
+  expect(combined.cards).toEqual([cards[0], cards[3], recognition])
+  expect(combined.missing).toEqual([])
   expect(matchStudy(data, { ...filter, grammar: { number: 'sg' }, types: ['plural'] }, [saved]).cards).toEqual([cards[0]])
   const result = matchStudy(data, { ...filter, types: ['conjugation'], forms: [
     { kind: 'conjugation', features: 'ind.pres.3.sg' }, { kind: 'conjugation', features: 'ind.pres.2.sg' },

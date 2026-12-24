@@ -14,7 +14,7 @@ With one target language, combine part of speech, gender and grammatical number 
 
 Recognition and production can span language pairs. Choose one target language to restrict generated card types and individual forms. Multiple base languages remain possible. Within each selected type, leaving all forms unchecked includes every form of that type. Match [questions](../choosing-inflected-forms/behaviour.md) by type, linked lexeme and feature key, independently of note grammar and shared answers. A singular note can supply a plural question.
 
-At start, match notes even if a question is missing. Only existing requested cards enter normal Settings, visibility, scheduling and size checks. Selection never generates cards or changes the Library. Retagging affects the next selection and leaves the running queue fixed. Distinguish no matching notes, no eligible cards and nothing due. On read failure keep the criteria and offer retry. Never start an unrestricted queue as recovery.
+At start, match notes even if a question is missing. Only existing requested cards enter normal Settings, visibility, scheduling and size checks. Selection never generates cards or changes the Library. Retagging affects the next selection and leaves the running queue fixed. Distinguish no matching notes, no eligible cards and nothing due. If starting a filtered session fails, keep the criteria and focus “Retry session” when the Start button loses focus. A failed defaults save keeps the session start action unchanged and offers retry through “Save session defaults”. Never start an unrestricted queue as recovery.
 
 ## Where it fits
 
