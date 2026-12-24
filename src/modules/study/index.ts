@@ -5,7 +5,6 @@ import type { IdGenerator } from '../../core/ports/IdGenerator'
 import type { Scheduler } from '../../core/scheduler'
 import { defaultSession, studyCards } from '../../core/preferences'
 import type { LexiconStore } from '../../core/ports/LexiconStore'
-import { selectExisting, type StudyFilter } from '../../core/selection/filters'
 import { selectSession } from '../../core/selection'
 import type { SelectionCard, SessionSelection } from '../../core/selection'
 import { selectPractice, type Practice } from '../../core/selection/practice'
@@ -105,7 +104,7 @@ export function previewPractice(data: Awaited<ReturnType<typeof loadPractice>>, 
 }
 
 /** Load a fresh event snapshot and classify active cards at one instant. */
-export async function loadStudySnapshot(services: StudyServices, filter?: StudyFilter | Practice): Promise<StudySnapshot> {
+export async function loadStudySnapshot(services: StudyServices, practice?: Practice): Promise<StudySnapshot> {
   const events = mergeEvents(await services.storage.readEvents(), [])
   const state = reduceEvents(events, services.scheduler)
   const now = services.clock.now()
@@ -113,13 +112,9 @@ export async function loadStudySnapshot(services: StudyServices, filter?: StudyF
   const reviewed = new Set(state.reviews.map(review => review.cardId))
   const settings = await services.storage.readSettings()
   const store = services.linking?.store ?? services.storage.lexiconStore
-  const practice = filter && 'objectives' in filter ? filter : undefined
-  const criteria = filter && 'grammar' in filter ? filter : undefined
-  const needsCopies = criteria && Object.values(criteria.grammar).some(Boolean)
-  if (needsCopies && !store) throw new Error('Saved lexemes unavailable')
-  const copies = (practice || needsCopies) && store ? await store.savedLexemes() : []
+  const copies = practice && store ? await store.savedLexemes() : []
   const result = practice && selectPractice(state, practice, copies)
-  const selection = result ?? (criteria ? selectExisting(state, criteria, copies) : state)
+  const selection = result ?? state
   const { matching, visible } = eligible({ ...state, ...selection }, settings, now)
   const classify = (card: Card) => ({ card, isNew: !reviewed.has(card.id) })
   const matchingCards = matching.map(classify)

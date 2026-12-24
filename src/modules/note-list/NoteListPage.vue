@@ -12,6 +12,7 @@ const props = defineProps<{ services: NoteEditServices | null }>()
 const router = useRouter()
 const decks = shallowRef(new Map<string, Deck>())
 const notes = shallowRef<readonly Note[]>([])
+const grammarConflicts = shallowRef(new Set<string>())
 const cardCounts = shallowRef<ReadonlyMap<string, number>>(new Map())
 const loading = ref(true)
 const error = ref(false)
@@ -228,6 +229,7 @@ onMounted(async () => {
       v-if="services?.linking && notes.length"
       :service="services.linking"
       :count="notes.length"
+      @conflicts="grammarConflicts = $event"
     />
     <ul
       v-if="results.length"
@@ -249,6 +251,12 @@ onMounted(async () => {
           </p>
           <p class="muted note-meta">
             <span :lang="decks.get(note.deckId)?.baseLanguageCode">{{ note.meaning }}</span> · {{ cardsFor(note) }}
+          </p>
+          <p
+            v-if="grammarConflicts.has(note.id)"
+            class="grammar-warning"
+          >
+            Check grammar
           </p>
         </div>
         <RouterLink
@@ -302,6 +310,7 @@ onMounted(async () => {
 .note-text > p + p { margin: 0; }
 .note-target-text { font-size: var(--text-lg); line-height: 1.25; overflow-wrap: anywhere; }
 .note-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.grammar-warning { font-size: var(--text-sm); color: var(--color-caution); }
 .row-action {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-2);
   border: 0; background: none; color: var(--color-ink); font-size: var(--text-sm); font-weight: 600; text-decoration: none;

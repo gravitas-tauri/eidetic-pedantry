@@ -116,6 +116,10 @@ _n_ One thing you want to remember (a word or phrase), in one deck, with target 
 
 _n_ Practice using the note’s target text and meaning. Recognition asks for the meaning. Production asks for the target expression. Both work without a lexeme link.
 
+### Note grammar
+
+_n_ Structured grammatical properties of a particular use of a word, such as part of speech, gender and grammatical number. **Explicit grammar** is set on the note. **Inherited grammar** comes from its linked lexeme. Note tags categorise notes independently.
+
 ### Note tag
 
 _n_ A free label on a note (source, topic, grammar point) used for filtering.

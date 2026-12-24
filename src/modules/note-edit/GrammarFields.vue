@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Lexeme } from '../../core/lexicon'
-import { resolveGrammar, type GrammarField, type NoteGrammar } from '../../core/grammar'
+import { grammarWarnings, resolveGrammar, type LanguagePack, type GrammarField, type NoteGrammar } from '../../core/grammar'
 
-const props = defineProps<{ fields: readonly GrammarField[], word?: Lexeme }>()
+const props = defineProps<{ pack: LanguagePack, text: string, word?: Lexeme, evidence?: Lexeme }>()
 const grammar = defineModel<NoteGrammar>()
 
-const resolved = computed(() => resolveGrammar(props.fields, grammar.value, props.word))
+const warnings = computed(() => grammarWarnings(props.pack, props.text, grammar.value, props.evidence))
+const resolved = computed(() => resolveGrammar(props.pack.fields, grammar.value, props.word))
 
 function inheritedLabel(field: GrammarField) {
   const value = resolved.value.defaults[field.key]
@@ -26,7 +27,7 @@ function change(field: GrammarField, event: Event) {
   <fieldset class="grammar">
     <legend>Word (optional)</legend>
     <label
-      v-for="field in fields"
+      v-for="field in pack.fields"
       :key="field.key"
     >
       {{ field.label }}
@@ -46,10 +47,10 @@ function change(field: GrammarField, event: Event) {
         </option>
       </select>
       <span
-        v-if="resolved.conflicts.has(field.key)"
+        v-if="warnings.has(field.key)"
         role="status"
         class="warning"
-      >Check the link. The linked word gives {{ inheritedLabel(field) }}.</span>
+      >Check the link. {{ warnings.get(field.key) }}</span>
     </label>
   </fieldset>
 </template>

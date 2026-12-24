@@ -8,6 +8,8 @@ A learner studies a manageable mix of due and new cards. This describes spaced-r
 
 ## Start session
 
+Opening Review decks, Saved filters or New learning objective moves keyboard focus to the destination heading.
+
 Tap Review decks to include every eligible requested question across all or selected decks. New learning objective opens the criteria below. Saved filters lists named selections. Tap a filter or Repeat last selection to start immediately against current schedules. Show Repeat only after a successful non-empty start. Both limits are editable immediately, initially 10 and 5 unless defaults were saved.
 
 Check Save as filter before starting, or save during study, on the summary or on return after ending without grading. Derive an editable name from the material, objectives and refinements in stable order. Reusing equivalent criteria preserves the existing name. Saving never grades a card or changes the queue.
@@ -29,7 +31,7 @@ Recheck at start, then keep the running queue fixed. Selection creates no cards.
 
 ## Prompt and answer
 
-The target expression is visually primary. Keep meanings, grammatical labels and context smaller and dimmer with readable contrast. Present a noun with its appropriate definite article on both prompt and answer whenever known, except where it would disclose the answer. Avoid duplicate articles and respect elision. Leave phrases, ambiguous forms and unrecognised wording intact.
+The target expression is visually primary. Keep meanings, grammatical labels and context smaller and dimmer with readable contrast. Present a noun with its appropriate definite article on both prompt and answer whenever known, except where it would disclose the answer. Avoid duplicate articles and respect elision. For note questions, display a bare noun lemma as singular unless marked plural or plural-only, including when singular and plural look alike. This display default never sets note grammar. Use plural for a distinct known plural. Preserve the original expression when the grammar conflicts or an explicitly requested plural cannot be verified. Leave phrases and unrecognised wording intact. Show “Check grammar” on prompt and answer without revealing the correction. Edit note explains the conflict and saving a correction refreshes the warning.
 
 - Gender shows *___ Zug* and reveals **der Zug** with *masculine* beneath it. The task is to supply the article. French elision can hide gender, as in **l’école** with *feminine* beneath it.
 - Plural shows **der Zug** and reveals **die Züge**, or **l’école** and **les écoles**. Retain all accepted alternatives.

@@ -534,6 +534,7 @@ it('clears a grammar override offline during Study and returns to the same revie
   const events = await storage.readEvents()
   const view = mountSession(services)
   const button = await revealFirstCard(view)
+  expect(view.container.textContent).toContain('Check grammar')
   button('Edit note').click()
   const { container } = view
   await vi.waitFor(() => expect(container.textContent).toContain('Noun (from linked word)'))
@@ -549,6 +550,7 @@ it('clears a grammar override offline during Study and returns to the same revie
   expect(container.textContent).not.toContain('Check the link')
   button('Save').click()
   await vi.waitFor(() => expect(container.querySelector('.answer')?.textContent?.trim()).toBe('house'))
+  expect(container.textContent).not.toContain('Check grammar')
   expect(document.activeElement).toBe(container.querySelector('.answer'))
   expect(container.querySelector('.prompt')?.textContent?.trim()).toBe('la maison')
   expect((await storage.readNotes())[0]).not.toHaveProperty('grammar')
@@ -908,4 +910,18 @@ it.each(['before', 'during', 'after', 'ungraded'])('saves a filter %s and launch
   await see('Reveal answer')
   expect(container.textContent).toContain('Saved · Daily review')
   expect((await storage.readSettings()).studySession).toEqual({ size: 1, minimumNew: 1 })
+})
+
+it.each(['New learning objective', 'Review decks', 'Saved filters'])('moves keyboard focus to the %s heading', async label => {
+  const { container } = setup()
+  await nextTick()
+  sessionControls(container).click('Back')
+  await nextTick()
+  const action = [...container.querySelectorAll('button')].find(button => button.textContent?.trim() === label)!
+  action.focus()
+  action.click()
+  await nextTick()
+  const heading = container.querySelector('.routes h2')
+  expect(heading?.textContent).toBe(label)
+  expect(document.activeElement).toBe(heading)
 })

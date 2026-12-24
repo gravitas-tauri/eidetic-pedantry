@@ -8,7 +8,7 @@ import FormCardChoices from './FormCardChoices.vue'
 import WordChoices from './WordChoices.vue'
 
 const props = defineProps<{ service: Linking, note: Pick<Note, 'id' | 'targetText' | 'grammar'>, hideControls: boolean }>()
-const emit = defineEmits<{ saving: [value: boolean], generated: [count: number], linkedWord: [word?: Lexeme] }>()
+const emit = defineEmits<{ saving: [value: boolean], generated: [count: number], linkedWord: [source?: Lexeme, linked?: Lexeme] }>()
 const { words, load, save, pending, failed, error } = useWords(props.service)
 const word = computed(() => words.value.find(item => item.note.id === props.note.id && item.note.targetText === props.note.targetText))
 const controlsReady = computed(() => !props.hideControls && sameGrammar(word.value?.note.grammar, props.note.grammar))
@@ -31,7 +31,7 @@ const forms = computed(() => {
 })
 
 const grammarSource = computed(() => failed.value ? undefined : word.value?.grammarSource)
-watch(grammarSource, source => emit('linkedWord', source), { immediate: true })
+watch([grammarSource, word, failed], () => emit('linkedWord', grammarSource.value, failed.value ? undefined : word.value?.linked), { immediate: true })
 
 watch(linked, () => { viewing.value = false })
 

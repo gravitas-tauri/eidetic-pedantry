@@ -106,3 +106,19 @@ it('selects whole tenses and adjective groups without reviving old or deselected
   }, copies)
   expect(result.cards.map(c => c.id)).toEqual(['ind.pres.1.sg', 'ind.pres.3.pl', 'weak.dat.m.sg', 'weak.dat.pl'])
 })
+
+it('defaults identical noun forms to singular and avoids contradictory articles on either side', () => {
+  const teacher = makeLexeme({ lemma: 'Lehrer', gender: 'm', forms: { pl: ['Lehrer'] } })
+  for (const card of [recognition, production]) {
+    const expression = (word: Lexeme, targetText: string, number?: 'sg' | 'pl') => {
+      const item = makeNote({ targetText, grammar: number ? { number } : {} })
+      const sides = presentQuestion(card, item, german, word)!
+      return card === recognition ? sides.prompt.text : sides.answer.text
+    }
+    expect(expression(teacher, 'Lehrer')).toBe('der Lehrer')
+    expect(expression(teacher, 'Lehrer', 'pl')).toBe('die Lehrer')
+    expect(expression(zug, 'Zug', 'pl')).toBe('Zug')
+    expect(expression(zug, 'Züge', 'sg')).toBe('Züge')
+    expect(expression(zug, 'Züge')).toBe('die Züge')
+  }
+})

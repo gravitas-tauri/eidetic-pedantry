@@ -98,6 +98,8 @@ On Edit, including [during study](../study-session/behaviour.md), each empty fie
 | [**Gender**](../../glossary.md#gender) | The linked noun’s recorded **gender**. A specific French **gender** is compatible with masculine or feminine. |
 | [**Grammatical number**](../../glossary.md#grammatical-number) | A plural-only noun supplies plural. Neither a dictionary headword nor a list of possible plurals establishes the number used. |
 
+Mark the affected Library row and the Study question with “Check grammar” when explicit [note grammar](../../glossary.md#note-grammar) conflicts with the linked lexeme. In both editors identify the field, explain the evidence and how to clear or correct the choice. Recheck as the learner edits. A known distinct plural conflicts with a plural-marked lemma or a singular-marked plural. Identical forms and absent plural data alone are insufficient evidence of a conflict.
+
 An explicit value wins for its field. Show “Check the link” with the conflicting value for incompatible choices. A **part of speech** conflict also prevents inheriting noun properties for a different use. Keep the explicit choices editable. [**Note tags**](../../glossary.md#note-tag) never supply grammar.
 
 Changing the target text hides inherited values until the saved text matches the linked word. Unlinking, a missing copy or an unrelated spelling leaves explicit choices intact. A matching saved copy remains usable after removal from the dictionary. A failed read offers retry. Relinking and refreshing recompute defaults without marking the draft edited. Inherited values never enter lookup hints, saved **note** fields or exports of those fields. Viewing or saving an unchanged draft writes nothing.

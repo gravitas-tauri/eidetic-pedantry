@@ -491,3 +491,25 @@ it('keeps confirmation and focus when refreshing after generation fails', async 
   await see('Save card choices')
   expect(write).toHaveBeenCalledTimes(1)
 })
+
+it('marks only the Library row with conflicting explicit grammar and explains how to resolve it', async () => {
+  const { root, click, see, storage } = await setup()
+  await router.push('/library/m/edit')
+  await see('Link to a word?')
+  click('Link')
+  await see('Feminine (from linked word)')
+  const gender = root.querySelectorAll<HTMLSelectElement>('.grammar select')[1]!
+  gender.value = 'm'
+  gender.dispatchEvent(new Event('change'))
+  await see('Check the link')
+  click('Save')
+  await vi.waitFor(async () => expect((await storage.readNotes()).find(n => n.id === 'm')?.grammar?.gender).toBe('m'))
+  await router.push('/library')
+  await see('Check grammar')
+  const marked = [...root.querySelectorAll('.note-row')].filter(row => row.textContent?.includes('Check grammar'))
+  expect(marked).toHaveLength(1)
+  expect(marked[0]?.textContent).toContain('la livre')
+  await router.push('/library/m/edit')
+  await see('Check the link')
+  await see('Choose the default')
+})

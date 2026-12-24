@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { languagePack, resolveGrammar } from '../src/core/grammar'
+import { grammarWarnings, languagePack, resolveGrammar } from '../src/core/grammar'
 import { makeLexeme } from './fixtures'
 
 const french = languagePack('fr')!.fields
@@ -27,4 +27,17 @@ it('inherits plural only with evidence, respects pack compatibility and flags co
   const noun = makeLexeme({ id: 'de:Haus:noun:n', lemma: 'Haus', gender: 'n' })
   expect(resolveGrammar(german, { gender: 'm' }, noun).conflicts).toEqual(new Set(['gender']))
   expect(resolveGrammar(german, {}, noun).effective.gender).toBe('n')
+})
+
+it('warns only when the linked forms contradict the number used in the note', () => {
+  const pack = languagePack('de')!
+  const word = makeLexeme({ lemma: 'Zug', gender: 'm', forms: { pl: ['Züge'] } })
+  expect(grammarWarnings(pack, 'der Zug', { number: 'pl' }, word).get('number')).toContain('Züge')
+  expect(grammarWarnings(pack, 'Züge', { number: 'sg' }, word).get('number')).toContain('Zug')
+  expect(grammarWarnings(pack, 'Züge', { number: 'pl' }, word).size).toBe(0)
+  expect(grammarWarnings(pack, 'Zug', { number: 'pl' }, { ...word, forms: {} }).size).toBe(0)
+  const teacher = { ...word, lemma: 'Lehrer', forms: { pl: ['Lehrer'] } }
+  for (const number of ['sg', 'pl'] as const) {
+    expect(grammarWarnings(pack, 'Lehrer', { number }, teacher).size).toBe(0)
+  }
 })

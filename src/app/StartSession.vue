@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, nextTick, onMounted, onUnmounted, ref, shallowRef, watchEffect } from 'vue'
+import { computed, inject, nextTick, onMounted, onUnmounted, ref, shallowRef, watch, watchEffect } from 'vue'
 import { cardTypeName, languageName, type Deck, type Card, type Grade, type Note } from '../core/model'
 import { ReplayError } from '../core/events'
 import { defaultPractice, objective } from '../core/selection/practice'
@@ -51,6 +51,9 @@ const newName = ref('')
 const savedName = computed(() => practice.value.objectives.length &&
   preferences.value.saved.find(item => same(item.practice, practice.value))?.name)
 const menu = ref<HTMLElement>()
+const destination = ref<HTMLHeadingElement>()
+
+watch(screen, () => destination.value?.focus(), { flush: 'post' })
 
 function configure(review: boolean) {
   practice.value = { ...defaultPractice(), review }
@@ -449,7 +452,12 @@ async function end() {
         >
           Back
         </button>
-        <h2>{{ screen === 'saved' ? 'Saved filters' : practice.review ? 'Review decks' : 'New learning objective' }}</h2>
+        <h2
+          ref="destination"
+          tabindex="-1"
+        >
+          {{ screen === 'saved' ? 'Saved filters' : practice.review ? 'Review decks' : 'New learning objective' }}
+        </h2>
         <template v-if="screen === 'saved'">
           <p v-if="!preferences.saved.length">
             Choose Save as filter when setting up a session or save it while studying.
@@ -790,6 +798,12 @@ async function end() {
             {{ note.context }}
           </p>
         </article>
+        <p
+          v-if="sides.conflict"
+          class="muted"
+        >
+          Check grammar · Edit note to review the conflict.
+        </p>
         <button
           v-if="!revealed"
           ref="revealButton"
