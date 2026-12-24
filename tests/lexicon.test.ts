@@ -43,6 +43,39 @@ const produire = {
 }
 
 describe('fromWiktextract', () => {
+  it('uses another person of pouvoir to identify the pronunciation of peux', () => {
+    const tags = ['first-person', 'indicative', 'present', 'singular']
+    const source = 'conjugation'
+    expect(fromWiktextract({
+      word: 'pouvoir', pos: 'verb', lang_code: 'fr', senses: [{}],
+      forms: [
+        { form: 'peux', tags, source },
+        { form: 'pø', tags: [...tags].reverse(), source },
+        { form: 'peux', ipa: '/pø/', tags: ['second-person', 'indicative', 'present', 'singular'], source },
+      ],
+    }, 'fr')).toMatchObject({
+      kind: 'kept', lexeme: { forms: { 'ind.pres.1.sg': ['peux'], 'ind.pres.2.sg': ['peux'] } },
+    })
+  })
+
+  it('requires a different spelling in the same group and protects explicit spellings', () => {
+    const tags = ['third-person', 'indicative', 'present', 'singular']
+    const source = 'conjugation'
+    const forms = (values: string[]) => fromWiktextract({
+      word: 'aller', pos: 'verb', lang_code: 'fr', senses: [{}],
+      forms: [
+        ...values.map(form => ({ form, tags, source })),
+        ...['va', 'vas'].map(form => ({ form, ipa: '/va/', tags: ['imperative', 'second-person', 'singular'], source })),
+        { form: 'allez', ipa: '/a.le/', tags: ['indicative', 'second-person', 'plural', 'present'], source },
+      ],
+    }, 'fr')
+    expect(forms(['va', 'vas', 'a.le', 'pø'])).toMatchObject({
+      lexeme: { forms: { 'ind.pres.3.sg': ['va', 'vas', 'a.le', 'pø'] } },
+    })
+    expect(forms(['a.le', 'allez'])).toMatchObject({ lexeme: { forms: { 'ind.pres.3.sg': ['allez'] } } })
+    expect(forms(['/va/'])).toMatchObject({ lexeme: { forms: { 'ind.pres.3.sg': ['/va/'] } } })
+  })
+
   it('drops slash-delimited pronunciations with ordinary letters and preserves spelling order', () => {
     const tags = ['second-person', 'indicative', 'present', 'plural']
     expect(fromWiktextract({

@@ -22,6 +22,8 @@ Suppose the French extract dated `2026-10-01` contains both senses of *livre*. T
 
 Each supported language uses its own [**language pack**](../../glossary.md#language-pack). Keep single-word noun, verb and adjective headwords in the requested language. Exclude [**phrases**](../../glossary.md#phrase), proper nouns, entries for [**inflected forms**](../../glossary.md#inflected-form) and nouns without usable **gender** information. A French past participle listed separately as a verb, such as *dit*, belongs to *dire*. Meanings, etymologies and pronunciation data are outside the grammar record.
 
+For French verbs, keep ambiguous written alternatives in source order. Exclude a slash-delimited pronunciation alongside a spelling. Exclude a bare alternative only where the same verb record explicitly pairs another spelling in that grammatical group with that pronunciation. Keep spellings with their own pronunciation evidence, even where the two coincide.
+
 ## R2 — Lexeme identity and forms
 
 The French examples below show how a headword determines the ID and which grammatical information survives extraction.
@@ -72,6 +74,8 @@ Only a publication selected by R4 receives a new version. Use UTC with milliseco
 
 ## R6 — Failures and partial input
 
+An automatic build checks the current **source date** and reuses a local extract for that language and date before looking for the full download. On a miss it saves matching records during the build. An explicit local input bypasses this cache. The unreadable-line limit applies to the file read. Never save an empty, incomplete or over-limit extract for reuse.
+
 An unsupported language, invalid **source date**, failed download, unreadable archive or empty result stops publication. Report the reason. An interrupted download can resume.
 
 Skip malformed records, including records missing a word or **part of speech**. Report up to ten examples with line numbers. More than 1% unreadable lines stops publication.
@@ -111,8 +115,10 @@ Coverage gaps and removals are advisory. A device [flags a removed **lexeme**](.
 | R4, R5 | Rebuild a date-only French publication twice with identical output, then use a newer dump with the same output | Only the first rebuild changes URLs. The next two preserve all bytes and paths, including attribution |
 | R4, R5 | At `09:15:30.000Z` correct one spelling without changing its byte length. Repeat the clock for an index-only correction, then move it back an hour for another change | Versions on that day end in `.000Z`, `.001Z`, `.002Z`. Each has a distinct hash and directory. German stays untouched |
 | R6 | One malformed line in 100, then two in 100, with valid headwords elsewhere | Skip and report the first. Reject the second build |
+| R6 | Build French twice for one date, then select a newer date | The second build reads the French extract without the full download. The newer date uses a separate source. |
 | R6 | Unknown language, invalid date, interrupted download, truncated gzip, no eligible entries, corrupted baseline, invalid candidate or failed write | Each reports its cause and leaves the previous files intact |
 | R4, R6, R7 | Rebuild with one malformed line in 100 and one unmapped form that leave the output unchanged | Report both warnings and “No content changes”. Keep all published files untouched |
 | R7 | One addition and one removal with the same **lemma**, plus one changed plural | Report one of each, pair the IDs and identify the changed plural |
 | R7 | French sample of 71 [**notes**](../../glossary.md#note) including *la livre* | 57 found, including 13 with several matches. Count 11 non-words, 3 missing and 0 disagreements |
+| R1 | *peux* and *pø* occur together and another entry pairs *peux* with */pø/*. | Keep only *peux*. Keep *va* with */va/* and alternatives without corroborating evidence. |
 | R7 | **Row** 43 has a feminine hint and only a masculine match | Report the disagreement on **row** 43. Publication succeeds |

@@ -12,6 +12,47 @@ const isObject = (value: unknown): value is Json => typeof value === 'object' &&
 const objects = (value: unknown): Json[] => (Array.isArray(value) ? value.filter(isObject) : [])
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [])
 
+// A spelling in one cell can supply the missing IPA annotation for another.
+// Keep this evidence local to one verb, even when several records share an ID.
+function conjugationPronunciations(forms: Json[]): Set<Json> {
+  const pronunciations = new Map<string, Set<string>>()
+  const groups = new Map<string, Json[]>()
+  for (const entry of forms) {
+    const { form, ipa } = entry
+    if (typeof form !== 'string' || !form.trim()) continue
+    if (typeof ipa === 'string' && ipa.trim()) {
+      const values = pronunciations.get(form) ?? new Set<string>()
+      values.add(ipa.trim().replace(/^\/(.+)\/$/, '$1'))
+      pronunciations.set(form, values)
+    }
+    if (entry.source !== 'conjugation') continue
+    const key = strings(entry.tags).sort().join(' ')
+    const group = groups.get(key) ?? []
+    group.push(entry)
+    groups.set(key, group)
+  }
+
+  const excluded = new Set<Json>()
+  for (const group of groups.values()) {
+    if (group.length < 2) continue
+    const evidence = new Set<string>()
+    let hasSpelling = false
+    for (const { form } of group) {
+      if (typeof form !== 'string' || /^\/.+\/$/.test(form)) continue
+      hasSpelling = true
+      for (const value of pronunciations.get(form) ?? []) evidence.add(value)
+    }
+    if (!hasSpelling) continue
+    for (const entry of group) {
+      const text = entry.form
+      // A spelling can coincide with its own pronunciation, as in va /va/.
+      if (typeof text !== 'string' || pronunciations.has(text)) continue
+      if (/^\/.+\/$/.test(text) || evidence.has(text)) excluded.add(entry)
+    }
+  }
+  return excluded
+}
+
 /**
  * Turn one record of the English-Wiktionary Wiktextract extract into a lexeme
  * for `language`, or say why it is left out. Only grammar is kept: no
@@ -66,14 +107,13 @@ export function fromWiktextract(record: unknown, language: string): Conversion {
     }
     if (!result.pl && !found.pluralOnly && isInvariable(record, senseTags)) add('pl', word)
   } else {
+    const excluded = partOfSpeech === 'verb' ? conjugationPronunciations(forms) : undefined
     for (const form of forms) {
+      if (excluded?.has(form)) continue
       const text = form.form
       if (typeof text !== 'string' || !text.trim()) continue
       const formTags = strings(form.tags)
       if (partOfSpeech === 'verb') {
-        // Wiktextract sometimes puts a transcription in form itself.
-        // A separate ipa field can accompany a valid spelling.
-        if (/^\/.+\/$|[ɑɔəɛɡɥʁʃʒ]/u.test(text)) continue
         if (formTags.includes('infinitive') && !formTags.includes('multiword-construction')) {
           if (/^(se |s['’])/.test(text)) reflexiveInfinitive = true
           else if (text === word) plainInfinitive = true
