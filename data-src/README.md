@@ -25,9 +25,10 @@ npm run lexicon:update -- fr
 Needs Node 22.18 or later, which runs TypeScript directly. The script:
 
 1. Reads the current dump date from [kaikki.org raw data](https://kaikki.org/dictionary/rawdata.html). The dump date identifies the source download.
-2. Downloads `raw-wiktextract-data.jsonl.gz` (about 3 GB) here as `raw-wiktextract-data-<date>.jsonl.gz`. An interrupted download is kept as `.part` and resumed by running the command again. A completed download for the same date is reused.
-3. Compares a SHA-256 hash of the generated files and indexes with the previous publication. Identical output keeps the published version and source credit, even for a newer dump. A date-only publication gets a fresh version once so clients fetch corrected files.
-4. Publishes changed data under a strictly increasing UTC timestamp with colons omitted from the folder name. The manifest keeps the full timestamp, source date and content hash. The script prints a summary, the changes since the published version, and coverage of the sample notes in `data/<language>-*/`.
+2. Reuses `<language>-wikextract-data-<date>.jsonl.gz` here when available, including extracts made by `filter-wikextract`. Otherwise it saves the matching records during the first successful read of the raw dump. An explicit `--file` bypasses this cache. To rebuild a corrupt extract, move it aside and rerun the command.
+3. When a raw dump is needed, downloads `raw-wiktextract-data.jsonl.gz` (about 3 GB) here as `raw-wiktextract-data-<date>.jsonl.gz`. An interrupted download is kept as `.part` and resumed by running the command again. A completed download for the same date is reused.
+4. Compares a SHA-256 hash of the generated files and indexes with the previous publication. Identical output keeps the published version and source credit, even for a newer dump. A date-only publication gets a fresh version once so clients fetch corrected files.
+5. Publishes changed data under a strictly increasing UTC timestamp with colons omitted from the folder name. The manifest keeps the full timestamp, source date and content hash. The script prints a summary, the changes since the published version, and coverage of the sample notes in `data/<language>-*/`.
 
 To rebuild from a file you already have:
 
