@@ -28,7 +28,7 @@ Use the later of reported time and one millisecond after the latest direct depen
 | --- | --- |
 | Notes and decks | Track edits and deletion per note or deck. A deck required by a note is a prerequisite. Features decide incompatible edits. |
 | Lexeme links | Link, unlink and decline concern the same note's link choice, independently of its text. |
-| Cards and reviews | Card creation requires its note. A review requires its card. Preserve independent reviews and rebuild scheduling by replay, applying each card's reviews in order of [actual review time](../scheduling/implementation.md#review-times). |
+| Cards and reviews | Card creation requires its note. During **restore** replay (E4, E6, E9), track all created **card** IDs after **event** deduplication, including deleted ones. This costs O(c) space for c distinct IDs. Startup keeps ordinary replay so existing histories remain accessible. A review requires its card. Preserve independent reviews and rebuild scheduling by replay, applying each card's reviews in order of [actual review time](../scheduling/implementation.md#review-times). |
 | Undo | Reference the review being undone and retain the original review. |
 | Settings | Keep a separate log with one history per setting, including a complete session pair. [#91](https://github.com/gravitas-tauri/eidetic-pedantry/issues/91) owns decisions. |
 

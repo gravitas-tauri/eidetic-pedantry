@@ -6,6 +6,8 @@ import type { Storage } from '../src/core/storage'
 import { createIndexedDbStorage } from '../src/infra/storage/indexeddb'
 import { createMemoryStorage } from '../src/infra/storage/memory'
 import { readJsonBackup, writeJsonBackup } from '../src/infra/importExport/json'
+import { makeLexeme } from './fixtures'
+import { describeProblem } from '../src/modules/restore'
 import { at, backupEvents, deck, noteWithCard, scheduler } from './restore-fixtures'
 
 let close: (() => void) | undefined
@@ -26,12 +28,48 @@ const adapters: [string, () => Promise<Storage>][] = [
 ]
 
 async function expectation(storage: Storage, backup: RestoreSource) {
-  const check = planRestore({ events: await storage.readEvents(), settings: await storage.readSettings(), settingsHistory: await storage.readSettingsHistory() }, backup, scheduler)
+  const check = planRestore({ events: await storage.readEvents(), settings: await storage.readSettings(), settingsHistory: await storage.readSettingsHistory(), savedLexemes: await storage.lexiconStore?.savedLexemes() }, backup, scheduler)
   if (!check.ok) throw new Error('Unexpected problem')
   return expectationOf(check.plan)
 }
 
 describe.each(adapters)('%s restoreBackup', (_name, create) => {
+  it.each(['backup', 'combined'])('rejects a reused card ID in the %s history before writing', async kind => {
+    const storage = await create()
+    const original = backupEvents(1)
+    original.push({ type: 'noteDeleted', schemaVersion: 1, id: 'delete', timestamp: at(4), noteId: 'b0' })
+    const local = kind === 'backup' ? [] : original
+    if (local.length) await storage.appendEvents(local)
+    const settings = { 'cardVisibility:b0-card': 'suspended' }
+    await storage.writeSettings(settings)
+    const events = [...(local.length ? [original[0]!] : original), ...noteWithCard('new', 5)]
+    const savedLexemes = [{ lexeme: makeLexeme(), version: '2026-01-01', inLexicon: false }]
+    const backup = { events, settings: { goal: 10 }, savedLexemes }
+    const expected = await expectation(storage, backup)
+    const addition = events[events.length - 1]!
+    if (addition.type !== 'cardAdded') throw new Error('Expected card addition')
+    addition.card.id = 'b0-card'
+    const check = planRestore({ events: local, settings }, backup, scheduler)
+    if (check.ok) throw new Error('Expected a collision')
+    expect(check.problem).toMatchObject({ kind, backup: { event: { id: 'new-b' } } })
+    const source = kind === 'backup' ? 'backup' : 'combined history'
+    expect(describeProblem(check.problem).report).toContain(`card ID already used in the ${source}`)
+    await expect(storage.restoreBackup(backup, expected)).rejects.toThrow(StaleRestoreError)
+    expect(await storage.readEvents()).toEqual(local)
+    expect(await storage.readSettings()).toEqual(settings)
+    expect(await storage.lexiconStore?.savedLexemes()).toEqual([])
+
+    addition.card.id = 'new-card'
+    await storage.restoreBackup(backup, expected)
+    expect(await storage.lexiconStore?.savedLexemes()).toEqual(savedLexemes)
+    const repeat = await expectation(storage, backup)
+    expect(repeat.eventIds).toEqual([])
+    await storage.restoreBackup(backup, repeat)
+    expect(await storage.readEvents()).toEqual([...original, ...noteWithCard('new', 5)])
+    expect(await storage.readCards()).toMatchObject([{ id: 'new-card', schedulingState: scheduler.initialState(at(5)) }])
+    expect(await storage.readSettings()).toEqual({ ...settings, goal: 10 })
+  })
+
   it('restores active and undone reviews from a JSON backup', async () => {
     const storage = await create()
     const events = backupEvents(2)
