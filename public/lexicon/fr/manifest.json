@@ -1,8 +1,8 @@
 {
   "language": "fr",
-  "version": "2026-12-24T17:11:44.307Z",
+  "version": "2026-12-24T18:18:39.310Z",
   "sourceDate": "2026-10-01",
-  "contentHash": "sha256:f7d6f1c6834c1c7f7b79e39993ffc04f097b36346d5d1ce8244aa01019fcd186",
+  "contentHash": "sha256:f49011082896483b8d8fd01190eed322e63db9bc2eb213578a84f868d238dfeb",
   "source": "kaikki.org raw-wiktextract-data, enwiktionary dump 2026-10-01",
   "licence": "CC BY-SA 4.0 (Wiktionary contributors, via Wiktextract and kaikki.org)",
   "counts": {
@@ -575,7 +575,7 @@
     "pl": 106982,
     "pm": 475,
     "pn": 3181,
-    "po": 258047,
+    "po": 258041,
     "pp": 271,
     "pq": 182,
     "pr-_": 86,
