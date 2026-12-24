@@ -1,4 +1,4 @@
-import { inflectedForms } from './inflectedForms'
+import { definiteArticle, inflectedForms } from './inflectedForms'
 import type { LanguagePack, NoteGrammar, TargetContent } from '../LanguagePack'
 import { cleanFrench } from './clean'
 import { fromWiktextract } from './wiktextract'
@@ -24,6 +24,8 @@ function extract(targetText: string): TargetContent {
 }
 
 export const french: LanguagePack = {
+  practice: { tenses: { pres: 'Present', pc: 'Passé composé' } },
+  definiteArticle,
   inflectedForms,
   code: 'fr',
   fields: [

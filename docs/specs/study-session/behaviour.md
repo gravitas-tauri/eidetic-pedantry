@@ -6,15 +6,34 @@ Status: planned. [Implementation](implementation.md).
 
 A learner studies a manageable mix of due and new cards. This describes spaced-repetition sessions; drills and risk-based ordering are separate work.
 
-## Filter a session
+## Start session
 
-Open Session filters in Study. Combine source decks, learner note tags and target and base languages. Require every selected tag. For other groups match any selected value within a group and require every restricted group. Empty groups impose no restriction. Use exact note tags, independent of dictionary metadata. Clearing filters restores ordinary Study. Filters are temporary and excluded from saved session defaults. The overview counts still describe all cards allowed by Settings.
+Tap Review decks to include every eligible requested question across all or selected decks. New learning objective opens the criteria below. Saved filters lists named selections. Tap a filter or Repeat last selection to start immediately against current schedules. Show Repeat only after a successful non-empty start. Both limits are editable immediately, initially 10 and 5 unless defaults were saved.
 
-With one target language, combine part of speech, gender and grammatical number from the language pack. Use [effective grammar](../note-editing/behaviour.md) from the note and its matching saved lexeme. Explicit fields win and unknown values cannot satisfy a restriction. A headword alone does not establish singular.
+Check Save as filter before starting, or save during study, on the summary or on return after ending without grading. Derive an editable name from the material, objectives and refinements in stable order. Reusing equivalent criteria preserves the existing name. Saving never grades a card or changes the queue.
 
-Recognition and production can span language pairs. Choose one target language to restrict generated card types and individual forms. Multiple base languages remain possible. Within each selected type, leaving all forms unchecked includes every form of that type. Match [questions](../choosing-inflected-forms/behaviour.md) by type, linked lexeme and feature key, independently of note grammar and shared answers. A singular note can supply a plural question.
+### New learning objective
 
-At start, match notes even if a question is missing. Only existing requested cards enter normal Settings, visibility, scheduling and size checks. Selection never generates cards or changes the Library. Retagging affects the next selection and leaves the running queue fixed. Distinguish no matching notes, no eligible cards and nothing due. If starting a filtered session fails, keep the criteria and focus “Retry session” when the Start button loses focus. A failed defaults save keeps the session start action unchanged and offers retry through “Save session defaults”. Never start an unrestricted queue as recovery.
+Choose source decks and note tags in compact multi-select controls. Any selected deck and every selected tag must match. Empty selections impose no restriction. Each deck supplies its language pair. Show the material count and linked count. Start with Recognition and Production selected. Reset restores those choices and clears material filters and refinements. Keep these choices local to Study and out of saved session defaults.
+
+Under **What to practise**, toggle independent [learning objectives](../../glossary.md#learning-objective) directly. [Note form](../../glossary.md#note-form) offers Recognition and Production. With no grammar objectives, these include phrases and unlinked words. With any grammar objective, the note questions apply only to notes linked to the selected classes. Use the union of classes and count a note once. A self-described noun without a link qualifies for note practice only when no grammar is selected. A missing individual question never excludes an otherwise matching note from translation practice.
+
+- Nouns offer Gender (the singular definite article), Plural and, where supported, Declension by case including case-specific article questions.
+- Verbs offer Conjugation by tense with all applicable persons and numbers.
+- Adjectives offer Agreement with all genders and numbers. Offer case and strength where supported.
+- Show applicable refinements only under active objectives. A blank refinement includes all variations. Use each source language’s supported groups. Keep individual form choices in the note editor.
+
+Show a live summary of qualifying notes or linked classes and matching eligible questions. Preview the actual prompts grouped by note. The session size limits the running queue, independently of the total. Disable Start when no objective is selected. Distinguish no matching notes, no eligible cards, nothing due and a read failure. Keep the criteria on failure, offer retry and never fall back to a broader queue. On a failed start restore lost focus to the retry action. A failed defaults save leaves Start unchanged.
+
+Recheck at start, then keep the running queue fixed. Selection creates no cards. Respect current requests, Settings, suspension, burial, due dates and session limits. The overview counts remain independent of the session selection.
+
+## Prompt and answer
+
+The target expression is visually primary. Keep meanings, grammatical labels and context smaller and dimmer with readable contrast. Present a noun with its appropriate definite article on both prompt and answer whenever known, except where it would disclose the answer. Avoid duplicate articles and respect elision. Leave phrases, ambiguous forms and unrecognised wording intact.
+
+- Gender shows *___ Zug* and reveals **der Zug** with *masculine* beneath it. The task is to supply the article. French elision can hide gender, as in **l’école** with *feminine* beneath it.
+- Plural shows **der Zug** and reveals **die Züge**, or **l’école** and **les écoles**. Retain all accepted alternatives.
+- For case-specific article practice, retain the case and number cue and hide the requested article. Preserve stored cues when the full expression cannot be reconstructed safely.
 
 ## Where it fits
 
@@ -152,18 +171,18 @@ flowchart TD
 
 ### E12: Correct a note
 
-- **Branches from:** J1.4. **When:** The person chooses “Edit note” on either side.
+- **Branches from:** J1.4. **When:** The person chooses “Edit note” before or after revealing the answer.
 - **Path:**
   1. **App** opens [note editing](../note-editing/behaviour.md#edit-a-note) in place, without deletion or word linking. The same validation, draft, discard and conflict rules apply.
   2. **Person** saves a correction or cancels. Failed loads offer retry or return. Failed saves keep the draft.
-- **Ends:** J1.4 on the same side and position. A save updates the note and its deck for this card and all queued siblings, including moves to a deck created in another window during Study. Cancellation leaves the session snapshot intact.
+- **Ends:** J1.4 at the same position with the prompt or revealed answer still showing. A save updates the note and its deck for this card and all queued siblings, including moves to a deck created in another window during Study. Cancellation leaves the session snapshot intact.
 
 ### E13: Skip this card
 
-- **Branches from:** J1.4. **When:** The person selects “Bury for today” or “Suspend” on either side.
+- **Branches from:** J1.4. **When:** The person selects “Bury for today” or “Suspend” before or after revealing the answer.
 - **Path:**
   1. **App** hides just this card from Study counts and subsequent sessions until the next local midnight for burial, or until resumed for suspension. Stats still describes the underlying schedules.
-  2. **App** advances without replacement after saving. A failed write keeps the same side and offers retry. An empty selection with hidden cards explains the exclusions.
+  2. **App** advances without replacement after saving. A failed write preserves the prompt or revealed answer and offers retry. An empty selection with hidden cards explains the exclusions.
 - **Ends:** J1.4 or J1.5 after the last card. Skipped cards count as unreviewed. Neither E12 nor E13 grades a card or changes schedules.
 
 ### E14: Resume a card

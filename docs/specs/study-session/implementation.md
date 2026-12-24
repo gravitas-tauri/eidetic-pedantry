@@ -2,9 +2,13 @@
 
 Status: planned. See [behaviour](behaviour.md).
 
-## Filter a session
+## Start session
 
-Keep criteria in Study memory. Load choices locally on demand. At start use fresh replayed data, reading saved lexemes for inherited grammar. In core selection, match notes before cards and report missing requested questions separately from existing cards. An empty card type group covers all playable types in both results. For each matched note, check recognition, production and available forms in its source deck’s target language. Keep matching independent of due dates and visibility. Intersect the result with the normal Study candidates before queue selection. Preserve the unfiltered snapshot for the overview.
+Keep the last successful selection and named filters as separate device-local preferences, independent of session limits and queue state. Store criteria and names only. Compare unordered selections in stable order and ignore inactive refinements. A failed preference write leaves study available and offers retry. Deck review bypasses objective matching before normal eligibility checks. Rebuild the queue on every launch.
+
+Use the same selection for preview and the fresh start snapshot. Derive the note scope from selected grammar objectives and the active lexeme link. The saved lexeme supplies part of speech. When its copy is missing, a stored question for that link still identifies its class. Never infer a link from explicit note grammar. Restrict each grammatical question to its own objective and feature group before ordinary eligibility checks. Preserve the existing reusable selector for other consumers.
+
+Language packs interpret feature keys and supply safe article formatting. Derive the displayed [prompt](../../glossary.md#prompt) and [answer](../../glossary.md#answer) without rewriting stored questions. Prefer saved answers over regenerated content. Use a matching saved noun for note expressions and keep the original text when uncertain.
 
 ## Boundaries and design
 
@@ -19,7 +23,7 @@ The due count is due **now**, not by end of today. Re-read before starting rathe
 
 Replay and sorting cost grow with event and card counts; count refreshes and session starts must not introduce per-card storage reads.
 
-For E12, embed the note editor with an explicit note ID and return the selected deck with the saved note. Update both session maps before closing the editor so a destination absent at session start resolves without another storage read or queue selection. For E13–E14, store one opaque setting per card ID so independent writes share the existing atomic settings update and backup path. A suspension lasts until an explicit active value replaces it. Burial stores the next local midnight as an absolute instant. Expiry needs no write. Restore keeps existing device values for these keys, outside preference history. Keys for deleted cards are inert. Filtering costs one lookup per card. Test same-side return, summary totals, failed writes, independent cards, resume and midnight expiry.
+For E12, embed the note editor with an explicit note ID and return the selected deck with the saved note. Update both session maps before closing the editor so a destination absent at session start resolves without another storage read or queue selection. For E13–E14, store one opaque setting per card ID so independent writes share the existing atomic settings update and backup path. A suspension lasts until an explicit active value replaces it. Burial stores the next local midnight as an absolute instant. Expiry needs no write. Restore keeps existing device values for these keys, outside preference history. Keys for deleted cards are inert. Filtering costs one lookup per card. Test return to the same prompt or revealed answer, summary totals, failed writes, independent cards, resume and midnight expiry.
 
 ## Documents
 

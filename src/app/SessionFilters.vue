@@ -1,45 +1,37 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
-import { formKey, formTypes, languagePack, type InflectedFormSelection } from '../core/grammar'
-import { cardTypeName, languageName } from '../core/model'
-import { playableTypes } from '../core/preferences'
-import { emptyFilter, type StudyFilter } from '../core/selection/filters'
-import type { Storage } from '../core/storage'
+import { languagePack } from '../core/grammar'
+import { classes, defaultPractice, objective, objectives, type Objective, type Practice } from '../core/selection/practice'
+import { presentQuestion } from '../core/selection/presentation'
+import { loadPractice, previewPractice } from '../modules/study'
 import { reportError } from '../shared/reportError'
 import { servicesKey } from './providers'
 
-defineProps<{ disabled: boolean }>()
-const filter = defineModel<StudyFilter>({ required: true })
+defineProps<{ disabled: boolean, configuring: boolean }>()
+const practice = defineModel<Practice>({ required: true })
 const emit = defineEmits<{ ready: [value: boolean], change: [] }>()
-const services = inject(servicesKey)
-const library = shallowRef<Awaited<ReturnType<Storage['readLibrary']>>>()
+const services = inject(servicesKey)!
+const data = shallowRef<Awaited<ReturnType<typeof loadPractice>>>()
 const failed = ref(false)
 const retry = ref<HTMLButtonElement>()
-const panel = ref<HTMLFieldSetElement>()
-const featureNames: Record<string, string> = {
-  sg: 'singular', pl: 'plural', m: 'masculine', f: 'feminine', n: 'neuter', def: 'definite',
-  nom: 'nominative', acc: 'accusative', dat: 'dative', gen: 'genitive', ind: 'indicative',
-  pres: 'present', pc: 'passé composé', pret: 'preterite', perf: 'perfect', plup: 'pluperfect',
-  fut1: 'future I', 1: 'first person', 2: 'second person', 3: 'third person',
-}
-
-function describe(features: string) {
-  return features.split('.').map(key => Object.prototype.hasOwnProperty.call(featureNames, key) ? featureNames[key] : key).join(' · ')
-}
+const panel = ref<HTMLElement>()
+const dialog = ref<HTMLDialogElement>()
+const result = computed(() => data.value && services.value &&
+  previewPractice(data.value, practice.value, services.value.clock.now()))
 
 async function load() {
   const retrying = failed.value
-  emit('ready', false)
   failed.value = false
+  emit('ready', false)
   try {
-    if (!services?.value) {
+    if (!services.value) {
       // noinspection ExceptionCaughtLocallyJS
       throw new Error('Services unavailable')
     }
-    library.value = await services.value.storage.readLibrary()
+    data.value = await loadPractice(services.value)
     emit('ready', true)
   } catch (cause) {
-    reportError('Load session filters', cause)
+    reportError('Load session choices', cause)
     failed.value = true
   }
   if (retrying) {
@@ -49,55 +41,129 @@ async function load() {
   }
 }
 onMounted(load)
+watch(practice, () => emit('change'), { deep: true })
 
-const target = computed(() => filter.value.targets.length === 1 ? filter.value.targets[0] : undefined)
-const fields = computed(() => target.value ? languagePack(target.value)?.fields : undefined)
-const groups = computed(() => {
-  const decks = library.value?.decks ?? []
-  const labels = (codes: string[]) => [...new Set(codes)].map(id => ({ id, label: languageName(id) }))
-  const tags = [...new Set(library.value?.notes.flatMap(note => note.tags))].sort()
-  const available = [
-    { key: 'decks', title: 'Source decks', options: decks.map(deck => ({ id: deck.id, label: deck.name })) },
-    { key: 'tags', title: 'Note tags · require all', options: tags.map(id => ({ id, label: id })) },
-    { key: 'targets', title: 'Target languages', options: labels(decks.map(deck => deck.targetLanguageCode)) },
-    { key: 'bases', title: 'Base languages', options: labels(decks.map(deck => deck.baseLanguageCode)) },
-  ] as const
-  // A running session may outlive the last note carrying a selected tag.
-  return available.map(group => {
-    const ids = new Set(group.options.map(option => option.id))
-    const absent = filter.value[group.key].filter(id => !ids.has(id))
-      .map(id => ({ id, label: group.key === 'decks' ? 'Removed deck' : id }))
-    return { ...group, options: [...group.options, ...absent] }
-  })
-})
-const types = computed(() => playableTypes.filter(type => target.value || type === 'recognition' || type === 'production'))
-const forms = computed(() => {
-  const data = library.value
-  const options = new Map<string, InflectedFormSelection>()
-  if (!data || !target.value) return []
-  const decks = new Set(data.decks.filter(deck => deck.targetLanguageCode === target.value).map(deck => deck.id))
-  const notes = new Set(data.notes.filter(note => decks.has(note.deckId)).map(note => note.id))
-  for (const card of data.cards) {
-    const kind = formTypes.find(type => type === card.type)
-    const link = data.links.get(card.noteId)
-    if (!kind || !card.form || !notes.has(card.noteId) || !filter.value.types.includes(kind) ||
-      link?.type !== 'noteLinked' || link.lexemeId !== card.form.lexemeId) continue
-    const form = { kind, features: card.form.features }
-    options.set(formKey(form), form)
+const labels = { noun: 'Nouns', verb: 'Verbs', adj: 'Adjectives' }
+const noteTypes: Objective[] = ['recognition', 'production']
+const chosen = (key: Objective) => practice.value.objectives.includes(key)
+function toggle(key: Objective) {
+  const list = practice.value.objectives
+  if (chosen(key)) list.splice(list.indexOf(key), 1)
+  else list.push(key)
+}
+
+const decks = computed(() => new Map(data.value?.library.decks.map(deck => [deck.id, deck])))
+const refinementsByLanguage = computed(() => {
+  const choices = { cases: {}, strengths: {}, tenses: {} }
+  const languages = new Set(result.value?.material.map(note => decks.value.get(note.deckId)?.targetLanguageCode))
+  for (const language of languages) {
+    const pack = language && languagePack(language)
+    if (!pack) continue
+    Object.assign(choices.cases, pack.practice.cases)
+    Object.assign(choices.strengths, pack.practice.strengths)
+    Object.assign(choices.tenses, pack.practice.tenses)
   }
-  for (const form of filter.value.forms) options.set(formKey(form), form)
-  return [...options.values()]
+  return choices
+})
+const hasCases = computed(() => Object.keys(refinementsByLanguage.value.cases).length > 0)
+const linked = computed(() => result.value?.material.filter(note => result.value?.parts.has(note.id)) ?? [])
+const groups = computed(() => {
+  const groups = [{ label: 'Note form', count: 0, keys: noteTypes }]
+  for (const pos of Object.keys(classes) as (keyof typeof classes)[]) {
+    const count = linked.value.filter(note => result.value?.parts.get(note.id) === pos).length
+    const keys = classes[pos].filter(key => key !== 'declension' || hasCases.value || chosen(key))
+    if (count || keys.some(chosen)) groups.push({ label: labels[pos], count, keys })
+  }
+  return groups
+})
+const scope = computed(() => result.value?.selected.map(pos => labels[pos].toLowerCase()) ?? [])
+const join = (items: string[]) => items.length < 2 ? items.join('') : items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1]
+function count(n: number, noun: string) {
+  return n + ' ' + noun + (n === 1 ? '' : 's')
+}
+const summary = computed(() => {
+  const selection = result.value
+  if (!selection || !practice.value.objectives.length) return 'Choose what to practise'
+  const n = selection.notes.length
+  if (!n) return selection.material.length ? 'No matching linked words' : 'No matching notes'
+  const parts = [...new Set(selection.notes.map(note => selection.parts.get(note.id)))]
+  const names = parts.flatMap(pos => pos ? [n === 1 ? pos === 'adj' ? 'adjective' : pos : labels[pos].toLowerCase()] : [])
+  const title = scope.value.length ? n + ' linked ' + join(names) : count(n, 'note')
+  return title + ' · ' + count(selection.cards.length, 'question')
 })
 
-watch(target, () => {
-  filter.value.grammar = Object.fromEntries((fields.value ?? []).map(field => [field.key, '']))
-  filter.value.types = filter.value.types.filter(type => type === 'recognition' || type === 'production')
-  filter.value.forms = []
+const titles = { decks: 'Source decks', tags: 'Note tags', cases: 'Case', adjectiveCases: 'Adjective case', strengths: 'Strength', tenses: 'Tense' }
+type Picker = keyof typeof titles
+const material: Picker[] = ['decks', 'tags']
+const options = computed<Record<Picker, Record<string, string>>>(() => ({
+  decks: Object.fromEntries([...decks.value].map(([id, deck]) => [id, deck.name])),
+  tags: Object.fromEntries([...new Set(data.value?.library.notes.flatMap(note => note.tags))].sort().map(tag => [tag, tag])),
+  ...refinementsByLanguage.value,
+  adjectiveCases: refinementsByLanguage.value.cases,
+}))
+function refinements(group: string): Picker[] {
+  if (group === labels.noun && chosen('declension') && hasCases.value) return ['cases']
+  if (group === labels.verb && chosen('conjugation')) return ['tenses']
+  if (group === labels.adj && chosen('agreement') && hasCases.value) return ['adjectiveCases', 'strengths']
+  return []
+}
+function display(key: Picker) {
+  return practice.value[key].map(id => options.value[key][id] ?? id).join(', ') || (key === 'tags' ? 'Any' : 'All')
+}
+const picker = ref<Picker>()
+const previewing = ref(false)
+const draft = ref<string[]>([])
+async function open(key?: Picker) {
+  previewing.value = !key
+  picker.value = key
+  draft.value = key ? [...practice.value[key]] : []
+  await nextTick()
+  dialog.value?.showModal()
+}
+function apply() {
+  const key = picker.value
+  if (key) {
+    practice.value[key] = draft.value
+    if (key === 'decks' || key === 'tags') {
+      practice.value.tenses = practice.value.tenses.filter(id => id in options.value.tenses)
+      if (!hasCases.value) {
+        practice.value.adjectiveCases = []
+        practice.value.strengths = []
+      }
+    }
+  }
+  dialog.value?.close()
+}
+const preview = computed(() => {
+  const selection = result.value
+  if (!selection || picker.value) return []
+  const notes = new Map(selection.notes.map(note => [note.id, note]))
+  const rows = new Map<string, string[]>()
+  for (const card of selection.cards) {
+    const note = notes.get(card.noteId)!
+    const question = presentQuestion(card, note, decks.value.get(note.deckId), selection.words.get(note.id))
+    const kind = objective(card)
+    if (!question || !kind) continue
+    const list = rows.get(note.id) ?? []
+    list.push(objectives[kind] + ' · ' + question.prompt.text)
+    rows.set(note.id, list)
+  }
+  return selection.notes.map(note => ({ note, prompts: rows.get(note.id) ?? [] }))
 })
-watch(() => filter.value.types, types => {
-  filter.value.forms = filter.value.forms.filter(form => types.includes(form.kind))
-})
-watch(filter, () => emit('change'), { deep: true })
+function describe() {
+  const p = practice.value
+  const parts = [p.decks.length ? [...p.decks].sort().map(id => options.value.decks[id] ?? id).join(', ') : 'All decks']
+  if (p.review) return parts.join('') + ' · Deck review'
+  if (p.tags.length) parts.push([...p.tags].sort().map(tag => '#' + tag).join(' '))
+  for (const [key, label] of Object.entries(objectives)) {
+    if (!p.objectives.includes(key as Objective)) continue
+    const fields: Picker[] = key === 'declension' ? ['cases'] : key === 'conjugation' ? ['tenses'] : key === 'agreement' ? ['adjectiveCases', 'strengths'] : []
+    const details = fields.flatMap(field => [...p[field]].sort().map(id => options.value[field][id] ?? id))
+    parts.push([label, ...details].join(' '))
+  }
+  return parts.join(' · ')
+}
+defineExpose({ summary, describe, preview: () => open() })
 </script>
 
 <template>
@@ -115,101 +181,175 @@ watch(filter, () => emit('change'), { deep: true })
     </button>
   </div>
   <p
-    v-else-if="!library"
+    v-else-if="!result"
     role="status"
   >
-    Loading session filters…
+    Loading session choices…
   </p>
-  <fieldset
+  <div
     v-else
     ref="panel"
     tabindex="-1"
-    :disabled="disabled"
+    class="practice"
   >
-    <legend>Session filters</legend>
-    <p class="muted">
-      Leave a group empty to include all. Overview counts and saved defaults stay unchanged.
-    </p>
-    <template
-      v-for="group in groups"
-      :key="group.key"
-    >
-      <details v-if="group.options.length">
-        <summary>{{ group.title }} ({{ filter[group.key].length }})</summary>
-        <label
-          v-for="option in group.options"
-          :key="option.id"
-          class="check-choice"
+    <template v-if="configuring">
+      <div class="line">
+        <h2>Study material</h2>
+        <button
+          type="button"
+          class="link"
+          :disabled="disabled"
+          @click="practice = { ...defaultPractice(), review: practice.review }"
         >
-          <input
-            v-model="filter[group.key]"
-            type="checkbox"
-            :value="option.id"
-          >
-          {{ option.label }}
-        </label>
-      </details>
-    </template>
-    <p
-      v-if="!target"
-      class="muted"
-    >
-      Choose one target language to filter grammar and inflected forms.
-    </p>
-    <label
-      v-for="field in fields"
-      :key="field.key"
-    >
-      {{ field.label }}
-      <select v-model="filter.grammar[field.key]">
-        <option value="">Any</option>
-        <option
-          v-for="(label, key) in field.choices"
+          Reset
+        </button>
+      </div>
+      <section class="box">
+        <button
+          v-for="key in material.filter(item => !practice.review || item === 'decks')"
           :key="key"
-          :value="key"
-        >{{ label }}</option>
-      </select>
-    </label>
-    <details>
-      <summary>Card types ({{ filter.types.length }})</summary>
-      <label
-        v-for="type in types"
-        :key="type"
-        class="check-choice"
-      >
-        <input
-          v-model="filter.types"
-          type="checkbox"
-          :value="type"
+          class="pick"
+          type="button"
+          :disabled="disabled"
+          aria-haspopup="dialog"
+          @click="open(key)"
         >
-        {{ cardTypeName(type) }}
-      </label>
-    </details>
-    <details v-if="forms.length">
-      <summary>Inflected forms ({{ filter.forms.length }})</summary>
-      <label
-        v-for="form in forms"
-        :key="formKey(form)"
-        class="check-choice"
-      >
-        <input
-          v-model="filter.forms"
-          type="checkbox"
-          :value="form"
+          {{ titles[key] }} <span>{{ display(key) }}</span>
+        </button>
+        <p>{{ count(result.material.length, 'note') }} · {{ linked.length }} linked</p>
+      </section>
+      <template v-if="!practice.review">
+        <h2>What to practise</h2>
+        <section class="box">
+          <div
+            v-for="group in groups"
+            :key="group.label"
+            class="group"
+          >
+            <div class="line">
+              <b>{{ group.label }}</b>
+              <small>{{ group.label === 'Note form' ? (scope.length ? 'Linked ' + join(scope) : 'All notes') : group.count + ' linked' }}</small>
+            </div>
+            <div class="chips">
+              <button
+                v-for="key in group.keys"
+                :key="key"
+                type="button"
+                :aria-pressed="chosen(key)"
+                :disabled="disabled"
+                @click="toggle(key)"
+              >
+                {{ objectives[key] }}
+              </button>
+            </div>
+            <button
+              v-for="key in refinements(group.label)"
+              :key="key"
+              type="button"
+              class="pick"
+              aria-haspopup="dialog"
+              :disabled="disabled"
+              @click="open(key)"
+            >
+              {{ titles[key] }} <span>{{ display(key) }}</span>
+            </button>
+          </div>
+        </section>
+        <p
+          v-if="result.material.length > linked.length"
+          class="hint"
         >
-        {{ cardTypeName(form.kind) }} · {{ describe(form.features) }}
-      </label>
-    </details>
-    <button
-      type="button"
-      @click="filter = emptyFilter()"
+          {{ count(result.material.length - linked.length, 'unlinked note') }} · {{ scope.length ? 'excluded from this session' : 'note practice only' }}
+        </p>
+      </template>
+    </template>
+    <slot />
+    <dialog
+      ref="dialog"
+      aria-labelledby="practice-title"
+      @close="previewing = false"
     >
-      Clear filters
-    </button>
-  </fieldset>
+      <h2 id="practice-title">
+        {{ picker ? titles[picker] : 'Session preview' }}
+      </h2>
+      <template v-if="picker">
+        <p>{{ picker === 'tags' ? 'Require every selected tag.' : 'Leave empty to include all.' }}</p>
+        <label
+          v-for="id in new Set([...Object.keys(options[picker]), ...practice[picker]])"
+          :key="id"
+        >
+          {{ options[picker][id] ?? id }}
+          <input
+            v-model="draft"
+            type="checkbox"
+            :value="id"
+          >
+        </label>
+        <p v-if="!Object.keys(options[picker]).length">
+          No choices available.
+        </p>
+      </template>
+      <template v-else-if="previewing">
+        <p>{{ summary }}</p>
+        <article
+          v-for="row in preview"
+          :key="row.note.id"
+        >
+          <b>{{ row.note.targetText }}</b>
+          <p
+            v-for="(prompt, i) in row.prompts"
+            :key="i"
+          >
+            {{ prompt }}
+          </p>
+          <p v-if="!row.prompts.length">
+            No eligible questions
+          </p>
+        </article>
+      </template>
+      <div class="line">
+        <button
+          v-if="picker"
+          type="button"
+          @click="dialog?.close()"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="button-primary"
+          @click="apply"
+        >
+          Done
+        </button>
+      </div>
+    </dialog>
+  </div>
 </template>
 
 <style scoped>
-fieldset { min-width: 0; display: grid; gap: var(--space-3); }
-summary { cursor: pointer; padding-block: var(--space-2); }
+.practice { display:grid; gap: var(--space-2); min-width:0; }
+.line, .pick, label { display:flex; gap:8px; align-items:center; justify-content:space-between; }
+.link,.pick { border:0; padding:0; background:none; }
+.link { text-decoration:underline; text-underline-offset:3px; }
+.pick { min-height:44px; overflow-wrap:anywhere; width:100%; font-weight:400; text-align:left; }
+.pick span { margin-left:auto; text-align:right; font-weight:600; }
+.pick::after { content:'⌄'; }
+.box,dialog { background:var(--color-surface); border:1px solid var(--color-line); border-radius:var(--radius-lg); padding:0 14px; color:inherit; }
+.box > *, .practice > * { margin:0; }
+.group { padding-block:8px; }
+.group + .group, .pick + .pick, article + article { border-top:1px solid var(--color-line); }
+.chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+.chips button { min-height:44px; border-radius:24px; font-size:var(--text-sm); padding:0 12px; }
+.chips button[aria-pressed=true] { background:var(--color-brand); color:var(--color-on-brand); }
+.chips button[aria-pressed=true]::before { content:'✓'; color:var(--color-accent); }
+small,p,.line { font-size:var(--text-sm); }
+small,p { color:var(--color-ink-muted); }
+.box > p { padding-block:6px; }
+.hint { padding:10px; border-radius:12px; background:var(--color-surface-muted); }
+dialog { width:min(94vw,480px); max-height:80dvh; padding:18px; overflow:auto; overflow-wrap:anywhere; }
+dialog::backdrop { background:#10261f70; }
+dialog label,article { min-height:44px; padding-block:8px; }
+dialog input { flex:none; width:22px; height:22px; min-height:0; }
+dialog .line { margin-top:12px; }
 </style>

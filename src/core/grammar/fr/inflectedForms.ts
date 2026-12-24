@@ -85,3 +85,9 @@ export function inflectedForms(word: Lexeme): InflectedFormResult[] {
   return results.concat(persons.map((person, i) => compound(word.forms['ptcp.past'], 'ind.pc.' + person,
     word.lemma + ' · passé composé', i === 0 ? 'j’' : subjects[i]!, known ? avoir[i] : undefined)))
 }
+
+export function definiteArticle(word: Lexeme, plural: boolean) {
+  if (plural) return 'les'
+  const article = noun(word)[0]
+  return article?.status === 'available' && article.answers.length === 1 ? article.answers[0] : undefined
+}

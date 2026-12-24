@@ -117,3 +117,10 @@ export function inflectedForms(word: Lexeme): InflectedFormResult[] {
     return question('conjugation', features, lemma + ' · ' + label, values, subject)
   }))
 }
+
+export function definiteArticle(word: Lexeme, plural: boolean, grammaticalCase = 'nom') {
+  const row = cases.find(([key]) => key === grammaticalCase)?.[2]
+  if (plural) return row?.pl
+  const gender = word.gender
+  return gender === 'm' || gender === 'f' || gender === 'n' ? row?.[gender] : undefined
+}

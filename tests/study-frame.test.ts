@@ -35,6 +35,8 @@ async function mount(notes: number) {
   document.body.append(element)
   const app = createApp(App).use(router)
   app.mount(element)
+  await vi.waitFor(() => expect(button(element, 'New learning objective')).toBeDefined())
+  button(element, 'New learning objective')!.click()
   cleanup = () => { app.unmount(); element.remove() }
   await flush()
   return { element }
@@ -94,5 +96,5 @@ it('returns to Study with no summary when a session ends before any grade (E4)',
   button(header(element), 'End session')!.click()
   await vi.waitFor(() => expect(title(element)).toBe('Study'))
   expect(tabs(element)).not.toBeNull()
-  expect(button(element, 'Start session')).toBeDefined()
+  expect(button(element, 'Review decks')).toBeDefined()
 })

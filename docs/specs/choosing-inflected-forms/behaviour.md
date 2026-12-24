@@ -28,7 +28,7 @@ Clearing a choice stops requesting that question. Reselecting it reuses its iden
 
 ## R4 — Study
 
-Only requested questions for the active **link** qualify. [Study preferences](../changing-settings/behaviour.md), suspension and burying still apply. Selecting a question cannot lift a suspension. Identify a question by its language and **card type**, for example “French · Conjugation”. Keep the running queue fixed. Present the generated prompt and reveal all its ordered alternatives in the [**target language**](../../glossary.md#target-language). Each question follows [ordinary scheduling](../scheduling/behaviour.md).
+Only requested questions for the active **link** qualify. [Study preferences](../changing-settings/behaviour.md), suspension and burying still apply. Selecting a question cannot lift a suspension. Identify a question by its language and **card type**, for example “French · Conjugation”. Keep the running queue fixed. Apply the [Study article display rules](../study-session/behaviour.md#prompt-and-answer) to the stored prompt and reveal all its ordered alternatives in the [**target language**](../../glossary.md#target-language). Each question follows [ordinary scheduling](../scheduling/behaviour.md).
 
 ## Decisions
 

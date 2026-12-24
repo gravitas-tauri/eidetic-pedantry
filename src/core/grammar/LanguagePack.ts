@@ -41,6 +41,12 @@ export interface TargetContent {
 }
 
 export interface LanguagePack {
+  readonly practice: {
+    readonly tenses: Record<string, string>
+    readonly cases?: Record<string, string>
+    readonly strengths?: Record<string, string>
+  }
+  definiteArticle(word: Lexeme, plural: boolean, grammaticalCase?: string): string | undefined
   inflectedForms(word: Lexeme): InflectedFormResult[]
   code: string
   fields: readonly GrammarField[]
