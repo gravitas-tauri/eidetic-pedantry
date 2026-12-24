@@ -114,9 +114,6 @@ export function fromWiktextract(record: unknown, language: string): Conversion {
       if (typeof text !== 'string' || !text.trim()) continue
       const formTags = strings(form.tags)
       if (partOfSpeech === 'verb') {
-        // Wiktextract sometimes puts a transcription in form itself.
-        // A separate ipa field can accompany a valid spelling.
-        if (/^\/.+\/$|[ɑɔəɛɡɥʁʃʒ]/u.test(text)) continue
         if (formTags.includes('infinitive') && !formTags.includes('multiword-construction')) {
           if (/^(se |s['’])/.test(text)) reflexiveInfinitive = true
           else if (text === word) plainInfinitive = true
