@@ -2,6 +2,8 @@
 import { computed, inject, nextTick, onMounted, onUnmounted, ref, shallowRef, watchEffect } from 'vue'
 import { cardTypeName, cardSides, languageName, type Deck, type Card, type Grade, type Note } from '../core/model'
 import { ReplayError } from '../core/events'
+import { emptyFilter } from '../core/selection/filters'
+import SessionFilters from './SessionFilters.vue'
 import { selectSession } from '../core/selection'
 import NoteEditPage from '../modules/note-edit/NoteEditPage.vue'
 import type { NoteSnapshot } from '../modules/note-edit'
@@ -33,6 +35,10 @@ const loadingMessage = ref('Preparing your session…')
 const settingsLoading = ref(true)
 const settingsError = ref(false)
 const settingsRecovered = ref(false)
+const filterToggle = ref<HTMLInputElement>()
+const filtering = ref(false)
+const filter = ref(emptyFilter())
+const filtersReady = ref(false)
 const size = ref('10')
 const minimumNew = ref('5')
 const validationError = ref('')
@@ -140,6 +146,7 @@ async function saveDefaults() {
 }
 
 async function start() {
+  if (filtering.value && !filtersReady.value) return
   if (loading.value || saving.value || settingsLoading.value || settingsError.value) return
   settingsSaved.value = false
   const settings = selectedSettings()
@@ -157,7 +164,7 @@ async function start() {
       // noinspection ExceptionCaughtLocallyJS
       throw new Error('Services unavailable')
     }
-    const snapshot = await loadStudySnapshot(services.value)
+    const snapshot = await loadStudySnapshot(services.value, filtering.value ? filter.value : undefined)
     const cards = selectSession(snapshot.cards, services.value.scheduler, snapshot.now, settings, Math.random)
     notes.value = new Map(snapshot.notes.map(item => [item.id, item]))
     decks.value = new Map(snapshot.decks.map(item => [item.id, item]))
@@ -168,6 +175,10 @@ async function start() {
     }
     if (cards.length) {
       await saveSessionSettings(settings, services.value)
+    } else if (filtering.value && !snapshot.notes.length) {
+      emptyMessage.value = 'No notes match these filters.'
+    } else if (filtering.value && !snapshot.cards.length) {
+      emptyMessage.value = 'No eligible cards for these notes. Check the session filters, Settings and hidden cards.'
     } else if (!snapshot.cards.length && snapshot.matchingCards.length) {
       emptyMessage.value = 'All matching cards are buried for today or suspended.'
     } else if (!snapshot.cards.length && snapshot.hasStoredCards) {
@@ -296,7 +307,8 @@ async function reset() {
   revealed.value = false
   saveError.value = ''
   await nextTick()
-  startButton.value?.focus()
+  if (filtering.value) filterToggle.value?.focus()
+  else startButton.value?.focus()
 }
 
 async function end() {
@@ -377,6 +389,25 @@ async function end() {
             @input="settingsSaved = false"
           >
         </div>
+        <div class="form-panel">
+          <label class="check-choice">
+            <input
+              ref="filterToggle"
+              v-model="filtering"
+              type="checkbox"
+              :disabled="loading"
+              @change="clearEmptyResult"
+            >
+            Filter this session
+          </label>
+          <SessionFilters
+            v-if="filtering"
+            v-model="filter"
+            :disabled="loading"
+            @ready="filtersReady = $event"
+            @change="clearEmptyResult"
+          />
+        </div>
         <p
           v-if="validationError"
           role="alert"
@@ -394,10 +425,10 @@ async function end() {
         ref="startButton"
         type="button"
         class="button-primary"
-        :disabled="resuming || loading || saving || settingsLoading"
+        :disabled="resuming || loading || saving || settingsLoading || (filtering && !filtersReady)"
         @click="start"
       >
-        {{ queue ? 'Start a new session' : 'Start session' }}
+        {{ error && filtering ? 'Retry session' : queue ? 'Start a new session' : 'Start session' }}
       </button>
       <button
         type="button"

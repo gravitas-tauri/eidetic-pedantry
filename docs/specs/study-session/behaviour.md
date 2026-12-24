@@ -4,7 +4,17 @@ Status: planned. [Implementation](implementation.md).
 
 ## Purpose
 
-A learner studies a manageable mix of due and new cards. This describes spaced-repetition sessions; drills, filtering and risk-based ordering are separate work.
+A learner studies a manageable mix of due and new cards. This describes spaced-repetition sessions; drills and risk-based ordering are separate work.
+
+## Filter a session
+
+Open Session filters in Study. Combine source decks, learner note tags and target and base languages. Require every selected tag. For other groups match any selected value within a group and require every restricted group. Empty groups impose no restriction. Use exact note tags, independent of dictionary metadata. Clearing filters restores ordinary Study. Filters are temporary and excluded from saved session defaults. The overview counts still describe all cards allowed by Settings.
+
+With one target language, combine part of speech, gender and grammatical number from the language pack. Use [effective grammar](../note-editing/behaviour.md) from the note and its matching saved lexeme. Explicit fields win and unknown values cannot satisfy a restriction. A headword alone does not establish singular.
+
+Recognition and production can span language pairs. Choose one target language to restrict generated card types and individual forms. Multiple base languages remain possible. Within each selected type, leaving all forms unchecked includes every form of that type. Match [questions](../choosing-inflected-forms/behaviour.md) by type, linked lexeme and feature key, independently of note grammar and shared answers. A singular note can supply a plural question.
+
+At start, match notes even if a question is missing. Only existing requested cards enter normal Settings, visibility, scheduling and size checks. Selection never generates cards or changes the Library. Retagging affects the next selection and leaves the running queue fixed. Distinguish no matching notes, no eligible cards and nothing due. On read failure keep the criteria and offer retry. Never start an unrestricted queue as recovery.
 
 ## Where it fits
 

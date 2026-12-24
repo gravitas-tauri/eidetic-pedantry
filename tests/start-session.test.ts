@@ -625,3 +625,127 @@ it('reveals every generated alternative and grades only the requested grammar ca
   expect((await view.storage.readEvents()).filter(event => event.type === 'cardReviewed'))
     .toMatchObject([{ review: { cardId: 'plural', grade: 'good' } }])
 })
+
+function sessionControls(container: HTMLElement) {
+  const click = (label: string) => [...container.querySelectorAll<HTMLElement>('button,label')]
+    .find(item => item.textContent?.trim() === label)!.click()
+  const see = (text: string) => vi.waitFor(() => expect(container.textContent).toContain(text))
+  return { click, see }
+}
+
+it('keeps every tag restriction through failed reads, empty results and retry', async () => {
+  const { storage, container } = setup()
+  const { click, see } = sessionControls(container)
+  await storage.appendEvents([makeDeckEvent(), ...makeNoteEvents({ note: { tags: ['travel'] } }),
+    ...makeNoteEvents({ note: { id: 'b', tags: ['work'] }, card: { id: 'other' }, noteEventId: '3', cardEventId: '4' })])
+  const before = await storage.readEvents()
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.spyOn(storage, 'readLibrary').mockRejectedValueOnce(new Error('offline storage failure'))
+  await see('Filter this session')
+  click('Filter this session')
+  await see('Could not load session filters')
+  expect(container.querySelector<HTMLButtonElement>('button.button-primary')!.disabled).toBe(true)
+  click('Retry filters')
+  await see('travel')
+  click('travel')
+  await nextTick()
+  click('work')
+  await nextTick()
+  vi.spyOn(storage, 'readEvents').mockRejectedValueOnce(new Error('read failed'))
+  click('Start session')
+  await see('Could not start your session')
+  click('Retry session')
+  await see('No notes match these filters')
+  click('work')
+  await nextTick()
+  click('Production')
+  await nextTick()
+  click('Start session')
+  await see('No eligible cards')
+  expect(await storage.readEvents()).toEqual(before)
+  click('Clear filters')
+  await nextTick()
+  click('Start session')
+  await see('Session started with 2 cards')
+})
+
+it('reports nothing due for the selected notes even when another note is new', async () => {
+  const { services, storage, container } = setup()
+  await storage.appendEvents([makeDeckEvent(), ...makeNoteEvents({ note: { tags: ['travel'] } }),
+    ...makeNoteEvents({ note: { id: 'b' }, card: { id: 'other' }, noteEventId: '3', cardEventId: '4' })])
+  await gradeCard('c', 'good', services)
+  const { click, see } = sessionControls(container)
+  await see('Filter this session')
+  click('Filter this session')
+  await see('travel')
+  click('travel')
+  await nextTick()
+  click('Start session')
+  await see('No cards are due')
+  expect(container.textContent).not.toContain('Reveal answer')
+})
+
+it('combines inherited grammar with a selected form offline and retries the same criteria', async () => {
+  vi.stubGlobal('indexedDB', new IDBFactory())
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const fetch = vi.fn()
+  vi.stubGlobal('fetch', fetch)
+  const services = await createServices()
+  const { storage } = services
+  const lexeme = makeLexeme({ lemma: 'maison' })
+  const timestamp = '2026-01-02T00:00:00.000Z'
+  await storage.appendEvents([makeDeckEvent(), ...makeNoteEvents({ note: { targetText: 'maison' } }),
+    { id: '3', type: 'noteLinked', schemaVersion: 1, noteId: 'n', lexemeId: lexeme.id, timestamp, side: 'target', via: 'import' },
+    { id: '4', type: 'cardAdded', schemaVersion: 2, timestamp, reportedAt: timestamp, parentIds: [],
+      card: { id: 'p', noteId: 'n', schemaVersion: 2, type: 'plural',
+        form: { lexemeId: lexeme.id, features: 'pl', prompt: 'maison · pluriel', answers: ['maisons'] } } },
+  ])
+  const store = services.linking!.store
+  await store.saveLexeme({ lexeme, version: '2026-01-01', inLexicon: true })
+  const { container } = mountSession(services)
+  const { click, see } = sessionControls(container)
+  await see('Filter this session')
+  click('Filter this session')
+  await see('Target languages')
+  click('French')
+  await see('Grammatical number')
+  const gender = container.querySelectorAll('fieldset select')[1] as HTMLSelectElement
+  gender.value = 'f'
+  gender.dispatchEvent(new Event('change'))
+  click('Plural')
+  await see('Inflected forms (0)')
+  click('Plural · plural')
+  await see('Inflected forms (1)')
+  vi.spyOn(store, 'savedLexemes').mockRejectedValueOnce(new Error('read failed'))
+  click('Start session')
+  await see('Could not start your session')
+  click('Retry session')
+  await see('Session started with 1 card')
+  await see('maison · pluriel')
+  expect(fetch).not.toHaveBeenCalled()
+})
+
+it('keeps a fixed queue and lets the learner remove the last tag after it disappears', async () => {
+  const { storage, container } = setup()
+  const { click, see } = sessionControls(container)
+  await storage.appendEvents([makeDeckEvent(), ...makeNoteEvents({ note: { tags: ['travel'] } })])
+  await see('Filter this session')
+  click('Filter this session')
+  await see('travel')
+  click('travel')
+  await nextTick()
+  click('Start session')
+  await see('Session started with 1 card')
+  const note = (await storage.readNotes())[0]!
+  await storage.appendNoteEdit(note, { ...note, tags: [] }, 'edit', '2026-01-03T00:00:00.000Z')
+  expect(container.textContent).toContain('bonjour')
+  click('End session')
+  await see('travel')
+  click('Start session')
+  await see('No notes match these filters')
+  click('travel')
+  await nextTick()
+  click('Start session')
+  await see('Session started with 1 card')
+})

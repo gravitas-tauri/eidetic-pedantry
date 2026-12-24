@@ -4,6 +4,8 @@ import type { Clock } from '../../core/ports/Clock'
 import type { IdGenerator } from '../../core/ports/IdGenerator'
 import type { Scheduler } from '../../core/scheduler'
 import { defaultSession, studyCards } from '../../core/preferences'
+import type { LexiconStore } from '../../core/ports/LexiconStore'
+import { selectExisting, type StudyFilter } from '../../core/selection/filters'
 import { selectSession } from '../../core/selection'
 import type { SelectionCard, SessionSelection } from '../../core/selection'
 import type { Storage } from '../../core/storage'
@@ -12,6 +14,7 @@ export interface StudyServices {
   clock: Clock
   ids: IdGenerator
   scheduler: Scheduler
+  linking?: { store: LexiconStore }
   storage: Storage
 }
 
@@ -76,15 +79,19 @@ export interface StudySnapshot {
 }
 
 /** Load a fresh event snapshot and classify active cards at one instant. */
-export async function loadStudySnapshot(services: StudyServices): Promise<StudySnapshot> {
+export async function loadStudySnapshot(services: StudyServices, filter?: StudyFilter): Promise<StudySnapshot> {
   const events = mergeEvents(await services.storage.readEvents(), [])
   const state = reduceEvents(events, services.scheduler)
   const now = services.clock.now()
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(now) || !Number.isFinite(Date.parse(now)) || new Date(now).toISOString() !== now) throw new Error('Invalid current timestamp')
   const reviewed = new Set(state.reviews.map(review => review.cardId))
   const settings = await services.storage.readSettings()
-  const matchingCards = studyCards(state.cards, state.notes, state.decks, settings.preferences, state.links).map(card => ({ card, isNew: !reviewed.has(card.id) }))
-  const suspended = state.cards.filter(card => settings[`cardVisibility:${card.id}`] === 'suspended')
+  const needsCopies = filter && Object.values(filter.grammar).some(Boolean)
+  if (needsCopies && !services.linking) throw new Error('Saved lexemes unavailable')
+  const copies = needsCopies && services.linking ? await services.linking.store.savedLexemes() : []
+  const selection = filter ? selectExisting(state, filter, copies) : state
+  const matchingCards = studyCards(selection.cards, selection.notes, state.decks, settings.preferences, state.links).map(card => ({ card, isNew: !reviewed.has(card.id) }))
+  const suspended = selection.cards.filter(card => settings[`cardVisibility:${card.id}`] === 'suspended')
   const cards = matchingCards.filter(({ card }) => {
     const value = settings[`cardVisibility:${card.id}`]
     return value !== 'suspended' && !(typeof value === 'string' && Date.parse(value) > Date.parse(now))
@@ -99,7 +106,7 @@ export async function loadStudySnapshot(services: StudyServices): Promise<StudyS
     else if (date <= now) dueNow++
     else if (nextDue === null || date < nextDue) nextDue = date
   }
-  return { cards, matchingCards, suspended, reviews: state.reviews, hasStoredCards: state.cards.length > 0, notes: state.notes, decks: state.decks, now, dueNow, newCards, nextDue }
+  return { cards, matchingCards, suspended, reviews: state.reviews, hasStoredCards: state.cards.length > 0, notes: selection.notes, decks: state.decks, now, dueNow, newCards, nextDue }
 }
 
 /** Prepare a fixed queue from a fresh snapshot. */
