@@ -70,7 +70,19 @@ async function toggleForms() {
   }
 }
 
+const result = ref<HTMLElement>()
+
+async function refreshChoices(confirmation: string) {
+  await load()
+  // A failed refresh unmounts the form before it can release the editor guard.
+  savingForms(false)
+  notice.value = confirmation
+  await nextTick()
+  result.value?.focus()
+}
+
 function savingForms(value: boolean) {
+  if (value) notice.value = ''
   pending.value = value
   emit('saving', value)
 }
@@ -123,7 +135,11 @@ async function decide(action: 'link' | 'unlink', id?: string) {
     >
       {{ error }}
     </p>
-    <p role="status">
+    <p
+      ref="result"
+      role="status"
+      tabindex="-1"
+    >
       {{ notice }}
     </p>
     <template v-if="controlsReady && word && !failed">
@@ -151,11 +167,11 @@ async function decide(action: 'link' | 'unlink', id?: string) {
             No inflected forms are available for this word.
           </p>
           <FormCardChoices
-            v-else-if="word.linked"
+            v-if="word.choices.length || (forms.status === 'ready' && forms.results.length)"
             :word="word"
             :service="service"
-            :results="forms.results"
-            :reload="load"
+            :results="forms.status === 'ready' ? forms.results : []"
+            :reload="refreshChoices"
             @saving="savingForms"
             @generated="emit('generated', $event)"
           />

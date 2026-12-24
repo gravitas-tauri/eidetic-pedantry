@@ -10,11 +10,13 @@ A learner [viewing a linked word](../viewing-inflected-forms/behaviour.md) can c
 
 In the Library editor, “View inflected forms” shows a checkbox for each [available question](../generating-inflected-forms/behaviour.md). A verb column checkbox selects or clears the entire **tense** and shows a mixed state for a partial selection. Starting forms and gaps cannot create questions. A missing or mismatched word or [conflicting grammar](../note-editing/behaviour.md#inherited-grammar) prevents new generation. A matching saved copy remains usable offline after removal from the dictionary.
 
+If a restored link lacks its **saved lexeme**, allow clearing and reselecting existing questions under “Saved questions”. Keep new generation unavailable.
+
 Show saved choices already checked and a count of the selection. Closing the table or leaving discards unapplied choices. Editing from Study keeps the word controls hidden.
 
 ## R2 — Apply choices together
 
-“Generate cards” creates the selected questions. For existing choices, “Save card choices” applies additions and removals. Disable the action without changes and during a save. Announce how many **cards** were created and return focus to the result. Changes save independently of the [**note**](../../glossary.md#note) draft. Keep other edits, schedules and the [**review log**](../../glossary.md#review-log) intact.
+“Generate cards” creates the selected questions. For existing choices, “Save card choices” applies additions and removals. Disable the action without changes and during a save. Announce how many **cards** were created and return focus to the result. If refreshing the editor fails after saving, keep the confirmation visible and offer a retry that only reloads the link. Changes save independently of the [**note**](../../glossary.md#note) draft. Keep other edits, schedules and the [**review log**](../../glossary.md#review-log) intact.
 
 Recheck the **note**, its [**lexeme link**](../../glossary.md#lexeme-link), [**saved lexeme**](../../glossary.md#saved-lexeme) and saved choices before saving. On conflict save nothing and explain how to reopen the table. On write failure retain the selection for retry. A repeated action cannot create duplicates.
 

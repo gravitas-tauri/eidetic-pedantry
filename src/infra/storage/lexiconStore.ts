@@ -90,7 +90,7 @@ export function createLexiconStore(db: IDBDatabase, events: string, settings: st
       return new Promise((resolve, reject) => {
         const transaction = db.transaction([events, saved], 'readwrite')
         const log = transaction.objectStore(events)
-        const current = transaction.objectStore(saved).get(expected.saved.lexeme.id)
+        const current = transaction.objectStore(saved).get(expected.lexemeId)
         const read = log.getAll()
         let written = false
         let failure: unknown

@@ -20,7 +20,7 @@ const link = { type: 'noteLinked', lexemeId: lexeme.id, noteId: note.id, id: 'li
 const now = '2026-01-03T00:00:00.000Z'
 const article = { key: 'article:def.sg', cardId: 'article', eventId: 'add-article', requested: true }
 const plural = { key: 'plural:pl', cardId: 'plural', eventId: 'add-plural', requested: true }
-const command = { note, linkId: link.id, saved, now, expected: [], changes: [article, plural] }
+const command = { note, linkId: link.id, lexemeId: lexeme.id, saved, now, expected: [], changes: [article, plural] }
 const connections: { close(): void }[] = []
 afterEach(() => {
   vi.restoreAllMocks()
@@ -88,6 +88,11 @@ it('reuses graded questions across selection and link changes without lifting su
   }
   await choose(false)
   expect(await eligible()).toEqual(['c', 'article'])
+  const cleared = readJsonBackup(writeJsonBackup(await storage.readEvents(), {}, undefined, [saved]))
+  const replay = reduceEvents(cleared.events, scheduler)
+  expect(replay.cards).toEqual(reviewed.map(card => card.id === 'plural' ? { ...card, requested: false } : card))
+  expect(studyCards(replay.cards, replay.notes, replay.decks, defaultPreferences(), replay.links)
+    .map(card => card.id)).toEqual(['c', 'article'])
   await changeCardVisibility('plural', 'suspend', services)
   await choose(true)
   expect(await eligible()).toEqual(['c', 'article'])
@@ -123,13 +128,16 @@ it('keeps equal answers distinct and rejects duplicate logical questions in a me
   const changes = ['1.sg', '3.sg'].map(person => ({
     key: 'conjugation:ind.pres.' + person, cardId: person, eventId: 'add-' + person, requested: true,
   }))
-  const request = { ...command, note: verb, saved: copy, linkId: 'verb', changes }
+  const request = { ...command, note: verb, saved: copy, linkId: 'verb', lexemeId: word.id, changes }
   const store = storage.lexiconStore
   expect(await store.writeFormChoices(request)).toBe(true)
   const cards = (await storage.readCards()).filter(card => card.form)
   expect(cards.map(card => card.form?.answers)).toEqual([['aime'], ['aime']])
   expect(cards.map(card => card.id)).toEqual(['1.sg', '3.sg'])
   const events = await storage.readEvents()
+  const { notes, decks, links } = await storage.readLibrary()
+  const legacy = { ...cards[0]!, id: 'legacy', form: undefined, requested: undefined }
+  expect(studyCards([legacy, ...cards], notes, decks, defaultPreferences(), links)).toEqual(cards)
   const duplicate = events.map(event => event.type === 'cardAdded' && event.card.id === '1.sg'
     ? { ...event, id: 'other-event', card: { ...event.card, id: 'other-card' } } : event)
   expect(planRestore({ events, settings: {} }, { events: duplicate, settings: {} }, scheduler)).toMatchObject({ ok: false, problem: { kind: 'combined', reason: 'invalidCardAddition' } })

@@ -10,7 +10,7 @@ const props = defineProps<{
   word: Word
   service: Linking
   results: InflectedFormResult[]
-  reload: () => Promise<void>
+  reload: (confirmation: string) => Promise<void>
 }>()
 const emit = defineEmits<{ saving: [value: boolean], generated: [count: number] }>()
 const selected = ref<string[]>([])
@@ -48,16 +48,26 @@ const changes = computed(() => {
 })
 const newCount = computed(() => changes.value.filter(change => change.create).length)
 
+const conflict = 'The note, word or choices changed. Nothing saved. Close and reopen the forms to refresh.'
+let initial = new Set<string>()
+
 // Preserve the draft across background checks that return the same word.
-watch(() => JSON.stringify([props.word.note, props.word.decision, props.word.saved, props.word.choices]), () => {
+watch(() => JSON.stringify([props.word.note, props.word.decision, props.word.saved, props.word.choices]), (_, before) => {
+  const dirty = selected.value.length !== initial.size || selected.value.some(key => !initial.has(key))
+  if (before && !saving.value && (dirty || stale.value)) {
+    stale.value = true
+    message.value = conflict
+    return
+  }
   selected.value = props.word.choices.filter(item => item.requested).map(item => item.key)
+  initial = new Set(selected.value)
   stale.value = false
   message.value = ''
 }, { immediate: true })
 
 async function save() {
   const { note, decision, saved, choices } = props.word
-  if (saving.value || stale.value || !changes.value.length || !saved || decision?.type !== 'noteLinked') return
+  if (saving.value || stale.value || !changes.value.length || decision?.type !== 'noteLinked') return
   const created = newCount.value
   saving.value = true
   emit('saving', true)
@@ -65,27 +75,29 @@ async function save() {
   try {
     const { ids, clock, store } = props.service
     const written = await store.writeFormChoices({
-      note, linkId: decision.id, saved, now: clock.now(), expected: choices,
+      note, linkId: decision.id, lexemeId: decision.lexemeId, saved, now: clock.now(), expected: choices,
       changes: changes.value.map(({ key, requested, create }) => ({
         key, requested, eventId: ids.generate(), ...(create && { cardId: ids.generate() }),
       })),
     })
     if (!written) {
       stale.value = true
-      message.value = 'The note, word or choices changed. Nothing saved. Close and reopen the forms to refresh.'
+      message.value = conflict
     } else {
       emit('generated', created)
-      await props.reload()
-      message.value = created ? `Generated ${created} ${created === 1 ? 'card' : 'cards'}.` : 'Card choices saved.'
+      message.value = ''
+      await props.reload(created ? `Generated ${created} ${created === 1 ? 'card' : 'cards'}.` : 'Card choices saved.')
     }
   } catch (cause) {
     reportError('Save generated card choices', cause)
     message.value = 'Could not save card choices. Nothing saved. Try again.'
   } finally {
     saving.value = false
-    emit('saving', false)
-    await nextTick()
-    feedback.value?.focus()
+    if (message.value) {
+      emit('saving', false)
+      await nextTick()
+      feedback.value?.focus()
+    }
   }
 }
 </script>
@@ -104,7 +116,7 @@ async function save() {
   />
   <fieldset v-if="previous.length">
     <legend>Saved questions</legend>
-    <p>The linked word has changed. These cards keep their saved answers.</p>
+    <p>The current forms are unavailable or have changed. These cards keep their saved answers.</p>
     <label
       v-for="choice in previous"
       :key="choice.id"

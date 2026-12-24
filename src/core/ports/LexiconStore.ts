@@ -33,7 +33,8 @@ export interface LinkWrite {
 export interface FormWrite {
   note: Note
   linkId: string
-  saved: SavedLexeme
+  lexemeId: string
+  saved?: SavedLexeme
   now: string
   expected: FormChoice[]
   changes: { key: string, requested: boolean, eventId: string, cardId?: string }[]

@@ -394,8 +394,8 @@ it('selects available tenses offline, retries a failure and reopens the twelve s
   expect(fetch).not.toHaveBeenCalled()
 })
 
-it('rejects stale generation in the editor and refreshes the available choices on reopening', async () => {
-  const { storage, store, root, see, click } = await setup()
+it.each(['submit', 'background'])('reports stale choices on %s and refreshes on reopening', async mode => {
+  const { storage, store, root, see, click, background } = await setup()
   click('Link')
   await see('2 of 2')
   await router.push('/library/n/edit')
@@ -405,7 +405,11 @@ it('rejects stale generation in the editor and refreshes the available choices o
   root.querySelector<HTMLInputElement>('tbody input')!.click()
   await see('1 selected')
   await store.saveLexeme({ lexeme: { ...oasis, forms: {} }, version: '2027-01-01', inLexicon: true })
-  click('Generate cards')
+  if (mode === 'background') {
+    background.busy = true
+    await Promise.resolve()
+    background.busy = false
+  } else click('Generate cards')
   await see('Close and reopen the forms')
   expect((await storage.readCards()).some(card => card.form)).toBe(false)
   click('Hide inflected forms')
@@ -441,4 +445,49 @@ it('keeps an existing request editable when a lexicon refresh removes the plural
   click('Save card choices')
   await see('Card choices saved.')
   expect((await storage.readCards()).find(card => card.form)?.requested).toBe(false)
+})
+
+it('can clear and reselect a restored question without a saved lexeme', async () => {
+  const { storage, root, see, click } = await setup()
+  await storage.appendEvents([
+    { type: 'noteLinked', id: 'link', noteId: 'n', timestamp: version + 'T00:00:00.000Z',
+      schemaVersion: 1, lexemeId: oasis.id, side: 'target', via: 'import' },
+    { type: 'cardAdded', id: 'added', schemaVersion: 2, timestamp: '2028-01-01T00:00:00.000Z',
+      reportedAt: '2028-01-01T00:00:00.000Z', parentIds: [],
+      card: { id: 'plural', noteId: 'n', schemaVersion: 2, type: 'plural',
+        form: { lexemeId: oasis.id, features: 'pl', prompt: 'oasis · pluriel', answers: ['oasiss'] } } },
+  ])
+  await router.push('/library/n/edit')
+  await see('View inflected forms')
+  click('View inflected forms')
+  await see('Saved questions')
+  expect(root.querySelector('tbody input')).toBeNull()
+  for (const requested of [false, true]) {
+    root.querySelector<HTMLInputElement>('section.panel fieldset input')!.click()
+    await see((requested ? '1' : '0') + ' selected')
+    click('Save card choices')
+    await vi.waitFor(async () => expect((await storage.readCards()).find(card => card.id === 'plural')?.requested).toBe(requested))
+    await vi.waitFor(() => expect(document.activeElement?.textContent).toContain('Card choices saved.'))
+  }
+})
+
+it('keeps confirmation and focus when refreshing after generation fails', async () => {
+  const { storage, store, root, see, click } = await setup()
+  click('Link')
+  await see('2 of 2')
+  await router.push('/library/n/edit')
+  await see('View inflected forms')
+  click('View inflected forms')
+  await see('Inflected forms of oasis')
+  root.querySelector<HTMLInputElement>('tbody tr:last-child input')!.click()
+  await see('1 selected')
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.spyOn(storage, 'readLibrary').mockRejectedValueOnce(new Error('refresh failed'))
+  const write = vi.spyOn(store, 'writeFormChoices')
+  click('Generate cards')
+  await see('Could not load links')
+  expect(document.activeElement?.textContent).toContain('Generated 1 card.')
+  click('Retry')
+  await see('Save card choices')
+  expect(write).toHaveBeenCalledTimes(1)
 })

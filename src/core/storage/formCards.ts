@@ -18,21 +18,21 @@ export function canGenerate(language: string, note: Note, word: Lexeme) {
 /** Rebuild the questions under the write lock. Never trust prompts supplied by the UI. */
 export function formEvents(history: Event[], scheduler: Scheduler, change: FormWrite, saved?: SavedLexeme) {
   const { changes, now, expected } = change
-  if (!saved || !changes.length || canonical(change.saved) !== canonical(saved)) return
+  if (!changes.length || canonical(change.saved ?? null) !== canonical(saved ?? null)) return
   const { notes, links, cards, decks } = reduceEvents(history, scheduler)
   const note = notes.find(item => item.id === change.note.id)
   if (!note || canonical(note) !== canonical(change.note)) return
   const link = links.get(note.id)
   const language = decks.find(deck => deck.id === note.deckId)?.targetLanguageCode
-  const lexemeId = saved.lexeme.id
+  const { lexemeId } = change
   if (!language || link?.id !== change.linkId || link.type !== 'noteLinked' || link.lexemeId !== lexemeId) return
   const choices = formChoices(cards, note.id, lexemeId)
   if (canonical(choices) !== canonical(expected)) return
   const existing = new Map(choices.map(choice => [choice.key, choice]))
   const forms = generateInflectedForms({ language, lexemeId, link, saved })
-  if (forms.status !== 'ready') return
-  const available = new Map(forms.results.map(form => [formKey(form), form]))
-  const allowed = canGenerate(language, note, saved.lexeme)
+  const results = forms.status === 'ready' ? forms.results : []
+  const available = new Map(results.map(form => [formKey(form), form]))
+  const allowed = saved && canGenerate(language, note, saved.lexeme)
   const timestamp = nextTimestamp(history, changes[0]!.eventId, now)
   const additions: Event[] = []
   const keys = new Set<string>()
