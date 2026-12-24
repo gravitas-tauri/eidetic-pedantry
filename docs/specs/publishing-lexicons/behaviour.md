@@ -22,6 +22,8 @@ Suppose the French extract dated `2026-10-01` contains both senses of *livre*. T
 
 Each supported language uses its own [**language pack**](../../glossary.md#language-pack). Keep single-word noun, verb and adjective headwords in the requested language. Exclude [**phrases**](../../glossary.md#phrase), proper nouns, entries for [**inflected forms**](../../glossary.md#inflected-form) and nouns without usable **gender** information. A French past participle listed separately as a verb, such as *dit*, belongs to *dire*. Meanings, etymologies and pronunciation data are outside the grammar record.
 
+For French verbs, keep ambiguous written alternatives in source order. Exclude a slash-delimited pronunciation alongside a spelling. Exclude a bare alternative only where the same verb record explicitly pairs another spelling in that grammatical group with that pronunciation. Keep spellings with their own pronunciation evidence, even where the two coincide.
+
 ## R2 — Lexeme identity and forms
 
 The French examples below show how a headword determines the ID and which grammatical information survives extraction.
@@ -115,4 +117,5 @@ Coverage gaps and removals are advisory. A device [flags a removed **lexeme**](.
 | R4, R6, R7 | Rebuild with one malformed line in 100 and one unmapped form that leave the output unchanged | Report both warnings and “No content changes”. Keep all published files untouched |
 | R7 | One addition and one removal with the same **lemma**, plus one changed plural | Report one of each, pair the IDs and identify the changed plural |
 | R7 | French sample of 71 [**notes**](../../glossary.md#note) including *la livre* | 57 found, including 13 with several matches. Count 11 non-words, 3 missing and 0 disagreements |
+| R1 | *peux* and *pø* occur together and another entry pairs *peux* with */pø/*. | Keep only *peux*. Keep *va* with */va/* and alternatives without corroborating evidence. |
 | R7 | **Row** 43 has a feminine hint and only a masculine match | Report the disagreement on **row** 43. Publication succeeds |

@@ -10,6 +10,8 @@ Status: current. [Behaviour](behaviour.md).
 
 Stream gzip through `node:zlib` and `node:readline`. The gzip checksum detects corruption. Parse lines mentioning the requested language and check other lines for JSON object boundaries so a broken file counts towards the 1% limit. Filter by language, [**part of speech**](../../glossary.md#part-of-speech), headword status and spaces. **Language packs** in `core/grammar` convert records. `core/lexicon` builds IDs and merges records.
 
+For each French verb record, index explicit spelling and IPA pairs and group conjugation entries by their sorted tags. Compare alternatives within each group against that record’s index before mapping forms. Protect explicit spellings and require a surviving spelling before excluding a pronunciation. Both passes use the current record in memory and preserve source order. Character membership alone cannot distinguish *va* from its pronunciation.
+
 French [**feature keys**](../../glossary.md#feature-key):
 
 - **Nouns:** `pl`.

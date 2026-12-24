@@ -2,6 +2,20 @@
 
 Raw data for the [lexicon](../docs/specs/publishing-lexicons/behaviour.md). Nothing here except this file is committed or shipped.
 
+## Extracting one language for local checks
+
+```sh
+npm run filter-wikextract -- --language fr
+```
+
+The command streams the newest dated local `raw-wiktextract-data-*.jsonl.gz` dump.
+It keeps complete records in source order where the top-level `lang_code` matches.
+For the October 2026 dump it writes `data-src/fr-wikextract-data-2026-10-01.jsonl.gz`.
+A successful run replaces the matching extract. The original dump stays intact.
+
+Use the smaller file for repeated searches or as the updater’s `--file` input
+with the same source date. Filtering does not publish a lexicon.
+
 ## Updating a lexicon
 
 ```sh

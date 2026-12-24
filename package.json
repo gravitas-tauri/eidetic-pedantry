@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "vitest run",
+    "filter-wikextract": "node scripts/filter-wikextract.mjs",
     "lexicon:update": "node --import ./scripts/resolve-ts.mjs scripts/lexicon-update.ts"
   },
   "dependencies": {
