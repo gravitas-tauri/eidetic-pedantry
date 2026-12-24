@@ -205,6 +205,8 @@ E3 names the first problem found and where it is, counting events from 1 in file
 
 ### Problem reports
 
+A **card** ID remains in use after its **note** is deleted. Preview identifies the second **card** creation in replay order and says the ID was already used in the **backup** (E4) or the combined history (E6). Identical copies of one **event** count once.
+
 E4, E5 and E6 show which event caused the problem and where it is, so the person can tell whether the fault lies in the backup, on this device, or only in the combination.
 
 | Part | Content |

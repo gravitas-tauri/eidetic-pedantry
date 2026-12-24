@@ -52,6 +52,7 @@ export type ReplayReason =
   | 'noteExists'
   | 'editMissingNote'
   | 'deleteMissingNote'
+  | 'reusedCardId'
   | 'invalidCardAddition'
   | 'reviewMissingCard'
   | 'reviewTimeMismatch'
@@ -192,7 +193,7 @@ function validateEvent(event: Event): void {
  * events created in the same millisecond; IDs are only a tie-breaker, not a
  * causal clock. Cross-device clock skew can therefore require conflict handling.
  */
-export function reduceEvents(log: readonly Event[], scheduler: Scheduler): DerivedState {
+export function reduceEvents(log: readonly Event[], scheduler: Scheduler, options?: { rejectReusedCardIds: boolean }): DerivedState {
   const events = normalizeEvents(log)
   const unique = new Map(events.map(event => [event.id, event]))
   const undone = new Set<string>()
@@ -209,6 +210,7 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
 
   const links = new Map<string, LinkEvent>()
   const notes = new Map<string, Note>()
+  const createdIds = options?.rejectReusedCardIds ? new Set<string>() : undefined
   const cards = new Map<string, Card>()
   const questions = new Set<string>()
   const retired = new Set<string>()
@@ -262,6 +264,8 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
         break
       }
       case 'cardAdded': {
+        if (createdIds?.has(event.card.id)) throw new ReplayError('Card ID already used', 'reusedCardId', event.id)
+        createdIds?.add(event.card.id)
         if (event.card.schemaVersion !== 2 || 'deckId' in event.card || cards.has(event.card.id) || !notes.has(event.card.noteId)) throw new ReplayError('Invalid card addition', 'invalidCardAddition', event.id)
         const { noteId, type, form } = event.card
         if (!validFormCard(event.card) || 'requested' in event.card) throw new ReplayError('Invalid generated question', 'invalidCardAddition', event.id)
