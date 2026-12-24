@@ -43,6 +43,27 @@ const produire = {
 }
 
 describe('fromWiktextract', () => {
+  it('keeps written conjugations with IPA metadata and skips transcriptions supplied as forms', () => {
+    const forms = ['indicative', 'subjunctive'].flatMap(mood => {
+      const tags = ['first-person', mood, 'present', 'singular']
+      return ['mange', 'mɑ̃ʒ', '/mɑ̃ʒ/'].map(form => ({ form, tags, source: 'conjugation' }))
+    })
+    expect(fromWiktextract({
+      word: 'manger', pos: 'verb', lang_code: 'fr', senses: [{}],
+      forms: [
+        ...forms,
+        { form: 'mange', ipa: '/mɑ̃ʒ/', tags: ['third-person', 'indicative', 'present', 'singular'], source: 'conjugation' },
+        { form: 'mangé', tags: ['participle', 'past'] },
+      ],
+    }, 'fr')).toMatchObject({
+      kind: 'kept',
+      lexeme: { forms: {
+        'ind.pres.1.sg': ['mange'], 'sub.pres.1.sg': ['mange'], 'ind.pres.3.sg': ['mange'],
+        'ptcp.past': ['mangé'],
+      } },
+    })
+  })
+
   it('keeps a noun with its gender and plural, and nothing else', () => {
     const record = noun('travail', 'm', [{ form: 'travaux', tags: ['plural'] }, { form: 'travails', tags: ['plural'] }], { etymology_text: '…', sounds: [{ ipa: '/tʁa.vaj/' }] })
     expect(fromWiktextract(record, 'fr')).toEqual({
