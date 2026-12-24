@@ -88,3 +88,18 @@ it('applies visibility and Settings without changing stored data or an earlier s
   expect((await loadStudySnapshot(services, criteria)).cards).toEqual([])
   expect(snapshot.cards.map(item => item.card.id)).toEqual(['a'])
 })
+
+it('reports missing questions for a tag filter without a card type restriction', () => {
+  const notes = [makeNote({ id: 'empty', tags }), makeNote({ id: 'other', tags: [] })]
+  const result = matchStudy({ ...library, notes }, { ...emptyFilter(), tags: ['travel'] }, [])
+  expect(result.cards).toEqual([])
+  expect(result.missing).toEqual([{ noteId: 'empty', key: 'recognition' }, { noteId: 'empty', key: 'production' }])
+})
+
+it('checks available forms in the source language and excludes existing cards from missing questions', () => {
+  const notes = [makeNote({ targetText: 'oasis', tags })]
+  const cards = [{ ...makeCard(), schedulingState: scheduler.initialState(now) }]
+  const result = matchStudy({ ...library, notes, cards }, { ...emptyFilter(), tags, targets: ['de', 'fr'] }, [saved])
+  expect(result.cards).toEqual(cards)
+  expect(result.missing.map(item => item.key).sort()).toEqual(['article:def.sg', 'plural:pl', 'production'])
+})

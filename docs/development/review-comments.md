@@ -2,6 +2,14 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-24 · Missing questions go unreported · Greptile P2 on #53
+
+**Verdict — Valid.** With only a note tag selected, existing cards matched all types but the preview checked no missing types. Two regression tests reproduced the omission.
+
+**Resolution.** Check every playable type when the selection is unrestricted. Resolve available forms using each note’s source deck language and exclude existing questions.
+
+**Pre-PR check.** Run `npm test -- tests/study-filters.test.ts`. Check a tagged note without cards and a linked note with an existing recognition card across multiple target languages.
+
 ## 2026-12-23 · Study grammar lacks test coverage · Greptile P2 on #141
 
 **Verdict — Valid.** The Study test setup supplies memory storage without a linking service. Existing editor tests could pass if Study stopped loading the saved lexeme.

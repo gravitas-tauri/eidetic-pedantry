@@ -4,7 +4,7 @@ Status: planned. See [behaviour](behaviour.md).
 
 ## Filter a session
 
-Keep criteria in Study memory. Load choices locally on demand. At start use fresh replayed data, reading saved lexemes for inherited grammar. In core selection, match notes before cards and report missing requested questions separately from existing cards. Keep matching independent of due dates and visibility. Intersect the result with the normal Study candidates before queue selection. Preserve the unfiltered snapshot for the overview.
+Keep criteria in Study memory. Load choices locally on demand. At start use fresh replayed data, reading saved lexemes for inherited grammar. In core selection, match notes before cards and report missing requested questions separately from existing cards. An empty card type group covers all playable types in both results. For each matched note, check recognition, production and available forms in its source deck’s target language. Keep matching independent of due dates and visibility. Intersect the result with the normal Study candidates before queue selection. Preserve the unfiltered snapshot for the overview.
 
 ## Boundaries and design
 

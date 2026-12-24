@@ -3,7 +3,7 @@ import { formKey, generateInflectedForms, languagePack, resolveGrammar, type Inf
 import { matchesWord } from '../lexicon'
 import type { Card, Deck, Note } from '../model'
 import type { SavedLexeme } from '../ports/LexiconStore'
-import type { playableTypes } from '../preferences'
+import { playableTypes } from '../preferences'
 
 type QuestionType = typeof playableTypes[number]
 export interface StudyFilter {
@@ -75,7 +75,9 @@ export function selectExisting(library: Library, filter: StudyFilter, copies: re
 /** Preview missing questions separately so starting Study never needs to generate forms. */
 export function matchStudy(library: Library, filter: StudyFilter, copies: readonly SavedLexeme[]) {
   const { notes, cards } = selectExisting(library, filter, copies)
-  const { types, forms } = filter
+  const { forms } = filter
+  const types = filter.types.length ? filter.types : playableTypes
+  const languages = new Map(library.decks.map(deck => [deck.id, deck.targetLanguageCode]))
   const restricted = new Set<string>(forms.map(form => form.kind))
   const saved = new Map(copies.map(copy => [copy.lexeme.id, copy]))
   const existing = new Map<string, Set<string>>()
@@ -94,7 +96,7 @@ export function matchStudy(library: Library, filter: StudyFilter, copies: readon
       }
     }
     if (link?.type === 'noteLinked' && types.some(type => !restricted.has(type) && type !== 'recognition' && type !== 'production')) {
-      const result = generateInflectedForms({ language: filter.targets[0]!, lexemeId: link.lexemeId, link, saved: saved.get(link.lexemeId) })
+      const result = generateInflectedForms({ language: languages.get(note.deckId)!, lexemeId: link.lexemeId, link, saved: saved.get(link.lexemeId) })
       if (result.status === 'ready') {
         for (const form of result.results) {
           if (types.includes(form.kind) && !restricted.has(form.kind) && form.status === 'available') keys.add(formKey(form))
