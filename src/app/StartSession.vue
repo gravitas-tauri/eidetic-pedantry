@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onMounted, onUnmounted, ref, shallowRef, watchEffect } from 'vue'
-import { cardSides, languageName, type Deck, type Card, type Grade, type Note } from '../core/model'
+import { cardTypeName, cardSides, languageName, type Deck, type Card, type Grade, type Note } from '../core/model'
 import { ReplayError } from '../core/events'
 import { selectSession } from '../core/selection'
 import NoteEditPage from '../modules/note-edit/NoteEditPage.vue'
@@ -527,7 +527,12 @@ async function end() {
           :aria-label="revealed ? 'Back of card' : 'Front of card'"
         >
           <p class="face-label">
-            {{ languageName(sides.prompt.code) }} → {{ languageName(sides.answer.code) }}
+            <template v-if="current.form">
+              {{ languageName(sides.prompt.code) }} · {{ cardTypeName(current.type) }}
+            </template>
+            <template v-else>
+              {{ languageName(sides.prompt.code) }} → {{ languageName(sides.answer.code) }}
+            </template>
           </p>
           <div class="face">
             <p

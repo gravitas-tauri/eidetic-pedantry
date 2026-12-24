@@ -32,7 +32,7 @@ async function refresh() {
       const notes = new Map(snapshot.notes.map(note => [note.id, note]))
       suspended.value = snapshot.suspended.map(card => {
         const note = notes.get(card.noteId)!
-        const label = card.type === 'recognition' ? `${note.targetText} → ${note.meaning}` : `${note.meaning} → ${note.targetText}`
+        const label = card.form?.prompt ?? (card.type === 'recognition' ? `${note.targetText} → ${note.meaning}` : `${note.meaning} → ${note.targetText}`)
         return { id: card.id, label }
       })
       dueCount.value = snapshot.dueNow

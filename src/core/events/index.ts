@@ -1,3 +1,4 @@
+import { validFormCard } from '../model/formCard'
 import { orderedHistoryHeads, orderingTime, LogError, normalizeLog, validTime } from '../log'
 import { validGrammar, validLexemeId } from '../lexicon'
 import { DEFAULT_DECK_ID, validPair, samePair, validDefaultCardTypes } from '../model'
@@ -26,6 +27,7 @@ export type Event = ReviewEvent | LinkEvent | EventBase & (
   | { readonly type: 'noteAdded'; readonly note: Note }
   | { readonly type: 'noteEdited'; readonly note: Note }
   | { readonly type: 'noteDeleted'; readonly noteId: string }
+  | { readonly type: 'formChoiceChanged'; readonly cardId: string; readonly requested: boolean }
   | { readonly type: 'cardAdded'; readonly card: CardRecord }
   | { readonly type: 'reviewUndone'; readonly reviewEventId: string }
   | { readonly type: 'deckChanged'; readonly deck: Deck }
@@ -159,7 +161,7 @@ function validateEvent(event: Event): void {
     const { parentIds } = event
     const reported = event.type === 'cardReviewed' ? event.review.timestamp : event.reportedAt
     const needsParent = ['noteEdited', 'noteDeleted', 'deckDeleted'].includes(event.type)
-    const independent = ['noteAdded', 'cardAdded', 'cardReviewed', 'reviewUndone'].includes(event.type)
+    const independent = ['noteAdded', 'cardAdded', 'formChoiceChanged', 'cardReviewed', 'reviewUndone'].includes(event.type)
     if (!Array.isArray(parentIds) || (needsParent && !parentIds.length) || (independent && parentIds.length)
       || (event.type === 'cardReviewed' && 'reportedAt' in event)
       || !reported || !validTime(reported) || reported > event.timestamp) {
@@ -208,6 +210,7 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
   const links = new Map<string, LinkEvent>()
   const notes = new Map<string, Note>()
   const cards = new Map<string, Card>()
+  const questions = new Set<string>()
   const retired = new Set<string>()
   const used = new Set<string>()
   const decks = new Map<string, Deck>()
@@ -250,10 +253,29 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler): Deriv
         if (!notes.delete(event.noteId)) throw new ReplayError('Note does not exist', 'deleteMissingNote', event.id)
         for (const [id, card] of cards) if (card.noteId === event.noteId) cards.delete(id)
         break
-      case 'cardAdded':
-        if (event.card.schemaVersion !== 2 || 'deckId' in event.card || cards.has(event.card.id) || !notes.has(event.card.noteId)) throw new ReplayError('Invalid card addition', 'invalidCardAddition', event.id)
-        cards.set(event.card.id, { ...event.card, schedulingState: scheduler.initialState(event.timestamp) })
+      case 'formChoiceChanged': {
+        const card = cards.get(event.cardId)
+        if (!card?.form || event.schemaVersion !== 2 || typeof event.requested !== 'boolean') {
+          throw new ReplayError('Invalid generated card choice', 'invalidMetadata', event.id)
+        }
+        card.requested = event.requested
         break
+      }
+      case 'cardAdded': {
+        if (event.card.schemaVersion !== 2 || 'deckId' in event.card || cards.has(event.card.id) || !notes.has(event.card.noteId)) throw new ReplayError('Invalid card addition', 'invalidCardAddition', event.id)
+        const { noteId, type, form } = event.card
+        if (!validFormCard(event.card) || 'requested' in event.card) throw new ReplayError('Invalid generated question', 'invalidCardAddition', event.id)
+        if (form) {
+          const key = JSON.stringify([noteId, type, form.lexemeId, form.features])
+          const language = decks.get(notes.get(noteId)!.deckId)!.targetLanguageCode
+          if (!form.lexemeId.startsWith(language + ':') || questions.has(key)) {
+            throw new ReplayError('Duplicate or mismatched generated question', 'invalidCardAddition', event.id)
+          }
+          questions.add(key)
+        }
+        cards.set(event.card.id, { ...event.card, ...(form && { requested: true }), schedulingState: scheduler.initialState(event.timestamp) })
+        break
+      }
       case 'cardReviewed': {
         const card = cards.get(event.review.cardId)
         if (!card) throw new ReplayError('Invalid card review', 'reviewMissingCard', event.id)

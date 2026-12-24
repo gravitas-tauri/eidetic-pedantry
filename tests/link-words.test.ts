@@ -337,3 +337,157 @@ it('inherits offline, saves only overrides and restores the linked default when 
   expect(await storage.readCards()).toEqual(cards)
   expect(fetch).not.toHaveBeenCalled()
 })
+
+it('selects available tenses offline, retries a failure and reopens the twelve saved questions', async () => {
+  const { storage, store, root, see, click, fetch } = await setup()
+  const verb = makeLexeme({ lemma: 'avoir', pos: 'verb', tags: ['aux:avoir'], forms: {
+    'ind.pres.1.sg': ['ai'], 'ind.pres.2.sg': ['as'], 'ind.pres.3.sg': ['a'],
+    'ind.pres.1.pl': ['avons'], 'ind.pres.2.pl': ['avez'], 'ind.pres.3.pl': ['ont'], 'ptcp.past': ['eu'],
+  } })
+  await storage.appendEvents([
+    ...makeNoteEvents({ note: { id: 'verb', targetText: 'avoir' }, card: { id: 'v' }, noteEventId: '7', cardEventId: '8' }),
+    { id: '9', schemaVersion: 1, type: 'noteLinked', lexemeId: verb.id, side: 'target', via: 'import',
+      noteId: 'verb', timestamp: '2026-01-02T00:00:00.000Z' },
+  ])
+  await store.saveLexeme({ lexeme: verb, version, inLexicon: true })
+  await router.push('/library/verb/edit')
+  await see('View inflected forms')
+  const before = await storage.readEvents()
+  const meaning = root.querySelectorAll('textarea')[1]!
+  meaning.value = 'unsaved draft'
+  meaning.dispatchEvent(new Event('input'))
+  click('View inflected forms')
+  await see('Inflected forms of avoir')
+  const headers = root.querySelectorAll<HTMLInputElement>('thead input')
+  root.querySelector<HTMLInputElement>('tbody input')!.click()
+  await see('1 selected')
+  expect(headers[0]!.indeterminate).toBe(true)
+  headers[0]!.click()
+  await see('6 selected')
+  headers[1]!.click()
+  await see('12 selected')
+  const write = vi.spyOn(store, 'writeFormChoices').mockRejectedValueOnce(new Error('full'))
+  click('Generate cards')
+  await see('Nothing saved. Try again.')
+  expect(await storage.readEvents()).toEqual(before)
+  expect(root.querySelectorAll('tbody input:checked')).toHaveLength(12)
+  click('Generate cards')
+  click('Generate cards')
+  await see('Generated 12 cards.')
+  expect(document.activeElement?.textContent).toContain('Generated 12 cards.')
+  expect(write).toHaveBeenCalledTimes(2)
+  expect(meaning.value).toBe('unsaved draft')
+  expect((await storage.readNotes()).find(item => item.id === 'verb')?.meaning).toBe('hello')
+  click('Hide inflected forms')
+  await see('View inflected forms')
+  click('View inflected forms')
+  await see('12 selected · 0 new')
+  const cards = (await storage.readCards()).filter(card => card.form)
+  expect(new Set(cards.map(card => card.id)).size).toBe(12)
+  expect(new Set(cards.map(card => card.form!.features)).size).toBe(12)
+  expect(cards.every(card => card.type === 'conjugation' && card.noteId === 'verb')).toBe(true)
+  root.querySelector<HTMLInputElement>('thead input')!.click()
+  await see('6 selected')
+  click('Save card choices')
+  await see('Card choices saved.')
+  expect((await storage.readCards()).filter(card => card.requested)).toHaveLength(6)
+  expect(fetch).not.toHaveBeenCalled()
+})
+
+it.each(['submit', 'background'])('reports stale choices on %s and refreshes on reopening', async mode => {
+  const { storage, store, root, see, click, background } = await setup()
+  click('Link')
+  await see('2 of 2')
+  await router.push('/library/n/edit')
+  await see('View inflected forms')
+  click('View inflected forms')
+  await see('Inflected forms of oasis')
+  root.querySelector<HTMLInputElement>('tbody input')!.click()
+  await see('1 selected')
+  await store.saveLexeme({ lexeme: { ...oasis, forms: {} }, version: '2027-01-01', inLexicon: true })
+  if (mode === 'background') {
+    background.busy = true
+    await Promise.resolve()
+    background.busy = false
+  } else click('Generate cards')
+  await see('Close and reopen the forms')
+  expect((await storage.readCards()).some(card => card.form)).toBe(false)
+  click('Hide inflected forms')
+  await see('View inflected forms')
+  click('View inflected forms')
+  await see('Missing form')
+  expect(root.querySelectorAll('tbody input')).toHaveLength(1)
+  await see('0 selected')
+})
+
+it('keeps an existing request editable when a lexicon refresh removes the plural', async () => {
+  const { storage, store, root, see, click } = await setup()
+  click('Link')
+  await see('2 of 2')
+  await router.push('/library/n/edit')
+  await see('View inflected forms')
+  click('View inflected forms')
+  await see('Inflected forms of oasis')
+  root.querySelector<HTMLInputElement>('tbody tr:last-child input')!.click()
+  await see('1 selected')
+  click('Generate cards')
+  await see('Generated 1 card.')
+  click('Hide inflected forms')
+  await see('View inflected forms')
+  await store.saveLexeme({ lexeme: { ...oasis, forms: {} }, version: '2027-01-01', inLexicon: true })
+  click('View inflected forms')
+  await see('Saved questions')
+  await see('oasis · pluriel · oasiss')
+  const saved = root.querySelector<HTMLInputElement>('section.panel fieldset input')!
+  expect(saved.checked).toBe(true)
+  saved.click()
+  await see('0 selected')
+  click('Save card choices')
+  await see('Card choices saved.')
+  expect((await storage.readCards()).find(card => card.form)?.requested).toBe(false)
+})
+
+it('can clear and reselect a restored question without a saved lexeme', async () => {
+  const { storage, root, see, click } = await setup()
+  await storage.appendEvents([
+    { type: 'noteLinked', id: 'link', noteId: 'n', timestamp: version + 'T00:00:00.000Z',
+      schemaVersion: 1, lexemeId: oasis.id, side: 'target', via: 'import' },
+    { type: 'cardAdded', id: 'added', schemaVersion: 2, timestamp: '2028-01-01T00:00:00.000Z',
+      reportedAt: '2028-01-01T00:00:00.000Z', parentIds: [],
+      card: { id: 'plural', noteId: 'n', schemaVersion: 2, type: 'plural',
+        form: { lexemeId: oasis.id, features: 'pl', prompt: 'oasis · pluriel', answers: ['oasiss'] } } },
+  ])
+  await router.push('/library/n/edit')
+  await see('View inflected forms')
+  click('View inflected forms')
+  await see('Saved questions')
+  expect(root.querySelector('tbody input')).toBeNull()
+  for (const requested of [false, true]) {
+    root.querySelector<HTMLInputElement>('section.panel fieldset input')!.click()
+    await see((requested ? '1' : '0') + ' selected')
+    click('Save card choices')
+    await vi.waitFor(async () => expect((await storage.readCards()).find(card => card.id === 'plural')?.requested).toBe(requested))
+    await vi.waitFor(() => expect(document.activeElement?.textContent).toContain('Card choices saved.'))
+  }
+})
+
+it('keeps confirmation and focus when refreshing after generation fails', async () => {
+  const { storage, store, root, see, click } = await setup()
+  click('Link')
+  await see('2 of 2')
+  await router.push('/library/n/edit')
+  await see('View inflected forms')
+  click('View inflected forms')
+  await see('Inflected forms of oasis')
+  root.querySelector<HTMLInputElement>('tbody tr:last-child input')!.click()
+  await see('1 selected')
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.spyOn(storage, 'readLibrary').mockRejectedValueOnce(new Error('refresh failed'))
+  const write = vi.spyOn(store, 'writeFormChoices')
+  click('Generate cards')
+  await see('Could not load links')
+  expect(document.activeElement?.textContent).toContain('Generated 1 card.')
+  click('Retry')
+  await see('Save card choices')
+  expect(write).toHaveBeenCalledTimes(1)
+})

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { inject, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, toRaw, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
-import { languages, type JsonValue } from '../core/model'
+import { cardTypeName, languages, type JsonValue } from '../core/model'
 import { defaultPreferences, playableTypes, validPreferences } from '../core/preferences'
 import { reportError } from '../shared/reportError'
 import { servicesKey } from './providers'
@@ -162,7 +162,7 @@ onBeforeRouteLeave(() => !saving.value)
             name="type"
             :value="type"
           >
-          {{ type === 'recognition' ? 'Recognition' : 'Production' }}
+          {{ cardTypeName(type) }}
         </label>
       </fieldset>
     </div>

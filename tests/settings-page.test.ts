@@ -128,3 +128,19 @@ it.each(['success', 'failure', 'conflict'])('guards navigation and unload only d
   await router.push('/away')
   expect(router.currentRoute.value.path).toBe('/away')
 })
+
+it('preserves an existing study filter and lets the learner enable individual grammar types', async () => {
+  const storage = createMemoryStorage(createFsrsScheduler())
+  await storage.writeSettings({ preferences: {
+    activeLanguages: ['fr'], enabledCardTypes: ['recognition'], theme: 'light', strictness: 'strict',
+  } })
+  const { root } = await mount(storage)
+  const types = [...root.querySelectorAll<HTMLInputElement>('[name=type]')]
+  expect(types.map(input => input.value)).toEqual(['recognition', 'production', 'article', 'plural', 'declension', 'agreement', 'conjugation'])
+  expect(types.filter(input => input.checked).map(input => input.value)).toEqual(['recognition'])
+  types.find(input => input.value === 'conjugation')!.click()
+  await nextTick()
+  root.querySelector('button')!.click()
+  await vi.waitFor(() => expect(root.textContent).toContain('Settings saved.'))
+  expect(await storage.readSettings()).toMatchObject({ preferences: { enabledCardTypes: ['recognition', 'conjugation'] } })
+})

@@ -600,3 +600,28 @@ it('keeps the answer and queued sibling usable after moving to a deck created du
   await vi.waitFor(() => expect(view.container.textContent).toContain('You reviewed 1 of 2 cards.'))
   expect((await view.storage.readEvents()).filter(event => event.type === 'cardReviewed')).toHaveLength(1)
 })
+
+it('reveals every generated alternative and grades only the requested grammar card', async () => {
+  const view = setup()
+  const lexemeId = 'fr:travail:noun:m'
+  const [note, card] = makeNoteEvents({ note: { targetText: 'travail', meaning: 'work' } })
+  await view.storage.appendEvents([
+    makeDeckEvent(), note, card,
+    { type: 'noteLinked', id: '3', noteId: 'n', timestamp: note.timestamp, schemaVersion: 1, lexemeId, side: 'target', via: 'import' },
+    { type: 'cardAdded', id: '4', schemaVersion: 2, timestamp: note.timestamp, reportedAt: note.timestamp, parentIds: [],
+      card: { id: 'plural', schemaVersion: 2, noteId: 'n', type: 'plural',
+        form: { lexemeId, features: 'pl', prompt: 'travail · pluriel', answers: ['travaux', 'travails'] } } },
+  ])
+  await view.storage.writeSettings({ preferences: {
+    activeLanguages: ['fr'], enabledCardTypes: ['plural'], theme: 'light', strictness: 'strict',
+  } })
+  const button = await revealFirstCard(view)
+  expect(view.container.querySelector('.face-label')?.textContent?.trim()).toBe('French · Plural')
+  expect(view.container.querySelector('.prompt')?.textContent?.trim()).toBe('travail · pluriel')
+  expect(view.container.querySelector('.answer')?.textContent?.trim()).toBe('travaux, travails')
+  expect(document.activeElement).toBe(view.container.querySelector('.answer'))
+  button('Good').click()
+  await vi.waitFor(() => expect(view.container.querySelector('.summary')).not.toBeNull())
+  expect((await view.storage.readEvents()).filter(event => event.type === 'cardReviewed'))
+    .toMatchObject([{ review: { cardId: 'plural', grade: 'good' } }])
+})

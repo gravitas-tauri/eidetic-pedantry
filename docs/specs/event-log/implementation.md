@@ -1,0 +1,141 @@
+# Event log
+
+Status: current. [Behaviour](behaviour.md).
+
+## Where the records live
+
+[Local storage](../local-storage/implementation.md) appends immutable [**events**](../../glossary.md#event) to the IndexedDB `events` store in a transaction. The storage key records append order on this device. The **event** ID identifies the action across devices.
+
+The core validates and replays the history. Screens read the resulting [**derived state**](../../glossary.md#derived-state). The [JSON **backup**](../file-formats/implementation.md#json-backup) carries the same **events** alongside separate settings, settings history and [**saved lexemes**](../../glossary.md#saved-lexeme).
+
+## Event catalogue
+
+Each row lists **all fields specific to that action**. They sit alongside the [common fields](#common-fields) in the same object. The nested records below have their own [**schema versions**](../../glossary.md#schema-version).
+
+### Decks and notes (R1)
+
+| Type | Payload | Replay |
+| --- | --- | --- |
+| `deckChanged` | `deck` | Create or replace the [**deck**](../../glossary.md#deck). Its language pair is fixed once it has held a [**note**](../../glossary.md#note). |
+| `deckDeleted` | `deckId` | Retire an existing empty **deck**. Reject Default and any reuse of a retired ID. |
+| `noteAdded` | `note` | Create a **note** in an existing **deck**. Reject an ID already in use. |
+| `noteEdited` | `note` | Replace an existing **note**. A move requires the same languages in the same direction. |
+| `noteDeleted` | `noteId` | Remove the existing **note**, its current link and its [**cards**](../../glossary.md#card). Keep past **events**. |
+
+A **deck** record (schema 2) contains `id`, `schemaVersion`, `name`, `targetLanguageCode` and `baseLanguageCode`. The two codes must differ. Optional `cardTypes` lists one or both of `recognition` and `production` without duplicates. Omission means recognition only.
+
+A **note** record (schema 2) contains `id`, `schemaVersion`, `deckId`, nonblank `targetText` and `meaning`, and a string array `tags`. Optional fields are `context`, `source` and `grammar`.
+
+Only explicit choices go into `grammar`, for example `{"pos":"noun","gender":"mf","number":"pl"}`. Validate them against the [**language pack**](../../glossary.md#language-pack). Read inherited values from the [linked word](../linking-notes-to-lexemes/implementation.md).
+
+### Lexeme links (R1)
+
+The **note** must exist. Its latest decision in replay order determines the current link.
+
+| Type | Payload | Replay |
+| --- | --- | --- |
+| `noteLinked` | `noteId`, `lexemeId`, `side`, `via` | Link a [**lexeme**](../../glossary.md#lexeme) in the [**target language**](../../glossary.md#target-language). Require `side` equal to `target` and `via` equal to `person` or `import`. |
+| `noteUnlinked` | `noteId` | Record removal of the link. |
+| `noteLinkDeclined` | `noteId` | Record a declined suggestion. |
+
+### Cards and generated questions (R2)
+
+| Type | Payload | Replay |
+| --- | --- | --- |
+| `cardAdded` | `card` | Require an existing **note** and an unused **card** ID. Initialise the schedule at the **event** timestamp. |
+| `formChoiceChanged` | `cardId`, `requested` | Set a boolean on an existing generated **card**. Requires **event** version 2. |
+
+A **card** record (schema 2) contains `id`, `schemaVersion`, `noteId`, `type` and optionally `form`. The **deck** follows the **note**. Omit `deckId` and `requested`.
+
+- Without `form`, ordinary types are `recognition` and `production`. Readers also accept reserved types `cloze`, `gender`, `conjugation`, `declension` and `listening`.
+- With `form`, use `article`, `plural`, `conjugation`, `declension` or `agreement`. Store the target-language `lexemeId`, nonblank strings `features` and `prompt`, and an ordered array `answers` with at least one answer. Answers must be distinct and nonblank.
+
+Reject a second generated question with the same `noteId`, `type`, `form.lexemeId` and `form.features`, even under a different ID. Each starts with `requested` true. Later choices preserve the original question and schedule. [Study eligibility](../choosing-inflected-forms/implementation.md) also depends on the current link.
+
+### Reviews and undo (R2)
+
+| Type | Payload | Replay |
+| --- | --- | --- |
+| `cardReviewed` | `review` | Require an existing **card**. Apply the [**grade**](../../glossary.md#grade) unless undone. |
+| `reviewUndone` | `reviewEventId` | Exclude the referenced `cardReviewed` **event** from scheduling. |
+
+A [**review**](../../glossary.md#review) record (schema 1) contains `id`, `schemaVersion`, `cardId`, `timestamp` and `grade` (`again`, `hard`, `good` or `easy`). Optional `elapsedTimeMs` is a finite, nonnegative duration in milliseconds.
+
+In this example the undo targets `e7`, the **event** ID. The nested **review** has its own ID, `r3`.
+
+```json
+[
+  {
+    "id": "e7",
+    "schemaVersion": 2,
+    "type": "cardReviewed",
+    "timestamp": "2026-12-23T09:00:00.001Z",
+    "parentIds": [],
+    "review": {
+      "id": "r3",
+      "schemaVersion": 1,
+      "cardId": "c1",
+      "timestamp": "2026-12-23T09:00:00.000Z",
+      "grade": "good"
+    }
+  },
+  {
+    "id": "e8",
+    "schemaVersion": 2,
+    "type": "reviewUndone",
+    "timestamp": "2026-12-23T09:00:05.000Z",
+    "reportedAt": "2026-12-23T09:00:05.000Z",
+    "parentIds": [],
+    "reviewEventId": "e7"
+  }
+]
+```
+
+## Common fields
+
+| Key | Meaning |
+| --- | --- |
+| `id` | Nonempty string unique to the action. |
+| `type` | One of the names in the catalogue. |
+| `schemaVersion` | **Event** version 1 or 2, independent of the file and nested record versions. |
+| `timestamp` | [**Ordering time**](../../glossary.md#ordering-time) in UTC with millisecond precision. |
+| `parentIds` | Version 2 only. Required array of [**parent**](../../glossary.md#parent) **event** IDs. |
+| `reportedAt` | Version 2 only. Required UTC device time except on `cardReviewed`, which uses only `review.timestamp`. |
+
+### Time and ancestry (R1, R3)
+
+In version 1, ancestry is unknown. Only **reviews** have a known [**reported time**](../../glossary.md#reported-time) and it must equal the **event** timestamp. Preserve these records without inferring missing values.
+
+In version 2, **reported time** cannot exceed **ordering time**. If the device clock lags, advance **ordering time** past dependencies while preserving the original reading. An atomic capture can share one timestamp across actions whose IDs sort in dependency order.
+
+Each **parent** must be distinct and strictly earlier in the same history. A **note**, its [**lexeme link**](../../glossary.md#lexeme-link) and its **deck** each have separate histories. Ordinary edits cite the visible version under the write lock.
+
+| Version 2 actions | Allowed **parents** |
+| --- | --- |
+| `noteEdited`, `noteDeleted`, `deckDeleted` | At least one. |
+| `deckChanged`, `noteLinked`, `noteUnlinked`, `noteLinkDeclined` | Empty for a root, otherwise earlier changes in that history. |
+| All other actions | Empty array. |
+
+A reference can still be required when the array is empty. For example, a version 2 undo must have a strictly later timestamp than its target. Version 1 requires the target to exist anywhere in the log.
+
+## Replay and restore
+
+1. Combine histories by **event** ID. Collapse identical copies, ignoring object key order but preserving array order. Reject conflicting copies.
+2. Sort by **ordering time**, then **event** ID. Validate ancestry and collect undo targets before applying changes.
+3. Apply the catalogue rules in order. Validate references even for undone **reviews**.
+4. Apply active **reviews** by **reported time**, breaking ties by **event** ID. The [**scheduler**](../scheduling/implementation.md) rebuilds [**scheduling state**](../../glossary.md#scheduling-state). Reject stored `schedulingState`, `stateBefore` and `stateAfter` in [**backups**](../../glossary.md#backup).
+
+[**Restore**](../restore-backup/implementation.md) checks the combined history before committing. Invalid references, incompatible schedules or conflicting generated questions prevent the write.
+
+Full replay reads the entire history. Sorting takes O(n log n) time and the working sets grow with the number of **events**. Deletion and undo do not shrink the log.
+
+## Verification and evolution
+
+When changing an action, update this catalogue, its behaviour and the affected feature spec. Check [file compatibility](../file-formats/implementation.md#compatibility-and-replay) before writing new fields. Older readers reject unknown keys and types.
+
+| Rules | Tests | Check |
+| --- | --- | --- |
+| R1 | `events.test.ts`, `deck-restore.test.ts` | Creation, replacement, deletion and invalid references. |
+| R2 | `form-cards.test.ts`, `events.test.ts` | Question identity, selection, independent schedules and undo. |
+| R3 | `log.test.ts`, `schema-evolution.test.ts` | Duplicate IDs, mixed versions, ordering and invalid ancestry. |
+| R1–R3 | `json-backup.test.ts`, `restore.test.ts`, `restore-storage.test.ts` | Round trips, combined replay and failure without partial writes. |

@@ -62,6 +62,7 @@ const kinds: Record<Event['type'], string> = {
   noteLinkDeclined: 'link declined',
   noteDeleted: 'note deleted',
   cardAdded: 'card added',
+  formChoiceChanged: 'generated card choice',
   cardReviewed: 'review',
   reviewUndone: 'review undone',
   deckChanged: 'deck changed',
@@ -74,7 +75,7 @@ function reasonText(reason: ReplayReason, detail?: ReplayError['detail']): strin
     case 'noteExists': return 'adds a note that already exists'
     case 'editMissingNote': return 'edits a note that does not exist'
     case 'deleteMissingNote': return 'deletes a note that does not exist'
-    case 'invalidCardAddition': return 'adds a card that already exists or whose note does not exist'
+    case 'invalidCardAddition': return 'adds a duplicate or invalid card or refers to a missing note'
     case 'reviewMissingCard': return 'reviews a card that does not exist'
     case 'reviewTimeMismatch': return 'has a review time that differs from the event time'
     case 'reviewRejected': return 'is a review the scheduler cannot apply'

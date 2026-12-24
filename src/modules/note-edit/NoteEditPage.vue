@@ -306,6 +306,9 @@ watch(() => props.sessionNoteId ?? route.params.noteId, () => {
             {{ choice.type === 'recognition' ? 'Recognition' : 'Production' }}
           </label>
         </fieldset>
+        <p class="muted">
+          Editing keeps your cards and review history. Add a new note for a different word.
+        </p>
         <GrammarFields
           v-if="pack"
           v-model="draft.grammar"
@@ -320,6 +323,7 @@ watch(() => props.sessionNoteId ?? route.params.noteId, () => {
           :service="services.linking"
           @linked-word="linkedWord = $event"
           @saving="linking = $event"
+          @generated="cardCount += $event"
         />
         <div class="form-actions">
           <button

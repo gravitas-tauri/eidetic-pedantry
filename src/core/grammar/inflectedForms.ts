@@ -1,8 +1,10 @@
 import type { LinkEvent } from '../events'
 import type { SavedLexeme } from '../ports/LexiconStore'
 
+export const formTypes = ['article', 'plural', 'declension', 'agreement', 'conjugation'] as const
+
 export interface InflectedFormSelection {
-  kind: 'article' | 'plural' | 'declension' | 'agreement' | 'conjugation'
+  kind: typeof formTypes[number]
   /** Pack feature key, e.g. ind.pres.1.pl or reflexive.ind.pres.1.pl. */
   features: string
 }
@@ -49,14 +51,14 @@ export function compound(values: readonly string[] | undefined, features: string
   return question('conjugation', features, label, participles.map(value => auxiliary + ' ' + value), subject)
 }
 
-function key({ kind, features }: InflectedFormSelection) {
+export function formKey({ kind, features }: InflectedFormSelection) {
   return kind + ':' + features
 }
 
 export function selectInflectedForms(results: InflectedFormResult[], selections?: readonly InflectedFormSelection[]): InflectedFormResult[] {
   if (!selections) return results
-  const pending = new Map(selections.map(selection => [key(selection), selection]))
-  const selected = results.filter(form => pending.delete(key(form)))
+  const pending = new Map(selections.map(selection => [formKey(selection), selection]))
+  const selected = results.filter(form => pending.delete(formKey(form)))
   for (const { kind, features } of pending.values()) selected.push({ kind, features, status: 'unsupported' })
   return selected
 }

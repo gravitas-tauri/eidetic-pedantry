@@ -31,7 +31,7 @@ Viewing works offline using the saved copy. It makes no lookup and writes no not
 
 ## Decisions
 
-The table shows the selections supported by the generator, not a complete dictionary paradigm. Other forms and creating drill cards are separate work.
+The table shows the selections supported by the generator, not a complete dictionary paradigm. Saving requires [explicit selection and confirmation](../choosing-inflected-forms/behaviour.md).
 
 ## Acceptance examples
 

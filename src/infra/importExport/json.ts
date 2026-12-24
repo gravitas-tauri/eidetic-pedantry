@@ -4,6 +4,7 @@ import { validGrammar, validLexemeId, validLexiconVersion } from '../../core/lex
 import type { Event } from '../../core/events'
 import { BackupFormatError } from '../../core/restore'
 import type { Settings, SettingsHistory } from '../../core/storage'
+import { validFormCard } from '../../core/model/formCard'
 import { validDefaultCardTypes } from '../../core/model'
 
 export type JsonBackup = {
@@ -75,7 +76,7 @@ function record(value: unknown, path: string, kind: 'note' | 'card' | 'deck' | '
     deck: ['name', 'targetLanguageCode', 'baseLanguageCode'],
     review: ['cardId', 'timestamp', 'grade'],
   }[kind]
-  fields(value, path, [...common, ...required], kind === 'note' ? ['context', 'source', 'grammar'] : kind === 'review' ? ['elapsedTimeMs'] : kind === 'deck' ? ['cardTypes'] : [])
+  fields(value, path, [...common, ...required], kind === 'note' ? ['context', 'source', 'grammar'] : kind === 'review' ? ['elapsedTimeMs'] : kind === 'deck' ? ['cardTypes'] : kind === 'card' ? ['form'] : [])
   text(value.id, `${path}.id`, true)
   if (value.schemaVersion !== (kind === 'review' ? 1 : 2)) fail(`${path}.schemaVersion`)
   if (kind === 'note') {
@@ -86,7 +87,7 @@ function record(value: unknown, path: string, kind: 'note' | 'card' | 'deck' | '
     value.tags.forEach((tag, i) => text(tag, `${path}.tags[${i}]`))
   } else if (kind === 'card') {
     text(value.noteId, `${path}.noteId`, true)
-    if (!['recognition', 'production', 'cloze', 'gender', 'conjugation', 'declension', 'listening'].includes(value.type as string)) fail(`${path}.type`)
+    if (!validFormCard(value)) fail(`${path}.${'form' in value ? 'form' : 'type'}`)
   } else if (kind === 'deck') {
     text(value.name, `${path}.name`)
     text(value.targetLanguageCode, `${path}.targetLanguageCode`)
@@ -138,10 +139,14 @@ function validate(value: unknown): asserts value is JsonBackup {
   value.events.forEach((event: unknown, i: number) => {
     const path = `$.events[${i}]`
     object(event, path)
-    const payloads: Record<string, string> = { noteAdded: 'note', noteEdited: 'note', noteDeleted: 'noteId', noteLinked: 'noteId', noteUnlinked: 'noteId', noteLinkDeclined: 'noteId', cardAdded: 'card', cardReviewed: 'review', reviewUndone: 'reviewEventId', deckChanged: 'deck', deckDeleted: 'deckId' }
+    const payloads: Record<string, string> = { noteAdded: 'note', noteEdited: 'note', noteDeleted: 'noteId', noteLinked: 'noteId', noteUnlinked: 'noteId', noteLinkDeclined: 'noteId', cardAdded: 'card', formChoiceChanged: 'cardId', cardReviewed: 'review', reviewUndone: 'reviewEventId', deckChanged: 'deck', deckDeleted: 'deckId' }
     const payload = typeof event.type === 'string' && Object.prototype.hasOwnProperty.call(payloads, event.type) ? payloads[event.type] : undefined
     if (!payload) fail(`${path}.type`)
     const extra = event.type === 'noteLinked' ? ['lexemeId', 'side', 'via'] : []
+    if (event.type === 'formChoiceChanged') {
+      if (event.schemaVersion !== 2 || typeof event.requested !== 'boolean') fail(`${path}.requested`)
+      extra.push('requested')
+    }
     if (mixed && event.schemaVersion === 2) {
       extra.push('parentIds')
       if (!Array.isArray(event.parentIds)) fail(`${path}.parentIds`)
@@ -159,7 +164,7 @@ function validate(value: unknown): asserts value is JsonBackup {
     }
     text(event.id, `${path}.id`, true)
     timestamp(event.timestamp, `${path}.timestamp`)
-    if (payload === 'deckId' || payload === 'noteId' || payload === 'reviewEventId') text(event[payload], `${path}.${payload}`, true)
+    if (payload === 'cardId' || payload === 'deckId' || payload === 'noteId' || payload === 'reviewEventId') text(event[payload], `${path}.${payload}`, true)
     else record(event[payload], `${path}.${payload}`, payload as 'note' | 'card' | 'deck' | 'review')
   })
 }
