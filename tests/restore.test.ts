@@ -56,6 +56,20 @@ describe('planRestore', () => {
     expect(result.notesAfter).toBe(1)
   })
 
+  it('keeps a device with legacy ID reuse readable and locates the conflict during restore', () => {
+    const local = backupEvents(1)
+    const later = noteWithCard('later', 5)
+    const addition = later[1]!
+    if (addition.type !== 'cardAdded') throw new Error('Expected card addition')
+    addition.card.id = 'b0-card'
+    local.push({ id: 'del', schemaVersion: 1, timestamp: at(4), type: 'noteDeleted', noteId: 'b0' }, ...later)
+
+    expect(reduceEvents(local, scheduler).cards).toMatchObject([{ noteId: 'later' }])
+    expect(problem(local, backupEvents(1, 'other'))).toMatchObject({
+      kind: 'combined', reason: 'reusedCardId', device: { event: { id: 'later-b' } },
+    })
+  })
+
   it('offers settings alone when every event is present', () => {
     const backup = backupEvents(1)
     const result = plan(backup, backup, { theme: 'dark' }, { theme: 'light', goal: 1 })
