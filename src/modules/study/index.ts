@@ -83,7 +83,7 @@ export async function loadStudySnapshot(services: StudyServices): Promise<StudyS
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(now) || !Number.isFinite(Date.parse(now)) || new Date(now).toISOString() !== now) throw new Error('Invalid current timestamp')
   const reviewed = new Set(state.reviews.map(review => review.cardId))
   const settings = await services.storage.readSettings()
-  const matchingCards = studyCards(state.cards, state.notes, state.decks, settings.preferences).map(card => ({ card, isNew: !reviewed.has(card.id) }))
+  const matchingCards = studyCards(state.cards, state.notes, state.decks, settings.preferences, state.links).map(card => ({ card, isNew: !reviewed.has(card.id) }))
   const suspended = state.cards.filter(card => settings[`cardVisibility:${card.id}`] === 'suspended')
   const cards = matchingCards.filter(({ card }) => {
     const value = settings[`cardVisibility:${card.id}`]

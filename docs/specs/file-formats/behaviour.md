@@ -1,10 +1,10 @@
 # Choosing a data file
 
-Status: current. [#124](https://github.com/gravitas-tauri/eidetic-pedantry/issues/124). [#19](https://github.com/gravitas-tauri/eidetic-pedantry/issues/19) · [Implementation](implementation.md)
+Status: current. [Implementation](implementation.md).
 
 ## Purpose
 
-A learner chooses a file to recover history or add notes. Checking its format alone never changes local data.
+A learner chooses a file to recover history or add [**notes**](../../glossary.md#note). Checking its format alone never changes local data.
 
 ## Where it fits
 
@@ -18,36 +18,36 @@ flowchart TD
 
 ## Journey J1. Recover a library
 
-**Start.** A learner has a [backup](../backup-data/behaviour.md) containing 12 notes and 30 reviews.
+**Start.** A learner has a [**backup**](../backup-data/behaviour.md) containing 12 **notes** and 30 [**reviews**](../../glossary.md#review).
 
-1. **Person** selects the JSON file in Restore.
-2. **App** checks the version, events, settings and any separate settings history. Both original and mixed histories can be recovered. An unsupported version stops the operation before any write.
+1. **Person** selects the JSON file in [**Restore**](../../glossary.md#restore).
+2. **App** checks the version, [**events**](../../glossary.md#event), settings and any separate settings history. Both original and mixed histories can be recovered. An unsupported version stops the operation before any write.
 
-**End.** [Restore](../restore-backup/behaviour.md) checks whether the history can be replayed and merged. E1 leaves at J1.2.
+**End.** [**Restore**](../restore-backup/behaviour.md) checks whether the history can be replayed and merged. E1 leaves at J1.2.
 
 ## Journey J2. Bring in notes
 
-**Start.** A learner has an app-format CSV file with 12 notes.
+**Start.** A learner has an app-format CSV file with 12 **notes**.
 
-1. **Person** selects the file for note import.
+1. **Person** selects the file for **note** import.
 2. **App** checks the header, row structure and encoded fields.
 
-**End.** [Note import](../note-importing/behaviour.md) checks the notes and duplicates before saving. E2 leaves at J2.2.
+**End.** [**Note** import](../note-importing/behaviour.md) checks the **notes** and duplicates before saving. E2 leaves at J2.2.
 
 ## Exception paths
 
-- **E1.** At J1.2 the backup is malformed or unsupported. App explains the format problem. Person can choose another file at J1.1. Nothing is written.
+- **E1.** At J1.2 the [**backup**](../../glossary.md#backup) is malformed or unsupported. App explains the format problem. Person can choose another file at J1.1. Nothing is written.
 - **E2.** At J2.2 an app-format row has broken quoting or an invalid encoded field. App identifies the row and stops the file. Person can retry at J2.1. Nothing is written.
 
 ## Reference
 
-JSON backups include events and settings. CSV and TSV note files carry content and language pairs. They omit cards, schedules and review history. The simple spreadsheet layout has its own [import rules](../note-importing/behaviour.md).
+JSON **backups** include the [**event log**](../event-log/behaviour.md) and settings. They can also contain [**saved lexemes**](../../glossary.md#saved-lexeme). CSV and TSV [**note files**](../../glossary.md#note-file) carry content and language pairs. They omit [**cards**](../../glossary.md#card), schedules and **review** history. The simple spreadsheet layout has its own [import rules](../note-importing/behaviour.md).
 
 ## Acceptance scenarios
 
 | Path | Expected |
 | --- | --- |
-| J1 | All 30 reviews reach restore checks before any write. |
-| J2 | All 12 rows reach import checks without restoring reviews. |
-| E1 | An unsupported backup version stops restore. |
+| J1 | All 30 **reviews** reach **restore** checks before any write. |
+| J2 | All 12 rows reach import checks without restoring **reviews**. |
+| E1 | An unsupported **backup** version stops **restore**. |
 | E2 | A malformed app row stops the entire file. |

@@ -1,6 +1,6 @@
 # Study sessions: functional specification
 
-Status: planned. Issues: [#51](https://github.com/gravitas-tauri/eidetic-pedantry/issues/51), [#117](https://github.com/gravitas-tauri/eidetic-pedantry/issues/117), [#77](https://github.com/gravitas-tauri/eidetic-pedantry/issues/77), [#49](https://github.com/gravitas-tauri/eidetic-pedantry/issues/49), [#46](https://github.com/gravitas-tauri/eidetic-pedantry/issues/46), [#47](https://github.com/gravitas-tauri/eidetic-pedantry/issues/47). Design: [implementation](implementation.md).
+Status: planned. [Implementation](implementation.md).
 
 ## Purpose
 
@@ -165,7 +165,7 @@ flowchart TD
 
 ## Reference
 
-Counts, next due time and session selection use only cards matching [Settings](../changing-settings/behaviour.md). Study excludes suspended and buried cards. With no cards matching the language and card type filters, Study explains how to adjust Settings.
+Counts, next due time and session selection use only cards matching [Settings](../changing-settings/behaviour.md). Study excludes suspended and buried cards. [Generated questions](../choosing-inflected-forms/behaviour.md#r4--study) show the target language and card type. With no cards matching the language and card type filters, Study explains how to adjust Settings.
 
 | Rule | Behaviour |
 | --- | --- |
@@ -181,7 +181,7 @@ Counts, next due time and session selection use only cards matching [Settings](.
 
 ## Decisions
 
-The session size keeps a sitting manageable, while the minimum new-card selection prevents a due backlog from crowding out learning. There is no daily new-card cap. A fixed queue avoids repeating an Again card and changing the session size midway. Risk-based selection and drills remain outside this issue. The local recovery log is not included in backups; general settings history and conflict-aware backup merging are separate work in [#91](https://github.com/gravitas-tauri/eidetic-pedantry/issues/91).
+The session size keeps a sitting manageable, while the minimum new-card selection prevents a due backlog from crowding out learning. There is no daily new-card cap. A fixed queue avoids repeating an Again card and changing the session size midway. Risk-based selection and drills are separate tasks. The local recovery log is not included in backups; see [restore](../restore-backup/behaviour.md) for settings history and conflict handling.
 
 ## Acceptance scenarios
 

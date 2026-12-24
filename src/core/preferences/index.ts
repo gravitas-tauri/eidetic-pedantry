@@ -1,7 +1,9 @@
+import { formTypes } from '../grammar'
+import type { LinkEvent } from '../events'
 import { languages, type Card, type Deck, type Note } from '../model'
 
 export const defaultSession = { size: 10, minimumNew: 5 }
-export const playableTypes = ['recognition', 'production'] as const
+export const playableTypes = ['recognition', 'production', ...formTypes] as const
 export type Preferences = {
   activeLanguages: string[]
   enabledCardTypes: string[]
@@ -32,9 +34,14 @@ export function validPreferences(value: unknown): value is Preferences {
     && (p.theme === 'light' || p.theme === 'dark')
 }
 
-export function studyCards(cards: readonly Card[], notes: readonly Note[], decks: readonly Deck[], value: unknown) {
+export function studyCards(cards: readonly Card[], notes: readonly Note[], decks: readonly Deck[], value: unknown, links: ReadonlyMap<string, LinkEvent>) {
   const preferences = validPreferences(value) ? value : defaultPreferences()
   const activeDecks = new Set(decks.filter(deck => preferences.activeLanguages.includes(deck.targetLanguageCode)).map(deck => deck.id))
   const activeNotes = new Set(notes.filter(note => activeDecks.has(note.deckId)).map(note => note.id))
-  return cards.filter(card => activeNotes.has(card.noteId) && preferences.enabledCardTypes.includes(card.type))
+  return cards.filter(card => {
+    if (!activeNotes.has(card.noteId) || !preferences.enabledCardTypes.includes(card.type)) return false
+    if (!card.form) return card.type === 'recognition' || card.type === 'production'
+    const link = links.get(card.noteId)
+    return card.requested && link?.type === 'noteLinked' && link.lexemeId === card.form.lexemeId
+  })
 }

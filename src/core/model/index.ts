@@ -1,4 +1,4 @@
-import type { NoteGrammar } from '../grammar'
+import type { NoteGrammar, InflectedFormSelection } from '../grammar'
 
 export function deckNameKey(name: string): string {
   return name.trim().toLowerCase()
@@ -26,7 +26,7 @@ export interface Note {
   tags: string[]
 }
 
-export type CardType = 'recognition' | 'production' | 'cloze' | 'gender' | 'conjugation' | 'declension' | 'listening'
+export type CardType = 'recognition' | 'production' | 'cloze' | 'gender' | InflectedFormSelection['kind'] | 'listening'
 
 export type DefaultCardType = 'recognition' | 'production'
 
@@ -35,7 +35,15 @@ export function validDefaultCardTypes(value: unknown): value is DefaultCardType[
     value.every(type => type === 'recognition' || type === 'production') && new Set(value).size === value.length
 }
 
+export interface FormQuestion {
+  lexemeId: string
+  features: string
+  prompt: string
+  answers: string[]
+}
+
 export interface CardRecord {
+  form?: FormQuestion
   id: string
   schemaVersion: number
   noteId: string
@@ -43,6 +51,8 @@ export interface CardRecord {
 }
 
 export interface Card extends CardRecord {
+  /** Replayed note-level choice, independent of temporary visibility. */
+  requested?: boolean
   schedulingState: SchedulingState
 }
 
@@ -94,10 +104,18 @@ export function samePair(a: LanguagePair, b: LanguagePair): boolean {
   return a.targetLanguageCode === b.targetLanguageCode && a.baseLanguageCode === b.baseLanguageCode
 }
 
+export function cardTypeName(type: CardType) {
+  return type.charAt(0).toUpperCase() + type.slice(1)
+}
+
 export function cardSides(card: CardRecord, note?: Note, deck?: Deck) {
   if (!note || !deck || card.noteId !== note.id || note.deckId !== deck.id || !validPair(deck)) return null
   const target = { text: note.targetText, code: deck.targetLanguageCode }
   const base = { text: note.meaning, code: deck.baseLanguageCode }
+  if (card.form) return {
+    prompt: { text: card.form.prompt, code: target.code },
+    answer: { text: card.form.answers.join(', '), code: target.code },
+  }
   if (card.type === 'recognition') return { prompt: target, answer: base }
   if (card.type === 'production') return { prompt: base, answer: target }
   return null

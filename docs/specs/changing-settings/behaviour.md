@@ -1,6 +1,6 @@
 # Changing settings
 
-Status: current. Issue [#60](https://github.com/gravitas-tauri/eidetic-pedantry/issues/60). [Implementation](implementation.md).
+Status: current. [Implementation](implementation.md).
 
 ## Purpose
 
@@ -111,7 +111,7 @@ flowchart TD
 | Choice | Values and defaults |
 | --- | --- |
 | Active languages | All supported target languages by default. Base language is unrestricted. |
-| Enabled card types | Recognition and Production, both enabled by default. |
+| Enabled card types | Recognition, Production, Article, Plural, Conjugation, Declension and Agreement are enabled by default. Existing saved filters retain their selections. |
 | Typed-answer strictness | Forgiving (default) or Strict. Saved for future typed answers. Self-grading is unaffected. |
 | Theme | Light (default) or Dark, previewed immediately and persisted on Save settings. Other windows and restored themes take effect on reload. |
 

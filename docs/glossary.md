@@ -39,11 +39,11 @@ Hide a card's siblings, or a card itself, for the rest of the session or day, so
 
 ### Card
 
-One thing to test, created from a note. A card references its note and has a card type. The front and back shown in review are worked out from the note and the card type, not stored with the card. Replay derives its scheduling state. One note can have several cards.
+One thing to test, created from a note. A card references its note and has a card type. Recognition and production derive their sides from the note. Generated grammar questions retain their prompt and accepted answers. Replay derives its scheduling state. One note can have several cards.
 
 ### Card type
 
-The kind of question a card asks. Recognition (target language to base language), Production (base language to target language), Cloze (blank in a sentence), Gender/article, Conjugation, Declension, Listening.
+The kind of question a card asks. Recognition (target language to base language), Production (base language to target language), Cloze (blank in a sentence), Article, Plural, Conjugation, Declension, Agreement, Listening.
 
 ### Catch-up mode
 

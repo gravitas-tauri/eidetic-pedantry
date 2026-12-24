@@ -42,6 +42,7 @@ export function sameGrammar(a?: NoteGrammar, b?: NoteGrammar): boolean {
     Object.entries(a ?? {}).every(([key, value]) => b?.[key as keyof NoteGrammar] === value)
 }
 
+export { formTypes, formKey } from './inflectedForms'
 export type { InflectedFormRequest, InflectedFormResult, InflectedFormSelection } from './inflectedForms'
 
 export function generateInflectedForms({ language, lexemeId, link, saved, selections }: InflectedFormRequest) {

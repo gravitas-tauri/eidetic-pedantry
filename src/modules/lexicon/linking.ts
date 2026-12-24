@@ -1,7 +1,8 @@
 import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import type { LinkEvent } from '../../core/events'
 import { classOf, languagePack, matchesWord, type Lexeme } from '../../core/lexicon'
-import type { Note } from '../../core/model'
+import { formChoices, type FormChoice } from '../../core/model/formCard'
+import type { Card, Note } from '../../core/model'
 import type { Clock } from '../../core/ports/Clock'
 import type { IdGenerator } from '../../core/ports/IdGenerator'
 import type { LexiconCheck, LexiconStore, SavedLexeme } from '../../core/ports/LexiconStore'
@@ -23,6 +24,7 @@ export interface Word {
   check?: LexiconCheck
   linked?: Lexeme
   grammarSource?: Lexeme
+  choices: FormChoice[]
   saved?: SavedLexeme
   warning?: 'missing' | 'removed' | 'mismatch'
   available: boolean
@@ -38,11 +40,18 @@ export function describe(word: Lexeme) {
 }
 
 async function readWords({ storage, store }: Linking) {
-  const [{ notes, decks, links }, checks, saved] = await Promise.all([
+  const [{ notes, decks, links, cards }, checks, saved] = await Promise.all([
     storage.readLibrary(), store.checks(), store.savedLexemes(),
   ])
   const rules = new Map(decks.map(deck => [deck.id, languagePack(deck.targetLanguageCode)]))
   const copies = new Map(saved.map(item => [item.lexeme.id, item]))
+  const byNote = new Map<string, Card[]>()
+  for (const card of cards) {
+    if (!card.form) continue
+    const group = byNote.get(card.noteId) ?? []
+    group.push(card)
+    byNote.set(card.noteId, group)
+  }
   const words: Word[] = []
   for (const note of notes) {
     const pack = rules.get(note.deckId)
@@ -53,7 +62,11 @@ async function readWords({ storage, store }: Linking) {
     const cached = checks.get(note.id)
     const check = cached && JSON.stringify(cached.cleanedText) === JSON.stringify(input) ? cached : undefined
     const copy = id && copies.get(id)
-    const word: Word = { language: pack.code, note, decision, check, available: !decision || decision.type === 'noteUnlinked' }
+    const word: Word = {
+      language: pack.code, note, decision, check,
+      available: !decision || decision.type === 'noteUnlinked',
+      choices: id ? formChoices(byNote.get(note.id) ?? [], note.id, id) : [],
+    }
     if (id) {
       if (!copy) word.warning = 'missing'
       else {

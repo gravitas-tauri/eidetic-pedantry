@@ -4,11 +4,11 @@ import { generateInflectedForms, sameGrammar } from '../../core/grammar'
 import type { Lexeme } from '../../core/lexicon'
 import { languageName, type Note } from '../../core/model'
 import { describe, stateLabel, useWords, type Linking } from './linking'
-import InflectedFormsTable from './InflectedFormsTable.vue'
+import FormCardChoices from './FormCardChoices.vue'
 import WordChoices from './WordChoices.vue'
 
 const props = defineProps<{ service: Linking, note: Pick<Note, 'id' | 'targetText' | 'grammar'>, hideControls: boolean }>()
-const emit = defineEmits<{ saving: [value: boolean], linkedWord: [word?: Lexeme] }>()
+const emit = defineEmits<{ saving: [value: boolean], generated: [count: number], linkedWord: [word?: Lexeme] }>()
 const { words, load, save, pending, failed, error } = useWords(props.service)
 const word = computed(() => words.value.find(item => item.note.id === props.note.id && item.note.targetText === props.note.targetText))
 const controlsReady = computed(() => !props.hideControls && sameGrammar(word.value?.note.grammar, props.note.grammar))
@@ -68,6 +68,11 @@ async function toggleForms() {
   } finally {
     opening.value = false
   }
+}
+
+function savingForms(value: boolean) {
+  pending.value = value
+  emit('saving', value)
 }
 
 async function decide(action: 'link' | 'unlink', id?: string) {
@@ -142,14 +147,17 @@ async function decide(action: 'link' | 'unlink', id?: string) {
           <p v-if="forms.status === 'linked-word-unavailable'">
             The linked word is unavailable.
           </p>
-          <p v-else-if="forms.status === 'unsupported' || !forms.results.length">
+          <p v-else-if="forms.status === 'unsupported' || (!forms.results.length && !word.choices.length)">
             No inflected forms are available for this word.
           </p>
-          <InflectedFormsTable
+          <FormCardChoices
             v-else-if="word.linked"
-            :language="word.language"
-            :word="word.linked"
+            :word="word"
+            :service="service"
             :results="forms.results"
+            :reload="load"
+            @saving="savingForms"
+            @generated="emit('generated', $event)"
           />
         </div>
       </template>
