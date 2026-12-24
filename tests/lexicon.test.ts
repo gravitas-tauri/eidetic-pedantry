@@ -43,6 +43,17 @@ const produire = {
 }
 
 describe('fromWiktextract', () => {
+  it('drops slash-delimited pronunciations with ordinary letters and preserves spelling order', () => {
+    const tags = ['second-person', 'indicative', 'present', 'plural']
+    expect(fromWiktextract({
+      word: 'asseoir', pos: 'verb', lang_code: 'fr', senses: [{}],
+      forms: ['assoyez', 'asseyez', '/a.swa.je/'].map(form => ({ form, tags, source: 'conjugation' })),
+    }, 'fr')).toMatchObject({
+      kind: 'kept',
+      lexeme: { forms: { 'ind.pres.2.pl': ['assoyez', 'asseyez'] } },
+    })
+  })
+
   it('keeps written conjugations with IPA metadata and skips transcriptions supplied as forms', () => {
     const forms = ['indicative', 'subjunctive'].flatMap(mood => {
       const tags = ['first-person', mood, 'present', 'singular']
