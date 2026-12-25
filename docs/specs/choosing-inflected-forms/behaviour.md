@@ -22,9 +22,13 @@ A [**note**](../../glossary.md#note), [**card type**](../../glossary.md#card-typ
 
 Reuse matching **grammar cards** for the active **lexeme link**, including those restored with historical choices. A different **lexeme** cannot inherit progress. Restoring the original link restores access to the same schedules. Apply [settings](../changing-settings/behaviour.md), suspension, burial and [scheduling](../scheduling/behaviour.md). Keep the running [**queue**](../../glossary.md#queue) fixed.
 
+## R5 — Regenerate wording
+
+Preview and each start rebuild the [**prompt**](../../glossary.md#prompt) and all accepted [**answers**](../../glossary.md#answer) together for the same question using current data. Require the same evidence as for creation. For a supported question with insufficient evidence use the wording saved at creation. Exclude unsupported questions. Regeneration leaves the **card**, schedule, suspension and **reviews** intact.
+
 ## Decisions
 
-Use the stored [**prompt**](../../glossary.md#prompt) and accepted [**answers**](../../glossary.md#answer) to preserve learned wording across dictionary refreshes. Regeneration and correction are separate work. [Restore](../restore-backup/behaviour.md) rejects conflicting identities to protect both histories.
+Keeping the original wording makes restored questions usable offline without a dictionary copy. [Restore](../restore-backup/behaviour.md) rejects conflicting identities to protect both histories.
 
 ## Acceptance examples
 
@@ -33,4 +37,5 @@ Use the stored [**prompt**](../../glossary.md#prompt) and accepted [**answers**]
 | R1 | Open *avoir* in the Library offline. | Read the forms without controls or writes. Review decks excludes all conjugations. |
 | R2 | Two windows start the same objective. | Each available form gets one **card** per **note**. Retry after an interruption creates no duplicates. |
 | R3 | *travail* has two plurals. | One **card** accepts *travaux* and *travails*. |
+| R5 | A refresh supplies a second plural for *travail*, then loses both spellings. | Preview and Study first accept both, then fall back to the original spelling on the same schedule. |
 | R3, R4 | Relink a studied **note**, then restore the original link. | The original schedule and any suspension survive. |
