@@ -942,6 +942,15 @@ async function end() {
           </p>
           <div class="face">
             <p
+              v-if="revealed && current.type === 'recognition' && !current.form"
+              ref="answer"
+              tabindex="-1"
+              class="answer"
+              :lang="sides.answer.code"
+            >
+              {{ sides.answer.text }}
+            </p>
+            <p
               v-if="!revealed || objective(current) !== 'gender'"
               class="prompt"
               :lang="sides.prompt.code"
@@ -950,6 +959,7 @@ async function end() {
             </p>
             <template v-if="revealed">
               <p
+                v-if="current.type !== 'recognition' || current.form"
                 ref="answer"
                 tabindex="-1"
                 class="answer"

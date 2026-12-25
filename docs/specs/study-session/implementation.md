@@ -10,7 +10,7 @@ For J1, share a pure plan between preview and start. Index [**existing cards**](
 
 Use the same selection for preview and the fresh start snapshot. Derive the note scope from selected grammar objectives and the active lexeme link. The saved lexeme supplies part of speech. When its copy is missing, a stored question for that link still identifies its class. Never infer a link from explicit note grammar. Restrict each grammatical question to its own objective and feature group before ordinary eligibility checks. Consult the note’s source deck language pack before interpreting agreement features as strength and case. Use selectPractice for deck review and learning objectives. Unfiltered counts and statistics read the library directly.
 
-Language packs interpret feature keys and supply safe article formatting. Derive the displayed [prompt](../../glossary.md#prompt) and [answer](../../glossary.md#answer) without rewriting stored questions. Use the same grammar conflict check as the Library and note editor before adding an article to note text. Prefer saved answers over regenerated content. Use a matching saved noun for note expressions and keep the original text when uncertain.
+Language packs interpret feature keys and supply safe article formatting. Derive the displayed [prompt](../../glossary.md#prompt) and [answer](../../glossary.md#answer) without rewriting stored questions. Render a revealed recognition answer before its prompt in DOM order while retaining focus on the answer; leave production and grammar question order unchanged. Use the same grammar conflict check as the Library and note editor before adding an article to note text. Prefer saved answers over regenerated content. Use a matching saved noun for note expressions and keep the original text when uncertain.
 
 ## Boundaries and design
 
@@ -37,4 +37,5 @@ Align scheduling documentation and user-facing help with the agreed definitions.
 - Test study integration with in-memory storage: fresh snapshots, empty results, stale or concurrent data, storage failures and no lost or duplicate review on retry.
 - Test invalid saved defaults, atomic recovery and its record, concurrent changes, and read and write failures separately from learner input validation.
 - Component-test each journey and exception, loading and retry, fixed queue and Again, summaries, accessible labels and focus. Check keyboard operation and responsive layouts at desktop and mobile widths, including offline use.
+- Check recognition and production before and after reveal, including displayed order, direction, language attributes and answer focus; grammar question order remains unchanged.
 - Existing scheduler and storage tests continue to cover replay and append-only history; verify that older backups still load and local filters migrate once when Study opens.

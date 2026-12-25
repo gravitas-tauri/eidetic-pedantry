@@ -94,6 +94,28 @@ it('focuses Reveal answer when a nonempty session starts', async () => {
   })
 })
 
+it.each(['recognition', 'production'] as const)('shows the correct %s question and focuses its answer', async type => {
+  const { storage, container } = setup()
+  await storage.appendEvents([
+    makeDeckEvent({ targetLanguageCode: 'de', baseLanguageCode: 'fr' }),
+    ...makeNoteEvents({ note: { targetText: 'der Lehrer', meaning: 'le professeur' }, card: { type } }),
+  ])
+  const { click, see } = sessionControls(container)
+  await see('What to practise')
+  click('Start session')
+  await see('Reveal answer')
+  const card = container.querySelector('.flashcard')!
+  expect(card.querySelector('.face-label')?.textContent?.trim()).toBe(type === 'recognition' ? 'German → French' : 'French → German')
+  expect(card.querySelector('.prompt')?.textContent?.trim()).toBe(type === 'recognition' ? 'der Lehrer' : 'le professeur')
+  expect(card.querySelector('.answer')).toBeNull()
+  const before = await storage.readEvents()
+  click('Reveal answer')
+  await vi.waitFor(() => expect(document.activeElement).toBe(card.querySelector('.answer')))
+  const items = [...card.querySelectorAll<HTMLParagraphElement>('.face > p')]
+  expect(items.map(item => [item.textContent?.trim(), item.lang])).toEqual([['le professeur', 'fr'], ['der Lehrer', 'de']])
+  expect(await storage.readEvents()).toEqual(before)
+})
+
 it('restores focus after explaining why settings exclude all cards without saving defaults', async () => {
   const { services, storage, container } = setup()
   await addNote(makeCaptureInput(), services)
