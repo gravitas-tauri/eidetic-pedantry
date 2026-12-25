@@ -155,3 +155,31 @@ it('keeps a studied plural when a refresh removes the spelling used to link the 
   expect((await loadStudySnapshot(services, practice)).cards.map(item => item.card)).toEqual([studied])
   expect(await storage.readEvents()).toEqual(events)
 })
+
+it('refreshes a historical plural prompt and answers together and restores both when evidence disappears', async () => {
+  const storage = await setup('historical-plural')
+  const services = { storage, scheduler, ids: { generate: () => 'plural-review' }, clock: { now: () => now } }
+  const practice = { ...defaultPractice(), objectives: ['plural'] as Objective[] }
+  const original = { lexemeId: lexeme.id, features: 'pl', prompt: 'Pluriel de travail', answers: ['travaux'] }
+  await storage.appendEvent({
+    type: 'cardAdded', id: 'plural-added', timestamp: now, reportedAt: now, schemaVersion: 2, parentIds: [],
+    card: { id: 'plural-card', schemaVersion: 2, noteId: note.id, type: 'plural', form: original },
+  })
+  await gradeCard('plural-card', 'good', services)
+  const history = await storage.readEvents()
+  const stored = (await storage.readCards()).find(card => card.id === 'plural-card')!
+
+  async function checkWording(form: typeof original) {
+    const expected = { ...stored, form }
+    const preview = previewPractice(await loadPractice(services), practice, now)
+    expect(preview.cards).toEqual([expected])
+    expect(preview.missing).toEqual([])
+    expect(await generateForStart(services, practice)).toBe(false)
+    expect((await loadStudySnapshot(services, practice)).cards).toEqual([{ card: expected, isNew: false }])
+  }
+
+  await checkWording({ ...original, prompt: 'travail · pluriel', answers: ['travaux', 'travails'] })
+  await storage.lexiconStore.saveLexeme({ ...saved, lexeme: { ...lexeme, forms: {} }, version: '2026-01-04' })
+  await checkWording(original)
+  expect(await storage.readEvents()).toEqual(history)
+})

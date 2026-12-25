@@ -21,7 +21,7 @@ export function presentQuestion(card: Pick<Card, 'type' | 'form' | 'noteId'>, no
   const conflict = grammarWarnings(pack, note.targetText, note.grammar, word).size > 0
   let detail: string | undefined
   if (form && (card.type === 'article' || card.type === 'plural' || card.type === 'declension')) {
-    // Use the stored cue and answers even if a later dictionary version changes the word.
+    // Keep the cue and answers from the same selection snapshot.
     const [lemma, ...cue] = form.prompt.replace(/^___\s*/, '').split(' · ')
     if (lemma && card.type === 'article') {
       if (gender && noun?.lemma === lemma && noun.gender) {
