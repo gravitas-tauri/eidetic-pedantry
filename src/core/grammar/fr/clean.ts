@@ -1,3 +1,4 @@
+import { lookupHints } from '../lookupHints'
 import type { CleanedText, Hints, NoteGrammar } from '../LanguagePack'
 
 const valency = new Set(['qn', 'qc', 'qn/qc', 'qc/qn'])
@@ -13,20 +14,22 @@ export function cleanFrench(targetText: string, grammar?: NoteGrammar): CleanedT
   if (grammar?.literal) return { kind: 'not-a-word' }
   const text = targetText.normalize('NFC').replace(/[’ʼ]/g, "'").trim()
   const [first = ''] = text.split(/\s+\/\s+/)
-  const hints: Hints = {}
+  const labels: NoteGrammar = {}
+  const articleHints: Hints = {}
+  let placeholder = false
 
   for (const [, annotation = ''] of text.matchAll(/\(([^)]*)\)/g)) {
     const note = annotation.toLowerCase()
-    if (/\badj\./.test(note)) hints.pos = 'adj'
-    else if (/\b(qn|qc)\b/.test(note)) hints.pos = 'verb'
+    if (/\badj\./.test(note)) labels.pos = 'adj'
+    else if (/\b(qn|qc)\b/.test(note)) placeholder = true
   }
   for (const [, annotation = ''] of first.matchAll(/\(([^)]*)\)/g)) {
     const note = annotation.toLowerCase()
-    if (/\bpl\./.test(note)) hints.plural = true
+    if (/\bpl\./.test(note)) labels.number = 'pl'
     const gender = /\bm\.\s*\/\s*f\./.test(note) ? 'mf' : /\bm\./.test(note) ? 'm' : /\bf\./.test(note) ? 'f' : undefined
-    if (gender && hints.pos !== 'adj') {
-      hints.gender = gender
-      hints.pos ??= 'noun'
+    if (gender && labels.pos !== 'adj') {
+      labels.gender = gender
+      labels.pos ??= 'noun'
     }
   }
 
@@ -38,7 +41,6 @@ export function cleanFrench(targetText: string, grammar?: NoteGrammar): CleanedT
     removedValency = true
   }
   if (removedValency) {
-    hints.pos ??= 'verb'
     while (words.length > 1 && prepositions.has(last())) words.pop()
   }
 
@@ -47,22 +49,16 @@ export function cleanFrench(targetText: string, grammar?: NoteGrammar): CleanedT
   if (article) {
     rest = rest.slice(article[0].length)
     const word = (article[1] ?? "l'").toLowerCase()
-    if (word === 'les' || word === 'des') hints.plural = true
-    if (!hints.gender && (word === 'le' || word === 'un')) hints.gender = 'm'
-    if (!hints.gender && (word === 'la' || word === 'une')) hints.gender = 'f'
-    hints.pos ??= 'noun'
+    if (word === 'les' || word === 'des') articleHints.plural = true
+    if (word === 'le' || word === 'un') articleHints.gender = 'm'
+    if (word === 'la' || word === 'une') articleHints.gender = 'f'
+    articleHints.pos = 'noun'
   }
   const reflexive = /^se\s+|^s'(?!ils?\b)/i.exec(rest)
   if (reflexive) {
     rest = rest.slice(reflexive[0].length)
-    hints.reflexive = true
-    hints.pos ??= 'verb'
   }
-
-  if (grammar?.reflexive) hints.reflexive = grammar.reflexive === 'yes'
-  if (grammar?.pos) hints.pos = grammar.pos
-  if (grammar?.gender) hints.gender = grammar.gender
-  if (grammar?.number) hints.plural = grammar.number === 'pl'
+  const hints = lookupHints({ ...labels, ...grammar }, articleHints, { placeholder: placeholder || removedValency, reflexive: !!reflexive })
 
   const lemma = (rest.split('/')[0] ?? '').trim()
   if (!lemma || /\s|\.\.\.|…/.test(lemma)) return { kind: 'not-a-word' }

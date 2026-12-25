@@ -1,3 +1,4 @@
+import { lookupHints } from '../lookupHints'
 import { mergeHints } from '../importHints'
 import type { CleanedText, Hints, NoteGrammar, TargetContent } from '../LanguagePack'
 
@@ -32,29 +33,26 @@ export function cleanGerman(text: string, explicit?: NoteGrammar): CleanedText {
   if (explicit?.literal) return { kind: 'not-a-word' }
   const content = extract(text.normalize('NFC').trim())
   const grammar = { ...content.grammar, ...explicit }
-  const hints: Hints = {}
+  const articleHints: Hints = {}
   let lemma = content.targetText
   const article = /^(der|die|das|ein|eine)\s+(.+)$/iu.exec(lemma)
   if (article) {
     lemma = article[2]!
     const determiner = article[1]!.toLowerCase()
-    hints.pos = 'noun'
+    articleHints.pos = 'noun'
     // Die can introduce a feminine singular or a plural of any gender.
-    if (determiner === 'die' && !grammar.number) hints.plural = true
+    if (determiner === 'die' && !grammar.number) articleHints.plural = true
     else if (grammar.number !== 'pl') {
-      if (determiner === 'der') hints.gender = 'm'
-      if (determiner === 'das') hints.gender = 'n'
-      if (determiner === 'eine' || determiner === 'die') hints.gender = 'f'
+      if (determiner === 'der') articleHints.gender = 'm'
+      if (determiner === 'das') articleHints.gender = 'n'
+      if (determiner === 'eine' || determiner === 'die') articleHints.gender = 'f'
     }
-  } else if (/^sich\s+/iu.test(lemma)) {
-    lemma = lemma.replace(/^sich\s+/iu, '')
-    hints.reflexive = true
-    hints.pos = 'verb'
   }
-  if (grammar.reflexive) hints.reflexive = grammar.reflexive === 'yes'
-  if (grammar.pos) hints.pos = grammar.pos
-  if (grammar.gender) hints.gender = grammar.gender
-  if (grammar.number) hints.plural = grammar.number === 'pl'
+  const reflexive = /^sich\s+/iu.test(lemma)
+  if (reflexive) {
+    lemma = lemma.replace(/^sich\s+/iu, '')
+  }
+  const hints = lookupHints(grammar, articleHints, { reflexive })
   if (!/^\p{L}[\p{L}\p{M}]*(?:[-'’]\p{L}[\p{L}\p{M}]*)*$/u.test(lemma)) return { kind: 'not-a-word' }
   return { kind: 'word', lemma, hints }
 }

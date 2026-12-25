@@ -53,11 +53,10 @@ export interface LanguagePack {
   inflectedForms(word: Lexeme): InflectedFormResult[]
   code: string
   fields: readonly GrammarField[]
-  textbookVerb?(text: string): 'single' | 'alternatives' | undefined
+  hasAlternatives(text: string): boolean
   pairedNouns?(text: string, onConflict?: (reason: string) => void): { m: string; f: string; hints?: Partial<Record<'m' | 'f', Pick<NoteGrammar, 'number'>>> } | undefined
   adjectiveAlternatives?(text: string): { lemma: string; forms: [string, string][] } | undefined
   mixedSeparability?(word: Lexeme): boolean
-  reflexiveExpression?(text: string): boolean
   extract(targetText: string, onConflict?: (reason: string) => void): TargetContent
   clean(targetText: string, grammar?: NoteGrammar): CleanedText
   plurals(lexeme: Lexeme): readonly string[]

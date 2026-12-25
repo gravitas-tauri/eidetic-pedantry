@@ -165,10 +165,24 @@ The app layout is the notes export format, described in [file formats](../file-f
 
 ### Interpreting textbook entries
 
-After selecting direction, interpret the [**target text**](../../glossary.md#target-text) and [**meaning**](../../glossary.md#meaning) before checking duplicates. Preserve valid app exports as structured data without reinterpreting their text or imposing compact column restrictions on saved fields. Conflicting explicit values across duplicates still block the file. A populated compact column belongs to the original target. Reversing language headers requires explicit exclusion with “Ignore grammar column”. Simple files support two sources of [**note grammar**](../../glossary.md#note-grammar).
+After selecting direction, interpret the [**target text**](../../glossary.md#target-text) and [**meaning**](../../glossary.md#meaning) before checking duplicates. Preserve valid app exports as structured data without reinterpreting their text or imposing compact column restrictions on saved fields. Conflicting explicit values across duplicates still block the file. A populated compact column belongs to the original target. Reversing language headers requires explicit exclusion with “Ignore grammar column”. Simple files have two explicit sources of [**note grammar**](../../glossary.md#note-grammar).
 
 - One optional `grammar` column, also called `pos` or `part of speech`. Reject multiple aliases together. Trim and ignore case around dot-separated tokens. A blank cell supplies no hints. Start with a supported [**part of speech**](../../glossary.md#part-of-speech), then independent qualifiers in either order. Examples include `noun.f`, `noun.m.pl`, `adj`, `verb`, `verb.reflexive`, `verb.separable` and `verb.separable.reflexive`. An omitted qualifier is unknown. Unknown, empty internal, unsupported or incompatible tokens block the whole file. Separate qualifier columns have no special meaning.
-- Recognised annotations in the expression, including French `(f.)`, `(m./f. pl.)`, `(adj.)`, reflexive pronouns and textbook placeholders such as `qn/qc`. Remove recognised grammatical labels from the [**prompt**](../../glossary.md#prompt) and [**answer**](../../glossary.md#answer). Preserve meaningful wording, including [**articles**](../../glossary.md#article), pronouns and complements. Combine consistent explicit hints. An ambiguous **article** cannot override explicit evidence. Contradictory explicit evidence blocks the file, including conflicting recognised labels within one suffix such as `livre (m. f.)`. A textbook placeholder in a phrase such as `faire partie de qc` still signals a verb and conflicts with `noun`. The phrase remains unlinked. Mixed prose stays intact.
+- Recognised grammatical labels in the target, such as French `(f.)`, `(m./f. pl.)`, German `(n.)`, `(Subst.)` and either language’s `(adj.)` or `(v.)`. Remove recognised labels from card wording when the expression is resolved. Keep mixed prose intact.
+
+#### Explicit and inferred grammar
+
+Both languages use the same precedence, property by property. The column and recognised labels have equal authority. Articles, reflexive pronouns (`se`, `s’`, `sich`) and French textbook complements (`qn`, `qc`, `qn/qc`, `qc/qn`, including parenthesised forms) are linguistic clues. Parentheses alone do not make a complement an explicit label. Preserve these words in the note.
+
+| Evidence | Outcome | Examples |
+| --- | --- | --- |
+| Compatible explicit values | Combine and save them. Narrow a shared gender to a compatible specific one. | `les Touaregs (m./f. pl.)` + `noun.m` gives `noun.m.pl`. `Haus (n.)` + `noun.sg` gives `noun.n.sg`. |
+| Contradictory explicit values | Block the batch, including contradictions within a label, between duplicates or on literal alternatives. | `la tour (f.)` + `noun.m`, `Haus (n.)` + `noun.f`, `livre (m. f.)`. |
+| Compatible explicit and inferred values | Supplement the explicit hints for lookup only. | `se perdre` or `sich erinnern` + `verb` suggests reflexive use. |
+| Contradictory explicit and inferred values | Keep the explicit value. Discard inconsistent clues and their dependent qualifiers. | `la tour` + `noun.m`, `der See` + `noun.f`, `former (qn)` + `noun`, `sich freuen` + `noun`. |
+| Conflicting inferences | Leave the disputed property unknown. Never resolve it by clue order. | In `le père de qn` the article and placeholder disagree about part of speech. With `noun.m` the noun choice is explicit. |
+
+Only explicit values participate in duplicate conflicts and automatic exclusion. Recompute inferred hints from the wording so exporting and reimporting cannot promote them to explicit choices. Linked lexemes remain the sole source of exercise forms. A dictionary disagreement can require confirmation but cannot invalidate the file.
 
 Apply annotations to the alternative they describe. Use these outcomes in the [**import preview**](../../glossary.md#import-preview).
 
@@ -198,7 +212,7 @@ The following examples use the [import fixtures](../../../tests/fixtures/note-im
 | French verb | `se perdre (dans qc)`, `former qn/qc` | Keep the complements. Look up `perdre` with reflexive evidence and `former` as a verb. A multiword phrase such as `faire partie de qc` keeps verb evidence without a link. |
 | French adjective | `impérial/impériale / impériaux (m. pl. adj.)` | Verify both forms against one adjective before saving `impérial`. Otherwise retain the complete literal. Do not apply the final gender and number to the whole paradigm. |
 
-A contradictory annotation or invalid column blocks the batch. Missing, ambiguous or incompatible dictionary evidence affects linking only. Preserve manual choices. Do not silently link the first word of an unresolved alternative.
+A contradiction between explicit hints or an invalid column blocks the batch. Missing, ambiguous or incompatible dictionary evidence affects linking only. Preserve manual choices. Do not silently link the first word of an unresolved alternative.
 
 ### Simple headers
 

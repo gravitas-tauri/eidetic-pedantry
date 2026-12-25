@@ -31,7 +31,7 @@ export const german: LanguagePack = {
     const forms = word.forms[key] ?? []
     return forms.some(form => /^\p{L}+$/u.test(form)) && forms.some(form => form.includes(' '))
   }),
-  reflexiveExpression: text => /^sich\s+\p{L}/iu.test(text),
+  hasAlternatives: text => text.includes('/'),
   pairedNouns,
   extract,
   clean: cleanGerman,

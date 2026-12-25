@@ -199,11 +199,12 @@ it('leaves editor hints on existing duplicates intact during a simple import', (
   expect(plan.notes.map(row => row.targetText)).toEqual(['chat'])
 })
 
-it('keeps reflexive hints for expressions with complements', () => {
+it('keeps French reflexive wording without turning it into an explicit constraint', () => {
   const file = readNoteFile('fr,de,pos\nse rendre compte,bemerken,\nse rendre compte,merken,noun')
   const plan = planImport(file.rows, [], pair)
-  expect(plan.notes[0]?.grammar).toEqual({ pos: 'verb', reflexive: 'yes' })
-  expect(plan.problems[0]?.reason).toContain('Conflicting pos')
+  expect(plan.problems).toEqual([])
+  expect(plan.notes.map(n => n.grammar)).toEqual([undefined, { pos: 'noun' }])
+  expect(plan.notes.map(n => n.targetText)).toEqual(['se rendre compte', 'se rendre compte'])
 })
 
 it('compares headwords without articles and rejects contradictory labels within alternatives', () => {
@@ -214,19 +215,22 @@ it('compares headwords without articles and rejects contradictory labels within 
   expect(planImport(file.rows.slice(0, 1), [], { targetLanguageCode: 'de', baseLanguageCode: 'fr' }, pair).notes).toHaveLength(1)
 })
 
-it('recognises German reflexive expressions with complements', () => {
+it('keeps German reflexive wording without turning it into an explicit constraint', () => {
   const file = readNoteFile('de,en,pos\nsich Mühe geben,make an effort,noun\nsich auf etwas freuen,look forward to,')
   const plan = planImport(file.rows, [], file.headerPair!)
-  expect(plan.notes[0]?.grammar).toEqual({ pos: 'verb', reflexive: 'yes' })
-  expect(plan.problems[0]?.reason).toContain('Conflicting pos')
+  expect(plan.problems).toEqual([])
+  expect(plan.notes.map(n => n.grammar)).toEqual([{ pos: 'noun' }, undefined])
+  expect(plan.notes.map(n => n.targetText)).toEqual(['sich Mühe geben', 'sich auf etwas freuen'])
 })
 
-it('checks textbook verb hints even when a phrase cannot be linked', () => {
+it('consolidates phrases using only explicit hints regardless of duplicate order', () => {
   for (const phrase of ['faire partie de qc', 'prendre soin de qn/qc']) {
     const file = readNoteFile(`fr,de,pos\n${phrase},Ausdruck,noun\n${phrase},Ausdruck,`)
-    const plan = planImport(file.rows, [], pair)
-    expect(plan.problems[0]?.reason).toContain('Conflicting pos')
-    expect(plan.notes[0]).toMatchObject({ targetText: phrase, grammar: { pos: 'verb' } })
+    for (const rows of [file.rows, [...file.rows].reverse()]) {
+      const plan = planImport(rows, [], pair)
+      expect(plan.problems).toEqual([])
+      expect(plan.notes).toMatchObject([{ targetText: phrase, grammar: { pos: 'noun' } }])
+    }
     expect(pack.clean(phrase).kind).toBe('not-a-word')
   }
 })
@@ -260,12 +264,12 @@ it('checks each literal alternative against column hints independently', () => {
   expect(plan.notes[0]?.grammar).toMatchObject({ literal: 'yes', gender: 'mf' })
 })
 
-it('validates pronouns and placeholders inside literal alternatives', () => {
+it('does not promote pronouns or placeholders inside literal alternatives', () => {
   for (const [language, expression] of [['de', 'sich freuen / sich ärgern'], ['fr', 'former qn/qc / aider qn']]) {
     const file = readNoteFile(`${language},en,pos\n${expression},example,noun\n${expression},example,`)
     const plan = planImport(file.rows, [], file.headerPair!)
-    expect(plan.problems.map(p => p.number)).toEqual([2])
-    expect(plan.notes[0]).toMatchObject({ targetText: expression, grammar: { literal: 'yes' } })
+    expect(plan.problems).toEqual([])
+    expect(plan.notes).toMatchObject([{ targetText: expression, grammar: { pos: 'noun', literal: 'yes' } }])
   }
 })
 
@@ -279,11 +283,14 @@ it('reports internal German label conflicts and preserves French singular labels
 })
 
 it('checks a shared placeholder without linking the first verb or misreading elided si', () => {
-  const file = readNoteFile("fr,de,pos\nformer/créer qn/qc,formen,noun\nformer/créer qn/qc,formen,verb\ns’il vous plaît,bitte,\ns'ils veulent,wenn sie wollen,\ns’habiller,sich anziehen,")
+  const file = readNoteFile("fr,de,pos\nformer/créer qn/qc,ausbilden,noun\nformer/créer qn/qc,formen,verb\ns’il vous plaît,bitte,\ns'ils veulent,wenn sie wollen,\ns’habiller,sich anziehen,")
   const plan = planImport(file.rows, [], pair)
-  expect(plan.problems.map(p => p.number)).toEqual([2])
-  expect(plan.notes[0]).toMatchObject({ targetText: 'former/créer qn/qc', grammar: { literal: 'yes', pos: 'verb' } })
-  expect(plan.notes.slice(1).map(n => n.grammar)).toEqual([undefined, undefined, { pos: 'verb', reflexive: 'yes' }])
+  expect(plan.problems).toEqual([])
+  expect(plan.notes.map(n => n.grammar)).toEqual([
+    { literal: 'yes', pos: 'noun' }, { literal: 'yes', pos: 'verb' }, undefined, undefined, undefined,
+  ])
+  expect(pack.clean('s’habiller')).toMatchObject({ hints: { pos: 'verb', reflexive: true } })
+  expect(pack.clean('s’il vous plaît').kind).toBe('not-a-word')
 })
 
 it('skips unmarked alternatives in app files while looking up a single textbook verb', async () => {
@@ -298,17 +305,19 @@ it('skips unmarked alternatives in app files while looking up a single textbook 
   expect(plan.notes.map(n => n.targetText)).toEqual(notes.map(n => n.targetText))
 })
 
-it('blocks verb evidence before expanding a purported noun pair', () => {
+it('gives explicit noun labels priority over a reflexive clue in a pair', () => {
   const file = readNoteFile('fr,de\nse lever (m.) / actrice (f.),der/die Schauspieler/in')
   const plan = planImport(file.rows, [], pair)
-  expect(plan.problems[0]?.reason).toContain('Conflicting pos')
-  expect(plan.notes).toHaveLength(0)
+  expect(plan.problems).toEqual([])
+  expect(plan.notes.map(n => n.grammar)).toEqual([{ pos: 'noun', gender: 'm' }, { pos: 'noun', gender: 'f' }])
 })
 
 it('checks compact and partly spaced alternatives without splitting gender labels', () => {
   for (const separator of ['/', ' /', '/ ']) {
     const file = readNoteFile(`fr,de,pos\nacteur (m.)${separator}actrice (f.),Person,noun.m\naimer${separator}s’aimer,lieben,noun.m\nles Touaregs (m./f. pl.),Tuareg,noun.mf`)
-    expect(planImport(file.rows, [], pair).problems.map(p => p.number)).toEqual([2, 3])
+    const plan = planImport(file.rows, [], pair)
+    expect(plan.problems.map(p => p.number)).toEqual([2])
+    expect(plan.notes[0]?.grammar).toEqual({ pos: 'noun', gender: 'm', literal: 'yes' })
   }
 })
 

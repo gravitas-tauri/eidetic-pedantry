@@ -41,8 +41,7 @@ export async function checkImport(
     const cleanedText = clean(row.targetText, row.grammar)
     // Older app exports can predate the literal marker.
     const expression = pack.extract(row.targetText).targetText
-    const alternatives = expression.includes('/') && pack.textbookVerb?.(expression) !== 'single'
-    if (alternatives || cleanedText.kind !== 'word') {
+    if (pack.hasAlternatives(expression) || cleanedText.kind !== 'word') {
       preview.skipped++
       continue
     }

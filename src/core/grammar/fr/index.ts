@@ -45,12 +45,7 @@ export const french: LanguagePack = {
     { key: 'number', label: 'Grammatical number', choices: { sg: 'Singular', pl: 'Plural' } },
     { key: 'reflexive', label: 'Reflexive', choices: { yes: 'Yes', no: 'No' } },
   ],
-  reflexiveExpression: text => /^(?:se\s+|s[’'](?!ils?\b))\p{L}/iu.test(text),
-  textbookVerb(text) {
-    const match = /^(.+)\s(?:qn|qc|qn\/qc|qc\/qn)$/iu.exec(text)
-    if (!match) return
-    return match[1]!.includes('/') ? 'alternatives' : 'single'
-  },
+  hasAlternatives: text => text.replace(/\b(?:qn\/qc|qc\/qn)\b/giu, '').includes('/'),
   pairedNouns,
   adjectiveAlternatives,
   extract,

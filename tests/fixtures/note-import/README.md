@@ -9,6 +9,8 @@ The small dictionary supplies fixed candidates to the real lookup code. No downl
 | --- | --- |
 | de-en.csv | 12 notes. Nine links, one ambiguous word, one missing word and one spelling requiring confirmation. |
 | fr-de.csv | 16 rows produce 17 notes. Twelve links, one ambiguous word and four skipped expressions. Removing the adjective evidence keeps the full expression unlinked. |
+| precedence-fr.csv | Explicit French labels and column values control selection. Test articles, competing clues, reflexives, plain and parenthesised placeholders and literal alternatives. |
+| precedence-de.csv | Combine explicit labels, override articles and pronouns and merge an inferred duplicate with an explicit noun. |
 | duplicates.csv | Keep rows 8, 9, 7 and 5 in group order. Remove 2, 3, 4 and 6 respectively. |
 | extra-field.csv | Reject the batch at line 3, character 16, field 4. |
 | invalid-de.csv | Reject rows 3–7. The valid first row cannot hide a malformed duplicate. |
