@@ -16,9 +16,9 @@ Check Save as filter before starting, or save during study, on the summary or on
 
 ### Managing saved filters
 
-A [**saved filter**](../../glossary.md#saved-filter) remembers criteria only. Save without starting, or save with a successful start. Edit opens those criteria and derives a fresh name on save. Rename changes only the label. Duplicate opens an unsaved copy. Back discards the draft and leaves the original intact. Delete removes only the **saved filter**. Repeat retains the criteria last used for a successful start.
+A [**saved filter**](../../glossary.md#saved-filter) remembers criteria only. Save without starting, or save with a successful start. Edit opens those criteria and derives a fresh name on save. Rename changes only the label. Duplicate opens an unsaved copy. Back discards the draft and leaves the original intact. During a save, deletion or retry, announce the operation and disable Back and competing edits until it finishes. Delete removes only the **saved filter**. Repeat retains the criteria last used for a successful start.
 
-Equivalent criteria share one entry regardless of order, name or inactive refinements. On a match, show “A filter with these settings already exists. Using ‘French travel verbs’.” Use the matching name and remove the edited original only on successful save. A failed write keeps the draft for retry. Missing decks or tags still restrict the selection until explicitly removed.
+Equivalent criteria share one entry regardless of order, name or inactive refinements. On a match, show “A filter with these settings already exists. Using ‘French travel verbs’.” Use the matching name and remove the edited original only on successful save. A failed write keeps the draft for retry. On success, return lost focus to the current study action, summary or session menu. If device-local Repeat data cannot be read or saved, report that separately. Keep logged **saved filters** usable and retry only the local operation. Missing decks or tags still restrict the selection until explicitly removed.
 
 ### New learning objective
 
@@ -35,7 +35,7 @@ Show a live summary of qualifying notes or linked classes and matching eligible 
 
 Preview separates reusable [**existing cards**](../../glossary.md#existing-card) from [**missing cards**](../../glossary.md#missing-card) to create. Only [**available forms**](../../glossary.md#available-form) qualify for creation. Use the [generation rules](../generating-inflected-forms/behaviour.md) for each linked word. Omit unsupported or ambiguous forms from creation. Reuse stored answers for a matching active link when the dictionary copy or answer is missing. Exclude **cards** for a different link or an inapplicable grammatical selection. Preview and filter operations never create or change **cards**.
 
-At start, recheck the objective against current data for one-off, saved and repeated selections. Create all matching **missing cards** together before applying the size limit. Reuse matching **cards** regardless of historical editor choices. Review decks never generates **cards**. A failed batch leaves no partial results. Offer retry with the same criteria. Keep the running [**queue**](../../glossary.md#queue) fixed. Respect Settings, suspension, burial, due dates and session limits. The overview counts remain independent of the session selection.
+At start, recheck the objective against current data for one-off, saved and repeated selections. Create all matching **missing cards** together before applying the size limit. Reuse matching **cards** regardless of historical editor choices. Review decks never generates **cards**. A failed batch leaves no partial results. If creation succeeds but a later step fails, refresh Preview so it counts the committed **cards** as existing. Offer retry with the same criteria. Keep the running [**queue**](../../glossary.md#queue) fixed. Respect Settings, suspension, burial, due dates and session limits. The overview counts remain independent of the session selection.
 
 ## Prompt and answer
 
@@ -250,3 +250,5 @@ The session size keeps a sitting manageable, while the minimum new-card selectio
 | 23 | J1 | Duplicate a **saved filter**, edit the copy, then edit it back to match. Keep the original label and one entry. Delete it and verify **card** history survives. |
 | 24 | J1 | Interrupt generation across two notes. Retry with the same criteria and verify one complete batch. |
 | 25 | J1 | A note has both directions and a plural. Review decks includes only the two **note cards**. Saving the equivalent objective reuses the same **saved filter**. |
+| 26 | E1 | A start fails after generation. Preview counts the stored **cards**. Retry creates no duplicates. |
+| 27 | J1 | Local Repeat data is damaged or a write fails. Logged **saved filters** stay usable. Retry preserves a selection repaired in another window without replaying filter edits. |

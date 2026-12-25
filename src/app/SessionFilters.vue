@@ -141,20 +141,17 @@ const preview = computed(() => {
   if (!selection || picker.value) return []
   const notes = new Map(selection.notes.map(note => [note.id, note]))
   const rows = new Map<string, string[]>()
-  for (const card of selection.cards) {
+  const addPrompt = (card: Parameters<typeof presentQuestion>[0], prefix: string) => {
     const note = notes.get(card.noteId)!
     const question = presentQuestion(card, note, decks.value.get(note.deckId), selection.words.get(note.id))
     const kind = objective(card)
-    if (!question || !kind) continue
+    if (!question || !kind) return
     const list = rows.get(note.id) ?? []
-    list.push(objectives[kind] + ' · ' + question.prompt.text)
+    list.push(prefix + objectives[kind] + ' · ' + question.prompt.text)
     rows.set(note.id, list)
   }
-  for (const card of selection.missing) {
-    const list = rows.get(card.noteId) ?? []
-    list.push('To create · ' + objectives[objective(card)!] + ' · ' + card.form.prompt)
-    rows.set(card.noteId, list)
-  }
+  for (const card of selection.cards) addPrompt(card, '')
+  for (const card of selection.missing) addPrompt(card, 'To create · ')
   return selection.notes.map(note => ({ note, prompts: rows.get(note.id) ?? [] }))
 })
 function describe() {
@@ -170,7 +167,7 @@ function describe() {
   }
   return parts.join(' · ')
 }
-defineExpose({ summary, describe, preview: () => open() })
+defineExpose({ summary, describe, reload: load, preview: () => open() })
 </script>
 
 <template>

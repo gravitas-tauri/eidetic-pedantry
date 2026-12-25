@@ -108,13 +108,15 @@ export function previewPractice(data: Awaited<ReturnType<typeof loadPractice>>, 
 }
 
 export async function generateForStart(services: StudyServices, practice: Practice) {
-  if (practice.review || practice.objectives.every(key => key === 'recognition' || key === 'production')) return
+  if (practice.review || practice.objectives.every(key => key === 'recognition' || key === 'production')) return false
+  let generated = false
   const { scheduler, clock, ids } = services
   await services.storage.appendStudyChanges((history, copies, settings) => {
     const library = reduceEvents(history, scheduler)
     const result = selectPractice(library, practice, copies)
     const { missing } = planForms(library, result, practice, copies, settings)
     if (!missing.length) return []
+    generated = true
     const reportedAt = clock.now()
     const first = ids.generate()
     const timestamp = nextTimestamp(history, first, reportedAt)
@@ -123,6 +125,7 @@ export async function generateForStart(services: StudyServices, practice: Practi
       card: { ...form, id: ids.generate(), schemaVersion: 2 },
     }))
   })
+  return generated
 }
 
 /** Load a fresh event snapshot and classify active cards at one instant. */

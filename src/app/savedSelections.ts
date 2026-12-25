@@ -63,7 +63,7 @@ export function useSelections(store: FilterStore) {
     if (!name.trim()) return
     const replace = (entry: Selection) => same(entry.practice, item.practice) ? { ...item, name: name.trim() } : entry
     pending.push(({ last, saved }) => ({ last: last && replace(last), saved: saved.map(replace) }))
-    retry()
+    return retry()
   }
 
   try {

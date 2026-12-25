@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { defaultPractice } from '../src/core/selection/practice'
 import { expectationOf } from '../src/core/restore'
 import { checkBackup } from '../src/modules/restore'
 import { loggedFilters } from '../src/infra/storage/sessionFilters'
@@ -845,7 +846,19 @@ it('narrows note form to linked nouns and reveals the complete noun for Gender',
   await see('1 linked noun · 2 questions')
   click('Production')
   await see('1 linked noun · 1 question')
+  click('Plural')
+  await see('1 to create')
+  const dialog = container.querySelector('dialog')!
+  dialog.showModal = () => { dialog.open = true }
+  dialog.close = () => { dialog.open = false }
+  click('Preview')
+  await see('To create · Plural · der Zug')
+  click('Done')
+  await nextTick()
+  click('Plural')
+  await nextTick()
   click('Start session')
+  await see('Reveal answer')
   await see('___ Zug')
   expect(container.textContent).not.toContain('der Zug')
   expect(container.textContent).not.toContain('masculine')
@@ -898,6 +911,11 @@ it.each(['before', 'during', 'after', 'ungraded'])('saves a filter %s and launch
   }
   await see('Repeat last selection')
   if (when === 'ungraded') click('Save filter')
+  await nextTick()
+  await vi.waitFor(() => {
+    const saved = [...container.querySelectorAll('button')].find(button => button.textContent.trim() === 'Saved filters')
+    expect(saved?.disabled).toBe(false)
+  })
   click('Saved filters')
   await see('Rename')
   expect(container.querySelectorAll('.saved-row')).toHaveLength(1)
@@ -986,10 +1004,26 @@ it('saves without starting, merges equivalent edits and deletes only the filter'
   const check = await checkBackup(target, backup, new AbortController().signal)
   if (!check?.ok) throw new Error('Invalid backup')
   await restored.restoreBackup(backup, expectationOf(check.plan))
-  const filters = await loggedFilters(() => target).update!(data => data)
+  const repeated = await checkBackup(target, backup, new AbortController().signal)
+  if (!repeated?.ok) throw new Error('Invalid repeated backup')
+  expect(repeated.plan.events).toEqual([])
+  await restored.restoreBackup(backup, expectationOf(repeated.plan))
+  const filters = await loggedFilters(() => target).update(data => data)
   expect(filters.saved.map(item => item.name)).toEqual(['All decks · Recognition · Production'])
   expect(await restored.readCards()).toEqual(before)
+  const append = storage.appendStudyChanges.bind(storage)
+  let release!: () => void
+  const waiting = new Promise<void>(resolve => { release = resolve })
+  vi.spyOn(storage, 'appendStudyChanges').mockImplementationOnce(async (...args) => {
+    await waiting
+    await append(...args)
+  })
   click('Delete')
+  await nextTick()
+  expect([...container.querySelectorAll('.saved-row button')].every(button => button.hasAttribute('disabled'))).toBe(true)
+  expect(container.querySelector('.routes button')?.hasAttribute('disabled')).toBe(true)
+  expect(container.textContent).toContain('Deleting filter…')
+  release()
   await vi.waitFor(() => expect(container.querySelectorAll('.saved-row')).toHaveLength(0))
   expect(await storage.readCards()).toEqual(before)
   const events = await storage.readEvents()
@@ -1011,15 +1045,193 @@ it('imports a local filter once and retains an edit across a failed write', asyn
   await see('Edit filter')
   click('Production')
   await nextTick()
+  const append = storage.appendStudyChanges.bind(storage)
   vi.spyOn(storage, 'appendStudyChanges').mockRejectedValueOnce(new Error('full'))
   click('Save filter')
   await see('Could not save session filters')
   expect(container.textContent).toContain('Edit filter')
   expect(document.activeElement?.textContent?.trim()).toBe('Retry filters')
   expect((await storage.readEvents()).map(event => event.type)).toEqual(['filterSaved'])
+  let release!: () => void
+  const waiting = new Promise<void>(resolve => { release = resolve })
+  vi.mocked(storage.appendStudyChanges).mockImplementationOnce(async (...args) => {
+    await waiting
+    await append(...args)
+  })
   click('Retry filters')
+  await nextTick()
+  const back = [...container.querySelectorAll('button')].find(button => button.textContent.trim() === 'Back')!
+  expect(back.disabled).toBe(true)
+  back.click()
+  release()
   await see('Rename')
   expect(container.textContent).toContain('All decks · Recognition · Production')
   expect(container.querySelectorAll('.saved-row')).toHaveLength(1)
   expect((await storage.readEvents()).map(event => event.type).sort()).toEqual(['filterDeleted', 'filterSaved', 'filterSaved'])
+})
+
+it('saving a running session as a filter preserves a newer Repeat from another window', async () => {
+  const { container, services } = setup()
+  const { click, see } = sessionControls(container)
+  await addNote(makeCaptureInput(), services)
+  await see('What to practise')
+  click('Start session')
+  await see('Reveal answer')
+  const latest = { name: 'Travel', practice: { ...defaultPractice(), tags: ['travel'] } }
+  localStorage.setItem('study.filters.v1', JSON.stringify({ saved: [], last: latest }))
+  const append = services.storage.appendStudyChanges.bind(services.storage)
+  let release!: () => void
+  const waiting = new Promise<void>(resolve => { release = resolve })
+  const write = vi.spyOn(services.storage, 'appendStudyChanges').mockImplementationOnce(async (...args) => {
+    await waiting
+    await append(...args)
+  })
+  click('Save filter')
+  await nextTick()
+  expect(container.querySelector('.filter-save button')?.hasAttribute('disabled')).toBe(true)
+  expect(container.textContent).toContain('Saving filter…')
+  expect(container.textContent).toContain('Reveal answer')
+  click('Save filter')
+  release()
+  await see('Saved ·')
+  expect(write).toHaveBeenCalledTimes(1)
+  click('End session')
+  await see('Repeat last selection')
+  expect(container.querySelector('.routes .button-primary')?.textContent).toContain('Travel')
+})
+
+it('refreshes missing counts when generation succeeds but starting fails afterwards', async () => {
+  vi.stubGlobal('indexedDB', new IDBFactory())
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const services = await createServices()
+  const { storage } = services
+  const lexeme = makeLexeme({ lemma: 'aimer', pos: 'verb', forms: { 'ind.pres.1.sg': ['aime'] } })
+  await storage.appendEvents([makeDeckEvent(), ...makeNoteEvents({ note: { targetText: 'aimer' } }),
+    { type: 'noteLinked', id: 'link', schemaVersion: 1, timestamp: '2026-01-02T00:00:00.000Z',
+      side: 'target', via: 'import', noteId: 'n', lexemeId: lexeme.id }])
+  await services.linking!.store.saveLexeme({ lexeme, version: '2026-01-01', inLexicon: true })
+  const { container } = mountSession(services)
+  const { click, see } = sessionControls(container)
+  await see('Conjugation')
+  click('Recognition')
+  click('Production')
+  click('Conjugation')
+  await see('1 to create')
+  vi.spyOn(storage, 'updateSetting').mockRejectedValueOnce(new Error('full'))
+  click('Start session')
+  await see('Could not start your session')
+  expect(await storage.readCards()).toHaveLength(2)
+  await vi.waitFor(() => expect(container.querySelector('.overview strong')?.textContent).toBe('1 linked verb · 1 question'))
+  expect(container.textContent).not.toContain('to create')
+  click('Retry session')
+  await see('Reveal answer')
+  expect(await storage.readCards()).toHaveLength(2)
+})
+
+it('keeps saved filters accessible when local Repeat data is unreadable', async () => {
+  const item = { name: 'Reading', practice: defaultPractice() }
+  const { storage, services } = setup()
+  const logged = loggedFilters(() => services)
+  await logged.update(() => ({ saved: [item] }))
+  localStorage.setItem('study.filters.v1', '{broken')
+  const before = await storage.readEvents()
+  const loaded = await logged.update(data => data)
+  expect(loaded.repeatProblem).toBe('read')
+  expect(loaded.saved.map(entry => entry.name)).toEqual(['Reading'])
+  expect(localStorage.getItem('study.filters.v1')).toBe('{broken')
+  expect(await storage.readEvents()).toEqual(before)
+})
+
+it('imports valid legacy filters even with a damaged local Repeat entry', async () => {
+  const item = { name: 'Reading', practice: defaultPractice() }
+  const raw = JSON.stringify({ saved: [item], last: { name: 'broken' } })
+  localStorage.setItem('study.filters.v1', raw)
+  const { container, storage } = setup()
+  const { click, see } = sessionControls(container)
+  await see('Could not read local Repeat data')
+  click('Back')
+  await see('Saved filters')
+  click('Saved filters')
+  await see('Reading')
+  expect(localStorage.getItem('study.filters.v1')).toBe(raw)
+  localStorage.setItem('study.filters.v1', JSON.stringify({ saved: [], last: item }))
+  const update = vi.spyOn(storage, 'appendStudyChanges').mockRejectedValue(new Error('db offline'))
+  const retryLocal = [...container.querySelectorAll('button')].find(button => button.textContent.trim() === 'Retry local data')!
+  retryLocal.focus()
+  retryLocal.click()
+  await vi.waitFor(() => expect(document.activeElement).toBe(container.querySelector('.routes h2')))
+  expect(container.textContent).not.toContain('Retry local data')
+  expect(update).not.toHaveBeenCalled()
+  expect((await storage.readEvents()).map(event => event.type)).toEqual(['filterSaved'])
+})
+
+it('keeps a newer Repeat selection when another window repairs local data', async () => {
+  const first = { name: 'First', practice: defaultPractice() }
+  localStorage.setItem('study.filters.v1', JSON.stringify({ saved: [null], last: first }))
+  const { services } = setup()
+  const logged = loggedFilters(() => services)
+  const loaded = await logged.update(data => data)
+  expect(loaded.repeatProblem).toBe('read')
+  const newer = { name: 'Second', practice: { ...defaultPractice(), tags: ['travel'] } }
+  localStorage.setItem('study.filters.v1', JSON.stringify({ saved: [], last: newer }))
+  const recovered = await logged.update(data => data)
+  expect(recovered.last?.name).toBe('Second')
+  expect(logged.read().last?.name).toBe('Second')
+})
+
+it('retries a failed Repeat write without reporting a committed filter as lost', async () => {
+  const { storage, services } = setup()
+  const logged = loggedFilters(() => services)
+  const item = { name: 'Reading', practice: defaultPractice() }
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw new Error('full') })
+  const result = await logged.update(() => ({ saved: [item], last: item }))
+  expect(result.repeatProblem).toBe('write')
+  expect(result.saved).toEqual([item])
+  expect((await storage.readEvents()).map(event => event.type)).toEqual(['filterSaved'])
+  const update = vi.spyOn(storage, 'appendStudyChanges').mockRejectedValue(new Error('db offline'))
+  const recovered = logged.retryLocal(result)
+  expect(recovered.repeatProblem).toBeUndefined()
+  expect(update).not.toHaveBeenCalled()
+  expect(logged.read().last?.name).toBe('Reading')
+  expect(await storage.readEvents()).toHaveLength(1)
+})
+
+it('does not replace a newer session in another window when retrying a pending Repeat write', async () => {
+  const { services } = setup()
+  const logged = loggedFilters(() => services)
+  const reading = { name: 'Reading', practice: defaultPractice() }
+  const travel = { name: 'Travel', practice: { ...defaultPractice(), tags: ['travel'] } }
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw new Error('full') })
+  const result = await logged.update(data => ({ ...data, last: reading }))
+  expect(result.repeatProblem).toBe('write')
+  localStorage.setItem('study.filters.v1', JSON.stringify({ saved: [], last: travel }))
+  expect(logged.retryLocal(result).last?.name).toBe('Travel')
+  expect(logged.read().last?.name).toBe('Travel')
+})
+
+it.each(['study', 'summary', 'home'])('restores keyboard focus after retrying Save filter from %s', async where => {
+  const { container, storage, services } = setup()
+  const { click, see } = sessionControls(container)
+  await addNote(makeCaptureInput(), services)
+  await see('What to practise')
+  click('Start session')
+  await see('Reveal answer')
+  if (where === 'summary') {
+    click('Reveal answer')
+    await see('Good')
+    click('Good')
+    await see('Session complete')
+  } else if (where === 'home') {
+    click('End session')
+    await see('Repeat last selection')
+  }
+  vi.spyOn(storage, 'appendStudyChanges').mockRejectedValueOnce(new Error('offline'))
+  click('Save filter')
+  await see('Could not save session filters')
+  const retry = [...container.querySelectorAll('button')].find(button => button.textContent.trim() === 'Retry filters')!
+  retry.focus()
+  retry.click()
+  await vi.waitFor(() => expect(container.textContent).not.toContain('Retry filters'))
+  const target = where === 'summary' ? '.summary' : where === 'home' ? '.routes button' : '.button-primary'
+  expect(document.activeElement).toBe(container.querySelector(target))
 })
