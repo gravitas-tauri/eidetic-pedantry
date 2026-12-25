@@ -52,7 +52,7 @@ export function cleanFrench(targetText: string, grammar?: NoteGrammar): CleanedT
     if (!hints.gender && (word === 'la' || word === 'une')) hints.gender = 'f'
     hints.pos ??= 'noun'
   }
-  const reflexive = /^se\s+|^s'/i.exec(rest)
+  const reflexive = /^se\s+|^s'(?!ils?\b)/i.exec(rest)
   if (reflexive) {
     rest = rest.slice(reflexive[0].length)
     hints.reflexive = true

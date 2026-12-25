@@ -466,12 +466,19 @@ describe('noun relationships', () => {
     })
     const source = [
       german('Lehrerin', reference('Lehrer', 'feminine'), 'Lehrerinnen'),
-      { ...german('Lehrer', reference('lehren', 'agent', 'masculine'), 'Lehrer'), forms: [form('Lehrer', 'plural'), form('Lehrerin', 'feminine')] },
+      { ...german('Lehrer', reference('lehren', 'agent', 'masculine'), 'Lehrer'), forms: [form('Lehrer', 'plural'), form('Lehrerin', 'feminine'), form('Lehrere', 'locative')] },
       german('Lehrern', reference('Lehrer', 'masculine', 'dative', 'plural'), 'Lehrern'),
       german('Lehren', reference('lehren', 'neuter', 'gerund'), 'Lehren'),
       { ...german('Leser', reference('lesen', 'agent', 'masculine'), 'Leser'), forms: [] },
     ]
-    const { outputDirectory } = await run({ language: 'de', file: await extract('de.gz', source) })
+    const file = await extract('de.gz', source)
+    const { outputDirectory } = await run({ language: 'de', file })
+    const warning = 'Inflected forms with no feature key: 1. Most common: noun: locative ×1'
+    expect(lines).toContain(warning)
+    lines = []
+    await run({ language: 'de', file })
+    expect(lines).toContain(warning)
+    expect(lines).toContainEqual(expect.stringContaining('No content changes'))
     expect((await readPublication(outputDirectory, 'de')).lexemes).toMatchObject([
       { lemma: 'Lehrer', counterparts: ['de:Lehrerin:noun:f'], forms: { pl: ['Lehrer'] } },
       { lemma: 'Lehrerin', counterparts: ['de:Lehrer:noun:m'], forms: { pl: ['Lehrerinnen'] } },

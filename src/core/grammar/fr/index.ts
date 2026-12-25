@@ -45,8 +45,12 @@ export const french: LanguagePack = {
     { key: 'number', label: 'Grammatical number', choices: { sg: 'Singular', pl: 'Plural' } },
     { key: 'reflexive', label: 'Reflexive', choices: { yes: 'Yes', no: 'No' } },
   ],
-  reflexiveExpression: text => /^(?:se\s+|s[’'])\p{L}/iu.test(text),
-  textbookVerb: text => /^[^/]+\s(?:qn|qc|qn\/qc|qc\/qn)$/iu.test(text),
+  reflexiveExpression: text => /^(?:se\s+|s[’'](?!ils?\b))\p{L}/iu.test(text),
+  textbookVerb(text) {
+    const match = /^(.+)\s(?:qn|qc|qn\/qc|qc\/qn)$/iu.exec(text)
+    if (!match) return
+    return match[1]!.includes('/') ? 'alternatives' : 'single'
+  },
   pairedNouns,
   adjectiveAlternatives,
   extract,
@@ -61,14 +65,18 @@ export const french: LanguagePack = {
 
 function pairedNouns(text: string, onConflict?: (reason: string) => void) {
   const parts = text.split(/\s+\/\s+/).map(text => extract(text, onConflict))
-  if (parts.length !== 2 || parts.some(p => p.grammar?.pos !== 'noun' || p.grammar.number)) return
+  if (parts.length !== 2 || parts.some(p => p.grammar?.pos !== 'noun' || p.grammar.number === 'pl')) return
   const m = parts.find(p => p.grammar?.gender === 'm')?.targetText
   const f = parts.find(p => p.grammar?.gender === 'f')?.targetText
-  if (!m || !f || m === f) return
+  if (!m || !f || m === f || m.includes('/') || f.includes('/')) return
   const masculine = cleanFrench(m)
   const feminine = cleanFrench(f)
   if (masculine.kind === 'word' && feminine.kind === 'word' && masculine.lemma === feminine.lemma) return
-  return { m, f }
+  const hints: Partial<Record<'m' | 'f', Pick<NoteGrammar, 'number'>>> = {}
+  for (const { grammar } of parts) {
+    if (grammar?.number === 'sg' && (grammar.gender === 'm' || grammar.gender === 'f')) hints[grammar.gender] = { number: 'sg' }
+  }
+  return { m, f, hints }
 }
 
 function adjectiveAlternatives(text: string) {

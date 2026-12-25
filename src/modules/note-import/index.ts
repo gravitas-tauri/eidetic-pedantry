@@ -44,23 +44,45 @@ function location(row: ImportRow, offset = 0) {
 function interpret(row: ImportRow, pair: LanguagePair, plan: ImportPlan, verified: Set<number>): ImportRow[] {
   const pack = languagePack(pair.targetLanguageCode)
   const parsed = row.compact ? compactHints(pack, row.compact) : { hints: undefined }
-  const fail = (reason: string, offset = 0) => {
-    plan.problems.push({ number: row.number, reason: location(row, offset) + reason })
+  const fail = (reason: string, offset?: number) => {
+    let details = ''
+    if (offset === undefined) {
+      const key = reason.match(/^Conflicting (gender|number)$/)?.[1]
+      const token = key && row.compact?.split('.').find(value =>
+        pack?.fields.some(field => field.key === key && Object.prototype.hasOwnProperty.call(field.choices, value.trim().toLowerCase())))
+      if (token && row.compact) offset = row.compact.indexOf('.' + token) + 1 + token.length - token.trimStart().length
+      details = ' — ' + (row.compact ? row.compact + ' · ' + (row.location ?? '') + ': ' : '') + row.targetText
+    }
+    plan.problems.push({ number: row.number, reason: location(row, offset) + reason + details })
     return []
   }
   if ('error' in parsed && parsed.error) return fail(parsed.error, parsed.offset)
   const explicit = 'hints' in parsed ? parsed.hints : undefined
+  function expressionHints(expression: { targetText: string; grammar?: NoteGrammar }) {
+    const embedded: NoteGrammar = {}
+    if (pack?.textbookVerb?.(expression.targetText)) embedded.pos = 'verb'
+    const cleaned = pack?.clean(expression.targetText, expression.grammar)
+    if (pack?.reflexiveExpression?.(expression.targetText) || (cleaned?.kind === 'word' && cleaned.hints.reflexive)) {
+      embedded.pos = 'verb'
+      embedded.reflexive = 'yes'
+    }
+    return mergeHints(expression.grammar, embedded)
+  }
   let conflict: string | undefined
   const nouns = pack?.pairedNouns?.(row.targetText, reason => { conflict = reason })
   if (conflict) return fail(conflict)
   const translations = languagePack(pair.baseLanguageCode)?.pairedNouns?.(row.meaning)
+  if (nouns && explicit && (explicit.pos !== 'noun' || (explicit.gender && explicit.gender !== 'mf') || explicit.number === 'pl')) return fail('Conflicting paired noun hints')
   if (nouns && translations) {
-    if (explicit && (explicit.pos !== 'noun' || explicit.gender || explicit.number === 'pl')) return fail('Conflicting paired noun hints')
+    for (const targetText of [nouns.m, nouns.f]) {
+      const hints = expressionHints({ targetText, grammar: { pos: 'noun' } })
+      if (typeof hints === 'string') return fail(hints)
+    }
     const outputs = (['m', 'f'] as const).map((gender, i) => ({
       ...row, outputId: i ? -row.number : row.number, targetText: nouns[gender], meaning: translations[gender],
-      grammar: { ...explicit, pos: 'noun' as const, gender },
+      grammar: { ...explicit, pos: 'noun' as const, gender, ...nouns.hints?.[gender] },
     }))
-    plan.changes.push(`Row ${row.number}: ${row.targetText} → ${outputs.map(n => n.targetText + ' — ' + n.meaning).join(' / ')}${row.context ? ' (shared context)' : ''}`)
+    plan.changes.push(`Row ${row.number}: ${row.targetText} — ${row.meaning} → ${outputs.map(n => n.targetText + ' — ' + n.meaning).join(' / ')}${row.context ? ' (shared context)' : ''}`)
     return outputs
   }
   const adjective = pack?.adjectiveAlternatives?.(row.targetText)
@@ -72,20 +94,27 @@ function interpret(row: ImportRow, pair: LanguagePair, plan: ImportPlan, verifie
   if (adjective) plan.verify.set(row.number, adjective)
   const content = pack?.extract(row.targetText.trim(), reason => { conflict = reason }) ?? { targetText: row.targetText.trim() }
   if (conflict) return fail(conflict)
-  const cleaned = pack?.clean(content.targetText, content.grammar)
-  const textbookVerb = cleaned?.kind === 'word' && pack?.textbookVerb?.(content.targetText)
-  const unresolved = content.targetText.includes('/') && !textbookVerb
+  const textbookVerb = pack?.textbookVerb?.(content.targetText)
+  const unresolved = content.targetText.includes('/') && textbookVerb !== 'single'
   if (pack && (adjective || nouns || unresolved)) {
+    // Compare each alternative with the column, never with its sibling.
+    // Adjective labels describe individual forms within one paradigm.
+    if (!adjective) {
+      // Keep slashes inside parenthesised annotations intact, including m./f.
+      const parts = row.targetText.split(/\/(?![^()]*\))/u)
+      for (const part of parts) {
+        const alternative = pack.extract(part.trim(), reason => { conflict = reason })
+        if (conflict) return fail(conflict)
+        const hints = expressionHints(alternative)
+        if (typeof hints === 'string') return fail(hints)
+        const merged = mergeHints(hints, explicit)
+        if (typeof merged === 'string') return fail(merged)
+      }
+    }
     plan.changes.push(`Row ${row.number}: Kept original text — ${row.targetText}`)
     return [{ ...row, grammar: { ...explicit, literal: 'yes' } }]
   }
-  const embedded: NoteGrammar = {}
-  if (textbookVerb) embedded.pos = 'verb'
-  if (pack?.reflexiveExpression?.(content.targetText) || (cleaned?.kind === 'word' && cleaned.hints.reflexive)) {
-    embedded.pos = 'verb'
-    embedded.reflexive = 'yes'
-  }
-  const combined = mergeHints(content.grammar, embedded)
+  const combined = expressionHints(content)
   if (typeof combined === 'string') return fail(combined)
   const grammar = mergeHints(combined, explicit)
   if (typeof grammar === 'string') return fail(grammar)

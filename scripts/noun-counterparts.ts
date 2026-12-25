@@ -3,6 +3,7 @@ import { nounEvidence } from '../src/core/grammar/nounEvidence'
 
 interface Candidate {
   word: Lexeme
+  unmapped: string[]
   alternatives: Set<string>
   references: Set<string>
   status: 'published' | 'agent' | 'needs-counterpart'
@@ -32,7 +33,7 @@ export class NounCounterparts {
     if (word.gender !== 'm' && word.gender !== 'f') return false
     if (!alternatives.size && !evidence.references.size && !evidence.agent) return false
     const entry: Candidate = {
-      word, alternatives, references: evidence.references,
+      word, unmapped: converted.unmapped, alternatives, references: evidence.references,
       status: !dependent ? 'published' : evidence.agent ? 'agent' : 'needs-counterpart',
     }
     if (!this.candidates.has(word.id)) this.candidates.set(word.id, [])
@@ -40,7 +41,7 @@ export class NounCounterparts {
     return dependent
   }
 
-  resolve(builder: LexiconBuilder, skip: () => void, log: (line: string) => void) {
+  resolve(builder: LexiconBuilder, skip: () => void, countUnmapped: (values: string[]) => void, log: (line: string) => void) {
     const links = new Map<Candidate, Set<string>>()
     const connect = (a: Candidate, b: Candidate) => {
       if (!links.has(a)) links.set(a, new Set())
@@ -66,7 +67,10 @@ export class NounCounterparts {
       for (const entry of entries) {
         const ids = links.get(entry)
         if (entry.status === 'needs-counterpart' && !ids) { skip(); continue }
-        if (entry.status !== 'published') builder.add(entry.word)
+        if (entry.status !== 'published') {
+          builder.add(entry.word)
+          countUnmapped(entry.unmapped)
+        }
         if (ids) builder.addCounterparts(entry.word.id, ids)
       }
     }

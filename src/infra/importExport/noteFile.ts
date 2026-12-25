@@ -84,6 +84,10 @@ export function readNoteFile(text: string, selected?: ImportDelimiter): NoteFile
       continue
     }
     const header = rows[0]!
+    const location = (record: number, field: number) => {
+      const point = positions[record]?.[field]
+      return point && `Line ${point.line}, character ${point.character}, field ${field + 1}${header[field] ? ' (' + header[field] + ')' : ''}`
+    }
     if (header[0]?.trim().toLowerCase().startsWith('eidetic-notes-')) {
       if ((header[0] !== 'eidetic-notes-v2' && header[0] !== 'eidetic-notes-v3') || delimiter === ';') {
         headerError = 'Invalid or unsupported note file header.'
@@ -91,7 +95,10 @@ export function readNoteFile(text: string, selected?: ImportDelimiter): NoteFile
       }
       if (rows.length === 1) throw new Error('The file has a header but no rows.')
       const notes = readNotes(text, delimiter)
-      return { layout: 'app', delimiter, ignoredColumns: ['id', 'schemaVersion'], rows: notes.map((note, i) => ({ number: i + 2, targetText: note.targetText, grammar: note.grammar, meaning: note.meaning, pair: { targetLanguageCode: note.targetLanguageCode, baseLanguageCode: note.baseLanguageCode }, context: note.context, source: note.source, tags: note.tags })) }
+      return { layout: 'app', delimiter, ignoredColumns: ['id', 'schemaVersion'], rows: notes.map((note, i) => ({ number: i + 2,
+        location: location(i + 1, header.indexOf(note.grammar ? 'grammar' : 'targetText')),
+        contextLocation: location(i + 1, header.indexOf('context')),
+        targetText: note.targetText, grammar: note.grammar, meaning: note.meaning, pair: { targetLanguageCode: note.targetLanguageCode, baseLanguageCode: note.baseLanguageCode }, context: note.context, source: note.source, tags: note.tags })) }
     }
     const columns = simpleColumns(header)
     if ('error' in columns) {
@@ -101,10 +108,6 @@ export function readNoteFile(text: string, selected?: ImportDelimiter): NoteFile
     }
     if (rows.length === 1) throw new Error('The file has a header but no rows.')
     const [target, base, context, source, grammar] = columns.indices
-    const location = (record: number, field: number) => {
-      const point = positions[record]?.[field]
-      return point && `Line ${point.line}, character ${point.character}, field ${field + 1}${header[field] ? ' (' + header[field] + ')' : ''}`
-    }
     return {
       layout: 'simple', delimiter, headerPair: columns.headerPair, ignoredColumns: columns.ignoredColumns,
       rows: rows.slice(1).flatMap((row, i) => row.some(cell => cell.trim()) ? [{

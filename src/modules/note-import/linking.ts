@@ -39,7 +39,10 @@ export async function checkImport(
   for (const row of preview.plan.notes) {
     if (signal.aborted) return 'unavailable'
     const cleanedText = clean(row.targetText, row.grammar)
-    if (cleanedText.kind !== 'word') {
+    // Older app exports can predate the literal marker.
+    const expression = pack.extract(row.targetText).targetText
+    const alternatives = expression.includes('/') && pack.textbookVerb?.(expression) !== 'single'
+    if (alternatives || cleanedText.kind !== 'word') {
       preview.skipped++
       continue
     }
@@ -49,7 +52,7 @@ export async function checkImport(
     if (version && result.version !== version) return 'unavailable'
     version = result.version
     const candidates = result.value
-    const compatible = compatibleCandidates(candidates, row.grammar).filter(word =>
+    const compatible = compatibleCandidates(pack, candidates, row.grammar).filter(word =>
       !row.grammar?.number || !grammarWarnings(pack, row.targetText, row.grammar, word).has('number'),
     )
     const link = compatible.length === 1

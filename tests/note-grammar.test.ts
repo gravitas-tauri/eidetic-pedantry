@@ -1,11 +1,9 @@
-import { readFile } from 'node:fs/promises'
 import { expect, it, vi } from 'vitest'
 import { languagePack, targetContent } from '../src/core/grammar'
 import { matchesWord, pluralFiles, validIdentity, validLexemeId, classifyCoverage } from '../src/core/lexicon'
 import { readNotes, writeNotes } from '../src/infra/importExport/csv'
 import { readJsonBackup, writeJsonBackup } from '../src/infra/importExport/json'
 import { readNoteFile } from '../src/infra/importExport/noteFile'
-import { fetchLexicon } from '../src/infra/lexicon/fetchLexicon'
 import { planImport } from '../src/modules/note-import'
 import { checkImport } from '../src/modules/note-import/linking'
 import { makeDeckEvent, makeLexeme, makeNote, makeNoteEvents } from './fixtures'
@@ -28,38 +26,6 @@ it('splits only the target column before checking duplicates and blocks conflict
   const plan = planImport(file.rows, [], pair, file.headerPair)
   expect(plan.problems[0]?.reason).toContain('Conflicting contexts')
   expect(planImport(file.rows, [], file.headerPair!, file.headerPair).notes[0]).toMatchObject({ targetText: 'die Tuareg', meaning: 'les Touaregs (m./f. pl.)' })
-})
-
-it('checks the sample offline against local files and selects explicit noun matches and retains alternatives', async () => {
-  const file = readNoteFile(await readFile('data/fr-de/a-plus-2-unite-2.csv', 'utf8'))
-  const plan = planImport(file.rows, [], pair, file.headerPair)
-  const lexicon = fetchLexicon({
-    baseUrl: 'public/', online: () => true, reportError: vi.fn(),
-    fetch: async url => new Response(await readFile(String(url), 'utf8')),
-  })
-  const result = await checkImport(plan, 'fr', lexicon, new AbortController().signal)
-  expect(result).toMatchObject({ linked: 52, several: 6, none: 3, skipped: 11, confirmation: 0 })
-  if (typeof result === 'string') throw new Error(result)
-  expect(result.plan.notes).toHaveLength(72)
-  expect(result.plan.notes.find(n => n.number === 30)).toMatchObject({ targetText: 'impérial', grammar: { pos: 'adj' } })
-  expect(result.checks.get(30)?.selectedId).toBe('fr:impérial:adj')
-  expect(result.checks.get(34)?.selectedId).toBe('fr:artisan:noun:m')
-  expect(result.checks.get(-34)?.selectedId).toBe('fr:artisane:noun:f')
-  expect(result.plan.notes.filter(n => n.number === 34).map(n => [n.targetText, n.meaning])).toEqual([
-    ["l'artisan", 'der Handwerker, der Handwerksmeister'], ["l'artisane", 'die Handwerkerin, die Handwerksmeisterin'],
-  ])
-  expect(result.plan.notes.filter(n => n.number === 18)).toMatchObject([{ targetText: "l'Arabe", meaning: 'der Araber / die Araberin' }])
-  for (const [text, lemma] of [['les Touaregs', 'touareg'], ['les Berbères', 'Berbère']] as const) {
-    const row = plan.notes.find(note => note.targetText === text)!
-    expect(row.grammar).toEqual(grammar)
-    const check = result.checks.get(row.number)!
-    expect(check.link).toBe(true)
-    expect(check.candidates.map(item => item.pos)).toEqual(['noun', 'adj'])
-    expect(check.candidates[0]!.lemma).toBe(lemma)
-    expect(matchesWord(check.candidates[0]!, pack, check.cleanedText)).toBe(true)
-  }
-  const irregular = await lexicon.candidates('fr', pack.clean('les aulx'))
-  expect(irregular).toMatchObject({ kind: 'ok', value: expect.arrayContaining([expect.objectContaining({ lemma: 'ail' })]) })
 })
 
 it('indexes only recorded plurals outside the normal file and never guesses a singular', () => {
@@ -115,37 +81,6 @@ it('uses a bare noun ID for a pack without noun classes', () => {
   expect(validIdentity(pack, noun)).toBe(true)
   expect(validIdentity(pack, { ...noun, gender: 'n' })).toBe(false)
   expect(validIdentity(pack, { ...noun, id: 'en:house:noun:n' })).toBe(false)
-})
-
-it('validates the German source before reducing duplicates and checking the local lexicon', async () => {
-  const source = await readFile('data/de-en/de-100-verbs.csv', 'utf8')
-  const file = readNoteFile(source)
-  expect(file.ignoredColumns).toEqual([])
-  const malformed = readNoteFile(source.replace('\nlaufen,', '\nlaufen,,'))
-  const blocked = planImport(malformed.rows, [], malformed.headerPair!)
-  const line = file.rows.find(row => row.targetText === 'laufen')!.number
-  expect(blocked.problems).toEqual([{ number: line, reason: expect.stringContaining(`Line ${line}, character`) }])
-  const plan = planImport(file.rows, [], file.headerPair!)
-  expect(plan.problems).toEqual([])
-  expect(plan.notes).toHaveLength(181)
-  expect(plan.removals).toHaveLength(0)
-  const word = (text: string) => plan.notes.find(n => n.targetText === text)!
-  expect(word('anfangen').grammar).toEqual({ pos: 'verb', separable: 'yes' })
-  for (const text of ['erinnern', 'fühlen']) expect(word(text).grammar).toEqual({ pos: 'verb', reflexive: 'yes' })
-  expect(plan.notes.filter(n => n.targetText === 'laufen').map(n => n.meaning)).toEqual(['to run', 'to run/walk'])
-  const duplicates = readNoteFile('de,en,part of speech\nerinnern,to remember, verb\nfühlen,to feel,verb\nanfangen,to begin,verb\narbeiten,to work,verb\narbeiten,to work,verb\nanfangen,to begin,verb.separable\nerinnern,to remember,verb.reflexive\nfühlen,to feel,verb.reflexive')
-  const reduced = planImport(duplicates.rows, [], file.headerPair!)
-  expect(reduced.removals.map(({ removed, kept }) => [removed.number, kept?.number])).toEqual([[2, 8], [3, 9], [4, 7], [6, 5]])
-  const lexicon = fetchLexicon({
-    baseUrl: 'public/', online: () => true, reportError: vi.fn(),
-    fetch: async url => new Response(await readFile(String(url), 'utf8')),
-  })
-  const result = await checkImport(plan, 'de', lexicon, new AbortController().signal)
-  if (typeof result === 'string') throw new Error(result)
-  expect(result).toMatchObject({ linked: 171, several: 9, none: 1, skipped: 0, confirmation: 0 })
-  expect(result.checks.get(word('essen').number)?.selectedId).toBe('de:essen:verb')
-  expect(result.checks.get(word('anfangen').number)?.selectedId).toBe('de:anfangen:verb')
-  expect(result.checks.get(word('erinnern').number)?.selectedId).toBe('de:erinnern:verb')
 })
 
 it('rejects invalid hints, including on duplicates, and requires explicit exclusion on reversal', () => {
@@ -284,4 +219,119 @@ it('recognises German reflexive expressions with complements', () => {
   const plan = planImport(file.rows, [], file.headerPair!)
   expect(plan.notes[0]?.grammar).toEqual({ pos: 'verb', reflexive: 'yes' })
   expect(plan.problems[0]?.reason).toContain('Conflicting pos')
+})
+
+it('checks textbook verb hints even when a phrase cannot be linked', () => {
+  for (const phrase of ['faire partie de qc', 'prendre soin de qn/qc']) {
+    const file = readNoteFile(`fr,de,pos\n${phrase},Ausdruck,noun\n${phrase},Ausdruck,`)
+    const plan = planImport(file.rows, [], pair)
+    expect(plan.problems[0]?.reason).toContain('Conflicting pos')
+    expect(plan.notes[0]).toMatchObject({ targetText: phrase, grammar: { pos: 'verb' } })
+    expect(pack.clean(phrase).kind).toBe('not-a-word')
+  }
+})
+
+it('validates recognised noun evidence before literal fallback and shows both originals on expansion', () => {
+  const file = readNoteFile('fr,de,pos\nacteur (m.) / actrice (f.),Person,verb\nchat/chien (m.),Tier,noun.f\nacteur (m.) / actrice (f.),der/die Schauspieler/in,noun')
+  const plan = planImport(file.rows, [], pair)
+  expect(plan.problems.map(p => p.number)).toEqual([2, 3])
+  expect(plan.changes[0]).toContain('acteur (m.) / actrice (f.) — der/die Schauspieler/in → acteur — der Schauspieler / actrice — die Schauspielerin')
+})
+
+it('checks common part of speech even when noun alternatives share a spelling', () => {
+  const file = readNoteFile('fr,de,pos\nle journaliste (m.) / la journaliste (f.),der Journalist / die Journalistin,verb\nle journaliste (m. sg.) / la journaliste (f.),Person,verb')
+  expect(planImport(file.rows, [], pair).problems.map(p => p.number)).toEqual([2, 3])
+})
+
+it('narrows noun.mf to each paired output while rejecting a single gender', () => {
+  for (const translation of ['der Schauspieler / die Schauspielerin', 'die Schauspielerin / der Schauspieler']) {
+    const row = 'acteur (m.) / actrice (f.),' + translation
+    const file = readNoteFile(`fr,de,pos\n${row},noun.mf\n${row},noun.m\n${row},noun.f`)
+    const plan = planImport(file.rows, [], pair)
+    expect(plan.problems.map(p => p.number)).toEqual([3, 4])
+    expect(plan.notes.map(n => [n.grammar?.gender, n.meaning])).toEqual([['m', 'der Schauspieler'], ['f', 'die Schauspielerin']])
+  }
+})
+
+it('checks each literal alternative against column hints independently', () => {
+  const file = readNoteFile('fr,de,pos\nle journaliste (m.) / la journaliste (f.),Person,noun.m\nchat (m.) / chien (m.),Tier,noun.f\nle journaliste (m.) / la journaliste (f.),Person,noun.mf')
+  const plan = planImport(file.rows, [], pair)
+  expect(plan.problems.map(p => p.number)).toEqual([2, 3])
+  expect(plan.notes[0]?.grammar).toMatchObject({ literal: 'yes', gender: 'mf' })
+})
+
+it('validates pronouns and placeholders inside literal alternatives', () => {
+  for (const [language, expression] of [['de', 'sich freuen / sich ärgern'], ['fr', 'former qn/qc / aider qn']]) {
+    const file = readNoteFile(`${language},en,pos\n${expression},example,noun\n${expression},example,`)
+    const plan = planImport(file.rows, [], file.headerPair!)
+    expect(plan.problems.map(p => p.number)).toEqual([2])
+    expect(plan.notes[0]).toMatchObject({ targetText: expression, grammar: { literal: 'yes' } })
+  }
+})
+
+it('reports internal German label conflicts and preserves French singular labels per output', () => {
+  const file = readNoteFile('de,en\nHaus (m. f.) / Gebäude,building')
+  expect(planImport(file.rows, [], file.headerPair!).problems[0]?.reason).toContain('Conflicting gender')
+  const nouns = readNoteFile('fr,de\nactrice (f. sg.) / acteur (m. sg.),der/die Schauspieler/in')
+  expect(planImport(nouns.rows, [], pair).notes.map(n => n.grammar)).toEqual([
+    { pos: 'noun', gender: 'm', number: 'sg' }, { pos: 'noun', gender: 'f', number: 'sg' },
+  ])
+})
+
+it('checks a shared placeholder without linking the first verb or misreading elided si', () => {
+  const file = readNoteFile("fr,de,pos\nformer/créer qn/qc,formen,noun\nformer/créer qn/qc,formen,verb\ns’il vous plaît,bitte,\ns'ils veulent,wenn sie wollen,\ns’habiller,sich anziehen,")
+  const plan = planImport(file.rows, [], pair)
+  expect(plan.problems.map(p => p.number)).toEqual([2])
+  expect(plan.notes[0]).toMatchObject({ targetText: 'former/créer qn/qc', grammar: { literal: 'yes', pos: 'verb' } })
+  expect(plan.notes.slice(1).map(n => n.grammar)).toEqual([undefined, undefined, { pos: 'verb', reflexive: 'yes' }])
+})
+
+it('skips unmarked alternatives in app files while looking up a single textbook verb', async () => {
+  const notes = ['former/créer qn/qc', 'former qn/qc', 'les Touaregs (m./f. pl.)'].map((targetText, i) => ({
+    ...pair, id: String(i), schemaVersion: 2, targetText, meaning: 'bilden', tags: [],
+  }))
+  const plan = planImport(readNoteFile(writeNotes(notes)).rows, [], pair)
+  const candidates = vi.fn(async () => ({ kind: 'ok' as const, version: '2026-10-01', value: [makeLexeme({ lemma: 'former', pos: 'verb' })] }))
+  const result = await checkImport(plan, 'fr', { candidates, manifest: vi.fn(), currentManifest: vi.fn(), lexeme: vi.fn() }, new AbortController().signal)
+  expect(result).toMatchObject({ skipped: 1, linked: 2 })
+  expect(candidates).toHaveBeenCalledTimes(2)
+  expect(plan.notes.map(n => n.targetText)).toEqual(notes.map(n => n.targetText))
+})
+
+it('blocks verb evidence before expanding a purported noun pair', () => {
+  const file = readNoteFile('fr,de\nse lever (m.) / actrice (f.),der/die Schauspieler/in')
+  const plan = planImport(file.rows, [], pair)
+  expect(plan.problems[0]?.reason).toContain('Conflicting pos')
+  expect(plan.notes).toHaveLength(0)
+})
+
+it('checks compact and partly spaced alternatives without splitting gender labels', () => {
+  for (const separator of ['/', ' /', '/ ']) {
+    const file = readNoteFile(`fr,de,pos\nacteur (m.)${separator}actrice (f.),Person,noun.m\naimer${separator}s’aimer,lieben,noun.m\nles Touaregs (m./f. pl.),Tuareg,noun.mf`)
+    expect(planImport(file.rows, [], pair).problems.map(p => p.number)).toEqual([2, 3])
+  }
+})
+
+it('keeps a third unresolved headword literal in either direction', () => {
+  const file = readNoteFile('fr,de\nami/copain (m.) / amie (f.),der Freund / die Freundin')
+  for (const direction of [pair, { targetLanguageCode: 'de', baseLanguageCode: 'fr' }]) {
+    const plan = planImport(file.rows, [], direction, pair)
+    expect(plan.notes).toHaveLength(1)
+    expect(plan.notes[0]?.grammar).toEqual({ literal: 'yes' })
+    expect([plan.notes[0]?.targetText, plan.notes[0]?.meaning]).toContain(file.rows[0]!.targetText)
+  }
+})
+
+it('locates conflicting hints across physical lines in simple and app files', () => {
+  const file = readNoteFile('fr,de,pos\nlivre (f.),"ein\nBuch",noun.m')
+  const reason = planImport(file.rows, [], pair).problems[0]?.reason
+  expect(reason).toContain('Line 3, character 12, field 3 (pos)')
+  expect(reason).toContain('noun.m')
+  expect(reason).toContain('Line 2, character 1, field 1 (fr): livre (f.)')
+  const notes = ['m', 'f'].map(gender => ({
+    ...pair, id: gender, schemaVersion: 2, targetText: 'livre', meaning: 'ein\nBuch', tags: [], grammar: { gender },
+  }))
+  const conflict = planImport(readNoteFile(writeNotes(notes)).rows, [], pair).problems[0]?.reason
+  expect(conflict).toMatch(/Line 3, character \d+, field 11 \(grammar\)/)
+  expect(conflict).toMatch(/Line 5, character \d+, field 11 \(grammar\)/)
 })

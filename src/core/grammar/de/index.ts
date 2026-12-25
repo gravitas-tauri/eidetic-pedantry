@@ -26,6 +26,11 @@ export const german: LanguagePack = {
     { key: 'reflexive', label: 'Reflexive', choices: { yes: 'Yes', no: 'No' } },
     { key: 'separable', label: 'Separable', choices: { yes: 'Yes', no: 'No' } },
   ],
+  // Subordinate clauses join separable verbs too. Imperatives distinguish the uses.
+  mixedSeparability: word => ['imp.pres.2.sg', 'imp.pres.2.pl'].some(key => {
+    const forms = word.forms[key] ?? []
+    return forms.some(form => /^\p{L}+$/u.test(form)) && forms.some(form => form.includes(' '))
+  }),
   reflexiveExpression: text => /^sich\s+\p{L}/iu.test(text),
   pairedNouns,
   extract,

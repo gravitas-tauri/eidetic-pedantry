@@ -355,10 +355,10 @@ Linked, declined and unlinked are the person's decisions. They are **events**, s
 | 23 | J4 | A single candidate contradicting **gender** or **part of speech** needs confirmation. No **link** is written. Its candidate is available offline in the **Library**. |
 | 24 | J3, J4, J5 | *les Touaregs* and *les Berbères* each offer the noun before the adjective. An inferred **article** alone leaves both choices. Explicit noun hints on **import** select the sole compatible noun. A recorded [**irregular**](../../glossary.md#irregular) plural remains linked after reopening. |
 | 25 | J3 | *café* ranks *café* before *cafe* even with a conflicting **gender** hint. Both remain available. |
-| 26 | J4 | [German verbs](../../../data/de-en/de-100-verbs.csv), corrected line 96. For `essen` with `verb` and one noun and one verb candidate, select the verb even when ranked second. Preserve both choices. Without explicit hints require a choice. |
+| 26 | J4 | [German and French word mapping](../note-importing/behaviour.md#german-and-french-word-mapping). For `essen` with `verb` and one noun and one verb candidate, select the verb even when ranked second. Preserve both choices. Without explicit hints require a choice. |
 | 27 | J4 | `anfangen` with `verb.separable` and `erinnern` with `verb.reflexive` use the German verb paradigm. A mixed-use verb remains eligible. Two otherwise matching verbs, one with unknown separability, remain ambiguous. |
-| 28 | J4 | [French textbook](../../../data/fr-de/a-plus-2-unite-2.csv), line 30. Verify `impériale` and `impériaux` against `impérial`. One adjective **link** can supply `impériales` even though the file omits it. Line 34 checks each noun independently. |
-| 29 | J4 | Line 35, `se perdre (dans qc)`, suggests reflexive `perdre`. Line 33, `des milliers de (personnes/choses)`, stays unlinked. An unverified slash pair never triggers first-word linking. |
+| 28 | J4 | [French examples](../../../tests/fixtures/note-import/fr-de.csv). Verify `impériale` and `impériaux` against `impérial`. One adjective **link** can supply `impériales` even though the file omits it. The artisan pair checks each noun independently. |
+| 29 | J4 | `se perdre (dans qc)`, suggests reflexive `perdre`. `des milliers de (personnes/choses)`, stays unlinked. An unverified slash pair never triggers first-word linking. |
 
 ## Open questions
 
