@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { defaultPractice } from '../src/core/selection/practice'
 import { createIndexedDbStorage } from '../src/infra/storage/indexeddb'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
-import { changeCardVisibility, generateForStart, loadPractice, loadStudySnapshot, previewPractice } from '../src/modules/study'
+import { changeCardVisibility, generateForStart, gradeCard, loadPractice, loadStudySnapshot, previewPractice } from '../src/modules/study'
 import { makeDeckEvent, makeLexeme, makeNoteEvents } from './fixtures'
 
 it('plans available forms offline, rolls back a failed batch and reuses each note’s cards across concurrent starts', async () => {
@@ -47,6 +47,22 @@ it('plans available forms offline, rolls back a failed batch and reuses each not
     expect((await loadStudySnapshot(services, practice)).cards).toEqual(cards.slice(1))
     await changeCardVisibility(first, 'resume', services)
     expect((await loadStudySnapshot(services, practice)).cards).toEqual(cards)
+    await gradeCard(first, 'good', services)
+    const history = await storage.readEvents()
+    const original = (await loadStudySnapshot(services, practice)).cards
+    const refresh = (answers: string[]) => storage.lexiconStore.saveLexeme({
+      lexeme: { ...word, forms: { 'ind.pres.1.sg': answers } }, version: '2026-02-02', inLexicon: true,
+    })
+    await refresh(['vais', 'vas'])
+    const updated = original.map(item => ({ ...item, card: { ...item.card,
+      form: { ...item.card.form, answers: ['vais', 'vas'] } } }))
+    expect(previewPractice(await loadPractice(services), practice, timestamp).cards).toEqual(updated.map(item => item.card))
+    expect(await generateForStart(services, practice)).toBe(false)
+    expect((await loadStudySnapshot(services, practice)).cards).toEqual(updated)
+    expect(original[0]!.card.form?.answers).toEqual(['vais'])
+    await refresh([])
+    expect((await loadStudySnapshot(services, practice)).cards).toEqual(original)
+    expect(await storage.readEvents()).toEqual(history)
   } finally {
     storage.close()
   }
