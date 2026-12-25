@@ -1,3 +1,4 @@
+import { validFilter, type Selection } from '../selection/saved'
 import { validFormCard } from '../model/formCard'
 import { orderedHistoryHeads, orderingTime, LogError, normalizeLog, validTime } from '../log'
 import { validGrammar, validLexemeId } from '../lexicon'
@@ -27,6 +28,7 @@ export type Event = ReviewEvent | LinkEvent | EventBase & (
   | { readonly type: 'noteAdded'; readonly note: Note }
   | { readonly type: 'noteEdited'; readonly note: Note }
   | { readonly type: 'noteDeleted'; readonly noteId: string }
+  | { readonly type: 'filterSaved' | 'filterDeleted'; readonly filter: Selection }
   | { readonly type: 'formChoiceChanged'; readonly cardId: string; readonly requested: boolean }
   | { readonly type: 'cardAdded'; readonly card: CardRecord }
   | { readonly type: 'reviewUndone'; readonly reviewEventId: string }
@@ -254,6 +256,12 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler, option
         links.delete(event.noteId)
         if (!notes.delete(event.noteId)) throw new ReplayError('Note does not exist', 'deleteMissingNote', event.id)
         for (const [id, card] of cards) if (card.noteId === event.noteId) cards.delete(id)
+        break
+      case 'filterSaved':
+      case 'filterDeleted':
+        if (event.schemaVersion !== 2 || event.parentIds.length || !validFilter(event.filter)) {
+          throw new ReplayError('Invalid saved filter', 'invalidMetadata', event.id)
+        }
         break
       case 'formChoiceChanged': {
         const card = cards.get(event.cardId)

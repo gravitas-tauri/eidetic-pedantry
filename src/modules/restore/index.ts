@@ -61,6 +61,8 @@ const kinds: Record<Event['type'], string> = {
   noteUnlinked: 'note unlinked',
   noteLinkDeclined: 'link declined',
   noteDeleted: 'note deleted',
+  filterSaved: 'filter saved',
+  filterDeleted: 'filter deleted',
   cardAdded: 'card added',
   formChoiceChanged: 'generated card choice',
   cardReviewed: 'review',

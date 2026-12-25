@@ -2,7 +2,8 @@ import { expect, it } from 'vitest'
 import { languagePack } from '../src/core/grammar'
 import type { Lexeme } from '../src/core/lexicon'
 import type { Card } from '../src/core/model'
-import { defaultPractice, selectPractice } from '../src/core/selection/practice'
+import { same } from '../src/core/selection/saved'
+import { deckReview, defaultPractice, selectPractice } from '../src/core/selection/practice'
 import { presentQuestion } from '../src/core/selection/presentation'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { makeCard, makeDeck, makeLexeme, makeNote } from './fixtures'
@@ -57,6 +58,20 @@ it('elides a French article, preserves alternatives and leaves an uncertain init
   expect(presentQuestion(recognition, makeNote({ targetText: 'héros' }), french, hero)?.prompt.text).toBe('héros')
 })
 
+it('treats deck review as recognition and production even with existing grammar cards', () => {
+  const notes = [note, makeNote({ id: 'other', deckId: 'other' })]
+  const cards = [recognition, production, generated(zug, 'pl'), { ...recognition, id: 'other', noteId: 'other' }]
+  const links = new Map([[note.id, { type: 'noteLinked', noteId: note.id, lexemeId: zug.id, id: 'link',
+    via: 'import', side: 'target', timestamp, schemaVersion: 1 } as const]])
+  const library = { notes, cards, links, decks: [german, makeDeck({ id: 'other' })] }
+  const shortcut = deckReview([german.id])
+  const explicit = { ...defaultPractice(), decks: [german.id] }
+  expect(same(shortcut, explicit)).toBe(true)
+  expect(same(shortcut, { ...explicit, objectives: ['recognition'] })).toBe(false)
+  expect(selectPractice(library, shortcut, []).cards).toEqual([recognition, production])
+  expect(selectPractice(library, explicit, []).cards).toEqual([recognition, production])
+})
+
 it('narrows translations to the union of linked classes, independently of missing grammar cards', () => {
   const notes = [note, makeNote({ id: 'v', targetText: 'machen' }),
     makeNote({ id: 'u', targetText: 'Bahnhof', grammar: { pos: 'noun' } }), makeNote({ id: 's', targetText: 'Vielen Dank!' })]
@@ -71,7 +86,7 @@ it('narrows translations to the union of linked classes, independently of missin
   const library = { notes, cards, decks: [german], links }
   const practice = defaultPractice()
   expect(selectPractice(library, practice, copies).cards.map(c => c.id)).toEqual(['n', 'v', 'u', 's'])
-  expect(selectPractice(library, { ...practice, review: true }, copies).cards).toEqual(cards)
+  expect(selectPractice(library, { ...practice, review: true }, copies).cards).toEqual(cards.slice(0, 4))
   expect(selectPractice(library, { ...practice, review: true, decks: ['missing'] }, copies).cards).toEqual([])
   practice.objectives = ['production', 'gender', 'plural']
   expect(selectPractice(library, practice, copies).cards.map(c => c.id)).toEqual(['n', 'def.nom.sg', 'pl'])
@@ -84,7 +99,7 @@ it('narrows translations to the union of linked classes, independently of missin
   expect(selectPractice(library, practice, copies).cards).toEqual([])
 })
 
-it('selects whole tenses and adjective groups without reviving old or deselected forms', () => {
+it('selects whole tenses and adjective groups including deselected forms only in filtered practice', () => {
   const notes = [makeNote({ id: 'v', targetText: 'machen' }), makeNote({ id: 'a', targetText: 'gut' })]
   const adj = makeLexeme({ pos: 'adj', id: 'de:gut:adj', lemma: 'gut' })
   const copies = [verb, adj].map(lexeme => ({ lexeme, version: '2026-01-01', inLexicon: true }))
@@ -104,7 +119,9 @@ it('selects whole tenses and adjective groups without reviving old or deselected
   const result = selectPractice({ notes, cards, links, decks: [german] }, {
     ...defaultPractice(), objectives: ['conjugation', 'agreement'], tenses: ['pres'], strengths: ['weak'], adjectiveCases: ['dat'],
   }, copies)
-  expect(result.cards.map(c => c.id)).toEqual(['ind.pres.1.sg', 'ind.pres.3.pl', 'weak.dat.m.sg', 'weak.dat.pl'])
+  expect(result.cards.map(c => c.id)).toEqual(['ind.pres.1.sg', 'ind.pres.3.pl', 'weak.dat.m.sg', 'weak.dat.pl', 'ind.pres.2.pl'])
+  const review = selectPractice({ notes, cards, links, decks: [german] }, { ...defaultPractice(), review: true }, copies)
+  expect(review.cards).toEqual([])
 })
 
 it('defaults identical noun forms to singular and avoids contradictory articles on either side', () => {

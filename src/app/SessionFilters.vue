@@ -89,7 +89,9 @@ const summary = computed(() => {
   const parts = [...new Set(selection.notes.map(note => selection.parts.get(note.id)))]
   const names = parts.flatMap(pos => pos ? [n === 1 ? pos === 'adj' ? 'adjective' : pos : labels[pos].toLowerCase()] : [])
   const title = scope.value.length ? n + ' linked ' + join(names) : count(n, 'note')
-  return title + ' · ' + count(selection.cards.length, 'question')
+  const total = selection.cards.length + selection.missing.length
+  const split = selection.missing.length ? ' · ' + selection.cards.length + ' existing · ' + selection.missing.length + ' to create' : ''
+  return title + ' · ' + count(total, 'question') + split
 })
 
 const titles = { decks: 'Source decks', tags: 'Note tags', cases: 'Case', adjectiveCases: 'Adjective case', strengths: 'Strength', tenses: 'Tense' }
@@ -139,15 +141,17 @@ const preview = computed(() => {
   if (!selection || picker.value) return []
   const notes = new Map(selection.notes.map(note => [note.id, note]))
   const rows = new Map<string, string[]>()
-  for (const card of selection.cards) {
+  const addPrompt = (card: Parameters<typeof presentQuestion>[0], prefix: string) => {
     const note = notes.get(card.noteId)!
     const question = presentQuestion(card, note, decks.value.get(note.deckId), selection.words.get(note.id))
     const kind = objective(card)
-    if (!question || !kind) continue
+    if (!question || !kind) return
     const list = rows.get(note.id) ?? []
-    list.push(objectives[kind] + ' · ' + question.prompt.text)
+    list.push(prefix + objectives[kind] + ' · ' + question.prompt.text)
     rows.set(note.id, list)
   }
+  for (const card of selection.cards) addPrompt(card, '')
+  for (const card of selection.missing) addPrompt(card, 'To create · ')
   return selection.notes.map(note => ({ note, prompts: rows.get(note.id) ?? [] }))
 })
 function describe() {
@@ -163,7 +167,7 @@ function describe() {
   }
   return parts.join(' · ')
 }
-defineExpose({ summary, describe, preview: () => open() })
+defineExpose({ summary, describe, reload: load, preview: () => open() })
 </script>
 
 <template>

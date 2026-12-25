@@ -190,7 +190,11 @@ export function prepareNoteDeletion(log: readonly Event[], expected: Note, event
  * All operations are asynchronous so persistent adapters can implement them.
  * Returned values and arguments must not share mutable state with storage.
  */
+export type StudyWrite = (events: Event[], copies: SavedLexeme[], settings: Settings) => Event[]
+
 export interface Storage {
+  /** Recompute against locked inputs and append the entire result or nothing. */
+  appendStudyChanges(prepare: StudyWrite, filtersOnly?: boolean): Promise<void>
   readonly lexiconStore?: Pick<LexiconStore, 'savedLexemes'>
   /** Append an event atomically; reject invalid logs without changing storage. */
   appendEvent(event: Event): Promise<void>

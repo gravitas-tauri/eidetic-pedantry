@@ -3,9 +3,8 @@ import { computed } from 'vue'
 import { formKey, type InflectedFormResult } from '../../core/grammar'
 import type { Lexeme } from '../../core/lexicon'
 
-const props = defineProps<{ language: string, word: Lexeme, results: InflectedFormResult[], selectable?: ReadonlySet<string> }>()
-const selected = defineModel<string[]>({ default: () => [] })
-type Cell = { text: string, key?: string, prompt?: string, missing?: boolean, starting?: boolean }[]
+const props = defineProps<{ language: string, word: Lexeme, results: InflectedFormResult[] }>()
+type Cell = { text: string, missing?: boolean, starting?: boolean }[]
 type Table = { caption: string, columns: string[], rows: { label: string, cells: Cell[] }[] }
 const cases = [['nom', 'Nominativ'], ['acc', 'Akkusativ'], ['dat', 'Dativ'], ['gen', 'Genitiv']]
 const persons = ['1.sg', '2.sg', '3.sg', '1.pl', '2.pl', '3.pl']
@@ -16,23 +15,8 @@ function value(kind: InflectedFormResult['kind'], features: string, subject = fa
   const form = byKey.value.get(formKey({ kind, features }))
   if (!form) return [{ text: 'Not offered', missing: true }]
   if (form.status !== 'available') return [{ text: form.status === 'unavailable' ? form.reason : 'Not supported', missing: true }]
-  return [{ key: formKey(form), prompt: form.prompt, text: form.answers.map(answer => subject && form.subject
+  return [{ text: form.answers.map(answer => subject && form.subject
     ? form.subject + (form.subject.endsWith('’') ? '' : ' ') + answer : answer).join(', ') }]
-}
-
-function columnKeys(table: Table, index: number) {
-  return table.rows.flatMap(row => row.cells[index]!.flatMap(part =>
-    part.key && props.selectable?.has(part.key) ? [part.key] : []))
-}
-
-function toggleColumn(keys: string[]) {
-  const values = new Set(selected.value)
-  const clear = keys.every(key => values.has(key))
-  for (const key of keys) {
-    if (clear) values.delete(key)
-    else values.add(key)
-  }
-  selected.value = [...values]
 }
 
 const tables = computed<Table[]>(() => {
@@ -78,19 +62,11 @@ const tables = computed<Table[]>(() => {
     label: labels[form.features] ?? form.features, cells: [value(form.kind, form.features)],
   })) }]
 })
-const layouts = computed(() => tables.value.map(table => ({
-  ...table,
-  headers: table.columns.map((label, index) => {
-    const keys = props.selectable && props.word.pos === 'verb' ? columnKeys(table, index) : []
-    const count = keys.filter(key => selected.value.includes(key)).length
-    return { label, keys, count }
-  }),
-})))
 </script>
 
 <template>
   <div
-    v-for="table in layouts"
+    v-for="table in tables"
     :key="table.caption"
     class="table-scroll"
   >
@@ -99,29 +75,14 @@ const layouts = computed(() => tables.value.map(table => ({
       <thead>
         <tr>
           <th scope="col">
-            {{ word.pos === 'verb' ? 'Person' : language === 'de' ? 'Case' : 'Selection' }}
+            {{ word.pos === 'verb' ? 'Person' : language === 'de' ? 'Case' : 'Form' }}
           </th>
           <th
-            v-for="column in table.headers"
-            :key="column.label"
+            v-for="column in table.columns"
+            :key="column"
             scope="col"
           >
-            <label
-              v-if="column.keys.length"
-              class="check-choice"
-            >
-              <!--suppress HtmlUnknownAttribute -->
-              <input
-                type="checkbox"
-                :aria-label="table.caption + ' · ' + column.label"
-                :checked="column.count === column.keys.length"
-                :indeterminate.prop="column.count > 0 && column.count < column.keys.length"
-                @change="toggleColumn(column.keys)"
-              >{{ column.label }}
-            </label>
-            <template v-else>
-              {{ column.label }}
-            </template>
+            {{ column }}
           </th>
         </tr>
       </thead>
@@ -141,18 +102,7 @@ const layouts = computed(() => tables.value.map(table => ({
               v-for="(part, partIndex) in cell"
               :key="partIndex"
             >
-              <span v-if="partIndex">{{ ' ' }}</span><label
-                v-if="part.key && selectable?.has(part.key)"
-                class="check-choice"
-              >
-                <input
-                  v-model="selected"
-                  type="checkbox"
-                  :aria-label="part.prompt + ' · ' + part.text"
-                  :value="part.key"
-                >{{ part.text }}
-              </label><span
-                v-else
+              <span v-if="partIndex">{{ ' ' }}</span><span
                 :class="{ missing: part.missing }"
               >{{ part.text }}</span><span
                 v-if="part.starting"
@@ -180,7 +130,6 @@ const layouts = computed(() => tables.value.map(table => ({
 table { border-collapse: collapse; width: 100%; text-align: left; }
 caption { text-align: left; font-weight: 600; margin-bottom: var(--space-2); }
 th, td { padding: var(--space-2); border-bottom: 1px solid var(--color-line); vertical-align: top; }
-label.check-choice { cursor: pointer; }
 .missing { color: var(--color-ink-muted); }
 .starting-marker { color: var(--color-ink-muted); font-size: 0.8em; margin-inline-start: 0.2em; vertical-align: super; }
 .starting-legend { color: var(--color-ink-muted); font-size: 0.875em; margin-block: var(--space-2) 0; }

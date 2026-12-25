@@ -15,7 +15,7 @@ A spec says how the app behaves. It always describes one state: the intended beh
 
 Keep issue numbers, work item IDs, PR references and links to individual tickets out of both spec files, including headers, examples and deferred work. Describe boundaries in plain language and link to related specs. Keep the reasons for decisions beside the rules they explain.
 
-Record the connection in the [issue](../issues/AGENTS.md) and [PR](../../.agents/skills/write-pr-message/SKILL.md). Link to the governing specs even when the code implements an existing rule exactly. Use file history to find the changes that introduced a rule.
+Use the [planning workflow](../development/README.md#planning-a-change) to establish the current need. Keep the original issue intact as design evolves. Record the connection in the [PR](../../.agents/skills/write-pr-message/SKILL.md). Link to the governing specs even when the code implements an existing rule exactly. Use file history to find the changes that introduced a rule.
 
 Never edit a spec solely to add or remove a ticket reference. When a file needs a substantive edit, clean up its existing references in a separate pass. Leave other files, including the companion spec, until they need an edit of their own.
 

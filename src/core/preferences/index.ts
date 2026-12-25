@@ -42,6 +42,6 @@ export function studyCards(cards: readonly Card[], notes: readonly Note[], decks
     if (!activeNotes.has(card.noteId) || !preferences.enabledCardTypes.includes(card.type)) return false
     if (!card.form) return card.type === 'recognition' || card.type === 'production'
     const link = links.get(card.noteId)
-    return card.requested && link?.type === 'noteLinked' && link.lexemeId === card.form.lexemeId
+    return link?.type === 'noteLinked' && link.lexemeId === card.form.lexemeId
   })
 }

@@ -48,6 +48,10 @@ export function createMemoryStorage(scheduler: Scheduler): PurgeableStorage & { 
       return appendEvents([event])
     },
     appendEvents,
+    async appendStudyChanges(prepare) {
+      const changes = prepare(structuredClone(events), structuredClone([...data.saved.values()]), structuredClone(settings))
+      if (changes.length) await appendEvents(changes)
+    },
     async appendDeckChange(command, eventId, now) {
       events.push(prepareDeckChange(events, structuredClone(command), eventId, now, scheduler))
     },

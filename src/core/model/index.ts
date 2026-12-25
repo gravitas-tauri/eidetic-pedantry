@@ -51,7 +51,7 @@ export interface CardRecord {
 }
 
 export interface Card extends CardRecord {
-  /** Replayed note-level choice, independent of temporary visibility. */
+  /** Legacy editor choice retained for replay only. Study selects by criteria. */
   requested?: boolean
   schedulingState: SchedulingState
 }
@@ -108,7 +108,7 @@ export function cardTypeName(type: CardType) {
   return type.charAt(0).toUpperCase() + type.slice(1)
 }
 
-export function cardSides(card: CardRecord, note?: Note, deck?: Deck) {
+export function cardSides(card: Pick<CardRecord, 'type' | 'form' | 'noteId'>, note?: Note, deck?: Deck) {
   if (!note || !deck || card.noteId !== note.id || note.deckId !== deck.id || !validPair(deck)) return null
   const target = { text: note.targetText, code: deck.targetLanguageCode }
   const base = { text: note.meaning, code: deck.baseLanguageCode }

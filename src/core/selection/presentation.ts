@@ -11,7 +11,7 @@ function expression(article: string | undefined, noun: string) {
 
 const genders: Record<string, string> = { m: 'masculine', f: 'feminine', n: 'neuter', mf: 'masculine or feminine' }
 
-export function presentQuestion(card: Card, note?: Note, deck?: Deck, word?: Lexeme) {
+export function presentQuestion(card: Pick<Card, 'type' | 'form' | 'noteId'>, note?: Note, deck?: Deck, word?: Lexeme) {
   const sides = cardSides(card, note, deck)
   if (!sides || !note || !deck) return null
   const pack = languagePack(deck.targetLanguageCode)

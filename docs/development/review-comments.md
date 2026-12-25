@@ -2,6 +2,22 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-25 · Duplicate filter notice stays hidden · Greptile P2 on #134
+
+**Verdict — Valid.** At `7cee962`, a second window saving equivalent criteria caused Study to reuse its filter name. The status message was restricted to Saved filters, so the reason was missing during Study, on the summary and at home.
+
+**Resolution.** Show the notice where the save succeeds and clear it when starting another session.
+
+**Pre-PR check.** Run the concurrent save cases in `tests/start-session.test.ts`. Check all three screens announce the existing name and retain one filter.
+
+## 2026-12-25 · Refresh hides studied plural cards · Greptile P1 on #134
+
+**Verdict — Valid.** At `7cee962`, removing `forms.pl` from `travail` made `canGenerate` reject the linked note `travaux`. Preview returned no cards even though the graded plural retained its answers and active link.
+
+**Resolution.** Apply the generation check only to missing cards. Keep supported stored cards available for the active link in Preview and Study.
+
+**Pre-PR check.** Run the studied plural regression in `tests/form-cards.test.ts`. Verify the same answers and schedule survive refresh, no missing gender card is proposed and starting writes no events.
+
 ## 2026-12-24 · Pronunciation remains a written answer · Greptile P1 on #137
 
 **Verdict — Valid.** At `6f15285`, French `po.json` lists both `peux` and `pø` for `pouvoir` under `ind.pres.1.sg`. The transcription has no slashes and the character filter misses `ø`.
@@ -17,6 +33,14 @@ Check the evidence for each finding. Record the source, severity if supplied, ev
 **Resolution.** Check the source deck’s language pack for each dimension before applying the corresponding agreement restriction in Preview and Study.
 
 **Pre-PR check.** Run `npm test -- tests/study-filters.test.ts`. Verify that case alone, strength alone and both together restrict German agreement while keeping all three French forms.
+
+## 2026-12-24 · Filtered cache blocks later builds · Greptile P2 on PR #156
+
+**Verdict — Valid.** In PR #156, `scripts/filter-wikextract.mjs` renames any non-empty language extract after streaming. One unreadable French record among 100 lines passes the full-dump limit but fails the updater’s subset check when only two records are French. The automatic build reads that cache first and stops.
+
+**Outstanding action.** BUG-09 tracks applying the updater’s subset checks before replacing the cache and preserving any usable extract.
+
+**Pre-PR check.** Run `npm test -- tests/lexicon-update.test.ts`. Exercise the standalone filter followed by an automatic build with and without a prior cache. Verify rejection at 50% unreadable and successful reuse at exactly 1%.
 
 ## 2026-12-24 · Missing questions go unreported · Greptile P2 on #53
 

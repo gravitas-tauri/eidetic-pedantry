@@ -1,10 +1,10 @@
 # Viewing inflected forms — implementation
 
-Status: planned. [Behaviour](behaviour.md).
+Status: current. [Behaviour](behaviour.md).
 
 ## Boundaries and design
 
-The existing Edit [**note**](../../glossary.md#note) [**lexeme link**](../../glossary.md#lexeme-link) section owns the toggle and view. It loads the active link and [**saved lexeme**](../../glossary.md#saved-lexeme) through the existing linking service and calls `generateInflectedForms` with the target language and snapshot. It never uses note text as a lookup key, leaves writes to [explicit generation](../choosing-inflected-forms/implementation.md), and ignores results after unmount. Closing or changing the link discards the view. The generator owns forms, alternatives, supported selections and gaps; no grammar rules are duplicated.
+The existing Edit [**note**](../../glossary.md#note) [**lexeme link**](../../glossary.md#lexeme-link) section owns the toggle and view. It loads the active link and [**saved lexeme**](../../glossary.md#saved-lexeme) through the existing linking service and calls `generateInflectedForms` with the target language and snapshot. It never uses note text as a lookup key, renders a read-only table without selection state, leaves creation to [Study](../choosing-inflected-forms/implementation.md), and ignores results after unmount. Closing or changing the link discards the view. The generator owns forms, alternatives, supported selections and gaps; no grammar rules are duplicated.
 
 For R1–R2, a presentation mapping in the lexicon module places generator results by kind and [**feature key**](../../glossary.md#feature-key) into the language- and [**part of speech**](../../glossary.md#part-of-speech)-specific layouts. Preserve distinct selections even when their answers match; show every returned alternative, with German verb subjects in row headings rather than answers. Mark the German noun lemma after the word and explain the marker visibly and accessibly as a starting form; distinguish an unavailable noun form from an available [**article**](../../glossary.md#article), and do not treat an absent selection as a generated gap. Omit unsupported groups and label unoffered positions distinctly from returned reasons.
 

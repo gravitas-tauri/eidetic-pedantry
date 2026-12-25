@@ -7,7 +7,10 @@ import { defaultSession, studyCards } from '../../core/preferences'
 import type { LexiconStore } from '../../core/ports/LexiconStore'
 import { selectSession } from '../../core/selection'
 import type { SelectionCard, SessionSelection } from '../../core/selection'
-import { selectPractice, type Practice } from '../../core/selection/practice'
+import { planForms } from '../../core/selection/planForms'
+import type { Event } from '../../core/events'
+import { nextTimestamp } from '../../core/storage'
+import { deckReview, selectPractice, type Practice } from '../../core/selection/practice'
 import type { Lexeme } from '../../core/lexicon'
 import type { Settings, Storage } from '../../core/storage'
 
@@ -99,8 +102,30 @@ export async function loadPractice(services: StudyServices) {
 
 export function previewPractice(data: Awaited<ReturnType<typeof loadPractice>>, practice: Practice, now: string) {
   const result = selectPractice(data.library, practice, data.copies)
-  const { visible } = eligible({ ...data.library, ...result }, data.settings, now)
-  return { ...result, cards: visible }
+  const { cards, missing } = planForms(data.library, result, practice, data.copies, data.settings)
+  const { visible } = eligible({ ...data.library, ...result, cards }, data.settings, now)
+  return { ...result, cards: visible, missing }
+}
+
+export async function generateForStart(services: StudyServices, practice: Practice) {
+  if (practice.review || practice.objectives.every(key => key === 'recognition' || key === 'production')) return false
+  let generated = false
+  const { scheduler, clock, ids } = services
+  await services.storage.appendStudyChanges((history, copies, settings) => {
+    const library = reduceEvents(history, scheduler)
+    const result = selectPractice(library, practice, copies)
+    const { missing } = planForms(library, result, practice, copies, settings)
+    if (!missing.length) return []
+    generated = true
+    const reportedAt = clock.now()
+    const first = ids.generate()
+    const timestamp = nextTimestamp(history, first, reportedAt)
+    return missing.map((form, index): Event => ({
+      type: 'cardAdded', id: index ? ids.generate() : first, schemaVersion: 2, timestamp, reportedAt, parentIds: [],
+      card: { ...form, id: ids.generate(), schemaVersion: 2 },
+    }))
+  })
+  return generated
 }
 
 /** Load a fresh event snapshot and classify active cards at one instant. */
@@ -114,7 +139,9 @@ export async function loadStudySnapshot(services: StudyServices, practice?: Prac
   const store = services.linking?.store ?? services.storage.lexiconStore
   const copies = practice && store ? await store.savedLexemes() : []
   const result = practice && selectPractice(state, practice, copies)
-  const selection = result ?? state
+  const selection = result && practice
+    ? { ...result, cards: planForms(state, result, practice, copies, settings).cards }
+    : state
   const { matching, visible } = eligible({ ...state, ...selection }, settings, now)
   const classify = (card: Card) => ({ card, isNew: !reviewed.has(card.id) })
   const matchingCards = matching.map(classify)
@@ -137,7 +164,7 @@ export async function loadStudySnapshot(services: StudyServices, practice?: Prac
 export async function startSession(services: StudyServices, settings?: SessionSelection, random: () => number = Math.random): Promise<readonly Card[]> {
   const selectedSettings = settings ?? await loadSessionSettings(services)
   validateSettings(selectedSettings)
-  const snapshot = await loadStudySnapshot(services)
+  const snapshot = await loadStudySnapshot(services, deckReview([]))
   return selectSession(snapshot.cards, services.scheduler, snapshot.now, selectedSettings, random)
 }
 
