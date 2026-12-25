@@ -54,9 +54,10 @@ export interface LanguagePack {
   code: string
   fields: readonly GrammarField[]
   textbookVerb?(text: string): boolean
-  pairedNouns?(text: string): { m: string; f: string } | undefined
+  pairedNouns?(text: string, onConflict?: (reason: string) => void): { m: string; f: string } | undefined
   adjectiveAlternatives?(text: string): { lemma: string; forms: [string, string][] } | undefined
-  extract(targetText: string): TargetContent
+  reflexiveExpression?(text: string): boolean
+  extract(targetText: string, onConflict?: (reason: string) => void): TargetContent
   clean(targetText: string, grammar?: NoteGrammar): CleanedText
   plurals(lexeme: Lexeme): readonly string[]
   fromWiktextract(record: unknown, mode?: 'noun-candidate'): Conversion

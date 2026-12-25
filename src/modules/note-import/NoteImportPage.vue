@@ -398,7 +398,7 @@ function reset() {
           >
             {{ removed.targetText }} — {{ removed.meaning }}. Removed row {{ removed.number }} {{ describeGrammar(removed) }} {{ removed.source }}.
             <template v-if="kept">
-              Kept row {{ kept.number }} {{ kept.source }} {{ describeGrammar(kept) }} {{ kept.context }}
+              Kept row {{ kept.number }} {{ kept.source }} {{ describeGrammar(kept) }} {{ kept.context }} {{ kept.tags.join(', ') }}
             </template>
             {{ reason }}
           </li>
@@ -455,7 +455,7 @@ function reset() {
         </p>
       </template>
       <button
-        v-if="plan.notes.length || reversedGrammar"
+        v-if="plan.notes.length || (reversedGrammar && plan.problems.length)"
         ref="confirmButton"
         type="button"
         class="button-primary"

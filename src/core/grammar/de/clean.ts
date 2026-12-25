@@ -1,3 +1,4 @@
+import { mergeHints } from '../importHints'
 import type { CleanedText, Hints, NoteGrammar, TargetContent } from '../LanguagePack'
 
 const annotations = new Map<string, NoteGrammar>([
@@ -6,14 +7,19 @@ const annotations = new Map<string, NoteGrammar>([
   ['subst.', { pos: 'noun' }], ['v.', { pos: 'verb' }], ['adj.', { pos: 'adj' }],
 ])
 
-export function extract(targetText: string): TargetContent {
+export function extract(targetText: string, onConflict?: (reason: string) => void): TargetContent {
   const match = /^([^()]+?)\s*\(([^()]+)\)$/u.exec(targetText)
   if (!match || !match[1]!.trim() || /\s+\/\s+/.test(targetText)) return { targetText }
   const grammar: NoteGrammar = {}
-  for (const token of match[2]!.trim().toLowerCase().split(/\s+/)) {
-    const field = annotations.get(token)
-    if (!field || Object.keys(field).some(key => key in grammar)) return { targetText }
-    Object.assign(grammar, field)
+  const fields = match[2]!.trim().toLowerCase().split(/\s+/).map(token => annotations.get(token))
+  if (fields.some(field => !field)) return { targetText }
+  for (const field of fields) {
+    const merged = mergeHints(grammar, field)
+    if (typeof merged === 'string') {
+      onConflict?.(merged)
+      return { targetText }
+    }
+    Object.assign(grammar, merged)
   }
   if (grammar.gender) {
     if (grammar.pos && grammar.pos !== 'noun') return { targetText }

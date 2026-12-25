@@ -26,6 +26,7 @@ export const german: LanguagePack = {
     { key: 'reflexive', label: 'Reflexive', choices: { yes: 'Yes', no: 'No' } },
     { key: 'separable', label: 'Separable', choices: { yes: 'Yes', no: 'No' } },
   ],
+  reflexiveExpression: text => /^sich\s+\p{L}/iu.test(text),
   pairedNouns,
   extract,
   clean: cleanGerman,
