@@ -1,0 +1,16 @@
+[
+{"id":"fr:Chti:noun:mf","lemma":"Chti","pos":"noun","gender":"mf","forms":{"pl":["Chtis"]},"tags":[]},
+{"id":"fr:Chtimi:noun:mf","lemma":"Chtimi","pos":"noun","gender":"mf","forms":{"pl":["Chtimis"]},"tags":[]},
+{"id":"fr:ch'ti:adj","lemma":"ch'ti","pos":"adj","forms":{"pl":["ch'tis"]},"tags":[]},
+{"id":"fr:ch'ti:noun:m","lemma":"ch'ti","pos":"noun","gender":"m","forms":{"pl":["ch'tis"]},"tags":[]},
+{"id":"fr:ch'timmi:noun:m","lemma":"ch'timmi","pos":"noun","gender":"m","forms":{"pl":["ch'timmis"]},"tags":[]},
+{"id":"fr:chtar:noun:m","lemma":"chtar","pos":"noun","gender":"m","forms":{"pl":["chtars"]},"tags":[]},
+{"id":"fr:chtarbé:adj","lemma":"chtarbé","pos":"adj","forms":{"f.pl":["chtarbées"],"f.sg":["chtarbée"],"m.pl":["chtarbés"]},"tags":[]},
+{"id":"fr:chtetl:noun:m","lemma":"chtetl","pos":"noun","gender":"m","forms":{"pl":["chtetls"]},"tags":[]},
+{"id":"fr:chthonien:adj","lemma":"chthonien","pos":"adj","forms":{"f.pl":["chthoniennes"],"f.sg":["chthonienne"],"m.pl":["chthoniens"]},"tags":[]},
+{"id":"fr:chti:adj","lemma":"chti","pos":"adj","forms":{"pl":["chtis"]},"tags":[]},
+{"id":"fr:chti:noun:m","lemma":"chti","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:chtimi:adj","lemma":"chtimi","pos":"adj","forms":{"pl":["chtimis"]},"tags":[]},
+{"id":"fr:chtimi:noun:m","lemma":"chtimi","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:chtonien:adj","lemma":"chtonien","pos":"adj","forms":{"f.pl":["chtoniennes"],"f.sg":["chtonienne"],"m.pl":["chtoniens"]},"tags":[]}
+]

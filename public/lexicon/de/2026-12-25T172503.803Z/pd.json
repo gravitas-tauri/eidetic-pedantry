@@ -1,0 +1,6 @@
+[
+{"id":"de:P.D.:noun:m","lemma":"P.D.","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"de:PD:noun:m","lemma":"PD","pos":"noun","gender":"m","forms":{"acc.pl":["PD"],"acc.sg":["PD"],"dat.pl":["PD"],"dat.sg":["PD"],"gen.pl":["PD"],"gen.sg":["PDs","PD"],"nom.sg":["PD"],"pl":["PD"]},"tags":["strong"]},
+{"id":"de:PDSler:noun:m","lemma":"PDSler","pos":"noun","gender":"m","forms":{"acc.pl":["PDSler"],"acc.sg":["PDSler"],"dat.pl":["PDSlern"],"dat.sg":["PDSler"],"gen.pl":["PDSler"],"gen.sg":["PDSlers"],"nom.sg":["PDSler"],"pl":["PDSler"]},"counterparts":["de:PDSlerin:noun:f"],"tags":["strong"]},
+{"id":"de:PDSlerin:noun:f","lemma":"PDSlerin","pos":"noun","gender":"f","forms":{"acc.pl":["PDSlerinnen"],"acc.sg":["PDSlerin"],"dat.pl":["PDSlerinnen"],"dat.sg":["PDSlerin"],"gen.pl":["PDSlerinnen"],"gen.sg":["PDSlerin"],"nom.sg":["PDSlerin"],"pl":["PDSlerinnen"]},"counterparts":["de:PDSler:noun:m"],"tags":[]}
+]

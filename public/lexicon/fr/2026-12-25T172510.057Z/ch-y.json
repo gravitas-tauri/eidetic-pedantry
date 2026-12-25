@@ -1,0 +1,10 @@
+[
+{"id":"fr:Chypriote:noun:mf","lemma":"Chypriote","pos":"noun","gender":"mf","forms":{"pl":["Chypriotes"]},"tags":[]},
+{"id":"fr:chyle:noun:m","lemma":"chyle","pos":"noun","gender":"m","forms":{"pl":["chyles"]},"tags":[]},
+{"id":"fr:chylifère:adj","lemma":"chylifère","pos":"adj","forms":{"pl":["chylifères"]},"tags":[]},
+{"id":"fr:chyme:noun:m","lemma":"chyme","pos":"noun","gender":"m","forms":{"pl":["chymes"]},"tags":[]},
+{"id":"fr:chymie:noun:f","lemma":"chymie","pos":"noun","gender":"f","forms":{"pl":["chymies"]},"tags":[]},
+{"id":"fr:chymiste:noun:mf","lemma":"chymiste","pos":"noun","gender":"mf","forms":{"pl":["chymistes"]},"tags":[]},
+{"id":"fr:chymotrypsine:noun:f","lemma":"chymotrypsine","pos":"noun","gender":"f","forms":{"pl":["chymotrypsines"]},"tags":[]},
+{"id":"fr:chypriote:adj","lemma":"chypriote","pos":"adj","forms":{"pl":["chypriotes"]},"tags":[]}
+]

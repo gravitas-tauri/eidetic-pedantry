@@ -1,0 +1,4 @@
+[
+{"id":"de:FDPler:noun:m","lemma":"FDPler","pos":"noun","gender":"m","forms":{"acc.pl":["FDPler"],"acc.sg":["FDPler"],"dat.pl":["FDPlern"],"dat.sg":["FDPler"],"gen.pl":["FDPler"],"gen.sg":["FDPlers"],"nom.sg":["FDPler"],"pl":["FDPler"]},"counterparts":["de:FDPlerin:noun:f"],"tags":["strong"]},
+{"id":"de:FDPlerin:noun:f","lemma":"FDPlerin","pos":"noun","gender":"f","forms":{"acc.pl":["FDPlerinnen"],"acc.sg":["FDPlerin"],"dat.pl":["FDPlerinnen"],"dat.sg":["FDPlerin"],"gen.pl":["FDPlerinnen"],"gen.sg":["FDPlerin"],"nom.sg":["FDPlerin"],"pl":["FDPlerinnen"]},"counterparts":["de:FDPler:noun:m"],"tags":[]}
+]

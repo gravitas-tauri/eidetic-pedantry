@@ -1,0 +1,17 @@
+[
+{"id":"fr:Caennais:noun:m","lemma":"Caennais","pos":"noun","gender":"m","forms":{"pl":["Caennais"]},"counterparts":["fr:Caennaise:noun:f"],"tags":[]},
+{"id":"fr:Caennaise:noun:f","lemma":"Caennaise","pos":"noun","gender":"f","forms":{"pl":["Caennaises"]},"counterparts":["fr:Caennais:noun:m"],"tags":[]},
+{"id":"fr:caecal:adj","lemma":"caecal","pos":"adj","forms":{"f.pl":["caecales"],"f.sg":["caecale"],"m.pl":["caecaux"]},"tags":[]},
+{"id":"fr:caecotrophe:noun:m","lemma":"caecotrophe","pos":"noun","gender":"m","forms":{"pl":["caecotrophes"]},"tags":[]},
+{"id":"fr:caecum:noun:f","lemma":"caecum","pos":"noun","gender":"f","forms":{"pl":["caecums"]},"tags":[]},
+{"id":"fr:caelifère:noun:m","lemma":"caelifère","pos":"noun","gender":"m","forms":{"pl":["caelifères"]},"tags":[]},
+{"id":"fr:caennais:adj","lemma":"caennais","pos":"adj","forms":{"f.pl":["caennaises"],"f.sg":["caennaise"],"m.pl":["caennais"]},"tags":[]},
+{"id":"fr:caesium:noun:m","lemma":"caesium","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:cæcal:adj","lemma":"cæcal","pos":"adj","forms":{"f.pl":["cæcales"],"f.sg":["cæcale"],"m.pl":["cæcaux"]},"tags":[]},
+{"id":"fr:cæcilie:noun:f","lemma":"cæcilie","pos":"noun","gender":"f","forms":{"pl":["cæcilies"]},"tags":[]},
+{"id":"fr:cæcité:noun:f","lemma":"cæcité","pos":"noun","gender":"f","forms":{},"tags":[]},
+{"id":"fr:cæcum:noun:m","lemma":"cæcum","pos":"noun","gender":"m","forms":{"pl":["cæca","cæcums"]},"tags":[]},
+{"id":"fr:cæleste:adj","lemma":"cæleste","pos":"adj","forms":{"pl":["cælestes"]},"tags":[]},
+{"id":"fr:cælibat:noun:m","lemma":"cælibat","pos":"noun","gender":"m","forms":{"pl":["cælibats"]},"tags":[]},
+{"id":"fr:cæsium:noun:m","lemma":"cæsium","pos":"noun","gender":"m","forms":{},"tags":[]}
+]

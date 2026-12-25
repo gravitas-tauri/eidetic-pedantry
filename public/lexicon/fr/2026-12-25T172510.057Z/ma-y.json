@@ -1,0 +1,12 @@
+[
+{"id":"fr:Maya:noun:mf","lemma":"Maya","pos":"noun","gender":"mf","forms":{"pl":["Mayas"]},"tags":[]},
+{"id":"fr:Mayennais:noun:m","lemma":"Mayennais","pos":"noun","gender":"m","forms":{"pl":["Mayennais"]},"counterparts":["fr:Mayennaise:noun:f"],"tags":[]},
+{"id":"fr:Mayennaise:noun:f","lemma":"Mayennaise","pos":"noun","gender":"f","forms":{"pl":["Mayennaises"]},"counterparts":["fr:Mayennais:noun:m"],"tags":[]},
+{"id":"fr:maya:adj","lemma":"maya","pos":"adj","forms":{"pl":["mayas"]},"tags":[]},
+{"id":"fr:mayakovskien:adj","lemma":"mayakovskien","pos":"adj","forms":{"f.pl":["mayakovskiennes"],"f.sg":["mayakovskienne"],"m.pl":["mayakovskiens"]},"tags":[]},
+{"id":"fr:mayennais:adj","lemma":"mayennais","pos":"adj","forms":{"f.pl":["mayennaises"],"f.sg":["mayennaise"],"m.pl":["mayennais"]},"tags":[]},
+{"id":"fr:mayeur:noun:m","lemma":"mayeur","pos":"noun","gender":"m","forms":{"pl":["mayeurs"]},"tags":[]},
+{"id":"fr:mayonnaise:noun:f","lemma":"mayonnaise","pos":"noun","gender":"f","forms":{"pl":["mayonnaises"]},"tags":[]},
+{"id":"fr:mayoral:adj","lemma":"mayoral","pos":"adj","forms":{"f.pl":["mayorales"],"f.sg":["mayorale"],"m.pl":["mayoraux"]},"tags":[]},
+{"id":"fr:mayorat:noun:m","lemma":"mayorat","pos":"noun","gender":"m","forms":{"pl":["mayorats"]},"tags":[]}
+]

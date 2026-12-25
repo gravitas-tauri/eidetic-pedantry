@@ -1,0 +1,15 @@
+[
+{"id":"fr:Inuit:noun:m","lemma":"Inuit","pos":"noun","gender":"m","forms":{"pl":["Inuits"]},"counterparts":["fr:Inuite:noun:f"],"tags":[]},
+{"id":"fr:Inuite:noun:f","lemma":"Inuite","pos":"noun","gender":"f","forms":{"pl":["Inuites"]},"counterparts":["fr:Inuit:noun:m"],"tags":[]},
+{"id":"fr:inuit:adj","lemma":"inuit","pos":"adj","forms":{"f.pl":["inuites"],"f.sg":["inuite"],"m.pl":["inuits"]},"tags":[]},
+{"id":"fr:inuktitut:noun:m","lemma":"inuktitut","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:inuline:noun:f","lemma":"inuline","pos":"noun","gender":"f","forms":{"pl":["inulines"]},"tags":[]},
+{"id":"fr:inusable:adj","lemma":"inusable","pos":"adj","forms":{"pl":["inusables"]},"tags":[]},
+{"id":"fr:inusité:adj","lemma":"inusité","pos":"adj","forms":{"f.pl":["inusitées"],"f.sg":["inusitée"],"m.pl":["inusités"]},"tags":[]},
+{"id":"fr:inusuel:adj","lemma":"inusuel","pos":"adj","forms":{"f.pl":["inusuelles"],"f.sg":["inusuelle"],"m.pl":["inusuels"]},"tags":[]},
+{"id":"fr:inutile:adj","lemma":"inutile","pos":"adj","forms":{"pl":["inutiles"]},"tags":[]},
+{"id":"fr:inutilisable:adj","lemma":"inutilisable","pos":"adj","forms":{"pl":["inutilisables"]},"tags":[]},
+{"id":"fr:inutiliser:verb","lemma":"inutiliser","pos":"verb","forms":{"cond.pres.1.pl":["inutiliserions"],"cond.pres.1.sg":["inutiliserais"],"cond.pres.2.pl":["inutiliseriez"],"cond.pres.2.sg":["inutiliserais"],"cond.pres.3.pl":["inutiliseraient"],"cond.pres.3.sg":["inutiliserait"],"imp.pres.1.pl":["inutilisons"],"imp.pres.2.pl":["inutilisez"],"imp.pres.2.sg":["inutilise"],"ind.fut.1.pl":["inutiliserons"],"ind.fut.1.sg":["inutiliserai"],"ind.fut.2.pl":["inutiliserez"],"ind.fut.2.sg":["inutiliseras"],"ind.fut.3.pl":["inutiliseront"],"ind.fut.3.sg":["inutilisera"],"ind.impf.1.pl":["inutilisions"],"ind.impf.1.sg":["inutilisais"],"ind.impf.2.pl":["inutilisiez"],"ind.impf.2.sg":["inutilisais"],"ind.impf.3.pl":["inutilisaient"],"ind.impf.3.sg":["inutilisait"],"ind.phist.1.pl":["inutilisâmes"],"ind.phist.1.sg":["inutilisai"],"ind.phist.2.pl":["inutilisâtes"],"ind.phist.2.sg":["inutilisas"],"ind.phist.3.pl":["inutilisèrent"],"ind.phist.3.sg":["inutilisa"],"ind.pres.1.pl":["inutilisons"],"ind.pres.1.sg":["inutilise"],"ind.pres.2.pl":["inutilisez"],"ind.pres.2.sg":["inutilises"],"ind.pres.3.pl":["inutilisent"],"ind.pres.3.sg":["inutilise"],"ptcp.past":["inutilisé"],"ptcp.pres":["inutilisant"],"sub.impf.1.pl":["inutilisassions"],"sub.impf.1.sg":["inutilisasse"],"sub.impf.2.pl":["inutilisassiez"],"sub.impf.2.sg":["inutilisasses"],"sub.impf.3.pl":["inutilisassent"],"sub.impf.3.sg":["inutilisât"],"sub.pres.1.pl":["inutilisions"],"sub.pres.1.sg":["inutilise"],"sub.pres.2.pl":["inutilisiez"],"sub.pres.2.sg":["inutilises"],"sub.pres.3.pl":["inutilisent"],"sub.pres.3.sg":["inutilise"]},"tags":["aux:avoir"]},
+{"id":"fr:inutilisé:adj","lemma":"inutilisé","pos":"adj","forms":{"f.pl":["inutilisées"],"f.sg":["inutilisée"],"m.pl":["inutilisés"]},"tags":[]},
+{"id":"fr:inutilité:noun:f","lemma":"inutilité","pos":"noun","gender":"f","forms":{"pl":["inutilités"]},"tags":[]}
+]

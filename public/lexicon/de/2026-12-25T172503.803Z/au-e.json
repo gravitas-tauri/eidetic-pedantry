@@ -1,0 +1,11 @@
+[
+{"id":"de:Aue:noun:f","lemma":"Aue","pos":"noun","gender":"f","forms":{"acc.pl":["Auen"],"acc.sg":["Aue"],"dat.pl":["Auen"],"dat.sg":["Aue"],"gen.pl":["Auen"],"gen.sg":["Aue"],"nom.sg":["Aue"],"pl":["Auen"]},"tags":[]},
+{"id":"de:Auerbacher:adj","lemma":"Auerbacher","pos":"adj","forms":{},"tags":[]},
+{"id":"de:Auerbacher:noun:m","lemma":"Auerbacher","pos":"noun","gender":"m","forms":{"acc.pl":["Auerbacher"],"acc.sg":["Auerbacher"],"dat.pl":["Auerbachern"],"dat.sg":["Auerbacher"],"gen.pl":["Auerbacher"],"gen.sg":["Auerbachers"],"nom.sg":["Auerbacher"],"pl":["Auerbacher"]},"counterparts":["de:Auerbacherin:noun:f"],"tags":["strong"]},
+{"id":"de:Auerbacherin:noun:f","lemma":"Auerbacherin","pos":"noun","gender":"f","forms":{"acc.pl":["Auerbacherinnen"],"acc.sg":["Auerbacherin"],"dat.pl":["Auerbacherinnen"],"dat.sg":["Auerbacherin"],"gen.pl":["Auerbacherinnen"],"gen.sg":["Auerbacherin"],"nom.sg":["Auerbacherin"],"pl":["Auerbacherinnen"]},"counterparts":["de:Auerbacher:noun:m"],"tags":[]},
+{"id":"de:Auerhahn:noun:m","lemma":"Auerhahn","pos":"noun","gender":"m","forms":{"acc.pl":["Auerhähne"],"acc.sg":["Auerhahn"],"dat.pl":["Auerhähnen"],"dat.sg":["Auerhahn","Auerhahne"],"gen.pl":["Auerhähne"],"gen.sg":["Auerhahnes","Auerhahns"],"nom.sg":["Auerhahn"],"pl":["Auerhähne"]},"tags":["strong"]},
+{"id":"de:Auerhuhn:noun:n","lemma":"Auerhuhn","pos":"noun","gender":"n","forms":{"acc.pl":["Auerhühner"],"acc.sg":["Auerhuhn"],"dat.pl":["Auerhühnern"],"dat.sg":["Auerhuhn","Auerhuhne"],"gen.pl":["Auerhühner"],"gen.sg":["Auerhuhnes","Auerhuhns"],"nom.sg":["Auerhuhn"],"pl":["Auerhühner"]},"tags":["strong"]},
+{"id":"de:Auerochse:noun:m","lemma":"Auerochse","pos":"noun","gender":"m","forms":{"acc.pl":["Auerochsen"],"acc.sg":["Auerochsen"],"dat.pl":["Auerochsen"],"dat.sg":["Auerochsen"],"gen.pl":["Auerochsen"],"gen.sg":["Auerochsen"],"nom.sg":["Auerochse"],"pl":["Auerochsen"]},"tags":["weak"]},
+{"id":"de:Auerrind:noun:n","lemma":"Auerrind","pos":"noun","gender":"n","forms":{"acc.pl":["Auerrinder"],"acc.sg":["Auerrind"],"dat.pl":["Auerrindern"],"dat.sg":["Auerrind","Auerrinde"],"gen.pl":["Auerrinder"],"gen.sg":["Auerrindes","Auerrinds"],"nom.sg":["Auerrind"],"pl":["Auerrinder"]},"tags":["strong"]},
+{"id":"de:Auerstrumpf:noun:m","lemma":"Auerstrumpf","pos":"noun","gender":"m","forms":{"gen.sg":["Auerstrumpfs"],"pl":["Auerstrümpfe"]},"tags":[]}
+]

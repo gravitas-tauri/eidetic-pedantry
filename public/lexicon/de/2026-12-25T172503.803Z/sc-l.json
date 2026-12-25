@@ -1,0 +1,4 @@
+[
+{"id":"de:Sclave:noun:m","lemma":"Sclave","pos":"noun","gender":"m","forms":{"acc.pl":["Sclaven"],"acc.sg":["Sclaven"],"dat.pl":["Sclaven"],"dat.sg":["Sclaven"],"gen.pl":["Sclaven"],"gen.sg":["Sclaven"],"nom.sg":["Sclave"],"pl":["Sclaven"]},"counterparts":["de:Sclavin:noun:f"],"tags":["weak"]},
+{"id":"de:Sclavin:noun:f","lemma":"Sclavin","pos":"noun","gender":"f","forms":{"acc.pl":["Sclavinnen"],"acc.sg":["Sclavin"],"dat.pl":["Sclavinnen"],"dat.sg":["Sclavin"],"gen.pl":["Sclavinnen"],"gen.sg":["Sclavin"],"nom.sg":["Sclavin"],"pl":["Sclavinnen"]},"counterparts":["de:Sclave:noun:m"],"tags":[]}
+]

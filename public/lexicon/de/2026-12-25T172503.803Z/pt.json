@@ -1,0 +1,8 @@
+[
+{"id":"de:PTBS:noun:f","lemma":"PTBS","pos":"noun","gender":"f","forms":{"acc.sg":["PTBS"],"dat.sg":["PTBS"],"gen.sg":["PTBS"],"nom.sg":["PTBS"]},"tags":[]},
+{"id":"de:Pteroylmonoglutaminsäure:noun:f","lemma":"Pteroylmonoglutaminsäure","pos":"noun","gender":"f","forms":{"acc.sg":["Pteroylmonoglutaminsäure"],"dat.sg":["Pteroylmonoglutaminsäure"],"gen.sg":["Pteroylmonoglutaminsäure"],"nom.sg":["Pteroylmonoglutaminsäure"]},"tags":[]},
+{"id":"de:Ptolemäer:noun:m","lemma":"Ptolemäer","pos":"noun","gender":"m","forms":{"acc.pl":["Ptolemäer"],"acc.sg":["Ptolemäer"],"dat.pl":["Ptolemäern"],"dat.sg":["Ptolemäer"],"gen.pl":["Ptolemäer"],"gen.sg":["Ptolemäers"],"nom.sg":["Ptolemäer"],"pl":["Ptolemäer"]},"counterparts":["de:Ptolemäerin:noun:f"],"tags":["strong"]},
+{"id":"de:Ptolemäerin:noun:f","lemma":"Ptolemäerin","pos":"noun","gender":"f","forms":{"acc.pl":["Ptolemäerinnen"],"acc.sg":["Ptolemäerin"],"dat.pl":["Ptolemäerinnen"],"dat.sg":["Ptolemäerin"],"gen.pl":["Ptolemäerinnen"],"gen.sg":["Ptolemäerin"],"nom.sg":["Ptolemäerin"],"pl":["Ptolemäerinnen"]},"counterparts":["de:Ptolemäer:noun:m"],"tags":[]},
+{"id":"de:Ptosis:noun:f","lemma":"Ptosis","pos":"noun","gender":"f","forms":{"acc.pl":["Ptosen"],"acc.sg":["Ptosis"],"dat.pl":["Ptosen"],"dat.sg":["Ptosis"],"gen.pl":["Ptosen"],"gen.sg":["Ptosis"],"nom.sg":["Ptosis"],"pl":["Ptosen"]},"tags":[]},
+{"id":"de:ptolemäisch:adj","lemma":"ptolemäisch","pos":"adj","forms":{"stem":["ptolemäisch"]},"tags":[]}
+]

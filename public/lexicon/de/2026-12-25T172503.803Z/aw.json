@@ -1,0 +1,9 @@
+[
+{"id":"de:Aware:noun:m","lemma":"Aware","pos":"noun","gender":"m","forms":{"acc.pl":["Awaren"],"acc.sg":["Awaren"],"dat.pl":["Awaren"],"dat.sg":["Awaren"],"gen.pl":["Awaren"],"gen.sg":["Awaren"],"nom.sg":["Aware"],"pl":["Awaren"]},"counterparts":["de:Awarin:noun:f"],"tags":["weak"]},
+{"id":"de:Awarin:noun:f","lemma":"Awarin","pos":"noun","gender":"f","forms":{"acc.pl":["Awarinnen"],"acc.sg":["Awarin"],"dat.pl":["Awarinnen"],"dat.sg":["Awarin"],"gen.pl":["Awarinnen"],"gen.sg":["Awarin"],"nom.sg":["Awarin"],"pl":["Awarinnen"]},"counterparts":["de:Aware:noun:m"],"tags":[]},
+{"id":"de:Awaruit:noun:m","lemma":"Awaruit","pos":"noun","gender":"m","forms":{"acc.sg":["Awaruit"],"dat.sg":["Awaruit"],"gen.sg":["Awaruits"],"nom.sg":["Awaruit"]},"tags":["strong"]},
+{"id":"de:awarisch:adj","lemma":"awarisch","pos":"adj","forms":{"stem":["awarisch"]},"tags":[]},
+{"id":"de:awestisch:adj","lemma":"awestisch","pos":"adj","forms":{"stem":["awestisch"]},"tags":[]},
+{"id":"de:awkward:adj","lemma":"awkward","pos":"adj","forms":{},"tags":[]},
+{"id":"de:awn.:adj","lemma":"awn.","pos":"adj","forms":{},"tags":[]}
+]

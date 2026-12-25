@@ -1,0 +1,5 @@
+[
+{"id":"fr:Rwandais:noun:m","lemma":"Rwandais","pos":"noun","gender":"m","forms":{"pl":["Rwandais"]},"counterparts":["fr:Rwandaise:noun:f"],"tags":[]},
+{"id":"fr:Rwandaise:noun:f","lemma":"Rwandaise","pos":"noun","gender":"f","forms":{"pl":["Rwandaises"]},"counterparts":["fr:Rwandais:noun:m"],"tags":[]},
+{"id":"fr:rwandais:adj","lemma":"rwandais","pos":"adj","forms":{"f.pl":["rwandaises"],"f.sg":["rwandaise"],"m.pl":["rwandais"]},"tags":[]}
+]

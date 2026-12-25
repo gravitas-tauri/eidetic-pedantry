@@ -1,0 +1,15 @@
+[
+{"id":"fr:Ukrainien:noun:m","lemma":"Ukrainien","pos":"noun","gender":"m","forms":{"pl":["Ukrainiens"]},"counterparts":["fr:Ukrainienne:noun:f"],"tags":[]},
+{"id":"fr:Ukrainienne:noun:f","lemma":"Ukrainienne","pos":"noun","gender":"f","forms":{"pl":["Ukrainiennes"]},"counterparts":["fr:Ukrainien:noun:m"],"tags":[]},
+{"id":"fr:ukase:noun:m","lemma":"ukase","pos":"noun","gender":"m","forms":{"pl":["ukases"]},"tags":[]},
+{"id":"fr:ukrainien:adj","lemma":"ukrainien","pos":"adj","forms":{"f.pl":["ukrainiennes"],"f.sg":["ukrainienne"],"m.pl":["ukrainiens"]},"tags":[]},
+{"id":"fr:ukrainien:noun:m","lemma":"ukrainien","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:ukrainisation:noun:f","lemma":"ukrainisation","pos":"noun","gender":"f","forms":{"pl":["ukrainisations"]},"tags":[]},
+{"id":"fr:ukrainisme:noun:m","lemma":"ukrainisme","pos":"noun","gender":"m","forms":{"pl":["ukrainismes"]},"tags":[]},
+{"id":"fr:ukrainité:noun:f","lemma":"ukrainité","pos":"noun","gender":"f","forms":{},"tags":[]},
+{"id":"fr:ukrainophone:adj","lemma":"ukrainophone","pos":"adj","forms":{"pl":["ukrainophones"]},"tags":[]},
+{"id":"fr:ukrainophone:noun:mf","lemma":"ukrainophone","pos":"noun","gender":"mf","forms":{"pl":["ukrainophones"]},"tags":[]},
+{"id":"fr:ukronazi:adj","lemma":"ukronazi","pos":"adj","forms":{"f.pl":["ukronazies"],"f.sg":["ukronazie"],"m.pl":["ukronazis"]},"tags":[]},
+{"id":"fr:ukronazi:noun:m","lemma":"ukronazi","pos":"noun","gender":"m","forms":{"pl":["ukronazis"]},"tags":[]},
+{"id":"fr:ukulélé:noun:m","lemma":"ukulélé","pos":"noun","gender":"m","forms":{"pl":["ukulélés"]},"tags":[]}
+]

@@ -1,0 +1,8 @@
+[
+{"id":"fr:CH:noun:m","lemma":"CH","pos":"noun","gender":"m","forms":{"pl":["CHs"]},"tags":[]},
+{"id":"fr:ch.:adj","lemma":"ch.","pos":"adj","forms":{},"tags":[]},
+{"id":"fr:ch.:noun:f","lemma":"ch.","pos":"noun","gender":"f","forms":{"pl":["ch."]},"tags":[]},
+{"id":"fr:ch.:noun:m","lemma":"ch.","pos":"noun","gender":"m","forms":{"pl":["ch."]},"tags":[]},
+{"id":"fr:ch:adj","lemma":"ch","pos":"adj","forms":{},"tags":[]},
+{"id":"fr:ch:noun:m","lemma":"ch","pos":"noun","gender":"m","forms":{"pl":["ch"]},"tags":[]}
+]

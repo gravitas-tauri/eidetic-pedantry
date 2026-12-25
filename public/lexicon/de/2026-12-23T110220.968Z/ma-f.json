@@ -1,8 +1,0 @@
-[
-{"id":"de:Maffia:noun:f","lemma":"Maffia","pos":"noun","gender":"f","forms":{"acc.pl":["Maffias"],"acc.sg":["Maffia"],"dat.pl":["Maffias"],"dat.sg":["Maffia"],"gen.pl":["Maffias"],"gen.sg":["Maffia"],"nom.sg":["Maffia"],"pl":["Maffias"]},"tags":[]},
-{"id":"de:Mafia:noun:f","lemma":"Mafia","pos":"noun","gender":"f","forms":{"acc.pl":["Mafias","Mafien"],"acc.sg":["Mafia"],"dat.pl":["Mafias","Mafien"],"dat.sg":["Mafia"],"gen.pl":["Mafias","Mafien"],"gen.sg":["Mafia"],"nom.sg":["Mafia"],"pl":["Mafias","Mafien"]},"tags":[]},
-{"id":"de:Mafiatorte:noun:f","lemma":"Mafiatorte","pos":"noun","gender":"f","forms":{"acc.pl":["Mafiatorten"],"acc.sg":["Mafiatorte"],"dat.pl":["Mafiatorten"],"dat.sg":["Mafiatorte"],"gen.pl":["Mafiatorten"],"gen.sg":["Mafiatorte"],"nom.sg":["Mafiatorte"],"pl":["Mafiatorten"]},"tags":[]},
-{"id":"de:Mafioso:noun:m","lemma":"Mafioso","pos":"noun","gender":"m","forms":{"acc.pl":["Mafiosi","Mafiosos"],"acc.sg":["Mafioso"],"dat.pl":["Mafiosi","Mafiosos"],"dat.sg":["Mafioso"],"gen.pl":["Mafiosi","Mafiosos"],"gen.sg":["Mafiosos","Mafioso"],"nom.sg":["Mafioso"],"pl":["Mafiosi","Mafiosos"]},"tags":["strong"]},
-{"id":"de:mafios:adj","lemma":"mafios","pos":"adj","forms":{"comp":["mafioser"],"comp.stem":["mafioser"],"stem":["mafios"],"sup":["am mafiosesten"],"sup.stem":["mafiosest"]},"tags":[]},
-{"id":"de:mafiös:adj","lemma":"mafiös","pos":"adj","forms":{"comp":["mafiöser"],"comp.stem":["mafiöser"],"stem":["mafiös"],"sup":["am mafiösesten"],"sup.stem":["mafiösest"]},"tags":[]}
-]
