@@ -38,6 +38,16 @@ it('maps German nouns, verbs and adjectives and keeps ambiguous and missing matc
   }
 })
 
+it('uses lookup spelling rules for plural confirmation and preserves manual choices', async () => {
+  const file = readNoteFile('de,en,pos\nhaus,houses,noun.pl\nhauser,houses,noun.pl')
+  const plan = planImport(file.rows, [], file.headerPair!)
+  const result = await checkImport(plan, 'de', dictionary('de'), new AbortController().signal)
+  if (typeof result === 'string') throw new Error(result)
+  expect(result).toMatchObject({ confirmation: 1, linked: 1 })
+  expect(result.checks.get(2)).toMatchObject({ link: false, candidateIds: ['de:Haus:noun:n'] })
+  expect(result.checks.get(3)?.selectedId).toBe('de:Haus:noun:n')
+})
+
 it('maps French forms and preserves the text of every unresolved expression', async () => {
   const result = await preview('fr')
   const { notes } = result.plan

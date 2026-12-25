@@ -1,5 +1,7 @@
 // node scripts/split-de-500.mjs [--keep-labels] [output-directory]
-// The input is a numbered vocabulary list, despite its .csv extension.
+// Reads data/de-en/de-500-worten.txt, one entry per line:
+// <number>. <German expression> (<part of speech>) <English meaning>
+// Nouns include an article and optional plural ending, e.g. 89. Beispiel, das, -e (noun) example
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import console from 'node:console'

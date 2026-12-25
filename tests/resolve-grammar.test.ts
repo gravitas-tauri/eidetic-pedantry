@@ -36,6 +36,10 @@ it('warns only when the linked forms contradict the number used in the note', ()
   expect(grammarWarnings(pack, 'Züge', { number: 'sg' }, word).get('number')).toContain('Zug')
   expect(grammarWarnings(pack, 'Züge', { number: 'pl' }, word).size).toBe(0)
   expect(grammarWarnings(pack, 'Zug', { number: 'pl' }, { ...word, forms: {} }).size).toBe(0)
+  expect(grammarWarnings(pack, 'der zug', { number: 'pl' }, word).get('number')).toContain('Züge')
+  expect(grammarWarnings(pack, 'ZUGE', { number: 'sg' }, word).get('number')).toContain('Zug')
+  const cafe = makeLexeme({ lemma: 'café', forms: { pl: ['cafés'] } })
+  expect(grammarWarnings(languagePack('fr'), 'le CAFE', { number: 'pl' }, cafe).get('number')).toContain('cafés')
   const teacher = { ...word, lemma: 'Lehrer', forms: { pl: ['Lehrer'] } }
   for (const number of ['sg', 'pl'] as const) {
     expect(grammarWarnings(pack, 'Lehrer', { number }, teacher).size).toBe(0)

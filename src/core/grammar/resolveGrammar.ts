@@ -1,3 +1,4 @@
+import { normaliseLemma } from '../lexicon'
 import type { Lexeme } from '../lexicon'
 import type { GrammarField, LanguagePack, NoteGrammar } from './LanguagePack'
 
@@ -37,10 +38,12 @@ export function grammarWarnings(pack: LanguagePack | undefined, text: string, ex
   const input = pack.clean(text, explicit)
   if (input.kind !== 'word') return warnings
   const plurals = pack.plurals(word)
-  const plural = plurals.includes(input.lemma)
-  if (explicit.number === 'pl' && input.lemma === word.lemma && plurals.length && !plural) {
+  const spelling = normaliseLemma(input.lemma)
+  const matchesLemma = spelling === normaliseLemma(word.lemma)
+  const matchesPlural = plurals.some(form => spelling === normaliseLemma(form))
+  if (explicit.number === 'pl' && matchesLemma && plurals.length && !matchesPlural) {
     warnings.set('number', 'The linked word lists ' + plurals.join(', ') + ' as plural. Change the target text or clear the plural selection.')
-  } else if (explicit.number === 'sg' && input.lemma !== word.lemma && plural) {
+  } else if (explicit.number === 'sg' && !matchesLemma && matchesPlural) {
     warnings.set('number', 'This is a plural of ' + word.lemma + '. Select plural or change the target text.')
   }
   return warnings
