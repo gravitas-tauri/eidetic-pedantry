@@ -6,7 +6,7 @@ Status: current. [Behaviour](behaviour.md).
 
 For R1 the [viewer](../viewing-inflected-forms/implementation.md) renders the generator results. [Study](../study-session/implementation.md#start-session) owns selection and creation.
 
-For R2–R4 compute applicable forms under the storage lock at start. Index stored [**cards**](../../glossary.md#card) by [**note**](../../glossary.md#note), [**lexeme**](../../glossary.md#lexeme), [**card type**](../../glossary.md#card-type) and [**feature key**](../../glossary.md#feature-key). Commit only missing entries as `cardAdded`. Accept historical `formChoiceChanged` records during replay. They have no effect on selection or scheduling.
+For R2–R4 compute applicable forms under the storage lock at start. Index stored [**cards**](../../glossary.md#card) by [**note**](../../glossary.md#note), [**lexeme**](../../glossary.md#lexeme), [**card type**](../../glossary.md#card-type) and [**feature key**](../../glossary.md#feature-key). Check spelling evidence for creation separately from reuse. If a refresh drops a plural spelling, retain supported stored cards for the active link in Preview and Study. Commit only missing entries as `cardAdded`. Accept historical `formChoiceChanged` records during replay. They have no effect on selection or scheduling.
 
 ## Cost and limits
 

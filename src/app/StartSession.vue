@@ -317,6 +317,7 @@ async function start() {
   if (!settings) return
   loading.value = true
   error.value = null
+  message.value = ''
   loadingMessage.value = 'Preparing your session…'
   errorMessage.value = 'Could not start your session. Please try again.'
   notice.value = ''
@@ -513,7 +514,7 @@ async function end() {
       Study session
     </h2>
     <p
-      v-if="message && screen === 'saved'"
+      v-if="message && !problem && !loading && !savingSelection"
       role="status"
     >
       {{ message }}

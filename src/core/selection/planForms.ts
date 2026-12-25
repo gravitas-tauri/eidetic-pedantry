@@ -33,7 +33,8 @@ export function planForms(library: Parameters<typeof selectPractice>[0], selecti
     if (!language || link?.type !== 'noteLinked' || !preferences.activeLanguages.includes(language)) continue
     const lexemeId = link.lexemeId
     const saved = words.get(lexemeId)
-    if (!saved || !canGenerate(language, note, saved.lexeme)) continue
+    if (!saved) continue
+    const allowCreation = canGenerate(language, note, saved.lexeme)
     const forms = generateInflectedForms({ language, lexemeId, link, saved })
     if (forms.status !== 'ready') continue
     for (const result of forms.results) {
@@ -42,7 +43,7 @@ export function planForms(library: Parameters<typeof selectPractice>[0], selecti
         applicable.add(card.id)
         continue
       }
-      if (result.status !== 'available' || !preferences.enabledCardTypes.includes(result.kind)) continue
+      if (!allowCreation || result.status !== 'available' || !preferences.enabledCardTypes.includes(result.kind)) continue
       const { kind, features, prompt, answers } = result
       const candidate = { noteId: note.id, type: kind, form: { lexemeId, features, prompt, answers } }
       if (!requested(candidate, practice, languagePack(language))) continue

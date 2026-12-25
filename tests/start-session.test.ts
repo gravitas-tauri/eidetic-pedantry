@@ -1209,7 +1209,7 @@ it('does not replace a newer session in another window when retrying a pending R
   expect(logged.read().last?.name).toBe('Travel')
 })
 
-it.each(['study', 'summary', 'home'])('restores keyboard focus after retrying Save filter from %s', async where => {
+async function reachFilterSave(where: string) {
   const { container, storage, services } = setup()
   const { click, see } = sessionControls(container)
   await addNote(makeCaptureInput(), services)
@@ -1225,6 +1225,21 @@ it.each(['study', 'summary', 'home'])('restores keyboard focus after retrying Sa
     click('End session')
     await see('Repeat last selection')
   }
+  return { container, storage, services, click, see }
+}
+
+it.each(['study', 'summary', 'home'])('shows the matching filter name after a concurrent save from %s', async where => {
+  const { container, services, click, see } = await reachFilterSave(where)
+  const other = loggedFilters(() => services)
+  await other.update(data => ({ ...data, saved: [{ name: 'Travel', practice: data.last!.practice }] }))
+  click('Save filter')
+  await see('A filter with these settings already exists. Using “Travel”.')
+  expect([...container.querySelectorAll('[role="status"]')].some(el => el.textContent.includes('Using “Travel”'))).toBe(true)
+  expect((await other.update(data => data)).saved.map(item => item.name)).toEqual(['Travel'])
+})
+
+it.each(['study', 'summary', 'home'])('restores keyboard focus after retrying Save filter from %s', async where => {
+  const { container, storage, click, see } = await reachFilterSave(where)
   vi.spyOn(storage, 'appendStudyChanges').mockRejectedValueOnce(new Error('offline'))
   click('Save filter')
   await see('Could not save session filters')

@@ -2,6 +2,22 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-25 · Duplicate filter notice stays hidden · Greptile P2 on #134
+
+**Verdict — Valid.** At `7cee962`, a second window saving equivalent criteria caused Study to reuse its filter name. The status message was restricted to Saved filters, so the reason was missing during Study, on the summary and at home.
+
+**Resolution.** Show the notice where the save succeeds and clear it when starting another session.
+
+**Pre-PR check.** Run the concurrent save cases in `tests/start-session.test.ts`. Check all three screens announce the existing name and retain one filter.
+
+## 2026-12-25 · Refresh hides studied plural cards · Greptile P1 on #134
+
+**Verdict — Valid.** At `7cee962`, removing `forms.pl` from `travail` made `canGenerate` reject the linked note `travaux`. Preview returned no cards even though the graded plural retained its answers and active link.
+
+**Resolution.** Apply the generation check only to missing cards. Keep supported stored cards available for the active link in Preview and Study.
+
+**Pre-PR check.** Run the studied plural regression in `tests/form-cards.test.ts`. Verify the same answers and schedule survive refresh, no missing gender card is proposed and starting writes no events.
+
 ## 2026-12-24 · Pronunciation remains a written answer · Greptile P1 on #137
 
 **Verdict — Valid.** At `6f15285`, French `po.json` lists both `peux` and `pø` for `pouvoir` under `ind.pres.1.sg`. The transcription has no slashes and the character filter misses `ø`.

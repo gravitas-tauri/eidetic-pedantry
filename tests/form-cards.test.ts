@@ -8,7 +8,7 @@ import { planRestore } from '../src/core/restore'
 import { readJsonBackup, writeJsonBackup } from '../src/infra/importExport/json'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createIndexedDbStorage } from '../src/infra/storage/indexeddb'
-import { generateForStart, changeCardVisibility, gradeCard, loadStudySnapshot } from '../src/modules/study'
+import { generateForStart, changeCardVisibility, gradeCard, loadPractice, loadStudySnapshot, previewPractice } from '../src/modules/study'
 import { makeDeckEvent, makeLexeme, makeNote, makeNoteEvents } from './fixtures'
 
 const scheduler = createFsrsScheduler()
@@ -29,10 +29,10 @@ afterEach(() => {
   connections.splice(0).forEach(connection => connection.close())
 })
 
-async function setup(name: string) {
+async function setup(name: string, source = note) {
   const storage = await createIndexedDbStorage(scheduler, name)
   connections.push(storage)
-  await storage.appendEvents([makeDeckEvent(), ...makeNoteEvents({ note }), link])
+  await storage.appendEvents([makeDeckEvent(), ...makeNoteEvents({ note: source }), link])
   await storage.lexiconStore.saveLexeme(saved)
   return storage
 }
@@ -136,4 +136,22 @@ it('rejects new questions for conflicting explicit grammar', async () => {
   await storage.appendNoteEdit(note, conflicting, 'edit', now)
   await generate(storage, ['conjugation'])
   expect(await storage.readCards()).toHaveLength(1)
+})
+
+it('keeps a studied plural when a refresh removes the spelling used to link the note', async () => {
+  const storage = await setup('plural-refresh', { ...note, targetText: 'travaux', grammar: { number: 'pl' } })
+  const services = { storage, scheduler, ids: { generate: () => 'grade' }, clock: { now: () => now } }
+  await generate(storage, ['plural'])
+  const plural = (await storage.readCards()).find(card => card.type === 'plural')!
+  await gradeCard(plural.id, 'good', services)
+  const studied = (await storage.readCards()).find(card => card.id === plural.id)!
+  const events = await storage.readEvents()
+  await storage.lexiconStore.saveLexeme({ ...saved, version: '2026-02-01', lexeme: { ...lexeme, forms: {} } })
+  const practice = { ...defaultPractice(), objectives: ['plural', 'gender'] as Objective[] }
+  const preview = previewPractice(await loadPractice(services), practice, now)
+  expect(preview.cards).toEqual([studied])
+  expect(preview.missing).toEqual([])
+  await generate(storage)
+  expect((await loadStudySnapshot(services, practice)).cards.map(item => item.card)).toEqual([studied])
+  expect(await storage.readEvents()).toEqual(events)
 })
