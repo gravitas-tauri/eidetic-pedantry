@@ -112,7 +112,9 @@ it.each(['recognition', 'production'] as const)('shows the correct %s question a
   click('Reveal answer')
   await vi.waitFor(() => expect(document.activeElement).toBe(card.querySelector('.answer')))
   const items = [...card.querySelectorAll<HTMLParagraphElement>('.face > p')]
-  expect(items.map(item => [item.textContent?.trim(), item.lang])).toEqual([['le professeur', 'fr'], ['der Lehrer', 'de']])
+  expect(items.map(item => [item.textContent?.trim(), item.lang])).toEqual(type === 'recognition'
+    ? [['le professeur', 'fr'], ['der Lehrer', 'de']]
+    : [['der Lehrer', 'de'], ['le professeur', 'fr']])
   expect(await storage.readEvents()).toEqual(before)
 })
 
@@ -673,7 +675,8 @@ it('reveals every generated alternative and grades only the requested grammar ca
   await nextTick()
   const button = await revealFirstCard(view)
   expect(view.container.querySelector('.face-label')?.textContent?.trim()).toBe('French · Plural')
-  expect(view.container.querySelector('.prompt')?.textContent?.trim()).toBe('travail · pluriel')
+  expect(view.container.querySelector('.prompt')?.textContent?.trim()).toBe('travail')
+  expect(view.container.querySelector('.cue')?.textContent?.trim()).toBe('pluriel')
   expect(view.container.querySelector('.answer')?.textContent?.trim()).toBe('travaux, travails')
   expect(document.activeElement).toBe(view.container.querySelector('.answer'))
   button('Good').click()
@@ -790,7 +793,11 @@ it('includes all persons of a tense offline and retries the same criteria', asyn
   await see('Could not start your session')
   click('Retry session')
   await see('Session started with 2 cards')
-  expect(container.querySelector('.prompt')?.textContent).toMatch(/aimer · (je|il)/)
+  expect(container.querySelector('.prompt')?.textContent?.trim()).toBe('aimer')
+  expect(container.querySelector('.cue')?.textContent?.trim()).toMatch(/^(je|il)$/)
+  click('Reveal answer')
+  await vi.waitFor(() => expect(document.activeElement).toBe(container.querySelector('.answer')))
+  expect([...container.querySelectorAll('.face > *')].map(item => item.className)).toEqual(['answer', 'prompt', 'cue'])
   expect(fetch).not.toHaveBeenCalled()
 })
 

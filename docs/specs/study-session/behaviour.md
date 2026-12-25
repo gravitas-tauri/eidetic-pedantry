@@ -39,10 +39,11 @@ At start, recheck the objective against current data for one-off, saved and repe
 
 ## Prompt and answer
 
-The target expression is visually primary. Keep meanings, grammatical labels and context smaller and dimmer with readable contrast. Before reveal, show only the prompt. After reveal, recognition and production show the meaning above the target expression. Focus moves to the answer, and the direction label remains unchanged. Present a noun with its appropriate definite article on both prompt and answer whenever known, except where it would disclose the answer. Avoid duplicate articles and respect elision. For note questions, display a bare noun lemma as singular unless marked plural or plural-only, including when singular and plural look alike. This display default never sets note grammar. Use plural for a distinct known plural. Preserve the original expression when the grammar conflicts or an explicitly requested plural cannot be verified. Leave phrases and unrecognised wording intact. Show “Check grammar” on prompt and answer without revealing the correction. Edit note explains the conflict and saving a correction refreshes the warning.
+The prompt and answer are the main visual focus. Before reveal, show the prompt; after reveal, show the answer above the prompt, with both prominent. Recognition prompts with the target expression and answers with its meaning; production prompts with the meaning and answers with the target expression. For grammatical questions, show the word or form prominently and place person, tense and other grammatical cues below it in smaller, dimmer text with readable contrast. Keep other hints and context similarly diminished. Focus moves to the answer, and the direction label remains unchanged. Present a noun with its appropriate definite article on both prompt and answer whenever known, except where it would disclose the answer. Avoid duplicate articles and respect elision. For note questions, display a bare noun lemma as singular unless marked plural or plural-only, including when singular and plural look alike. This display default never sets note grammar. Use plural for a distinct known plural. Preserve the original expression when the grammar conflicts or an explicitly requested plural cannot be verified. Leave phrases and unrecognised wording intact. Show “Check grammar” on prompt and answer without revealing the correction. Edit note explains the conflict and saving a correction refreshes the warning.
 
 - Gender shows *___ Zug* and reveals **der Zug** with *masculine* beneath it. The task is to supply the article. French elision can hide gender, as in **l’école** with *feminine* beneath it.
 - Plural shows **der Zug** and reveals **die Züge**, or **l’école** and **les écoles**. Retain all accepted alternatives.
+- Conjugation shows **aimer** with *je* beneath it, then reveals **aime** above **aimer** and its cue.
 - For case-specific article practice, retain the case and number cue and hide the requested article. Preserve stored cues when the full expression cannot be reconstructed safely.
 
 ## Where it fits
@@ -226,7 +227,7 @@ The session size keeps a sitting manageable, while the minimum new-card selectio
 
 | # | Path | Expected |
 | --- | --- | --- |
-| 1 | J1 | Select the 5 oldest of 30 due and 5 new, then shuffle all 10 together; all grades persist; counts remain distinct. For German–French recognition and production, reveal “le professeur” above “der Lehrer” and focus the answer. Neither reveal writes a review. |
+| 1 | J1 | Select the 5 oldest of 30 due and 5 new, then shuffle all 10 together; all grades persist; counts remain distinct. For German–French recognition, reveal “le professeur” above “der Lehrer”; for production, reveal “der Lehrer” above “le professeur”. Focus the answer. Neither reveal writes a review. |
 | 2 | J1 | With 3 new and at least 7 due, select 3 new and 7 due; ties use card ID. |
 | 3 | J1 | With 3 due and at least 7 new, select 3 due and 7 new; with fewer than 10 cards total, select all. |
 | 4 | J1 | A card becomes due during the session or is graded Again: neither is appended to that queue. |
