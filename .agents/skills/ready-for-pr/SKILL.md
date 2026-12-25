@@ -36,6 +36,8 @@ In fix mode, reproduce defects where feasible, add regression coverage and make 
 
 Recheck HEAD, status and patch and file fingerprints after review and after any pause. Inspect differences even if status codes are unchanged. Repeat affected checks and independent review for material changes. Report outstanding findings first, ordered by severity with evidence and next steps. Summarise spec coverage, independent review, commands, results, limitations and assumptions. Distinguish passed, failed, skipped and inapplicable checks. Explain omissions. Withhold readiness for unresolved defects, unmet criteria or missing required checks.
 
-If intended changes or fixes still need committing, report them and offer the [commit wording skill](../write-commit-message/SKILL.md). Stop before drafting a PR. An empty branch diff also has no PR to draft.
+If fix mode made changes, finish by invoking [write-commit-message](../write-commit-message/SKILL.md) for those changes only, even if readiness is blocked. Return the draft after the readiness report for manual review and commit. Stop before drafting a PR.
+
+Otherwise, if intended changes still need committing, report them and offer the commit wording skill. Stop before drafting a PR. An empty branch diff also has no PR to draft.
 
 When the reviewed changes are committed and ready, invoke [write-pr-message](../write-pr-message/SKILL.md) and follow its current instructions in full, including its fresh base check and explicit confirmation for any remaining local edits. If the branch or scope changed, reverify before using previous results. Return its copyable title and body after the readiness report.
