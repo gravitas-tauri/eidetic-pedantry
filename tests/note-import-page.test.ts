@@ -38,7 +38,7 @@ async function selectFile(container: HTMLElement, text: string) {
 it('previews valid and problem rows before saving', async () => {
   const { container, storage } = await setup()
   await selectFile(container, 'target,base\nbonjour,hello\n,missing')
-  expect(container.textContent).toContain('1 problem rows')
+  expect(container.textContent).toContain('1 problem row')
   expect(await storage.readNotes()).toHaveLength(0)
   const language = container.querySelectorAll<HTMLSelectElement>('.panel select')[1]!
   language.value = 'fr'
@@ -47,11 +47,25 @@ it('previews valid and problem rows before saving', async () => {
   const baseLanguage = container.querySelectorAll<HTMLSelectElement>('.panel select')[2]!
   baseLanguage.value = 'en'
   baseLanguage.dispatchEvent(new Event('change', { bubbles: true }))
-  await vi.waitFor(() => expect(container.querySelector('button')!.disabled).toBe(false))
-  container.querySelector('button')!.click()
-  await vi.waitFor(() => expect(container.textContent).toContain('Added 1 notes'))
-  expect(await storage.readNotes()).toHaveLength(1)
-  expect((await storage.readCards()).map(card => card.type)).toEqual(['recognition', 'production'])
+  await nextTick()
+  const save = container.querySelector('button')!
+  expect(save.disabled).toBe(true)
+  save.click()
+  expect(await storage.readNotes()).toHaveLength(0)
+})
+
+it('adds unique import tags and saves only the most complete grammar', async () => {
+  const { container, storage } = await setup()
+  await selectFile(container, 'de,en,pos\nanfangen,to begin,verb\nanfangen,to begin,verb.separable')
+  const tags = container.querySelector('textarea')!
+  tags.value = 'Course Y, Module X\nCourse Y'
+  tags.dispatchEvent(new Event('input'))
+  await nextTick()
+  expect(container.textContent).toContain('Removed row 2')
+  container.querySelector<HTMLButtonElement>('button.button-primary')!.click()
+  await vi.waitFor(async () => expect(await storage.readNotes()).toMatchObject([{
+    tags: ['Course Y', 'Module X'], grammar: { pos: 'verb', separable: 'yes' },
+  }]))
 })
 
 it('chooses card types for a new named deck and retains them after a failed save', async () => {
@@ -238,7 +252,7 @@ async function linkingPage(text = 'oasis,water', language = 'fr') {
 
 it('only checks eligible words and keeps conflicting hints for confirmation', async () => {
   const { checkbox, save, container, storage, candidates } = await linkingPage(
-    'oasis,water\noasis,water\n,missing\noasis,place\nle oasis,gender\noasis (adj.),pos\nune grande oasis,phrase',
+    'oasis,water\noasis,water\noasis,place\noasis (m.),gender\noasis (adj.),pos\nune grande oasis,phrase',
   )
   expect(checkbox.checked).toBe(false)
   expect(candidates).not.toHaveBeenCalled()
@@ -477,4 +491,28 @@ it('does not recreate a deck deleted during preview or save into Default', async
   container.querySelector<HTMLButtonElement>('.button-primary')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Deck unavailable'))
   expect(await storage.readLibrary()).toMatchObject({ decks: [], notes: [] })
+})
+
+it('requires explicit exclusion of compact hints when reversing the file languages', async () => {
+  const { container, storage } = await setup()
+  await selectFile(container, 'de,en,grammar\nessen,to eat,verb')
+  const swap = Array.from(container.querySelectorAll('button')).find(button => button.textContent?.includes('Swap languages'))!
+  swap.click()
+  await nextTick()
+  const save = container.querySelector<HTMLButtonElement>('button.button-primary')!
+  expect(save.disabled).toBe(true)
+  const ignore = container.querySelector<HTMLInputElement>('.link-option input')!
+  ignore.click()
+  await nextTick()
+  expect(save.disabled).toBe(false)
+  swap.click()
+  await nextTick()
+  swap.click()
+  await nextTick()
+  expect(save.disabled).toBe(true)
+  container.querySelector<HTMLInputElement>('.link-option input')!.click()
+  await nextTick()
+  save.click()
+  await vi.waitFor(async () => expect(await storage.readNotes()).toMatchObject([{ targetText: 'to eat', meaning: 'essen' }]))
+  expect((await storage.readNotes())[0]?.grammar).toBeUndefined()
 })

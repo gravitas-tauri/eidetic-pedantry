@@ -37,7 +37,11 @@ export const french: LanguagePack = {
       compatible: (hint, value) => hint === value || hint === 'mf' || value === 'mf',
     },
     { key: 'number', label: 'Grammatical number', choices: { sg: 'Singular', pl: 'Plural' } },
+    { key: 'reflexive', label: 'Reflexive', choices: { yes: 'Yes', no: 'No' } },
   ],
+  textbookVerb: text => /\s(?:qn|qc|qn\/qc|qc\/qn)$/iu.test(text),
+  pairedNouns,
+  adjectiveAlternatives,
   extract,
   clean: cleanFrench,
   plurals({ pos, forms }) {
@@ -45,5 +49,21 @@ export const french: LanguagePack = {
     if (pos === 'adj') return [...(forms.pl ?? []), ...(forms['m.pl'] ?? []), ...(forms['f.pl'] ?? [])]
     return []
   },
-  fromWiktextract: record => fromWiktextract(record, 'fr'),
+  fromWiktextract: (record, mode) => fromWiktextract(record, 'fr', mode),
+}
+
+function pairedNouns(text: string) {
+  const parts = text.split(/\s+\/\s+/).map(extract)
+  if (parts.length !== 2 || parts.some(p => p.grammar?.pos !== 'noun' || p.grammar.number)) return
+  const m = parts.find(p => p.grammar?.gender === 'm')?.targetText
+  const f = parts.find(p => p.grammar?.gender === 'f')?.targetText
+  if (m && f && m !== f) return { m, f }
+}
+
+function adjectiveAlternatives(text: string) {
+  const match = /^([\p{L}-]+)\s*\/\s*([\p{L}-]+)(?:\s*\/\s*([\p{L}-]+))?\s*\((m\. pl\. )?adj\.\)$/iu.exec(text)
+  if (!match || !!match[3] !== !!match[4]) return
+  const forms: [string, string][] = [['f.sg', match[2]!]]
+  if (match[3]) forms.push(['m.pl', match[3]])
+  return { lemma: match[1]!, forms }
 }

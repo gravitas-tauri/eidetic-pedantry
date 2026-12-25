@@ -58,7 +58,9 @@ export async function loadNote(noteId: string, services: NoteEditServices) {
 
 /** Save supported fields against the baseline and return the new baseline. */
 export async function saveNote(original: NoteSnapshot, input: NoteEditInput, services: NoteEditServices, language = '', choices?: NoteCardChoice[]): Promise<NoteSnapshot> {
-  const { targetText, grammar } = targetContent(language, input.targetText, 'grammar' in input ? input.grammar : original.grammar)
+  const hints = { ...('grammar' in input ? input.grammar : original.grammar) }
+  if (input.targetText.trim() !== original.targetText) delete hints.literal
+  const { targetText, grammar } = targetContent(language, input.targetText, Object.keys(hints).length ? hints : undefined)
   const meaning = input.meaning.trim()
   if (!targetText || !meaning) throw new Error('Target text and meaning are required')
   const context = input.context.trim()

@@ -23,6 +23,7 @@ export function extract(targetText: string): TargetContent {
 }
 
 export function cleanGerman(text: string, explicit?: NoteGrammar): CleanedText {
+  if (explicit?.literal) return { kind: 'not-a-word' }
   const content = extract(text.normalize('NFC').trim())
   const grammar = { ...content.grammar, ...explicit }
   const hints: Hints = {}
@@ -44,6 +45,7 @@ export function cleanGerman(text: string, explicit?: NoteGrammar): CleanedText {
     hints.reflexive = true
     hints.pos = 'verb'
   }
+  if (grammar.reflexive) hints.reflexive = grammar.reflexive === 'yes'
   if (grammar.pos) hints.pos = grammar.pos
   if (grammar.gender) hints.gender = grammar.gender
   if (grammar.number) hints.plural = grammar.number === 'pl'

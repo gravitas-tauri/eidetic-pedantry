@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from '
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
-import { contentHash } from '../scripts/lexicon-publication'
+import { contentHash, readPublication } from '../scripts/lexicon-publication'
 import { parseArguments, SOURCE_PAGE, SOURCE_URL, updateLexicon, UpdateError, type UpdateOptions } from '../scripts/lexicon-update'
 
 const noun = (word: string, gender: string, plural = `${word}s`) => ({
@@ -412,4 +412,69 @@ it('publishes an index-only correction with unchanged lexeme bytes', async () =>
   expect(corrected.manifest.version).toBe('2026-12-23T09:15:30.001Z')
   expect(corrected.manifest.contentHash).toBe(manifest.contentHash)
   expect(await readFile(join(outputDirectory, '2026-12-23T091530.001Z/oe.json'), 'utf8')).toBe(data)
+})
+
+describe('noun relationships', () => {
+  const form = (form: string, tag: string) => ({ form, tags: [tag] })
+  const reference = (word: string, ...tags: string[]) => ({ tags: [...tags, 'form-of'], form_of: [{ word }] })
+
+  it('resolves independent and referenced alternatives in either order without promoting ordinary forms', async () => {
+    const source = [
+      { ...noun('vendeur', 'm'), forms: [form('vendeurs', 'plural'), ...['vendeuse', 'venderesse', 'absente', 'vendeuses'].map(name => form(name, 'feminine'))] },
+      { ...noun('vendeuse', 'f'), senses: [reference('vendeur', 'feminine', 'singular')] },
+      { ...noun('venderesse', 'f'), forms: [form('venderesses', 'plural'), form('vendeur', 'masculine')] },
+      { ...noun('vendeuses', 'f'), senses: [reference('vendeur', 'plural', 'feminine')] },
+      { ...noun('isolée', 'f'), senses: [reference('vendeur', 'feminine')] },
+      noun('journaliste', 'mf'),
+    ]
+    const { outputDirectory, manifest } = await run({ file: await extract('one.gz', source) })
+    const { lexemes } = await readPublication(outputDirectory, 'fr')
+    expect(lexemes).toMatchObject([
+      { lemma: 'journaliste', gender: 'mf' },
+      { lemma: 'venderesse', counterparts: ['fr:vendeur:noun:m'] },
+      { lemma: 'vendeur', counterparts: ['fr:venderesse:noun:f', 'fr:vendeuse:noun:f'], forms: { pl: ['vendeurs'] } },
+      { lemma: 'vendeuse', counterparts: ['fr:vendeur:noun:m'], forms: { pl: ['vendeuses'] } },
+    ])
+    expect(lexemes[0]).not.toHaveProperty('counterparts')
+    expect(lines.join('\n')).toContain('vendeur → absente')
+    const repeated = await run({ file: await extract('two.gz', source.reverse()) })
+    expect(repeated.manifest.contentHash).toBe(manifest.contentHash)
+    expect(repeated.manifest.version).toBe(manifest.version)
+  })
+
+  it('rejects a one-sided counterpart reference even when both IDs resolve', async () => {
+    const pair = [
+      { ...noun('artisan', 'm'), forms: [form('artisans', 'plural'), form('artisane', 'feminine')] },
+      { ...noun('artisane', 'f'), senses: [reference('artisan', 'feminine')] },
+    ]
+    const { outputDirectory, manifest } = await run({ file: await extract('pair.gz', pair) })
+    const path = join(outputDirectory, manifest.version.replace(/:/g, ''), 'ar.json')
+    const words = JSON.parse(await readFile(path, 'utf8'))
+    delete words[1].counterparts
+    const text = JSON.stringify(words)
+    await writeFile(path, text)
+    manifest.files.ar = Buffer.byteLength(text)
+    manifest.contentHash = contentHash(new Map([['ar', text]]), manifest.split, manifest.pluralFiles)
+    await writeFile(join(outputDirectory, 'manifest.json'), JSON.stringify(manifest))
+    await expect(readPublication(outputDirectory, 'fr')).rejects.toThrow('Invalid noun counterpart')
+  })
+
+  it('keeps an agent noun derived from a verb and excludes dative, gerund and unverified entries', async () => {
+    const german = (word: string, sense: ReturnType<typeof reference>, plural: string) => ({
+      lang_code: 'de', pos: 'noun', word, head_templates: [{ name: 'de-noun' }],
+      senses: [sense], forms: [form(plural, 'plural')],
+    })
+    const source = [
+      german('Lehrerin', reference('Lehrer', 'feminine'), 'Lehrerinnen'),
+      { ...german('Lehrer', reference('lehren', 'agent', 'masculine'), 'Lehrer'), forms: [form('Lehrer', 'plural'), form('Lehrerin', 'feminine')] },
+      german('Lehrern', reference('Lehrer', 'masculine', 'dative', 'plural'), 'Lehrern'),
+      german('Lehren', reference('lehren', 'neuter', 'gerund'), 'Lehren'),
+      { ...german('Leser', reference('lesen', 'agent', 'masculine'), 'Leser'), forms: [] },
+    ]
+    const { outputDirectory } = await run({ language: 'de', file: await extract('de.gz', source) })
+    expect((await readPublication(outputDirectory, 'de')).lexemes).toMatchObject([
+      { lemma: 'Lehrer', counterparts: ['de:Lehrerin:noun:f'], forms: { pl: ['Lehrer'] } },
+      { lemma: 'Lehrerin', counterparts: ['de:Lehrer:noun:m'], forms: { pl: ['Lehrerinnen'] } },
+    ])
+  })
 })

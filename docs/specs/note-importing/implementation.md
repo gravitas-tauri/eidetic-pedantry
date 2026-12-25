@@ -1,6 +1,6 @@
 # Note import: implementation notes
 
-Status: current for [#116](https://github.com/gravitas-tauri/eidetic-pedantry/issues/116), [BUG-03 #106](https://github.com/gravitas-tauri/eidetic-pedantry/issues/106) and [UC-41 #102](https://github.com/gravitas-tauri/eidetic-pedantry/issues/102). Ordinary import covers [UC-05 #30](https://github.com/gravitas-tauri/eidetic-pedantry/issues/30). This is a companion to the [functional specification](behaviour.md).
+Status: planned. [Behaviour](behaviour.md).
 
 ## Boundaries
 
@@ -19,21 +19,23 @@ Status: current for [#116](https://github.com/gravitas-tauri/eidetic-pedantry/is
 - `parseRows` in `csv.ts` is an exported parser accepting comma, tab or semicolon, with strict syntax and row-numbered errors. `writeNotes` and `readNotes` retain their signatures and the two-value `NoteDelimiter`.
 - `readNoteFile(text, delimiter?)` tries comma, tab and semicolon in order unless a delimiter is given. It returns the layout, delimiter, ignored columns and rows, each with its row number and either its fields or a problem reason.
 - For the app layout (v3 with grammar or v2 without) it calls `readNotes()` for structure and maps its errors to file errors, so the format is read in one place. Rows are then checked as content, not structure. That layout is recognised only with comma or tab.
-- For the Simple layout it matches headers ignoring case and spaces, resolves roles or two distinct languages against the supported codes and names, retains the language pair in column order, pads short rows and marks long rows as problems.
+- For the Simple layout it matches headers ignoring case and spaces, resolves roles or two distinct languages against the supported codes and names, retains the language pair in column order, retains compact grammar cells and flags either width mismatch on nonblank records.
 
 ## Planning an import
 
 `planImport(rows, existingNotes, pair)` is pure, with no storage or clock:
 
-- It marks problem rows, then duplicate notes, using a `Set` keyed on the NFC-normalised, trimmed target text and meaning, seeded from the existing notes.
-- It returns the notes to add, the duplicate count and the problem list.
+- J1, E1, E8. Keep source spans during parsing. Track physical line and Unicode character within it, logical record and field index. Count CRLF once even in quotes. Map decoded token positions back across escaped quotes and trimming. Stop on an unsafe record boundary. Return structured diagnostics and prevent submission in the command as well as the page.
+- J1, J2. Each [**language pack**](../../glossary.md#language-pack) defines allowed hint keys, choices, applicable parts of speech, compact tokens and expression recognition. Extend the sparse [**note grammar**](../../glossary.md#note-grammar) object with optional reflexivity and separability. Validate through shared rules during replay, editing, backup and app CSV round trips. Absent keys stay unknown. Keep inferred evidence separate from explicit values. No new Add Note controls.
+- Pass immutable evidence into planning. Parse both sides independently into labelled alternatives, then pair by unambiguous correspondence. Require a single paradigm covering every proposed inflection. Retain original cells for literal fallback and preview. Preserve the literal decision through capture, reload and later checks so generic cleaning cannot silently select an alternative. Replan from original input on evidence changes and invalidate stale results.
+- Group outputs in insertion order by trimmed NFC pair, including existing destination [**notes**](../../glossary.md#note). Accumulate explicit constraints across the whole group before selecting a winner. Compare populated hint sets and optional content, retaining original positions for the removal report. Union trimmed batch and file [**note tags**](../../glossary.md#note-tag) per retained output. Never update an existing **note**. Keep time and space linear in input size plus output and candidate data for bounded hint sets. Avoid a cross product of alternatives.
 - For language headers, check the unordered pair against the deck before preview (E1). Use the first language as the initial target for a new deck. Orient the loaded rows and extract Simple target grammar through the language pack before duplicate detection and linking (J1, E3). It is recalculated when the person changes either language, without re-reading the file.
 
 The existing notes come from one `Storage.readLibrary()` call when the file is read.
 
 ## Checking words (J2, E3–E5, E7)
 
-- Keep asynchronous work outside `planImport`. Use the planned notes in file order. Associate each result with its row in that plan, so equal target text with distinct meanings keeps separate decisions.
+- Keep asynchronous work outside `planImport`. Use the planned notes in file order. Key results by original record and output ordinal in that plan, so equal target text with distinct meanings keeps separate decisions.
 - Use a new request identity for every check. Invalidate it on cancellation, offline transition, preview replacement, conflict or page disposal. Ignore stale completion, errors and cleanup. Publish counts and results together only after the whole check succeeds. Report unexpected current failures through [reportError](../../../src/shared/reportError.ts).
 - Bound concurrent reads and reuse lexicon files across rows. The preview holds one outcome per planned note plus its candidates. No database writes or open write transaction during lookup. No lexicon requests from ordinary preview planning.
 - Guard confirmation in the page action as well as the button. Snapshot the current plan and completed results together before saving.
@@ -59,14 +61,16 @@ For N notes, C cards and L links the batch adds N + C + L events (and one for a 
 
 ## Documents and verification
 
-Keep [import behaviour](behaviour.md) and [linking J4](../linking-notes-to-lexemes/behaviour.md#journey-j4-import-and-link-single-matches) aligned with the [linking design](../linking-notes-to-lexemes/implementation.md). Verify [scenarios 1–16](behaviour.md#acceptance-scenarios) with the following checks.
+Keep [import behaviour](behaviour.md) and [linking J4](../linking-notes-to-lexemes/behaviour.md#journey-j4-import-and-link-single-matches) aligned with the [linking design](../linking-notes-to-lexemes/implementation.md). Verify [scenarios 1–31](behaviour.md#acceptance-scenarios) with the following checks.
 
 - **Linking (5, 6, 9, 12–16)** Use deterministic candidate fixtures, deferred responses and simulated offline transitions. Check conflicting gender and part-of-speech hints, row identity, cancellation, retry, late errors, unsupported languages and zero preview writes. Verify offline Library choices after reopening. Force the last write to fail in both adapters and compare all stores before and after. Check that repeated confirmation commits once.
 
 - **Decoding:** UTF-8, with and without a mark; UTF-16 of both byte orders; invalid UTF-8; NUL.
 - **Parsing:** each delimiter; quoting, line breaks and doubled quotes; LF and CRLF; bare carriage return; unterminated and stray quotes with the right row number.
 - **Layouts (17–19):** role and language orders, codes and names, alias collisions, mixed headers, deck mismatch, swap, cancellation and save; header matching by case and space; missing and repeated columns; short and long rows; a `writeNotes` file in both delimiters; each kind of structural fault in an app file.
-- **Planning:** valid, problem and duplicate precedence; NFC; first row wins; existing notes; language changes.
+- **Planning:** valid, problem and duplicate precedence; NFC; most complete compatible entry; existing notes; language changes.
 - **Saving:** destination switching, scoped duplicates, deleted decks and concurrent name collisions (8a–8b); one `appendEvents` call; file order; each note before its card; atomic failure; deck language conflict; new IDs; tags kept. Run the same tests on the memory adapter and on concurrent IndexedDB connections.
 - **Page:** each state, keyboard use, announcements, and recovery after a conflict.
 - **Size:** a 5,000-row file in a real browser or `fake-indexeddb`, checking the time taken and that the main thread stays responsive.
+
+- **Scenarios 20–31.** Exercise both source CSVs through decoding, preview and atomic save with deterministic dictionary evidence. Correct line 96 in memory only. Assert original locations, final counts, independent IDs for expanded outputs, unchanged literal text after replay, cancellation, no partial writes and accessible tag and error controls on desktop and mobile.

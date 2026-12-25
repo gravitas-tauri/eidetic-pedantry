@@ -42,6 +42,7 @@ export async function addNote(input: CaptureInput, services: CaptureServices, de
 
 export interface ImportCheck extends LexiconCheck {
   link: boolean
+  selectedId?: string
   candidates: NonNullable<LexiconCheck['candidates']>
 }
 
@@ -79,10 +80,11 @@ export async function addNotes(inputs: readonly (CaptureInput & { check?: Import
       ...card, schemaVersion: 2, noteId,
     } }))
     if (!input.check) return
-    const { link, ...check } = input.check
+    const { link, selectedId, ...check } = input.check
     data.checks.set(noteId, check)
     if (!link) return
-    const lexeme = check.candidates[0]!
+    const lexeme = check.candidates.find(word => word.id === selectedId)
+    if (!lexeme) throw new Error('Missing selected import candidate')
     data.saved.set(lexeme.id, { lexeme, version: check.version, inLexicon: true })
     events.push({ ...base(events.length), type: 'noteLinked', noteId, lexemeId: lexeme.id, side: 'target', via: 'import' })
   })

@@ -20,6 +20,7 @@ export interface Lexeme extends NounFeatures {
   pos: PartOfSpeech
   forms: Record<string, string[]>
   tags: string[]
+  counterparts?: string[]
 }
 
 /**
@@ -49,6 +50,7 @@ export function canonicalLexeme(lexeme: Lexeme): Lexeme {
   return {
     id, lemma, pos, ...features,
     forms,
+    ...(lexeme.counterparts?.length && { counterparts: [...new Set(lexeme.counterparts)].sort() }),
     tags: cleanTags.filter(tag => !tag.startsWith('proscribed:')).sort(),
   }
 }
@@ -80,5 +82,6 @@ export function mergeLexemes(a: Lexeme, b: Lexeme): Lexeme {
     tags.delete('reflexive:dat')
     tags.add('plain-use')
   }
-  return { ...a, forms, tags: [...tags] }
+  const counterparts = [...new Set([...(a.counterparts ?? []), ...(b.counterparts ?? [])])]
+  return { ...a, forms, tags: [...tags], ...(counterparts.length && { counterparts }) }
 }

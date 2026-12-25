@@ -318,6 +318,10 @@ _n_ How a verb changes by tense, mood, person and number.
 
 _n_ A fingerprint of a language’s generated files and lookup indexes used to recognise an unchanged build.
 
+### Counterpart
+
+_n_ A separate noun lexeme explicitly related by gender, such as *artisan* and *artisane*. Each has its own plural. A noun can have several counterparts.
+
 ### Declension
 
 _n_ How nouns, adjectives and articles change by case, number and gender (a German focus), plus Romance plurals.
@@ -547,7 +551,7 @@ _n_ A JSON file containing the complete event log and settings for recovery.
 
 ### Duplicate note
 
-_n_ An import row whose trimmed, Unicode NFC-normalised target text and meaning match an existing note or an earlier row that will be imported, case-sensitively.
+_n_ A proposed note whose trimmed, Unicode NFC-normalised target text and meaning match an existing note in the destination deck or another proposed note, case-sensitively.
 
 ### File error
 
@@ -583,7 +587,7 @@ _n_ The event, its position and the reason shown when a backup cannot be restore
 
 ### Problem row
 
-_n_ A row that cannot be imported and is skipped after confirmation.
+_n_ A row with invalid data that blocks the entire import until corrected.
 
 ### Purge local data
 

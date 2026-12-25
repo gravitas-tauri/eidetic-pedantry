@@ -36,6 +36,7 @@ import {
   type LexiconManifest,
   type SkipReason,
 } from '../src/core/lexicon'
+import { NounCounterparts } from './noun-counterparts'
 import { contentHash, nextVersion, readPublication } from './lexicon-publication'
 import { languageName } from '../src/core/model'
 import { parseRows } from '../src/infra/importExport/csv'
@@ -197,6 +198,7 @@ interface ReadResult {
 async function readExtract(file: string, pack: LanguagePack, log: (line: string) => void, cache?: string): Promise<ReadResult> {
   const { code: language } = pack
   const builder = new LexiconBuilder()
+  const nouns = new NounCounterparts(pack)
   const skipped = new Map<SkipReason, number>()
   const bad = { count: 0, examples: [] as string[] }
   const unmapped = new Map<string, number>()
@@ -236,6 +238,7 @@ async function readExtract(file: string, pack: LanguagePack, log: (line: string)
           if (result.kind === 'bad') unreadable++
           yield line + '\n'
         }
+        if (nouns.collect(record, result)) continue
         if (result.kind === 'bad') {
           bad.count++
           if (bad.examples.length < 10) bad.examples.push(`line ${lines}: ${result.reason}`)
@@ -268,6 +271,7 @@ async function readExtract(file: string, pack: LanguagePack, log: (line: string)
       // noinspection ExceptionCaughtLocallyJS
       throw new UpdateError(`Too many unreadable lines (${number(bad.count)}). Check the download. ${bad.examples.join('; ')}`)
     }
+    nouns.resolve(builder, () => skip('inflected-form'), log)
     if (cache && temporary && builder.size) {
       // A small subset can exceed the limit even though the full dump passed.
       if (unreadable <= matching * BAD_LINE_LIMIT) {

@@ -23,15 +23,14 @@ it('recognises complete annotations and gives explicit choices priority over art
   expect(pack.clean('les livres', { number: 'sg' })).toMatchObject({ hints: { plural: false } })
 })
 
-it('splits only the target column before checking duplicates and preserves the first grammar', () => {
+it('splits only the target column before checking duplicates and blocks conflicting contexts', () => {
   const file = readNoteFile('de,fr,context,source\ndie Tuareg,les Touaregs (m./f. pl.),example,book\ndie Tuareg,les Touaregs (m. pl.),other,other')
   const plan = planImport(file.rows, [], pair, file.headerPair)
-  expect(plan.duplicates).toBe(1)
-  expect(plan.notes).toMatchObject([{ targetText: 'les Touaregs', meaning: 'die Tuareg', grammar, context: 'example', source: 'book' }])
+  expect(plan.problems[0]?.reason).toContain('Conflicting contexts')
   expect(planImport(file.rows, [], file.headerPair!, file.headerPair).notes[0]).toMatchObject({ targetText: 'die Tuareg', meaning: 'les Touaregs (m./f. pl.)' })
 })
 
-it('checks the sample offline against local files and keeps ambiguous plural candidates for review', async () => {
+it('checks the sample offline against local files and selects explicit noun matches and retains alternatives', async () => {
   const file = readNoteFile(await readFile('data/fr-de/a-plus-2-unite-2.csv', 'utf8'))
   const plan = planImport(file.rows, [], pair, file.headerPair)
   const lexicon = fetchLexicon({
@@ -39,13 +38,22 @@ it('checks the sample offline against local files and keeps ambiguous plural can
     fetch: async url => new Response(await readFile(String(url), 'utf8')),
   })
   const result = await checkImport(plan, 'fr', lexicon, new AbortController().signal)
-  expect(result).toMatchObject({ linked: 44, several: 13, none: 3, skipped: 11, confirmation: 0 })
+  expect(result).toMatchObject({ linked: 52, several: 6, none: 3, skipped: 11, confirmation: 0 })
   if (typeof result === 'string') throw new Error(result)
+  expect(result.plan.notes).toHaveLength(72)
+  expect(result.plan.notes.find(n => n.number === 30)).toMatchObject({ targetText: 'impérial', grammar: { pos: 'adj' } })
+  expect(result.checks.get(30)?.selectedId).toBe('fr:impérial:adj')
+  expect(result.checks.get(34)?.selectedId).toBe('fr:artisan:noun:m')
+  expect(result.checks.get(-34)?.selectedId).toBe('fr:artisane:noun:f')
+  expect(result.plan.notes.filter(n => n.number === 34).map(n => [n.targetText, n.meaning])).toEqual([
+    ["l'artisan", 'der Handwerker, der Handwerksmeister'], ["l'artisane", 'die Handwerkerin, die Handwerksmeisterin'],
+  ])
+  expect(result.plan.notes.filter(n => n.number === 18)).toMatchObject([{ targetText: "l'Arabe", meaning: 'der Araber / die Araberin' }])
   for (const [text, lemma] of [['les Touaregs', 'touareg'], ['les Berbères', 'Berbère']] as const) {
     const row = plan.notes.find(note => note.targetText === text)!
     expect(row.grammar).toEqual(grammar)
     const check = result.checks.get(row.number)!
-    expect(check.link).toBe(false)
+    expect(check.link).toBe(true)
     expect(check.candidates.map(item => item.pos)).toEqual(['noun', 'adj'])
     expect(check.candidates[0]!.lemma).toBe(lemma)
     expect(matchesWord(check.candidates[0]!, pack, check.cleanedText)).toBe(true)
@@ -107,4 +115,74 @@ it('uses a bare noun ID for a pack without noun classes', () => {
   expect(validIdentity(pack, noun)).toBe(true)
   expect(validIdentity(pack, { ...noun, gender: 'n' })).toBe(false)
   expect(validIdentity(pack, { ...noun, id: 'en:house:noun:n' })).toBe(false)
+})
+
+it('validates the German source before reducing duplicates and checking the local lexicon', async () => {
+  const source = await readFile('data/de-en/de-100-verbs.csv', 'utf8')
+  const file = readNoteFile(source)
+  expect(file.ignoredColumns).toEqual([])
+  const malformed = readNoteFile(source.replace('\nlaufen,', '\nlaufen,,'))
+  const blocked = planImport(malformed.rows, [], malformed.headerPair!)
+  const line = file.rows.find(row => row.targetText === 'laufen')!.number
+  expect(blocked.problems).toEqual([{ number: line, reason: expect.stringContaining(`Line ${line}, character`) }])
+  const plan = planImport(file.rows, [], file.headerPair!)
+  expect(plan.problems).toEqual([])
+  expect(plan.notes).toHaveLength(181)
+  expect(plan.removals).toHaveLength(0)
+  const word = (text: string) => plan.notes.find(n => n.targetText === text)!
+  expect(word('anfangen').grammar).toEqual({ pos: 'verb', separable: 'yes' })
+  for (const text of ['erinnern', 'fühlen']) expect(word(text).grammar).toEqual({ pos: 'verb', reflexive: 'yes' })
+  expect(plan.notes.filter(n => n.targetText === 'laufen').map(n => n.meaning)).toEqual(['to run', 'to run/walk'])
+  const duplicates = readNoteFile('de,en,part of speech\nerinnern,to remember, verb\nfühlen,to feel,verb\nanfangen,to begin,verb\narbeiten,to work,verb\narbeiten,to work,verb\nanfangen,to begin,verb.separable\nerinnern,to remember,verb.reflexive\nfühlen,to feel,verb.reflexive')
+  const reduced = planImport(duplicates.rows, [], file.headerPair!)
+  expect(reduced.removals.map(({ removed, kept }) => [removed.number, kept?.number])).toEqual([[2, 8], [3, 9], [4, 7], [6, 5]])
+  const lexicon = fetchLexicon({
+    baseUrl: 'public/', online: () => true, reportError: vi.fn(),
+    fetch: async url => new Response(await readFile(String(url), 'utf8')),
+  })
+  const result = await checkImport(plan, 'de', lexicon, new AbortController().signal)
+  if (typeof result === 'string') throw new Error(result)
+  expect(result).toMatchObject({ linked: 171, several: 9, none: 1, skipped: 0, confirmation: 0 })
+  expect(result.checks.get(word('essen').number)?.selectedId).toBe('de:essen:verb')
+  expect(result.checks.get(word('anfangen').number)?.selectedId).toBe('de:anfangen:verb')
+  expect(result.checks.get(word('erinnern').number)?.selectedId).toBe('de:erinnern:verb')
+})
+
+it('rejects invalid hints, including on duplicates, and requires explicit exclusion on reversal', () => {
+  const file = readNoteFile('de,en,grammar\ngehen,go,verb\ngehen,go,verb.refelxive\nHaus,house,noun.separable')
+  const plan = planImport(file.rows, [], file.headerPair!)
+  expect(plan.problems.map(p => p.number)).toEqual([3, 4])
+  expect(plan.problems[0]?.reason).toContain('Line 3, character 15, field 3 (grammar)')
+  const reverse = { targetLanguageCode: 'en', baseLanguageCode: 'de' }
+  expect(planImport(file.rows, [], reverse, file.headerPair).problems).toHaveLength(3)
+  const ignored = planImport(file.rows, [], reverse, file.headerPair, true)
+  expect(ignored.problems).toEqual([])
+  expect(ignored.notes[0]?.grammar).toBeUndefined()
+  expect(() => readNoteFile('de,en,pos,grammar\ngehen,go,verb,verb')).toThrow('Repeated grammar')
+})
+
+it('merges complementary hints and rejects conflicting gender even with a generic first row', () => {
+  const file = readNoteFile('fr,de,pos\ntour,Turm,noun\ntour,Turm,noun.f\ntour,Turm,noun.sg')
+  expect(planImport(file.rows, [], pair).notes[0]?.grammar).toEqual({ pos: 'noun', gender: 'f', number: 'sg' })
+  const conflict = planImport([...file.rows, { ...file.rows[0]!, number: 5, compact: 'noun.m' }], [], pair)
+  expect(conflict.problems[0]?.reason).toContain('Conflicting gender')
+})
+
+it('preserves unverified alternatives through app file round trips', () => {
+  const text = 'impérial/impériale / impériaux (m. pl. adj.)'
+  const file = readNoteFile('fr,de\n' + text + ',kaiserlich')
+  const note = planImport(file.rows, [], pair).notes[0]!
+  expect(note.targetText).toBe(text)
+  const restored = readNotes(writeNotes([{ ...pair, id: 'test', schemaVersion: 2, targetText: text, meaning: note.meaning, tags: [], grammar: note.grammar }]))[0]!
+  expect(pack.clean(restored.targetText, restored.grammar)).toEqual({ kind: 'not-a-word' })
+})
+
+it('keeps literal wording when editing other content and recognises German template separation', () => {
+  const targetText = 'marocain/marocaine (adj.)'
+  expect(targetContent('fr', targetText, { literal: 'yes' })).toEqual({ targetText, grammar: { literal: 'yes' } })
+  const entry = languagePack('de')!.fromWiktextract({
+    word: 'abholen', lang_code: 'de', pos: 'verb', senses: [{ tags: ['weak'] }],
+    head_templates: [{ name: 'de-verb', args: { 1: 'ab.holen' } }],
+  })
+  expect(entry).toMatchObject({ lexeme: { tags: expect.arrayContaining(['separable']) } })
 })

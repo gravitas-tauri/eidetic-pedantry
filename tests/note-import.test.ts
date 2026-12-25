@@ -75,3 +75,12 @@ it.each(['fr,French', 'fr,fr', 'fr,de,en', 'target,fr', 'base,target,de', 'fr,co
 it('reports ambiguous quoted language headers even when another delimiter fails to parse', () => {
   expect(() => readNoteFile('"fr";"French"\n"a";"b"')).toThrow('Repeated language')
 })
+
+it('reports physical character and field positions across multiline records and quoted hints', () => {
+  const source = 'fr,de,context\r\na,b,"line\r\nnext"\r\nc,d,e\r\nabc,def,abcdefgh"i'
+  expect(() => readNoteFile(source)).toThrow('Line 5, character 17, field 3 (context)')
+  const file = readNoteFile('de,en,pos\n😀,go,"verb.bad"\nHaus,house')
+  const plan = planImport(file.rows, [], file.headerPair!)
+  expect(plan.problems[0]?.reason).toContain('Line 2, character 12, field 3 (pos)')
+  expect(plan.problems[1]?.reason).toContain('Line 3, character 11, field 3 (pos)')
+})

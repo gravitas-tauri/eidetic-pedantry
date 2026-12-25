@@ -1,5 +1,5 @@
 import { normaliseLemma } from './normalise'
-import type { CleanedText, Hints, LanguagePack } from '../grammar'
+import type { CleanedText, Hints, LanguagePack, NoteGrammar } from '../grammar'
 import type { Lexeme } from './lexeme'
 import { classOf } from './identity'
 import { compare } from './build'
@@ -76,4 +76,17 @@ function describe(lexemes: readonly Lexeme[]): string {
     return field && value ? `${word.pos} ${field.abbreviations[value]}` : word.pos
   })
   return [...new Set(labels)].join(', ')
+}
+
+/** Automatic selection uses explicit evidence only. Keep the ranked list for manual review. */
+export function compatibleCandidates(candidates: readonly Lexeme[], grammar?: NoteGrammar) {
+  return candidates.filter(word => {
+    if (!grammar) return true
+    if (!fits(word, { pos: grammar.pos, gender: grammar.gender })) return false
+    if (grammar.number === 'sg' && word.tags.includes('plural-only')) return false
+    if (grammar.separable === 'yes' && word.tags.includes('inseparable')) return false
+    if (grammar.separable === 'no' && word.tags.includes('separable')) return false
+    if (grammar.reflexive === 'yes' && word.tags.includes('non-reflexive')) return false
+    return grammar.reflexive !== 'no' || !word.tags.includes('reflexive-only')
+  })
 }

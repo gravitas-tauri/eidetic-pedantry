@@ -66,11 +66,11 @@ describe('versioned note CSV/TSV', () => {
     }
   })
 
-  it('identifies the CSV column and input character for syntax errors', () => {
+  it('identifies the physical line, character and field for syntax errors', () => {
     const text = 'targetText,meaning\n"multi\nline",bad"quote'
-    expect(() => readNotes(text)).toThrow(`Invalid note record 2: Invalid quoted field (column 2, character ${text.indexOf('"quote') + 1})`)
+    expect(() => readNotes(text)).toThrow('Invalid note record 2: Invalid quoted field. Line 3, character 10, field 2 (meaning)')
     const unterminated = 'targetText,meaning\na,"unfinished'
-    expect(() => readNotes(unterminated)).toThrow(`Unterminated quoted field (column 2, character ${unterminated.length + 1})`)
+    expect(() => readNotes(unterminated)).toThrow('Unterminated quoted field. Line 2, character 14, field 2 (meaning)')
   })
 
   it.each([',', '\t'] as const)('reports logical record numbers for syntax errors with delimiter %j', (delimiter) => {

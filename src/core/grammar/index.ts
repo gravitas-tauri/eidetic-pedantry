@@ -24,6 +24,7 @@ export function cleaningRules(code: string) {
 
 export function targetContent(code: string, text: string, explicit?: NoteGrammar): TargetContent {
   const targetText = text.trim()
+  if (explicit?.literal) return { targetText, grammar: explicit }
   const extracted = languagePack(code)?.extract(targetText) ?? { targetText }
   if (!explicit) return extracted
   return { targetText: extracted.targetText, grammar: { ...extracted.grammar, ...explicit } }
@@ -34,7 +35,7 @@ export function validGrammar(value: unknown, code?: string): value is NoteGramma
   const entries = Object.entries(value)
   return entries.length > 0 && packs.some(pack => (!code || pack.code === code) &&
     entries.every(([key, choice]) => typeof choice === 'string' &&
-      pack.fields.some(field => field.key === key && Object.prototype.hasOwnProperty.call(field.choices, choice))))
+      (key === 'literal' && choice === 'yes' || pack.fields.some(field => field.key === key && Object.prototype.hasOwnProperty.call(field.choices, choice)))))
 }
 
 export function sameGrammar(a?: NoteGrammar, b?: NoteGrammar): boolean {
@@ -58,3 +59,4 @@ export function generateInflectedForms({ language, lexemeId, link, saved, select
     results: selectInflectedForms(results, selections),
   } as const
 }
+export { compactHints, mergeHints } from './importHints'

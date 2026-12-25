@@ -42,6 +42,12 @@ export async function readPublication(directory: string, language: string) {
     files.set(name, text)
     lexemes.push(...entries)
   }
+  const byId = new Map(lexemes.map(word => [word.id, word]))
+  for (const word of lexemes) {
+    for (const id of word.counterparts ?? []) {
+      if (!byId.get(id)?.counterparts?.includes(word.id)) throw new Error('Invalid noun counterpart for ' + word.id)
+    }
+  }
   const counts = countByPartOfSpeech(lexemes)
   if (counts.verb !== manifest.counts.verb || counts.noun !== manifest.counts.noun || counts.adj !== manifest.counts.adj) {
     throw new Error('Incorrect lexicon counts')

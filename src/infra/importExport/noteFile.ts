@@ -1,11 +1,14 @@
 import type { NoteGrammar } from '../../core/grammar'
 import { languages, type LanguagePair } from '../../core/model'
 import { parseRows, readNotes } from './csv'
-import type { NoteDelimiter } from './csv'
+import type { CellPosition, NoteDelimiter } from './csv'
 
 export type ImportDelimiter = NoteDelimiter | ';'
 export interface ImportRow {
   grammar?: NoteGrammar
+  compact?: string
+  location?: string
+  grammarPosition?: { line: number; character: number; field: number; name: string }
   number: number
   targetText: string
   meaning: string
@@ -59,7 +62,9 @@ function simpleColumns(header: string[]) {
     if (first.code === second.code) return { error: `Repeated language. ${found} ${hint}` }
     headerPair = { targetLanguageCode: first.code, baseLanguageCode: second.code }
   }
-  const indices = [first?.index ?? target, second?.index ?? base, names.indexOf('context'), names.indexOf('source')] as const
+  const grammar = names.flatMap((name, i) => ['pos', 'grammar', 'part of speech'].includes(name) ? [i] : [])
+  if (grammar.length > 1) return { error: 'Repeated grammar column. Use only one of grammar, pos or part of speech.' }
+  const indices = [first?.index ?? target, second?.index ?? base, names.indexOf('context'), names.indexOf('source'), grammar[0] ?? -1] as const
   return { indices, headerPair, ignoredColumns: header.filter((_, i) => !indices.includes(i)) }
 }
 
@@ -70,7 +75,13 @@ export function readNoteFile(text: string, selected?: ImportDelimiter): NoteFile
   let syntaxError: unknown
   for (const delimiter of delimiters) {
     let rows: string[][]
-    try { rows = parseRows(text, delimiter) } catch (error) { syntaxError ??= error; continue }
+    const positions: CellPosition[][] = []
+    try { rows = parseRows(text, delimiter, positions) } catch (error) {
+      const firstLine = text.split(/\r?\n/, 1)[0]!
+      if (firstLine.includes(delimiter) && (firstLine.startsWith('eidetic-notes-') || !('error' in simpleColumns(firstLine.split(delimiter))))) throw error
+      syntaxError ??= error
+      continue
+    }
     const header = rows[0]!
     if (header[0]?.trim().toLowerCase().startsWith('eidetic-notes-')) {
       if ((header[0] !== 'eidetic-notes-v2' && header[0] !== 'eidetic-notes-v3') || delimiter === ';') {
@@ -88,13 +99,25 @@ export function readNoteFile(text: string, selected?: ImportDelimiter): NoteFile
       continue
     }
     if (rows.length === 1) throw new Error('The file has a header but no rows.')
-    const [target, base, context, source] = columns.indices
+    const [target, base, context, source, grammar] = columns.indices
+    const location = (record: number, field: number) => {
+      const point = positions[record]?.[field]
+      return point && `Line ${point.line}, character ${point.character}, field ${field + 1}${header[field] ? ' (' + header[field] + ')' : ''}`
+    }
     return {
       layout: 'simple', delimiter, headerPair: columns.headerPair, ignoredColumns: columns.ignoredColumns,
       rows: rows.slice(1).flatMap((row, i) => row.some(cell => cell.trim()) ? [{
         number: i + 2, targetText: row[target] ?? '', meaning: row[base] ?? '',
         context: row[context] ?? '', source: row[source] ?? '', tags: [],
-        ...(row.length > header.length ? { problem: 'Too many cells' } : {}),
+        location: location(i + 1, !row[target]?.trim() ? target : !row[base]?.trim() ? base : target),
+        ...(grammar >= 0 && row[grammar]?.trim() ? {
+          compact: row[grammar],
+          grammarPosition: { ...positions[i + 1]![grammar]!, field: grammar + 1, name: header[grammar]! },
+        } : {}),
+        ...(row.length !== header.length ? {
+          problem: row.length > header.length ? 'Too many cells' : 'Too few cells',
+          location: location(i + 1, Math.min(header.length, row.length)),
+        } : {}),
       }] : []),
     }
   }

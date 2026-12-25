@@ -10,6 +10,7 @@ const prepositions = new Set(['de', 'à', "d'"])
  * used. Anything still containing a space or an ellipsis is not a word.
  */
 export function cleanFrench(targetText: string, grammar?: NoteGrammar): CleanedText {
+  if (grammar?.literal) return { kind: 'not-a-word' }
   const text = targetText.normalize('NFC').replace(/[’ʼ]/g, "'").trim()
   const [first = ''] = text.split(/\s+\/\s+/)
   const hints: Hints = {}
@@ -58,6 +59,7 @@ export function cleanFrench(targetText: string, grammar?: NoteGrammar): CleanedT
     hints.pos ??= 'verb'
   }
 
+  if (grammar?.reflexive) hints.reflexive = grammar.reflexive === 'yes'
   if (grammar?.pos) hints.pos = grammar.pos
   if (grammar?.gender) hints.gender = grammar.gender
   if (grammar?.number) hints.plural = grammar.number === 'pl'

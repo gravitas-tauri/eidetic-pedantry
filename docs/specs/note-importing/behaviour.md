@@ -1,6 +1,6 @@
 # Note import: functional specification
 
-Status: current. Issues: [#116](https://github.com/gravitas-tauri/eidetic-pedantry/issues/116), [BUG-05 #114](https://github.com/gravitas-tauri/eidetic-pedantry/issues/114), [BUG-03 #106](https://github.com/gravitas-tauri/eidetic-pedantry/issues/106), [UC-05 #30](https://github.com/gravitas-tauri/eidetic-pedantry/issues/30), [UC-41 #102](https://github.com/gravitas-tauri/eidetic-pedantry/issues/102). Design: [implementation](implementation.md).
+Status: planned. [Implementation](implementation.md).
 
 ## Purpose
 
@@ -17,11 +17,13 @@ flowchart TD
   J1s1["J1.1 Choose a file"] --> J1s2["J1.2 Read"] --> J1s4["J1.4 Preview"] --> J1s5["J1.5 Confirm"] --> J1s6["J1.6 Save"] --> J1s7["J1.7 Library"]
   J1s2 -->|read or format error| E1["E1 Cannot read"] --> J1s1
   J1s4 -->|no eligible rows| E2["E2 Nothing to add"] --> J1s1
+  J1s4 -->|invalid data| E8["E8 Correct file"] --> J1s1
+  J2s2 -->|conflict after interpretation| E8
   J1s4 -->|change selection| E3["E3 Recalculate"] -->|deck or delimiter| J1s2
   E3 -->|file| J1s1
   E3 -->|languages| J1s4
   J1s4 -->|leave or reload| E4["E4 Exit without saving"]
-  J1s4 -->|opt in| J2s1["J2.1 Check words"] --> J2s3["J2.3 Confirm links"] --> J2s4["J2.4 Save with links"]
+  J1s4 -->|opt in| J2s1["J2.1 Check words"] --> J2s2["J2.2 Recalculate"] --> J2s3["J2.3 Confirm links"] --> J2s4["J2.4 Save with links"]
   J2s4 -->|write fails| E6
   J2s4 -->|language conflict| E7
   J2s1 -->|change selection| E3
@@ -42,28 +44,28 @@ flowchart TD
 2. **App** reads the file and local library and shows “Deck” set to “Default”, the layout, delimiter and language choices.
 3. **Person** selects French as target and German as base.
 4. **App** announces the [preview](#import-preview) with 3 notes to add.
-5. **Person** leaves linking unticked and selects **Import 3 notes**.
-6. **App** shows "Importing notes…", saves the deck, 3 notes and 3 recognition cards together and announces "Added 3 notes; skipped 0 duplicate notes and 0 problem rows."
+5. **Person** enters “À plus!, Unité 2” in “Tags for all imported notes”, leaves linking unticked and selects **Import 3 notes**.
+6. **App** shows “Importing notes…”, saves the deck, 3 notes with both tags and 3 recognition cards together and announces “Added 3 notes, skipped 0 duplicates.”
 7. **Person** selects **View notes**.
 
 **End.** The Library contains 3 new notes with no links. Background checks can suggest words later.
 
-**Paths that leave this journey.** E1 (J1.2), E2–E5 (J1.4), E6–E7 (J1.6). An existing deck or a pair of language headers supplies both languages at J1.2 and goes directly to J1.4.
+**Paths that leave this journey.** E1 (J1.2), E2–E5 and E8 (J1.4), E6–E7 (J1.6). An existing deck or a pair of language headers supplies both languages at J1.2 and goes directly to J1.4.
 
 ## Journey J2: Import with links
 
-**Who and when.** Alex previews 71 notes for an empty French deck online.
+**Who and when.** Alex previews 4 notes for an empty French deck online.
 
 **Start.** J1.4, using the [linking sample and counts](../linking-notes-to-lexemes/behaviour.md#journey-j4-import-and-link-single-matches).
 
-1. **Person** ticks "Link words that have exactly one match in the French lexicon".
+1. **Person** ticks "Link words that have exactly one compatible match in the French lexicon".
 2. **App** disables import during lookup, announces the counts from linking J4.3 and enables confirmation.
-3. **Person** selects **Import 71 notes**.
-4. **App** saves the [complete batch](#confirm-and-save) and announces "71 notes added, 44 linked."
+3. **Person** selects **Import 4 notes**.
+4. **App** saves the [complete batch](#confirm-and-save) and announces "4 notes added, 1 linked."
 
-**End.** The result offers **View notes** and **Import another file**. The Library has 44 linked notes and 13 awaiting a choice.
+**End.** The result offers **View notes** and **Import another file**. The Library has one linked note and one awaiting a choice.
 
-**Paths that leave this journey.** E3–E5 (J2.1–J2.3), E6–E7 (J2.4).
+**Paths that leave this journey.** E8 (J2.2), E3–E5 (J2.1–J2.3), E6–E7 (J2.4).
 
 ## Exception paths
 
@@ -77,7 +79,7 @@ flowchart TD
 
 ### E2: Nothing to add
 
-- **Branches from:** J1.4. **When:** All data rows are blank, duplicates or problems.
+- **Branches from:** J1.4. **When:** All data rows are blank or duplicates.
 - **Path:**
   1. **App** explains the counts and offers only **Choose another file**.
 - **Ends:** J1.1. No lookup or save.
@@ -119,6 +121,14 @@ flowchart TD
   2. **App** shows the saved pair and rereads the file.
 - **Ends:** J1.2. Nothing imported. A fresh confirmation is required.
 
+### E8: Correct the file
+
+- **Branches from:** J1.4, J2.2. **When:** A [**problem row**](../../glossary.md#problem-row) or a conflict remains after interpretation.
+- **Path:**
+  1. **App** disables confirmation and announces “Import blocked. Correct the file and try again.” It lists all safely identifiable errors with original locations and both sides of each conflict.
+  2. **Person** selects **Choose another file** and selects the corrected file.
+- **Ends:** J1.1. Nothing is written, including a new [**deck**](../../glossary.md#deck), checks or [**links**](../../glossary.md#lexeme-link).
+
 ## Reference
 
 ### Supported files
@@ -142,7 +152,7 @@ The header row is required. The layout is recognised from it.
 | Recognised by | `target` and `base`, or two distinct supported languages | A first header cell of `eidetic-notes-v3` or `eidetic-notes-v2` |
 | Header | Any order; names matched ignoring case and surrounding spaces | `eidetic-notes-v3,id,schemaVersion,targetText,meaning,targetLanguageCode,baseLanguageCode,context,source,tags,grammar`. Version 2 omits grammar. |
 | Delimiters | Comma, tab, semicolon | Comma, tab |
-| Used | Two text columns, optional `context`, optional `source` | `targetText`, `meaning`, `targetLanguageCode`, `baseLanguageCode`, `context`, `source`, `tags`, `grammar` |
+| Used | Two text columns, optional `context`, optional `source`, optional `grammar` | `targetText`, `meaning`, `targetLanguageCode`, `baseLanguageCode`, `context`, `source`, `tags`, `grammar` |
 | Ignored | Every other column, listed in the import preview | `id`, `schemaVersion` |
 | Cell values | Text, trimmed | As the app writes them: `context` and `source` are JSON strings or `null`, `tags` is a JSON array of strings and `grammar` is a JSON object or `null` |
 | Language | `target` supplies target text and `base` supplies meaning, or match by language | Both codes must match the deck in order |
@@ -153,7 +163,23 @@ The app layout is the notes export format, described in [file formats](../file-f
 - Cards, scheduling and history are not in the file. Each note gets new cards according to the destination rules below.
 - Importing an app file on the device it came from adds nothing, because every note is a duplicate note.
 
-Simple import separates [target grammar](../note-editing/behaviour.md) after choosing the direction and before duplicate checks and lookup. Two rows differing only in grammar count as duplicates. Keep the first row. App files preserve structured grammar.
+### Interpreting textbook entries
+
+After selecting direction, interpret the [**target text**](../../glossary.md#target-text) and [**meaning**](../../glossary.md#meaning) before checking duplicates. Preserve app exports as structured data without reinterpreting their text. A populated compact column belongs to the original target. Reversing language headers requires explicit exclusion with “Ignore grammar column”. Simple files support two sources of [**note grammar**](../../glossary.md#note-grammar).
+
+- One optional `grammar` column, also called `pos` or `part of speech`. Reject multiple aliases together. Trim and ignore case around dot-separated tokens. A blank cell supplies no hints. Start with a supported [**part of speech**](../../glossary.md#part-of-speech), then independent qualifiers in either order. Examples include `noun.f`, `noun.m.pl`, `adj`, `verb`, `verb.reflexive`, `verb.separable` and `verb.separable.reflexive`. An omitted qualifier is unknown. Unknown, empty internal, unsupported or incompatible tokens block the whole file. Separate qualifier columns have no special meaning.
+- Recognised annotations in the expression, including French `(f.)`, `(m./f. pl.)`, `(adj.)`, reflexive pronouns and textbook placeholders such as `qn/qc`. Remove recognised grammatical labels from the [**prompt**](../../glossary.md#prompt) and [**answer**](../../glossary.md#answer). Preserve meaningful wording, including [**articles**](../../glossary.md#article), pronouns and complements. Combine consistent explicit hints. An ambiguous **article** cannot override explicit evidence. Contradictory explicit evidence blocks the file.
+
+Apply annotations to the alternative they describe. Use these outcomes in the [**import preview**](../../glossary.md#import-preview).
+
+1. **One verified paradigm.** When one [**lexeme**](../../glossary.md#lexeme) accounts for every supplied spelling and its labels, retain its [**lemma**](../../glossary.md#lemma) and shared hints once. The [**gender**](../../glossary.md#gender) and number of a single alternative do not constrain the whole entry.
+2. **Paired nouns.** Expand distinct gendered headwords with unambiguous corresponding translations into independent [**notes**](../../glossary.md#note), matching by **gender** even when order differs. Expand supported German contractions for every synonym. Preserve source, context and [**note tags**](../../glossary.md#note-tag) on each output, with independent [**cards**](../../glossary.md#card) and **links**. Show the original and all outputs side by side in the preview.
+3. **Shared spelling.** Keep one **note** with both alternatives when either language shares a spelling. Preserve context unchanged for editing, flag shared context on expansion and never fabricate a sentence. Displaying context on the **prompt** is a separate Study issue.
+4. **Literal.** Preserve both complete expressions when correspondence or inflection cannot be established, including unavailable dictionary evidence. Flag uncertain interpretations as “Kept original text”. Never strip part of an uncertain expression or automatically link its first alternative. Ordinary [**phrases**](../../glossary.md#phrase) remain valid. Explicit column errors still block the file.
+
+Ordinary preview uses local evidence only. Optional online verification can change the planned outputs. Show the complete recalculated preview before confirmation. Cancelling or losing verification restores the local plan. No dictionary is required to save.
+
+### Simple headers
 
 Simple layout files have these further rules:
 
@@ -161,7 +187,7 @@ Simple layout files have these further rules:
   - Roles: `base,target` with `das Buch,le livre` gives target text *le livre* and meaning *das Buch*.
   - Languages: use codes or full names from English (en), French (fr), German (de), Italian (it) and Spanish (es). For a French target and German base, `fr,de` or `French,de` with `le livre,das Buch` gives the same note.
 - Reject repeated column names, repeated languages (including `fr,French`), mixed roles and languages, incomplete pairs and more than two recognised languages. Other columns remain eligible to be ignored.
-- A row with fewer cells than the header has its missing cells treated as empty. A row with more is a problem row.
+- Each nonblank record must have exactly the declared number of cells. Optional columns may be omitted from the header. Use empty cells for missing optional values.
 
 App layout files are machine-written, so any structural fault stops the import as a file error naming the row: a wrong number of cells, a cell that is not valid JSON of the expected kind, or bad quoting.
 
@@ -170,9 +196,10 @@ App layout files are machine-written, so any structural fault stops the import a
 A **row** is one record of the file. Numbers match a spreadsheet's, with the header as row 1; a quoted cell with line breaks is still one row.
 
 - A Simple layout row whose cells are all blank is ignored and not counted. A blank app-layout row is a file error under the strict app codec.
-- A **problem row** is a row that cannot be imported: blank target text or meaning after trimming, more cells than the header, or (app layout) a different target or base language.
-- A **duplicate note** is a row whose trimmed target text and meaning are equal to those of a note in the selected deck, or to an earlier row that will be imported. The comparison is case-sensitive and uses Unicode NFC normalisation, so an accent typed as one character matches the same accent written as two. Context and source are not compared. The first row wins.
-- A row is never both: problems take precedence.
+- A **problem row** blocks the batch (E8). Examples include missing required text, wrong width, incompatible languages or invalid explicit grammar. Validate every record before eliminating duplicates.
+- Group outputs by trimmed, case-sensitive Unicode NFC **target text** and **meaning** within the destination **deck**. Compare all explicit hints within each group, including existing **notes**. Conflicting values block the batch even when a less specific entry appears first.
+- For compatible [**duplicate notes**](../../glossary.md#duplicate-note), keep an existing **note** unchanged. Within the file prefer a strict superset of compatible hints, then more populated optional content, then the earliest **row**. Merge complementary hints, tags and missing optional content. Different nonblank contexts require correction before saving. Show merged values. Preserve first group position. Show each removed pair, original and retained **row** numbers or existing destination, and the reason. Different **meanings** survive independently.
+- A different source alone does not make a distinct **note**. Expose both sources in the removal list.
 - Saved text is trimmed but not normalised, as when adding one note. Blank optional fields are left out.
 
 ### Languages
@@ -190,19 +217,23 @@ For a new deck with language headers, show the first language column as target a
 After reading the file, and before anything is saved, show:
 
 - The layout and delimiter, and both languages (with choices for a new deck).
-- How many notes will be added, how many duplicate notes are skipped, how many problem rows are skipped, and which columns are ignored.
-- The first 20 problem rows, each with its row number and reason, and the number of any others.
+- Show source **rows**, resulting **notes**, ignored columns and expandable lists of transformations, literal warnings and removed duplicates. Count each output separately.
+- “Tags for all imported notes” accepts comma or Enter separators. Trim, ignore blanks, keep internal spaces and combine with existing file tags once each. Apply only to new **notes**. Clear for the next file.
 
 Show the unticked linking checkbox only for a complete, distinct language pair with a published target lexicon and at least one note to add. The [linking counts](../linking-notes-to-lexemes/behaviour.md#import-counts) cover only those notes. The checkbox remains operable during an online check so the person can cancel.
 
 The actions are:
 
-- **Import N notes**, or **Import N notes, skip M rows** when there are problem rows. This means the valid rows are imported and the problem rows skipped. It is disabled during lookup and until the two languages are distinct and complete.
+- **Import N notes** is disabled during lookup, on any error and until the two languages are distinct and complete.
 - **Choose another file**.
 
-If no notes would be added, say why (no rows, every row a duplicate note, or only problem rows) and offer only **Choose another file**.
+If no notes would be added, say why (no rows, every row a duplicate note) and offer only **Choose another file**.
 
 Leaving the page saves nothing. A reload discards the file; there is no draft to warn about.
+
+### Error locations
+
+Report “Line 5, character 17, field 3 (context)” with the reason. Count physical lines, characters from the start of that line and fields within the logical record from one. Include delimiters and quotes in character positions. A quoted newline resets the character count while retaining the field. Also give the spreadsheet **row** when different. Point to the offending token or first unexpected field, or the end for missing content. Stop at unsafe quoting boundaries.
 
 ### File errors
 
@@ -217,7 +248,7 @@ A file error stops everything and saves nothing. It states the reason and, where
 
 ### Confirm and save
 
-- Importing saves every note and its recognition card, and the selected deck if needed, as one atomic batch. With linking selected, the same batch includes the confirmed single matches, their saved lexemes and the completed checks for all looked-up words. A failure leaves no partial import.
+- Importing saves every note and its recognition card, and the selected deck if needed, as one atomic batch. With linking selected, the same batch includes the confirmed single compatible matches, their saved lexemes and the completed checks for all looked-up words. A failure leaves no partial import.
 - Confirmation fixes the batch. While saving, prevent duplicate submissions, changes and navigation. Losing connectivity after confirmation cannot strip links from the batch.
 - Notes keep file order. Cards are new at the recorded import time; session size and selection determine how many reach each session.
 - On failure, keep the file and the import preview and offer another attempt. If another window set a different pair, show both saved languages, re-read the file and ask the person to check the new import preview before importing.
@@ -225,7 +256,7 @@ A file error stops everything and saves nothing. It states the reason and, where
 
 ### Result
 
-Report the notes added, duplicate notes skipped and problem rows skipped. Include the number linked for J2, keeping skipped counts separate. Link to the Library with **View notes**, and offer **Import another file**. Announce the result. The imported notes can be edited and deleted like any other.
+Report the notes added and duplicate notes skipped. Include the number linked for J2, keeping skipped counts separate. Link to the Library with **View notes**, and offer **Import another file**. Announce the result. The imported notes can be edited and deleted like any other.
 
 ### Offline, durability and recovery
 
@@ -239,12 +270,12 @@ Keep linking optional so an unavailable lexicon cannot block capture. A fresh pr
 
 | # | Path | Expected |
 | --- | --- | --- |
-| 1 | J1 | Quoted delimiters, doubled quotes and line breaks survive. Optional fields may be absent. Extra columns are listed. Each valid row adds one note and recognition card in file order. |
+| 1 | J1 | Quoted delimiters, doubled quotes and line breaks survive. Optional fields may be absent. Extra columns are listed. Each resulting note gets a recognition card in file order. |
 | 2 | J1, E3 | Detect comma, tab and semicolon. Changing delimiter rereads the file. |
 | 3 | J1, E1 | Accents survive UTF-8 with or without a mark and marked UTF-16 in either byte order. Invalid UTF-8 saves nothing. |
 | 4 | E1 | Unreadable file or library, missing or repeated header, missing target column and unterminated quotes each prevent saving and permit recovery. |
-| 5 | J2 | Of 5 rows, one blank target text, one existing duplicate and one repeated row leave 2 notes. Only those 2 enter lookup. Show the problem row number and retain both skipped counts on success. |
-| 6 | E2 | Reimport the file or supply only blank or problem rows. No linking control, lookup or write. |
+| 5 | E8 | One blank target among five records blocks all five. No valid subset can be saved. |
+| 6 | E2 | Reimport the file or supply only blank rows. No linking control, lookup or write. |
 | 7 | J1, E1 | App files preserve grammar, tags and languages with fresh IDs. A structural fault aborts the whole file. |
 | 8a | J1, E3 | Switch from a mismatched Default to Travel. Only Travel duplicates count and only Travel receives notes. |
 | 8b | J1, E3 | Choose New deck, name it Travel and swap inferred languages. Save the displayed pair atomically. A taken name or deleted destination saves nothing. |
@@ -252,7 +283,7 @@ Keep linking optional so an unavailable lexicon cannot block capture. A fresh pr
 | 9 | J2, E7 | A conflicting deck forces a fresh preview with saved languages, no links selected and another confirmation. |
 | 10 | J1 | Import 5,000 rows as one batch. |
 | 11 | J1, J2 | Keyboard users can reach every control. Announce preview, lookup, errors and result on desktop and mobile. |
-| 12 | J2 | Verify the 71-note sample, 44 linked on import, 13 available for choice offline and no change to existing schedules. |
+| 12 | J2 | The four outputs in linking J4 yield one automatic **link** and one offline choice. Existing schedules remain unchanged. |
 | 13 | J2, E3, E4 | Replace the file, change delimiter or either language, leave or reload during lookup. Ignore late successes and failures. Repeat after lookup completes. |
 | 14 | E5 | Offline or unsupported previews fetch nothing. Unticking or a failed lookup permits unlinked import. Retry checks the current preview only. |
 | 15 | J1, J2, E6 | A failed final write leaves no new deck, notes, cards, links, saved lexemes or checks. Retry commits once even on repeated presses. |
@@ -260,3 +291,15 @@ Keep linking optional so an unavailable lexicon cannot block capture. A fresh pr
 | 17 | J1 | For a French target and German base, both role orders and both language orders give *le livre* with meaning *das Buch*. Preserve context and source across comma, tab and semicolon files. |
 | 18 | J1, E3, E4 | With no deck, `German,FR` starts with German as target. Swap to French, recheck duplicates and clear any link check. Cancel creates nothing. Confirm saves the displayed pair and mapped values. |
 | 19 | E1, E7 | Reject missing, repeated, mixed or extra language columns. For a mismatched deck, including one created during preview, show both pairs and leave all records untouched. |
+| 20 | E8, J1 | [German verbs](../../../data/de-en/de-100-verbs.csv) adds 181 **notes** without duplicates to an empty **deck**. Retain both `laufen` translations. Insert an extra empty cell after the first `laufen` in a test copy. Six fields instead of five block the whole file. |
+| 21 | J1 | Add generic `verb` duplicates in a test copy. Keep separable `anfangen`, reflexive `erinnern` and reflexive `fühlen` regardless of order. Keep the first `arbeiten` on a tie. Trim the space before `verb` in `part of speech`. |
+| 22 | E8 | `verb.refelxive`, `noun.separable`, conflicting `noun.m` and `noun.f` for one pair or `(f.)` with explicit `noun.m` block the entire file. A duplicate cannot hide an error. |
+| 23 | J1, J2 | [French textbook](../../../data/fr-de/a-plus-2-unite-2.csv) accepts all 71 source **rows** as supplied. Line 4 keeps `les Touaregs` with both **genders** and plural. Line 67 keeps `les travaux` with masculine plural. |
+| 24 | J2, E5 | Line 30, `impérial/impériale / impériaux (m. pl. adj.)`, yields one `impérial` adjective with verified forms. Neither side displays the annotation. Without evidence keep the whole expression literal and unlinked. |
+| 25 | J1 | Line 34 yields `l'artisan` → `der Handwerker, der Handwerksmeister` and `l'artisane` → `die Handwerkerin, die Handwerksmeisterin`. Both inherit source and batch tags. Swapping the order of fully labelled translations preserves the pairing. |
+| 26 | J1 | Preserve `des milliers de (personnes/choses)` and `être composé/composée (de qn/qc)` intact. An uncertain slash pair stays whole with a warning. |
+| 27 | J1 | Enter `À plus!, Unité 2, À plus!` on a file tagged `Unité 2`. Each new **note** has both tags once. Existing duplicates stay unchanged. |
+| 28 | E1 | After four physical lines, `abc,def,abcdefgh"i` reports line 5, character 17, field 3. Repeat with a quoted multiline field and CRLF. Report the physical line and logical **row** independently. |
+| 29 | J1 | Line 18 keeps one `l'Arabe` with `der Araber / die Araberin` and both **genders**. Keep one pair when only the base spelling is shared too. |
+| 30 | E3, E8 | Reverse German and English with a populated compact column. Block until “Ignore grammar column” is checked. Restoring direction restores the column. |
+| 31 | J1, E8 | Combine complementary hints and show the result. Competing contexts block confirmation until resolved in the file. Different sources appear in the removal report. |

@@ -48,6 +48,12 @@ export class LexiconBuilder {
     this.#lexemes.set(lexeme.id, existing ? mergeLexemes(existing, lexeme) : lexeme)
   }
 
+  addCounterparts(id: string, counterparts: ReadonlySet<string>): void {
+    const word = this.#lexemes.get(id)
+    if (!word) throw new Error('Missing noun ' + id)
+    this.#lexemes.set(id, { ...word, counterparts: [...new Set([...(word.counterparts ?? []), ...counterparts])] })
+  }
+
   get size(): number {
     return this.#lexemes.size
   }
@@ -169,6 +175,7 @@ export function diffLexicons(before: readonly Lexeme[], after: readonly Lexeme[]
 function changedFields(a: Lexeme, b: Lexeme): string[] {
   const fields: string[] = []
   for (const key of nounFeatureKeys) if (a[key] !== b[key]) fields.push(key)
+  if (JSON.stringify(a.counterparts) !== JSON.stringify(b.counterparts)) fields.push('counterparts')
   if (JSON.stringify(a.tags) !== JSON.stringify(b.tags)) fields.push('tags')
   const keys = [...new Set([...Object.keys(a.forms), ...Object.keys(b.forms)])].sort(compare)
   for (const key of keys) {

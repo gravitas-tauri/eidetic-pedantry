@@ -72,3 +72,21 @@ it('stages memory checks and events before publishing either', async () => {
   expect(await storage.readEvents()).toEqual([])
   expect(storage.readImportLexicon()).toEqual({ saved: new Map(), checks: new Map() })
 })
+
+it('saves the compatible second candidate while retaining the original offline order', async () => {
+  const deps = services()
+  const storage = createMemoryStorage(deps.scheduler)
+  const noun = makeLexeme({ id: 'fr:livre:noun:m', lemma: 'livre', gender: 'm' })
+  const verb = makeLexeme({ id: 'fr:livre:verb', lemma: 'livre', pos: 'verb', gender: undefined })
+  const input = makeCaptureInput({ targetText: 'livre', grammar: { pos: 'noun' } })
+  const plan = planImport([{ number: 2, targetText: 'livre', meaning: 'book', grammar: input.grammar, tags: [] }], [], null)
+  const result = await checkImport(plan, 'fr', {
+    manifest: vi.fn(), currentManifest: vi.fn(), lexeme: vi.fn(),
+    candidates: async () => ({ kind: 'ok', version: '2026-10-01', value: [verb, noun] }),
+  }, new AbortController().signal)
+  if (typeof result === 'string') throw new Error(result)
+  await addNotes([{ ...input, check: result.checks.get(2) }], { ...deps, storage })
+  const { notes, links } = await storage.readLibrary()
+  expect(links.get(notes[0]!.id)).toMatchObject({ lexemeId: noun.id })
+  expect(storage.readImportLexicon().checks.get(notes[0]!.id)?.candidateIds).toEqual([verb.id, noun.id])
+})
