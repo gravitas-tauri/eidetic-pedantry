@@ -6,7 +6,7 @@ export interface Selection {
 }
 
 export interface Preferences {
-  repeatProblem?: 'read' | 'write'
+  repeatProblem?: 'read' | 'write' | 'import'
   last?: Selection
   saved: Selection[]
 }

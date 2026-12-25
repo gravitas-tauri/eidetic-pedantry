@@ -7,13 +7,19 @@ export function useSelections(store: FilterStore) {
   const preferences = ref<Preferences>({ saved: [] })
   const problem = ref('')
   const pending: Change[] = []
+  const failed: Change[] = []
 
   const message = ref('')
   // Reapply pending edits to the latest saved list, including filters saved in another tab.
   let active: Promise<boolean> | undefined
-  function retry(): Promise<boolean> {
+  function retry() {
+    pending.unshift(...failed.splice(0))
+    return flush()
+  }
+
+  function flush(): Promise<boolean> {
     if (!store.update) return applyChanges()
-    if (active) return active.then(ok => ok && pending.length ? retry() : ok)
+    if (active) return active.then(ok => ok && pending.length ? flush() : ok)
     active = applyChanges().finally(() => { active = undefined })
     return active
   }
@@ -25,11 +31,11 @@ export function useSelections(store: FilterStore) {
       const next = store.update ? await store.update(apply) : apply(store.read())
       if (changes.length && !store.update) store.write(next)
       preferences.value = next
-      problem.value = ''
+      if (!failed.length) problem.value = ''
       return true
     } catch {
-      pending.unshift(...changes)
-      problem.value = pending.length ? 'Could not save session filters.' : 'Could not read session filters.'
+      failed.push(...changes)
+      problem.value = failed.length ? 'Could not save session filters.' : 'Could not read session filters.'
       return false
     }
   }
@@ -47,16 +53,22 @@ export function useSelections(store: FilterStore) {
   }
 
   function cancelPending() {
+    failed.length = 0
     pending.length = 0
     problem.value = ''
   }
 
+  let sessionNumber = 0
   function remember(item: Selection, save: boolean) {
-    pending.push(({ saved }) => {
+    const session = ++sessionNumber
+    pending.push(({ saved, last }) => {
       const existing = saved.find(entry => same(entry.practice, item.practice))
-      return { last: existing ?? item, saved: save && !existing ? [...saved, item] : saved }
+      return {
+        last: session === sessionNumber ? existing ?? item : last,
+        saved: save && !existing ? [...saved, item] : saved,
+      }
     })
-    retry()
+    void flush()
   }
 
   function rename(item: Selection, name: string) {

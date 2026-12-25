@@ -1235,3 +1235,29 @@ it.each(['study', 'summary', 'home'])('restores keyboard focus after retrying Sa
   const target = where === 'summary' ? '.summary' : where === 'home' ? '.routes button' : '.button-primary'
   expect(document.activeElement).toBe(container.querySelector(target))
 })
+
+it('recovers legacy filters after a transient migration read failure', async () => {
+  const { services, storage } = setup()
+  const logged = loggedFilters(() => services)
+  const item = { name: 'Reading', practice: defaultPractice() }
+  localStorage.setItem('study.filters.v1', JSON.stringify({ saved: [item] }))
+  vi.spyOn(Storage.prototype, 'getItem').mockImplementationOnce(() => { throw new Error('busy') })
+  const result = await logged.update(data => data)
+  expect(result.repeatProblem).toBe('import')
+  const recovered = await logged.update(data => data)
+  expect(recovered.saved.map(filter => filter.name)).toEqual(['Reading'])
+  expect((await storage.readEvents()).map(event => event.type)).toEqual(['filterSaved'])
+})
+
+it.each(['Could not start your session', 'Add a note to start studying'])('clears %s after saving without starting', async feedback => {
+  const { container, storage } = setup()
+  const { click, see } = sessionControls(container)
+  await see('What to practise')
+  if (feedback.startsWith('Could')) vi.spyOn(storage, 'readEvents').mockRejectedValueOnce(new Error('busy'))
+  click('Start session')
+  await see(feedback)
+  click('Save without starting')
+  await see('Duplicate')
+  expect(container.textContent).not.toContain(feedback)
+  expect(document.activeElement).toBe(container.querySelector('.routes h2'))
+})

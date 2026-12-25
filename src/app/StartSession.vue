@@ -73,6 +73,7 @@ const retryButton = ref<HTMLButtonElement>()
 
 function retryLocalData() {
   preferences.value = filterStore.retryLocal(preferences.value)
+  if (preferences.value.repeatProblem === 'import') return retryFilters()
   void restoreFilterFocus()
 }
 
@@ -128,6 +129,9 @@ async function saveCriteria() {
 }
 
 function showSavedFilters() {
+  clearEmptyResult()
+  if (error.value === 'start') error.value = null
+  validationError.value = ''
   originalFilter.value = undefined
   managing.value = false
   screen.value = 'saved'
@@ -518,9 +522,10 @@ async function end() {
       v-if="preferences.repeatProblem && !problem"
       role="alert"
     >
-      {{ preferences.repeatProblem === 'read' ? 'Could not read local Repeat data.' : 'Could not save local Repeat data.' }}
+      {{ preferences.repeatProblem === 'import' ? 'Local filters need importing.' : preferences.repeatProblem === 'read' ? 'Could not read local Repeat data.' : 'Could not save local Repeat data.' }}
       <button
         type="button"
+        :disabled="loading"
         @click="retryLocalData"
       >
         Retry local data

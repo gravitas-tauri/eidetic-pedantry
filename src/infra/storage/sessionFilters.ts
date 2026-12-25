@@ -62,7 +62,9 @@ export function loggedFilters(source: () => { storage: Storage, clock: Clock, id
     }
     pendingRepeat = undefined
     imported.clear()
-    return { saved: current.saved, last }
+    return remaining.length
+      ? { saved: current.saved, last, repeatProblem: 'import' }
+      : { saved: current.saved, last }
   }
 
   return {

@@ -25,3 +25,42 @@ it('retries a failed save against the latest list and preserves renamed equivale
   expect(data.saved.map(entry => entry.name)).toEqual(['All', 'Business trips'])
   expect(data.last?.name).toBe('Business trips')
 })
+
+it('remembers a session without retrying a failed deletion', async () => {
+  const item = { name: 'Travel', practice: defaultPractice() }
+  let data: Preferences = { saved: [item] }
+  const store = {
+    read: () => data,
+    write: vi.fn((next: Preferences) => { data = next }),
+  }
+  const selections = useSelections(store)
+  store.write.mockImplementationOnce(() => { throw new Error('full') })
+  await selections.replace(item)
+  selections.remember(item, false)
+  expect(data.saved).toEqual([item])
+  expect(data.last).toEqual(item)
+  expect(selections.problem.value).toContain('Could not save')
+  await selections.retry()
+  expect(data.saved).toEqual([])
+  expect(data.last).toEqual(item)
+})
+
+it('retries a failed filter save without rewinding Repeat to an older session', async () => {
+  let data: Preferences = { saved: [] }
+  const update = vi.fn(async (change: (current: Preferences) => Preferences) => {
+    data = change(data)
+    return data
+  })
+  const selections = useSelections({ read: () => data, write: vi.fn(), update })
+  await selections.retry()
+  const first = { name: 'Reading', practice: defaultPractice() }
+  const latest = { name: 'Travel', practice: { ...defaultPractice(), tags: ['travel'] } }
+  update.mockRejectedValueOnce(new Error('busy'))
+  selections.remember(first, true)
+  await vi.waitFor(() => expect(selections.problem.value).toContain('Could not save'))
+  selections.remember(latest, false)
+  await vi.waitFor(() => expect(data.last).toEqual(latest))
+  await selections.retry()
+  expect(data.saved).toEqual([first])
+  expect(data.last).toEqual(latest)
+})
