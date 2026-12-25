@@ -15,9 +15,9 @@ Run these checks in order. Never merge, rebase, stage, commit, push or publish a
 
 ## Issues and evidence
 
-Identify issues from the task, branch and commits. Read relevant live GitHub issues and check each acceptance criterion against the committed changes and available verification. Include `Closes #123` automatically for each open issue fully resolved by the PR. If evidence is incomplete, criteria are unmet or the issue cannot be checked, omit closing language. Mention related issues only when their connection matters. Never guess an issue number or substitute a PR number.
+Identify issues from the task, branch and commits. Read live issues for motivation and status. Check the agreed need against the governing specs, committed changes and verification. Explain material departures from the original idea without requiring an issue update. Include `Closes #123` automatically for each open issue fully resolved by the PR. If evidence is incomplete, spec requirements are unmet or the issue cannot be checked, omit closing language. Mention related issues only when their connection matters. Never guess an issue number or substitute a PR number.
 
-Check the [spec index](../../../docs/specs/README.md) against the committed changes and issue scope. Link directly to each governing behaviour or implementation spec, including unchanged specs the PR implements or restores compliance with. Identify relevant rules or journeys where useful. Verify paths against the reviewed commits. Use full GitHub file URLs on the base branch for existing files and the PR head commit for new or renamed files. Omit spec links only when no spec applies.
+Check the [spec index](../../../docs/specs/README.md) against the committed changes and agreed scope. Link directly to each governing behaviour or implementation spec, including unchanged specs the PR implements or restores compliance with. Identify relevant rules or journeys where useful. Verify paths against the reviewed commits. Use full GitHub file URLs on the base branch for existing files and the PR head commit for new or renamed files. Omit spec links only when no spec applies.
 
 ## Output
 

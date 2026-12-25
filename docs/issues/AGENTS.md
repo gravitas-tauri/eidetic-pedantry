@@ -6,9 +6,9 @@ Each `.md` file directly in this folder, other than `AGENTS.md` and `README.md`,
 
 Only a human maintainer runs `import_issues.sh`. This applies to every command below, including `--pull` and `--dry-run`. Agents check the live issues, prepare Markdown and leave validation and upload to the maintainer. For an update, edit the maintainer's pulled file. If it is unavailable, provide proposed changes for the maintainer to apply after pulling. Never fabricate the `base` or `update` fields.
 
-## The GitHub issue is the master copy
+## Capture the need
 
-GitHub holds the work scope, priority and acceptance criteria. The [specs](../specs/README.md) describe behaviour and design. Flag disagreements before making a consequential decision.
+An issue is a placeholder. Briefly explain the problem, who encounters it and why it matters. Examples and assumptions are provisional. Design happens [when work starts](../development/README.md#planning-a-change). The [specs](../specs/README.md) govern implementation and verification. Only prepare an issue update when explicitly requested.
 
 An issue spec is used once. After upload the script moves it to `archive/`. Never edit an archived file, and never treat it as current: read the issue on GitHub.
 
@@ -20,7 +20,7 @@ Use full GitHub URLs on `main`. If no relevant spec exists yet, omit the section
 
 ## When a change affects existing issues
 
-Before writing an issue spec, check which existing issues its behaviour touches, and whether each is open or closed on GitHub.
+Only when preparing issue Markdown, check which existing issues its behaviour touches, and whether each is open or closed on GitHub.
 
 | Affected issue | What to do |
 | --- | --- |
@@ -60,11 +60,11 @@ One or two sentences on what the person can do, and why.
 
 - [Study session](https://github.com/gravitas-tauri/eidetic-pedantry/blob/main/docs/specs/study-session/behaviour.md)
  
-## Behaviour
+## Behaviour (optional)
  
 - What happens, including empty and failure states.
  
-## Acceptance criteria
+## Examples (optional)
  
 - [ ] A result someone can check.
  

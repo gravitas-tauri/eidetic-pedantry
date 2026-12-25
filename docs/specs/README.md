@@ -5,7 +5,7 @@ Start with the person's task. Each behaviour spec describes a journey and its ex
 ## Which source to use
 
 - Use `current` specs for implemented behaviour and design. A `planned` spec describes intended work and may differ from the code.
-- Use GitHub issues for scope, priority and acceptance criteria. Flag conflicts between an issue, a spec and the code before making a consequential decision.
+- Use issues for motivation. Follow the [planning workflow](../development/README.md#planning-a-change) to establish current needs. The specs govern design, implementation and acceptance.
 - Use the [glossary](../glossary.md) for terminology and the [development guides](../development/README.md) for engineering practice. Archived drafts and issue files provide historical context only.
 
 ## App and preferences

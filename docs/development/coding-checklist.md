@@ -91,7 +91,7 @@ Review the applicable items before completing an implementation or bug fix. When
 - [ ] Does each specification's status reflect the implementation?
 - [ ] Do changed links and anchors resolve? Do revised specs follow the [spec rules](../specs/AGENTS.md) for glossary links and issue traceability?
 - [ ] Have you investigated available IDE inspection warnings alongside compiler and lint results?
-- [ ] Have you compared the full branch diff and any local work in scope with the original issue and every acceptance criterion?
+- [ ] Have you compared the full branch diff and any local work in scope with the governing specs, including their acceptance examples and exception paths?
 - [ ] Have you reviewed the complete diff as you would someone else's pull request?
 - [ ] Have you checked for unintended files, debugging code and unrelated changes?
 - [ ] Have you disclosed outstanding limitations and assumptions?

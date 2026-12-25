@@ -8,7 +8,7 @@
 ## Working agreements
 
 - Stay within the requested scope. Work in small, reviewable increments, avoid unrelated refactors and document non-obvious decisions.
-- Use the [spec index](docs/specs/README.md) for behaviour and design and GitHub issues for work scope and acceptance criteria. Flag conflicts with the code or between documents before making consequential decisions.
+- Treat GitHub issues as reminders of a need. Establish what the app needs today, then implement and verify against the agreed [specs](docs/specs/README.md). Follow the [planning workflow](docs/development/README.md#planning-a-change). Design changes require no issue update.
 - Prefer static hosting and simple, maintained dependencies. Get agreement before adding services, credentials or network dependencies.
 - Flag meaningful risks to user data. Never commit secrets or real user data. Ask before destructive changes or irreversible migrations.
 
