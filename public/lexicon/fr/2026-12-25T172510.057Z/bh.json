@@ -1,0 +1,6 @@
+[
+{"id":"fr:Bhoutanais:noun:m","lemma":"Bhoutanais","pos":"noun","gender":"m","forms":{"pl":["Bhoutanais"]},"counterparts":["fr:Bhoutanaise:noun:f"],"tags":[]},
+{"id":"fr:Bhoutanaise:noun:f","lemma":"Bhoutanaise","pos":"noun","gender":"f","forms":{"pl":["Bhoutanaises"]},"counterparts":["fr:Bhoutanais:noun:m"],"tags":[]},
+{"id":"fr:bhojpuri:noun:m","lemma":"bhojpuri","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:bhoutanais:adj","lemma":"bhoutanais","pos":"adj","forms":{"f.pl":["bhoutanaises"],"f.sg":["bhoutanaise"],"m.pl":["bhoutanais"]},"tags":[]}
+]

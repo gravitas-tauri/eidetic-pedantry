@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import {
   generateInflectedForms, type InflectedFormRequest, type InflectedFormResult, type InflectedFormSelection,
 } from '../src/core/grammar'
-import { languagePack, lexiconDirectory, mergeLexemes, type Lexeme } from '../src/core/lexicon'
+import { languagePack, mergeLexemes, type Lexeme } from '../src/core/lexicon'
 import { makeLexeme } from './fixtures'
 
 function extracted(language: string, word: string, senses: object[], forms: object[] = []) {
@@ -21,12 +21,12 @@ function snapshot(lexeme: Lexeme): InflectedFormRequest {
   }
 }
 
-function published(id: string, shard: string): Lexeme {
-  const directory = 'public/lexicon/' + id.split(':')[0]
-  const { version } = JSON.parse(readFileSync(directory + '/manifest.json', 'utf8'))
-  const path = directory + '/' + lexiconDirectory(version) + '/' + shard + '.json'
-  const words: Lexeme[] = JSON.parse(readFileSync(path, 'utf8'))
-  return words.find(word => word.id === id)!
+const fixtureWords: Lexeme[] = JSON.parse(readFileSync('tests/fixtures/inflected-forms.json', 'utf8')).words
+
+function savedWord(id: string): Lexeme {
+  const word = fixtureWords.find(entry => entry.id === id)
+  if (!word) throw new Error('Missing inflection fixture ' + id)
+  return structuredClone(word)
 }
 
 function results(word: Lexeme, selections?: InflectedFormSelection[]): InflectedFormResult[] {
@@ -60,9 +60,9 @@ it('generates German pluperfect and future I independently of missing evidence',
   ])
 })
 
-it('uses the six shipped avoir forms in pack order for plain and compound questions', () => {
-  const avoir = published('fr:avoir:verb', 'av')
-  const manger = published('fr:manger:verb', 'ma-n')
+it('uses the six recorded avoir forms in pack order for plain and compound questions', () => {
+  const avoir = savedWord('fr:avoir:verb')
+  const manger = savedWord('fr:manger:verb')
   const order = ['3.pl', '2.pl', '1.pl', '3.sg', '2.sg', '1.sg', '1.pl']
   const choices = verb(...order.map(key => 'ind.pres.' + key))
   const expected = [
@@ -121,17 +121,17 @@ it('elides reflexive pronouns once and keeps them in the answer', () => {
   ])
   expect(results({ ...word, lemma: 'aimer', forms: { 'ind.pres.1.sg': ['aime'] } }, verb('reflexive.ind.pres.1.sg')))
     .toMatchObject([{ prompt: 's’aimer · présent de l’indicatif · je ___', answers: ['m’aime'] }])
-  expect(results(published('fr:fier:verb', 'fi'), verb('reflexive.ind.pres.1.sg')))
+  expect(results(savedWord('fr:fier:verb'), verb('reflexive.ind.pres.1.sg')))
     .toMatchObject([{ answers: ['me fie'] }])
 })
 
 it.each([
-  ['souvenir', 'so', ['me souviens', 'te souviens', 'se souvient', 'nous souvenons', 'vous souvenez', 'se souviennent']],
-  ['repentir', 're-p', ['me repens', 'te repens', 'se repent', 'nous repentons', 'vous repentez', 'se repentent']],
-] as const)('keeps the recorded reflexive pronouns for %s', (lemma, shard, expected) => {
+  ['souvenir', ['me souviens', 'te souviens', 'se souvient', 'nous souvenons', 'vous souvenez', 'se souviennent']],
+  ['repentir', ['me repens', 'te repens', 'se repent', 'nous repentons', 'vous repentez', 'se repentent']],
+] as const)('keeps the recorded reflexive pronouns for %s', (lemma, expected) => {
   const selections = verb('reflexive.ind.pres.1.sg', 'reflexive.ind.pres.2.sg', 'reflexive.ind.pres.3.sg',
     'reflexive.ind.pres.1.pl', 'reflexive.ind.pres.2.pl', 'reflexive.ind.pres.3.pl')
-  expect(results(published('fr:' + lemma + ':verb', shard), selections))
+  expect(results(savedWord('fr:' + lemma + ':verb'), selections))
     .toMatchObject(expected.map(answer => ({ answers: [answer] })))
 })
 
@@ -145,7 +145,7 @@ it('recognises elided pronouns per variant without matching word prefixes', () =
 })
 
 it('keeps already reflexive answers out of plain French questions on older saved copies', () => {
-  const saved = published('fr:souvenir:verb', 'so')
+  const saved = savedWord('fr:souvenir:verb')
   const word = { ...saved, tags: ['reflexive', 'aux:etre'] }
   expect(results(word, verb('ind.pres.1.sg', 'reflexive.ind.pres.1.sg'))).toMatchObject([
     { status: 'unavailable' }, { answers: ['me souviens'] },
@@ -166,10 +166,10 @@ it('distinguishes unsupported compounds from incomplete ones and preserves prese
 })
 
 it('distinguishes German articles, case forms and compact or explicit agreement', () => {
-  const haus = results(published('de:Haus:noun:n', 'ha-u'))
+  const haus = results(savedWord('de:Haus:noun:n'))
   expect(haus).toContainEqual(expect.objectContaining({ features: 'def.dat.sg', answers: ['dem'] }))
   expect(haus).toContainEqual(expect.objectContaining({ features: 'dat.pl', answers: ['Häusern'] }))
-  const gut = published('de:gut:adj', 'gu')
+  const gut = savedWord('de:gut:adj')
   const slot = [{ kind: 'agreement', features: 'weak.dat.pl' }] satisfies InflectedFormSelection[]
   expect(results(gut, slot)).toMatchObject([{ prompt: 'gut · schwach · Dativ Plural', answers: ['den guten'] }])
   expect(results({ ...gut, forms: { 'weak.dat.pl': ['explicit'] } }, slot)).toMatchObject([{ answers: ['explicit'] }])
@@ -178,7 +178,7 @@ it('distinguishes German articles, case forms and compact or explicit agreement'
 it('keeps equal spellings distinct across refreshes and resolves both German auxiliaries', () => {
   const mixed = extracted('de', 'machen', [{ tags: ['transitive'] }, { tags: ['reflexive'] }])
   expect(mixed.tags).toContain('plain-use')
-  const word = { ...mixed, tags: [...mixed.tags, 'aux:haben'], forms: published(mixed.id, 'ma-c').forms }
+  const word = { ...mixed, tags: [...mixed.tags, 'aux:haben'], forms: savedWord(mixed.id).forms }
   const choices = verb('ind.pres.1.pl', 'ind.pres.3.pl', 'ind.perf.1.sg')
   expect(results(word, choices)).toMatchObject([
     { features: 'ind.pres.1.pl', answers: ['machen'] }, { features: 'ind.pres.3.pl', answers: ['machen'] },
@@ -188,12 +188,12 @@ it('keeps equal spellings distinct across refreshes and resolves both German aux
   expect(results(refreshed, choices)).toMatchObject([
     { features: 'ind.pres.1.pl', answers: ['variant'] }, { answers: ['machen'] }, { reason: 'Auxiliary verb unclear' },
   ])
-  expect(results(published('de:gehen:verb', 'ge-h'), verb('ind.pret.1.sg', 'ind.perf.1.sg')))
+  expect(results(savedWord('de:gehen:verb'), verb('ind.pret.1.sg', 'ind.perf.1.sg')))
     .toMatchObject([{ answers: ['ging'] }, { answers: ['bin gegangen'] }])
 })
 
 it('includes the required pronoun after the finite verb in every tense of sich erholen', () => {
-  const saved = published('de:erholen:verb', 'er-h')
+  const saved = savedWord('de:erholen:verb')
   const word = extracted('de', 'erholen', [
     { tags: ['reflexive', 'weak'], examples: [{ text: 'Ich erhole mich von einer anstrengenden Reise.' }] },
   ], [
@@ -214,14 +214,14 @@ it('includes the required pronoun after the finite verb in every tense of sich e
 
 it('withholds uncertain German reflexive answers and preserves independent gaps', () => {
   const choices = verb('ind.pres.1.sg', 'ind.pret.1.sg', 'ind.perf.1.sg')
-  const saved = published('de:erholen:verb', 'er-h')
+  const saved = savedWord('de:erholen:verb')
   const unclear = choices.map(selection => ({ ...selection, status: 'unavailable', reason: 'Reflexive use unclear' }))
   for (const tags of [['reflexive'], ['reflexive', 'reflexive-only'],
     ['reflexive', 'reflexive-only', 'reflexive:acc', 'reflexive:dat']]) {
     expect(results({ ...saved, tags }, choices)).toEqual(unclear)
   }
   const word = extracted('de', 'schämen', [{ tags: ['reflexive', 'accusative'] }])
-  expect(results({ ...word, forms: published(word.id, 'sc-h').forms }, choices)).toMatchObject([
+  expect(results({ ...word, forms: savedWord(word.id).forms }, choices)).toMatchObject([
     { answers: ['schäme mich'] }, { answers: ['schämte mich'] }, { reason: 'Auxiliary verb unclear' },
   ])
 })
@@ -281,7 +281,7 @@ it('separates elided French forms even without reflexive tags', () => {
 })
 
 it('accepts one German main-clause pronoun in the recorded sputen paradigm', () => {
-  const saved = published('de:sputen:verb', 'sp-u')
+  const saved = savedWord('de:sputen:verb')
   const word = { ...saved, tags: [...saved.tags, 'reflexive-only', 'reflexive:acc'] }
   expect(results(word)).toMatchObject([
     'spute mich', 'sputest dich', 'sputet sich', 'sputen uns', 'sputet euch', 'sputen sich',
@@ -296,7 +296,7 @@ it('accepts one German main-clause pronoun in the recorded sputen paradigm', () 
 })
 
 it('extracts German reflexive case from recorded finite forms', () => {
-  const saved = published('de:sputen:verb', 'sp-u')
+  const saved = savedWord('de:sputen:verb')
   const forms = saved.forms['ind.pres.1.sg']!.map(form => ({ form, tags: ['first-person', 'present', 'singular'] }))
   const word = extracted('de', 'sputen', [{ tags: ['reflexive'] }], forms)
   expect(word.tags).toEqual(expect.arrayContaining(['reflexive-only', 'reflexive:acc']))

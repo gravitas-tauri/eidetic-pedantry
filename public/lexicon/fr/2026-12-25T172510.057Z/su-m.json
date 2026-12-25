@@ -1,0 +1,17 @@
+[
+{"id":"fr:Sumatrien:noun:m","lemma":"Sumatrien","pos":"noun","gender":"m","forms":{"pl":["Sumatriens"]},"counterparts":["fr:Sumatrienne:noun:f"],"tags":[]},
+{"id":"fr:Sumatrienne:noun:f","lemma":"Sumatrienne","pos":"noun","gender":"f","forms":{"pl":["Sumatriennes"]},"counterparts":["fr:Sumatrien:noun:m"],"tags":[]},
+{"id":"fr:Sumérien:noun:m","lemma":"Sumérien","pos":"noun","gender":"m","forms":{"pl":["Sumériens"]},"counterparts":["fr:Sumérienne:noun:f"],"tags":[]},
+{"id":"fr:Sumérienne:noun:f","lemma":"Sumérienne","pos":"noun","gender":"f","forms":{"pl":["Sumériennes"]},"counterparts":["fr:Sumérien:noun:m"],"tags":[]},
+{"id":"fr:sumac:noun:m","lemma":"sumac","pos":"noun","gender":"m","forms":{"pl":["sumacs"]},"tags":[]},
+{"id":"fr:sumanène:noun:m","lemma":"sumanène","pos":"noun","gender":"m","forms":{"pl":["sumanènes"]},"tags":[]},
+{"id":"fr:summum:noun:m","lemma":"summum","pos":"noun","gender":"m","forms":{"pl":["summums"]},"tags":[]},
+{"id":"fr:sumo:noun:m","lemma":"sumo","pos":"noun","gender":"m","forms":{"pl":["sumos"]},"tags":[]},
+{"id":"fr:sumoyler:verb","lemma":"sumoyler","pos":"verb","forms":{"cond.pres.1.pl":["sumoylerions"],"cond.pres.1.sg":["sumoylerais"],"cond.pres.2.pl":["sumoyleriez"],"cond.pres.2.sg":["sumoylerais"],"cond.pres.3.pl":["sumoyleraient"],"cond.pres.3.sg":["sumoylerait"],"imp.pres.1.pl":["sumoylons"],"imp.pres.2.pl":["sumoylez"],"imp.pres.2.sg":["sumoyle"],"ind.fut.1.pl":["sumoylerons"],"ind.fut.1.sg":["sumoylerai"],"ind.fut.2.pl":["sumoylerez"],"ind.fut.2.sg":["sumoyleras"],"ind.fut.3.pl":["sumoyleront"],"ind.fut.3.sg":["sumoylera"],"ind.impf.1.pl":["sumoylions"],"ind.impf.1.sg":["sumoylais"],"ind.impf.2.pl":["sumoyliez"],"ind.impf.2.sg":["sumoylais"],"ind.impf.3.pl":["sumoylaient"],"ind.impf.3.sg":["sumoylait"],"ind.phist.1.pl":["sumoylâmes"],"ind.phist.1.sg":["sumoylai"],"ind.phist.2.pl":["sumoylâtes"],"ind.phist.2.sg":["sumoylas"],"ind.phist.3.pl":["sumoylèrent"],"ind.phist.3.sg":["sumoyla"],"ind.pres.1.pl":["sumoylons"],"ind.pres.1.sg":["sumoyle"],"ind.pres.2.pl":["sumoylez"],"ind.pres.2.sg":["sumoyles"],"ind.pres.3.pl":["sumoylent"],"ind.pres.3.sg":["sumoyle"],"ptcp.past":["sumoylé"],"ptcp.pres":["sumoylant"],"sub.impf.1.pl":["sumoylassions"],"sub.impf.1.sg":["sumoylasse"],"sub.impf.2.pl":["sumoylassiez"],"sub.impf.2.sg":["sumoylasses"],"sub.impf.3.pl":["sumoylassent"],"sub.impf.3.sg":["sumoylât"],"sub.pres.1.pl":["sumoylions"],"sub.pres.1.sg":["sumoyle"],"sub.pres.2.pl":["sumoyliez"],"sub.pres.2.sg":["sumoyles"],"sub.pres.3.pl":["sumoylent"],"sub.pres.3.sg":["sumoyle"]},"tags":["aux:avoir"]},
+{"id":"fr:sumérien:adj","lemma":"sumérien","pos":"adj","forms":{"f.pl":["sumériennes"],"f.sg":["sumérienne"],"m.pl":["sumériens"]},"tags":[]},
+{"id":"fr:sumérien:noun:m","lemma":"sumérien","pos":"noun","gender":"m","forms":{},"tags":[]},
+{"id":"fr:sumérogramme:noun:m","lemma":"sumérogramme","pos":"noun","gender":"m","forms":{"pl":["sumérogrammes"]},"tags":[]},
+{"id":"fr:sumérologie:noun:f","lemma":"sumérologie","pos":"noun","gender":"f","forms":{},"tags":[]},
+{"id":"fr:sumérologue:noun:mf","lemma":"sumérologue","pos":"noun","gender":"mf","forms":{"pl":["sumérologues"]},"tags":[]},
+{"id":"fr:sumérophone:adj","lemma":"sumérophone","pos":"adj","forms":{"pl":["sumérophones"]},"tags":[]}
+]

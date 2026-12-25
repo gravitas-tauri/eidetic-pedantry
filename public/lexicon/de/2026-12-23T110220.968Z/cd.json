@@ -1,8 +1,0 @@
-[
-{"id":"de:C-Dur:noun:n","lemma":"C-Dur","pos":"noun","gender":"n","forms":{"acc.sg":["C-Dur"],"dat.sg":["C-Dur"],"gen.sg":["C-Dur","C-Durs"],"nom.sg":["C-Dur"]},"tags":["strong"]},
-{"id":"de:CD-Player:noun:m","lemma":"CD-Player","pos":"noun","gender":"m","forms":{},"tags":[]},
-{"id":"de:CD-Radio:noun:n","lemma":"CD-Radio","pos":"noun","gender":"n","forms":{"gen.sg":["CD-Radios"],"pl":["CD-Radios"]},"tags":["strong"]},
-{"id":"de:CD-Spieler:noun:m","lemma":"CD-Spieler","pos":"noun","gender":"m","forms":{"acc.pl":["CD-Spieler"],"acc.sg":["CD-Spieler"],"dat.pl":["CD-Spielern"],"dat.sg":["CD-Spieler"],"gen.pl":["CD-Spieler"],"gen.sg":["CD-Spielers"],"nom.sg":["CD-Spieler"],"pl":["CD-Spieler"]},"tags":["strong"]},
-{"id":"de:CD:noun:f","lemma":"CD","pos":"noun","gender":"f","forms":{"acc.pl":["CD","CDs"],"acc.sg":["CD"],"dat.pl":["CD","CDs"],"dat.sg":["CD"],"gen.pl":["CD","CDs"],"gen.sg":["CD"],"nom.sg":["CD"],"pl":["CDs","CD","CD's"]},"tags":[]},
-{"id":"de:CDUler:noun:m","lemma":"CDUler","pos":"noun","gender":"m","forms":{"acc.pl":["CDUler"],"acc.sg":["CDUler"],"dat.pl":["CDUlern"],"dat.sg":["CDUler"],"gen.pl":["CDUler"],"gen.sg":["CDUlers"],"nom.sg":["CDUler"],"pl":["CDUler"]},"tags":["strong"]}
-]

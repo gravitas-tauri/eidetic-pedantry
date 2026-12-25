@@ -1,6 +1,6 @@
 # Linking notes to lexemes
 
-Status: current. Feeds [**inflected form** generation](../generating-inflected-forms/behaviour.md). See the [implementation](implementation.md).
+Status: current. [Implementation](implementation.md).
 
 ## Purpose
 
@@ -8,7 +8,7 @@ A learner with a German–French [**deck**](../../glossary.md#deck) of 71 textbo
 
 Linking is always the person's choice:
 
-- They confirm each [**link**](../../glossary.md#lexeme-link), or ask an [**import**](../../glossary.md#import--export) to link words that have exactly one match.
+- They confirm each [**link**](../../glossary.md#lexeme-link), or ask an [**import**](../../glossary.md#import--export) to link words that have exactly one compatible match.
 - Every **lexeme link** can be changed, removed or undone.
 - A declined suggestion can be reopened.
 - A **link** is never removed automatically.
@@ -25,7 +25,7 @@ The learner meets linking in the [**Library**](../../glossary.md#library) (J3), 
 flowchart TD
   J3s1["J3.1 Library: 23 notes can be linked"] --> J3s3["J3.3 Link words: l'oasis (f.)"] --> J3s4["J3.4 Link"] --> J3s5["J3.5 Linked. Undo"]
   J3s5 --> J3s6["J3.6 livre: choose one"]
-  J4s1["J4.1 Import preview"] --> J4s3["J4.3 Check 71 notes"] --> J4s5["J4.5 Imported and linked"]
+  J4s1["J4.1 Import preview"] --> J4s3["J4.3 Check 4 notes"] --> J4s5["J4.5 Imported and linked"]
   J5s1["J5.1 Edit note: Linked to oasis"] --> J5s3["J5.3 Unlink"]
   J6s1["J6.1 Start online"] --> J6s3["J6.3 Lexicon updated"]
   J7s1["J7.1 Restore on new phone"] --> J7s3["J7.3 Links shown"]
@@ -72,17 +72,17 @@ flowchart TD
 
 ## Journey J4: Import and link single matches
 
-**Who and when.** Alex **imports** a copy of [the sample CSV](../../../data/fr-de/a-plus-2-unite-2.csv) with 71 [**rows**](../../glossary.md#row). The **deck** is empty, the target is French, the base is German and the published French **lexicon** is `2026-10-01`.
+**Who and when.** Alex **imports** four [**rows**](../../glossary.md#row) into an empty French **deck**. The **lexicon** has masculine and feminine nouns for *livre*, two candidates for *tour* and none for *Zorvane*. The fourth entry is a **phrase**.
 
 **Start.** Data › **Import** **notes**, online at the [**import preview**](../../glossary.md#import-preview) for [**note** **import**](../note-importing/behaviour.md#import-preview).
 
-1. **App** shows "Link words that have exactly one match in the French **lexicon**", unticked.
+1. **App** shows "Link words that have exactly one compatible match in the French **lexicon**", unticked.
 2. **Person** ticks the checkbox.
-3. **App** disables **Import 71 notes**, announces "Checking 71 **notes**…" and fetches the **lexicon** files needed for the [eligible words](#import-counts). It announces "44 will be linked. 13 have several matches and 3 have none. 11 were skipped because they are not single words. You can link words later from the **Library**." It enables **Import 71 notes**.
-4. **Person** selects **Import 71 notes**.
-5. **App** saves the **deck**, **notes**, recognition **cards**, 44 **links** and their [**saved lexemes**](../../glossary.md#saved-lexeme) in one atomic batch and announces "71 **notes** added, 44 linked."
+3. **App** disables **Import 4 notes** and checks the four **notes**. Explicit feminine noun hints select one *livre*. Bare *tour* remains ambiguous. The app announces “1 will be linked. 1 has several matches. 1 has none. 1 phrase skipped.” It enables **Import 4 notes**.
+4. **Person** selects **Import 4 notes**.
+5. **App** saves the **deck**, four **notes**, their **cards**, one **link**, its [**saved lexeme**](../../glossary.md#saved-lexeme) and all completed checks atomically. It announces “4 notes added, 1 linked.”
 
-**End.** Edit **note** marks the 44 **links** "linked on **import**". The 13 **notes** with several matches appear in "can be linked" (J3) without another online [**lookup**](../../glossary.md#lexeme-lookup). The other 14 **notes** stay unlinked.
+**End.** Edit **note** marks *livre* “linked on import”. Both *tour* candidates are available offline in the **Library**. The other two **notes** remain unlinked.
 
 **Paths that leave this journey.** E17 (J4.1), E7 (J4.3), E12 and E19 (J4.1–J4.4), and the [**import** exception paths](../note-importing/behaviour.md#exception-paths) for leaving, changing the preview or failing to save.
 
@@ -253,9 +253,18 @@ Data lists each supported **target language** under “Lexicons” with the Wikt
 
 ### Import counts
 
-Count each **note** due to be added once, even for the same word with different meanings. Exclude [**duplicate notes**](../../glossary.md#duplicate-note), [**problem rows**](../../glossary.md#problem-row) and ignored **rows** before **lookup**. Skip entries the cleaning rules reject as words without fetching files for them. Count all candidates before ranking by hints. Only a single candidate consistent with the **gender** and **part-of-speech** hints qualifies. Count a conflicting single candidate separately as "1 needs confirmation" or "N need confirmation". **Import** the **note** unlinked and offer the candidate in the **Library**. The annotation or **lexicon** may be incomplete, so the person decides. Multiple candidates always count as several matches.
+Use the [final import preview](../note-importing/behaviour.md#interpreting-textbook-entries). A blocking error prevents saving. Count each retained **note** once after expansion and duplicate removal. Skip literal alternatives and **phrases**. Use one of these outcomes per eligible **note**.
 
-The 57 matches in the [sample coverage report](../publishing-lexicons/behaviour.md#r7--changes-and-coverage) include the 13 with several candidates. The preview separates those from the 44 single matches. The 3 unsuccessful **lookups** and 11 skipped entries are distinct. All 71 **notes** are imported.
+| Evidence | Outcome |
+| --- | --- |
+| No candidates | No match, leave unlinked |
+| Candidates exist but all contradict explicit hints | “Needs confirmation”, leave unlinked and keep choices offline |
+| Exactly one compatible candidate | Automatically **link** only with J4 consent |
+| Several compatible candidates | Leave unlinked and offer manual selection |
+
+Explicit [**note grammar**](../../glossary.md#note-grammar) records intended usage independently of a **link**. Eliminate only proven contradictions in **part of speech**, **gender**, number or supported verb properties. An unknown property remains compatible. A plural form can belong to a singular **lemma**. Apply the same [number disagreement check](../note-editing/behaviour.md#inherited-grammar) as the editor. For example, *Haus* and *haus* marked plural require confirmation when the only recorded plural is *Häuser*. Both *Häuser* and *hauser* qualify. A verb supporting both reflexive and ordinary senses fits a reflexive hint. Ambiguous **articles** and other inferred hints can rank choices but cannot eliminate alternatives. Only contradictory [explicit grammar](../note-importing/behaviour.md#explicit-and-inferred-grammar) blocks **import** on grammar grounds. In both German and French, use compatible clues to rank candidates and ignore conflicting inferences. A pronoun alone cannot exclude a non-reflexive candidate. A disagreement with the **lexicon** alone never blocks saving an unlinked **note**.
+
+Check a shared-spelling pair once, without inferring a specific **gender** from translation order. Check distinct expanded outputs independently. Keep all original candidates available for manual selection, including excluded ones. The linked **lexeme** alone supplies the paradigm for [grammar exercises](../generating-inflected-forms/behaviour.md). Hints cannot supply missing forms or override a paradigm. Preserve conflict safeguards. [Publication coverage](../publishing-lexicons/behaviour.md#r7--changes-and-coverage) counts source entries independently of **import** transformations.
 
 
 ### Published files
@@ -275,14 +284,14 @@ Before matching, the target text is cleaned. The rules for each language are par
 | `marocain/marocaine (adj.)` | marocain | adjective |
 | `produire qc` | produire | verb |
 | `se perdre (dans qc)` | perdre | verb, reflexive |
-| `l'artisan (m.) / l'artisane (f.)` | artisan | noun, masculine |
+| `l'artisan (m.) / l'artisane (f.)` with paired German nouns | artisan and artisane separately | masculine and feminine respectively |
 | `ne ... pas ... pour autant` | (none) | not a word |
 
 - Leading **articles** are removed: *le*, *la*, *l'*, *les*, *un*, *une*, *des*.
 - *se* and *s'* are removed and mark a [**reflexive verb**](../../glossary.md#reflexive-verb).
 - For **lookup** only, ignore parenthetical text and apply the [**note** grammar](../note-editing/behaviour.md#note-grammar) before **article** hints.
-- *qn*, *qc* and *qn/qc* mark a verb.
-- For *a/b*, the first word is used.
+- *qn*, *qc*, *qn/qc* and *qc/qn* suggest a verb, including in parentheses. Keep a slash inside a placeholder distinct from a slash between headwords. For example, `former (qn/qc)` can look up `former`, while `former/créer qn/qc` stays literal.
+- Interpret alternatives according to the [textbook rules](../note-importing/behaviour.md#interpreting-textbook-entries). Never silently select the first spelling of an unresolved expression.
 - Anything still containing a space or `...` is not a word and is never looked up. When an edit turns a word into a **phrase**, the next successful check discards its old candidates.
 - Match **lemmas** ignoring case and accents. For a plural, also match recorded noun and adjective plurals. Include a **lexeme** once even when both match. Never guess a singular. A linked plural remains a match.
 - Rank exact accents on the matching **lemma** or **inflected form** first, ignoring case and equivalent Unicode spellings. Then prefer compatible **part of speech** and **gender**. For a plural, prefer evidence of that plural among otherwise equal candidates. Break ties by **lexeme** ID. Preselect the first candidate and keep every alternative. Ranking cannot turn several candidates into an automatic **link**.
@@ -317,7 +326,7 @@ Linked, declined and unlinked are the person's decisions. They are **events**, s
 - **Saved lexemes go in backups anyway.** Without them, a **restore** after a **lexicon update** could leave a **link** with no grammar data (E16). The cost is 1–2 kB per linked **note**.
 - **Never unlink automatically.** A removed or changed **lexeme** is flagged under "Check **links**". The person decides.
 - **Undo, Unlink and Find a word everywhere.** A mispress never permanently fixes or blocks a **link**.
-- **Auto-link at import is opt-in and only for single matches.** Ticking the box is the confirmation. Several matches and contradictory hints always need a choice. Auto-linked **notes** are marked "linked on **import**" so they can be checked.
+- **Auto-link at import is opt-in and only for a single compatible match.** Ticking the box is the confirmation. Several compatible matches and dictionary disagreements always need a choice. Auto-linked **notes** are marked "linked on **import**" so they can be checked.
 - **The lexicon supplies grammar.** Meanings come from **notes**.
 - **Compare publication versions.** Nobody edits **lexemes** on a device. The version is only how a device knows its saved copies are older than the published **lexicon**.
 
@@ -328,7 +337,7 @@ Linked, declined and unlinked are the person's decisions. They are **events**, s
 | 3c | J6, J7 | A device holds a date-only copy when the first timestamped publication arrives. Refresh and **restore** keep the newest saved copy, even with cached older files. |
 | 4 | J3 | *l'oasis (f.)* offers one choice. *la livre* offers two, with the feminine one preselected. Link saves one **event** and one **saved lexeme**. The count drops by one. |
 | 5 | J3, E20 | A skipped **note** returns on the next visit. Keyboard only: Link, Skip for now, Stop suggesting **links** for this **note** and Undo all work, and focus moves to the next **note**'s **Link**. |
-| 6 | J4 | With the box ticked: 44 **links** and **saved lexemes** commit with 71 **notes**. The 13 ambiguous **notes** appear in the **Library**. Unticked: no **links**. A failed save leaves neither **notes** nor **links**. |
+| 6 | J4 | With consent the four-entry example commits one **link**. *tour* remains available offline. Without consent save no **links**. Failed saves leave no partial data. |
 | 7 | J5 | Change, Unlink and Find a word each write one **event**. **Cards** and schedules are unchanged. |
 | 8 | J6 | After a **lexicon update**, **saved lexemes** carry the new version, changed counts are shown, and previously unmatched **notes** are re-checked. |
 | 9 | J7 | **Restore** the **backup** on an empty device while offline. Every **link** shows from its saved copy. |
@@ -344,8 +353,12 @@ Linked, declined and unlinked are the person's decisions. They are **events**, s
 | 21 | E19 | Untick during **lookup**, then tick again. A late success or failure from the first check cannot change the second. Unticking after completion removes all proposed **links**. |
 | 22 | J4 with E12 | Disconnect during or after checking. The linking counts clear, ordinary **import** remains available and reconnecting does not restart **lookup**. |
 | 23 | J4 | A single candidate contradicting **gender** or **part of speech** needs confirmation. No **link** is written. Its candidate is available offline in the **Library**. |
-| 24 | J3, J4, J5 | *les Touaregs* and *les Berbères* each offer the noun before the adjective. Neither links automatically. A recorded [**irregular**](../../glossary.md#irregular) plural remains linked after reopening. |
+| 24 | J3, J4, J5 | *les Touaregs* and *les Berbères* each offer the noun before the adjective. An inferred **article** alone leaves both choices. Explicit noun hints on **import** select the sole compatible noun. A recorded [**irregular**](../../glossary.md#irregular) plural remains linked after reopening. |
 | 25 | J3 | *café* ranks *café* before *cafe* even with a conflicting **gender** hint. Both remain available. |
+| 26 | J4 | [German and French word mapping](../note-importing/behaviour.md#german-and-french-word-mapping). For `essen` with `verb` and one noun and one verb candidate, select the verb even when ranked second. Preserve both choices. Without explicit hints require a choice. |
+| 27 | J4 | `anfangen` with `verb.separable` and `erinnern` with `verb.reflexive` use the German verb paradigm. A mixed-use verb remains eligible. Two otherwise matching verbs, one with unknown separability, remain ambiguous. |
+| 28 | J4 | [French examples](../../../tests/fixtures/note-import/fr-de.csv). Verify `impériale` and `impériaux` against `impérial`. One adjective **link** can supply `impériales` even though the file omits it. The artisan pair checks each noun independently. |
+| 29 | J4 | `se perdre (dans qc)`, suggests reflexive `perdre`. `des milliers de (personnes/choses)`, stays unlinked. An unverified slash pair never triggers first-word linking. |
 
 ## Open questions
 

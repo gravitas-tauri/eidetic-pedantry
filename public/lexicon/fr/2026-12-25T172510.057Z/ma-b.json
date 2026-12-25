@@ -1,0 +1,5 @@
+[
+{"id":"fr:maboul:adj","lemma":"maboul","pos":"adj","forms":{"f.pl":["maboules"],"f.sg":["maboule"],"m.pl":["mabouls"]},"tags":[]},
+{"id":"fr:maboul:noun:m","lemma":"maboul","pos":"noun","gender":"m","forms":{"pl":["mabouls"]},"counterparts":["fr:maboule:noun:f"],"tags":[]},
+{"id":"fr:maboule:noun:f","lemma":"maboule","pos":"noun","gender":"f","forms":{"pl":["maboules"]},"counterparts":["fr:maboul:noun:m"],"tags":[]}
+]

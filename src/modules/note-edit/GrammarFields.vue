@@ -6,6 +6,10 @@ import { grammarWarnings, resolveGrammar, type LanguagePack, type GrammarField, 
 const props = defineProps<{ pack: LanguagePack, text: string, word?: Lexeme, evidence?: Lexeme }>()
 const grammar = defineModel<NoteGrammar>()
 
+const visibleFields = computed(() => props.pack.fields.filter(field =>
+  !['separable', 'reflexive'].includes(field.key) || grammar.value?.pos === 'verb' || grammar.value?.[field.key],
+))
+
 const warnings = computed(() => grammarWarnings(props.pack, props.text, grammar.value, props.evidence))
 const resolved = computed(() => resolveGrammar(props.pack.fields, grammar.value, props.word))
 
@@ -27,7 +31,7 @@ function change(field: GrammarField, event: Event) {
   <fieldset class="grammar">
     <legend>Word (optional)</legend>
     <label
-      v-for="field in pack.fields"
+      v-for="field in visibleFields"
       :key="field.key"
     >
       {{ field.label }}

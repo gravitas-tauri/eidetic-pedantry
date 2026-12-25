@@ -1,9 +1,10 @@
-import { classifyCoverage, cleaningRules } from '../../core/lexicon'
+import { compatibleCandidates, grammarWarnings, languagePack } from '../../core/lexicon'
 import type { Lexicon } from '../../core/ports/Lexicon'
 import type { ImportCheck } from '../capture'
 import type { ImportPlan } from './index'
 
 export interface LinkPreview {
+  plan: ImportPlan
   checks: Map<number, ImportCheck>
   linked: number
   several: number
@@ -12,18 +13,35 @@ export interface LinkPreview {
   confirmation: number
 }
 
-/** Use file row numbers, since two meanings of the same word are separate notes. */
+/** Verify alternatives before deduplication, then check each retained output independently. */
 export async function checkImport(
   plan: ImportPlan, language: string, lexicon: Lexicon, signal: AbortSignal,
 ): Promise<LinkPreview | 'offline' | 'unavailable'> {
-  const clean = cleaningRules(language)
-  if (!clean) return 'unavailable'
-  const preview: LinkPreview = { checks: new Map(), linked: 0, several: 0, none: 0, skipped: 0, confirmation: 0 }
+  const pack = languagePack(language)
+  if (!pack) return 'unavailable'
+  const clean = pack.clean
+  const preview: LinkPreview = { plan, checks: new Map(), linked: 0, several: 0, none: 0, skipped: 0, confirmation: 0 }
   let version: string | undefined
-  for (const row of plan.notes) {
+  if (plan.problems.length) return preview
+  const verified = new Set<number>()
+  for (const [number, { lemma, forms }] of plan.verify) {
+    if (signal.aborted) return 'unavailable'
+    const evidence = await lexicon.candidates(language, clean(lemma, { pos: 'adj' }))
+    if (evidence.kind !== 'ok') return evidence.kind
+    if (version && version !== evidence.version) return 'unavailable'
+    version = evidence.version
+    const matching = evidence.value.filter(word => word.pos === 'adj' && word.lemma === lemma &&
+      forms.every(([key, spelling]) => word.forms[key]?.includes(spelling)))
+    if (matching.length === 1) verified.add(number)
+  }
+  if (verified.size) preview.plan = plan.verifiedPlan(verified)
+  if (preview.plan.problems.length) return preview
+  for (const row of preview.plan.notes) {
     if (signal.aborted) return 'unavailable'
     const cleanedText = clean(row.targetText, row.grammar)
-    if (cleanedText.kind !== 'word') {
+    // Older app exports can predate the literal marker.
+    const expression = pack.extract(row.targetText).targetText
+    if (pack.hasAlternatives(expression) || cleanedText.kind !== 'word') {
       preview.skipped++
       continue
     }
@@ -33,12 +51,16 @@ export async function checkImport(
     if (version && result.version !== version) return 'unavailable'
     version = result.version
     const candidates = result.value
-    const link = classifyCoverage(cleanedText, candidates).status === 'found'
+    const compatible = compatibleCandidates(pack, candidates, row.grammar).filter(word =>
+      !row.grammar?.number || !grammarWarnings(pack, row.targetText, row.grammar, word).has('number'),
+    )
+    const link = compatible.length === 1
     if (link) preview.linked++
-    else if (candidates.length > 1) preview.several++
+    else if (compatible.length > 1) preview.several++
     else if (!candidates.length) preview.none++
     else preview.confirmation++
-    preview.checks.set(row.number, {
+    preview.checks.set(row.outputId ?? row.number, {
+      selectedId: link ? compatible[0]!.id : undefined,
       link, version, cleanedText, candidates, candidateIds: candidates.map(word => word.id),
     })
   }

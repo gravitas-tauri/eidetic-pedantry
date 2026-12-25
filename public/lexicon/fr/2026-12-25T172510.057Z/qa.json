@@ -1,0 +1,12 @@
+[
+{"id":"fr:Qatari:noun:m","lemma":"Qatari","pos":"noun","gender":"m","forms":{"pl":["Qataris"]},"counterparts":["fr:Qatarie:noun:f"],"tags":[]},
+{"id":"fr:Qatarie:noun:f","lemma":"Qatarie","pos":"noun","gender":"f","forms":{"pl":["Qataries"]},"counterparts":["fr:Qatari:noun:m"],"tags":[]},
+{"id":"fr:Qatarien:noun:m","lemma":"Qatarien","pos":"noun","gender":"m","forms":{"pl":["Qatariens"]},"counterparts":["fr:Qatarienne:noun:f"],"tags":[]},
+{"id":"fr:Qatarienne:noun:f","lemma":"Qatarienne","pos":"noun","gender":"f","forms":{"pl":["Qatariennes"]},"counterparts":["fr:Qatarien:noun:m"],"tags":[]},
+{"id":"fr:Qatariote:noun:mf","lemma":"Qatariote","pos":"noun","gender":"mf","forms":{"pl":["Qatariotes"]},"tags":[]},
+{"id":"fr:qanûn:noun:f","lemma":"qanûn","pos":"noun","gender":"f","forms":{"pl":["qanûns"]},"tags":[]},
+{"id":"fr:qat:noun:m","lemma":"qat","pos":"noun","gender":"m","forms":{"pl":["qats"]},"tags":[]},
+{"id":"fr:qatari:adj","lemma":"qatari","pos":"adj","forms":{"f.pl":["qataries"],"f.sg":["qatarie"],"m.pl":["qataris"]},"tags":[]},
+{"id":"fr:qatarien:adj","lemma":"qatarien","pos":"adj","forms":{"f.pl":["qatariennes"],"f.sg":["qatarienne"],"m.pl":["qatariens"]},"tags":[]},
+{"id":"fr:qatnéen:adj","lemma":"qatnéen","pos":"adj","forms":{"f.pl":["qatnéennes"],"f.sg":["qatnéenne"],"m.pl":["qatnéens"]},"tags":[]}
+]

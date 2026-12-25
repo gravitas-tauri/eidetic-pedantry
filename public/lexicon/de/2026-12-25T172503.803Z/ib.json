@@ -1,0 +1,8 @@
+[
+{"id":"de:Iberer:noun:m","lemma":"Iberer","pos":"noun","gender":"m","forms":{"acc.pl":["Iberer"],"acc.sg":["Iberer"],"dat.pl":["Iberern"],"dat.sg":["Iberer"],"gen.pl":["Iberer"],"gen.sg":["Iberers"],"nom.sg":["Iberer"],"pl":["Iberer"]},"counterparts":["de:Ibererin:noun:f"],"tags":["strong"]},
+{"id":"de:Ibererin:noun:f","lemma":"Ibererin","pos":"noun","gender":"f","forms":{"acc.pl":["Ibererinnen"],"acc.sg":["Ibererin"],"dat.pl":["Ibererinnen"],"dat.sg":["Ibererin"],"gen.pl":["Ibererinnen"],"gen.sg":["Ibererin"],"nom.sg":["Ibererin"],"pl":["Ibererinnen"]},"counterparts":["de:Iberer:noun:m"],"tags":[]},
+{"id":"de:Ibis:noun:m","lemma":"Ibis","pos":"noun","gender":"m","forms":{"acc.pl":["Ibisse"],"acc.sg":["Ibis"],"dat.pl":["Ibissen"],"dat.sg":["Ibis","Ibisse"],"gen.pl":["Ibisse"],"gen.sg":["Ibisses"],"nom.sg":["Ibis"],"pl":["Ibisse"]},"tags":["strong"]},
+{"id":"de:Ibuprofen:noun:n","lemma":"Ibuprofen","pos":"noun","gender":"n","forms":{"acc.sg":["Ibuprofen"],"dat.sg":["Ibuprofen"],"gen.sg":["Ibuprofens"],"nom.sg":["Ibuprofen"]},"tags":["strong"]},
+{"id":"de:iberisch:adj","lemma":"iberisch","pos":"adj","forms":{"stem":["iberisch"]},"tags":[]},
+{"id":"de:ibizenkisch:adj","lemma":"ibizenkisch","pos":"adj","forms":{"stem":["ibizenkisch"]},"tags":[]}
+]

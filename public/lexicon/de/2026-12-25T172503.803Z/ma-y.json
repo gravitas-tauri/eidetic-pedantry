@@ -1,0 +1,17 @@
+[
+{"id":"de:Maya:noun:m","lemma":"Maya","pos":"noun","gender":"m","forms":{"gen.sg":["Mayas","Maya"],"pl":["Mayas","Maya"]},"tags":["strong"]},
+{"id":"de:Mayakultur:noun:f","lemma":"Mayakultur","pos":"noun","gender":"f","forms":{"acc.pl":["Mayakulturen"],"acc.sg":["Mayakultur"],"dat.pl":["Mayakulturen"],"dat.sg":["Mayakultur"],"gen.pl":["Mayakulturen"],"gen.sg":["Mayakultur"],"nom.sg":["Mayakultur"],"pl":["Mayakulturen"]},"tags":[]},
+{"id":"de:Mayener:adj","lemma":"Mayener","pos":"adj","forms":{},"tags":[]},
+{"id":"de:Mayener:noun:m","lemma":"Mayener","pos":"noun","gender":"m","forms":{"acc.pl":["Mayener"],"acc.sg":["Mayener"],"dat.pl":["Mayenern"],"dat.sg":["Mayener"],"gen.pl":["Mayener"],"gen.sg":["Mayeners"],"nom.sg":["Mayener"],"pl":["Mayener"]},"counterparts":["de:Mayenerin:noun:f"],"tags":["strong"]},
+{"id":"de:Mayenerin:noun:f","lemma":"Mayenerin","pos":"noun","gender":"f","forms":{"acc.pl":["Mayenerinnen"],"acc.sg":["Mayenerin"],"dat.pl":["Mayenerinnen"],"dat.sg":["Mayenerin"],"gen.pl":["Mayenerinnen"],"gen.sg":["Mayenerin"],"nom.sg":["Mayenerin"],"pl":["Mayenerinnen"]},"counterparts":["de:Mayener:noun:m"],"tags":[]},
+{"id":"de:Mayo:noun:f","lemma":"Mayo","pos":"noun","gender":"f","forms":{"acc.pl":["Mayos"],"acc.sg":["Mayo"],"dat.pl":["Mayos"],"dat.sg":["Mayo"],"gen.pl":["Mayos"],"gen.sg":["Mayo"],"nom.sg":["Mayo"],"pl":["Mayos"]},"tags":[]},
+{"id":"de:Mayonnaise:noun:f","lemma":"Mayonnaise","pos":"noun","gender":"f","forms":{"acc.pl":["Mayonnaisen"],"acc.sg":["Mayonnaise"],"dat.pl":["Mayonnaisen"],"dat.sg":["Mayonnaise"],"gen.pl":["Mayonnaisen"],"gen.sg":["Mayonnaise"],"nom.sg":["Mayonnaise"],"pl":["Mayonnaisen"]},"tags":[]},
+{"id":"de:Mayschosser:adj","lemma":"Mayschosser","pos":"adj","forms":{},"tags":[]},
+{"id":"de:Mayschosser:noun:m","lemma":"Mayschosser","pos":"noun","gender":"m","forms":{"acc.pl":["Mayschosser"],"acc.sg":["Mayschosser"],"dat.pl":["Mayschossern"],"dat.sg":["Mayschosser"],"gen.pl":["Mayschosser"],"gen.sg":["Mayschossers"],"nom.sg":["Mayschosser"],"pl":["Mayschosser"]},"counterparts":["de:Mayschosserin:noun:f"],"tags":["strong"]},
+{"id":"de:Mayschosserin:noun:f","lemma":"Mayschosserin","pos":"noun","gender":"f","forms":{"acc.pl":["Mayschosserinnen"],"acc.sg":["Mayschosserin"],"dat.pl":["Mayschosserinnen"],"dat.sg":["Mayschosserin"],"gen.pl":["Mayschosserinnen"],"gen.sg":["Mayschosserin"],"nom.sg":["Mayschosserin"],"pl":["Mayschosserinnen"]},"counterparts":["de:Mayschosser:noun:m"],"tags":[]},
+{"id":"de:Mayschoßer:adj","lemma":"Mayschoßer","pos":"adj","forms":{},"tags":[]},
+{"id":"de:Mayschoßer:noun:m","lemma":"Mayschoßer","pos":"noun","gender":"m","forms":{"acc.pl":["Mayschoßer"],"acc.sg":["Mayschoßer"],"dat.pl":["Mayschoßern"],"dat.sg":["Mayschoßer"],"gen.pl":["Mayschoßer"],"gen.sg":["Mayschoßers"],"nom.sg":["Mayschoßer"],"pl":["Mayschoßer"]},"counterparts":["de:Mayschoßerin:noun:f"],"tags":["strong"]},
+{"id":"de:Mayschoßerin:noun:f","lemma":"Mayschoßerin","pos":"noun","gender":"f","forms":{"acc.pl":["Mayschoßerinnen"],"acc.sg":["Mayschoßerin"],"dat.pl":["Mayschoßerinnen"],"dat.sg":["Mayschoßerin"],"gen.pl":["Mayschoßerinnen"],"gen.sg":["Mayschoßerin"],"nom.sg":["Mayschoßerin"],"pl":["Mayschoßerinnen"]},"counterparts":["de:Mayschoßer:noun:m"],"tags":[]},
+{"id":"de:mayaisch:adj","lemma":"mayaisch","pos":"adj","forms":{"stem":["mayaisch"]},"tags":[]},
+{"id":"de:mayanisch:adj","lemma":"mayanisch","pos":"adj","forms":{"stem":["mayanisch"]},"tags":[]}
+]

@@ -1,0 +1,5 @@
+[
+{"id":"fr:Yffiniacais:noun:m","lemma":"Yffiniacais","pos":"noun","gender":"m","forms":{"pl":["Yffiniacais"]},"counterparts":["fr:Yffiniacaise:noun:f"],"tags":[]},
+{"id":"fr:Yffiniacaise:noun:f","lemma":"Yffiniacaise","pos":"noun","gender":"f","forms":{"pl":["Yffiniacaises"]},"counterparts":["fr:Yffiniacais:noun:m"],"tags":[]},
+{"id":"fr:yffiniacais:adj","lemma":"yffiniacais","pos":"adj","forms":{"f.pl":["yffiniacaises"],"f.sg":["yffiniacaise"],"m.pl":["yffiniacais"]},"tags":[]}
+]

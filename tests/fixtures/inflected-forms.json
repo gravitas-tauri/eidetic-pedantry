@@ -1,0 +1,471 @@
+{
+  "source": "Wiktionary contributors via Wiktextract and https://kaikki.org/ (2026-10-01). Selected forms only.",
+  "licence": "CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/",
+  "words": [
+    {
+      "id": "de:Haus:noun:n",
+      "lemma": "Haus",
+      "pos": "noun",
+      "gender": "n",
+      "forms": {
+        "dat.pl": [
+          "Häusern"
+        ],
+        "pl": [
+          "Häuser"
+        ]
+      },
+      "tags": [
+        "strong"
+      ]
+    },
+    {
+      "id": "de:erholen:verb",
+      "lemma": "erholen",
+      "pos": "verb",
+      "forms": {
+        "ind.pres.1.pl": [
+          "erholen"
+        ],
+        "ind.pres.1.sg": [
+          "erhole"
+        ],
+        "ind.pres.2.pl": [
+          "erholt"
+        ],
+        "ind.pres.2.sg": [
+          "erholst"
+        ],
+        "ind.pres.3.pl": [
+          "erholen"
+        ],
+        "ind.pres.3.sg": [
+          "erholt"
+        ],
+        "ind.pret.1.pl": [
+          "erholten"
+        ],
+        "ind.pret.1.sg": [
+          "erholte"
+        ],
+        "ind.pret.2.pl": [
+          "erholtet"
+        ],
+        "ind.pret.2.sg": [
+          "erholtest"
+        ],
+        "ind.pret.3.pl": [
+          "erholten"
+        ],
+        "ind.pret.3.sg": [
+          "erholte"
+        ],
+        "ptcp.past": [
+          "erholt"
+        ]
+      },
+      "tags": [
+        "aux:haben",
+        "reflexive",
+        "reflexive-only",
+        "reflexive:acc",
+        "weak"
+      ]
+    },
+    {
+      "id": "de:gehen:verb",
+      "lemma": "gehen",
+      "pos": "verb",
+      "forms": {
+        "ind.pres.1.pl": [
+          "gehen"
+        ],
+        "ind.pres.1.sg": [
+          "gehe"
+        ],
+        "ind.pres.2.pl": [
+          "geht"
+        ],
+        "ind.pres.2.sg": [
+          "gehst"
+        ],
+        "ind.pres.3.pl": [
+          "gehen"
+        ],
+        "ind.pres.3.sg": [
+          "geht"
+        ],
+        "ind.pret.1.pl": [
+          "gingen"
+        ],
+        "ind.pret.1.sg": [
+          "ging"
+        ],
+        "ind.pret.2.pl": [
+          "gingt"
+        ],
+        "ind.pret.2.sg": [
+          "gingst"
+        ],
+        "ind.pret.3.pl": [
+          "gingen"
+        ],
+        "ind.pret.3.sg": [
+          "ging"
+        ],
+        "ptcp.past": [
+          "gegangen"
+        ]
+      },
+      "tags": [
+        "aux:sein",
+        "strong"
+      ]
+    },
+    {
+      "id": "de:gut:adj",
+      "lemma": "gut",
+      "pos": "adj",
+      "forms": {
+        "stem": [
+          "gut"
+        ]
+      },
+      "tags": []
+    },
+    {
+      "id": "de:machen:verb",
+      "lemma": "machen",
+      "pos": "verb",
+      "forms": {
+        "ind.pres.1.pl": [
+          "machen"
+        ],
+        "ind.pres.1.sg": [
+          "mache"
+        ],
+        "ind.pres.2.pl": [
+          "macht"
+        ],
+        "ind.pres.2.sg": [
+          "machst"
+        ],
+        "ind.pres.3.pl": [
+          "machen"
+        ],
+        "ind.pres.3.sg": [
+          "macht"
+        ],
+        "ind.pret.1.pl": [
+          "machten"
+        ],
+        "ind.pret.1.sg": [
+          "machte"
+        ],
+        "ind.pret.2.pl": [
+          "machtet"
+        ],
+        "ind.pret.2.sg": [
+          "machtest"
+        ],
+        "ind.pret.3.pl": [
+          "machten"
+        ],
+        "ind.pret.3.sg": [
+          "machte"
+        ],
+        "ptcp.past": [
+          "gemacht"
+        ]
+      },
+      "tags": [
+        "aux:haben",
+        "plain-use",
+        "reflexive",
+        "weak"
+      ]
+    },
+    {
+      "id": "de:schämen:verb",
+      "lemma": "schämen",
+      "pos": "verb",
+      "forms": {
+        "ind.pres.1.pl": [
+          "schämen"
+        ],
+        "ind.pres.1.sg": [
+          "schäme"
+        ],
+        "ind.pres.2.pl": [
+          "schämt"
+        ],
+        "ind.pres.2.sg": [
+          "schämst"
+        ],
+        "ind.pres.3.pl": [
+          "schämen"
+        ],
+        "ind.pres.3.sg": [
+          "schämt"
+        ],
+        "ind.pret.1.pl": [
+          "schämten"
+        ],
+        "ind.pret.1.sg": [
+          "schämte"
+        ],
+        "ind.pret.2.pl": [
+          "schämtet"
+        ],
+        "ind.pret.2.sg": [
+          "schämtest"
+        ],
+        "ind.pret.3.pl": [
+          "schämten"
+        ],
+        "ind.pret.3.sg": [
+          "schämte"
+        ],
+        "ptcp.past": [
+          "geschämt"
+        ]
+      },
+      "tags": [
+        "aux:haben",
+        "reflexive",
+        "reflexive-only",
+        "reflexive:acc",
+        "weak"
+      ]
+    },
+    {
+      "id": "de:sputen:verb",
+      "lemma": "sputen",
+      "pos": "verb",
+      "forms": {
+        "ind.pres.1.pl": [
+          "sputen uns",
+          "uns sputen"
+        ],
+        "ind.pres.1.sg": [
+          "spute mich",
+          "mich spute"
+        ],
+        "ind.pres.2.pl": [
+          "sputet euch",
+          "euch sputet"
+        ],
+        "ind.pres.2.sg": [
+          "sputest dich",
+          "dich sputest"
+        ],
+        "ind.pres.3.pl": [
+          "sputen sich",
+          "sich sputen"
+        ],
+        "ind.pres.3.sg": [
+          "sputet sich",
+          "sich sputet"
+        ],
+        "ind.pret.1.pl": [
+          "sputeten uns",
+          "uns sputeten"
+        ],
+        "ind.pret.1.sg": [
+          "sputete mich",
+          "mich sputete"
+        ],
+        "ind.pret.2.pl": [
+          "sputetet euch",
+          "euch sputetet"
+        ],
+        "ind.pret.2.sg": [
+          "sputetest dich",
+          "dich sputetest"
+        ],
+        "ind.pret.3.pl": [
+          "sputeten sich",
+          "sich sputeten"
+        ],
+        "ind.pret.3.sg": [
+          "sputete sich",
+          "sich sputete"
+        ],
+        "ptcp.past": [
+          "sich gesputet"
+        ]
+      },
+      "tags": [
+        "aux:haben",
+        "reflexive",
+        "reflexive-only",
+        "reflexive:acc",
+        "weak"
+      ]
+    },
+    {
+      "id": "fr:avoir:verb",
+      "lemma": "avoir",
+      "pos": "verb",
+      "forms": {
+        "ind.pres.1.pl": [
+          "avons"
+        ],
+        "ind.pres.1.sg": [
+          "ai"
+        ],
+        "ind.pres.2.pl": [
+          "avez"
+        ],
+        "ind.pres.2.sg": [
+          "as"
+        ],
+        "ind.pres.3.pl": [
+          "ont"
+        ],
+        "ind.pres.3.sg": [
+          "a"
+        ],
+        "ptcp.past": [
+          "eu"
+        ]
+      },
+      "tags": [
+        "aux:avoir",
+        "irregular"
+      ]
+    },
+    {
+      "id": "fr:fier:verb",
+      "lemma": "fier",
+      "pos": "verb",
+      "forms": {
+        "ind.pres.1.pl": [
+          "nous fions"
+        ],
+        "ind.pres.1.sg": [
+          "me fie"
+        ],
+        "ind.pres.2.pl": [
+          "vous fiez"
+        ],
+        "ind.pres.2.sg": [
+          "te fies"
+        ],
+        "ind.pres.3.pl": [
+          "se fient"
+        ],
+        "ind.pres.3.sg": [
+          "se fie"
+        ],
+        "ptcp.past": [
+          "fié"
+        ]
+      },
+      "tags": [
+        "aux:etre",
+        "reflexive",
+        "reflexive-only"
+      ]
+    },
+    {
+      "id": "fr:manger:verb",
+      "lemma": "manger",
+      "pos": "verb",
+      "forms": {
+        "ind.pres.1.pl": [
+          "mangeons"
+        ],
+        "ind.pres.1.sg": [
+          "mange"
+        ],
+        "ind.pres.2.pl": [
+          "mangez"
+        ],
+        "ind.pres.2.sg": [
+          "manges"
+        ],
+        "ind.pres.3.pl": [
+          "mangent"
+        ],
+        "ind.pres.3.sg": [
+          "mange"
+        ],
+        "ptcp.past": [
+          "mangé"
+        ]
+      },
+      "tags": [
+        "aux:avoir"
+      ]
+    },
+    {
+      "id": "fr:repentir:verb",
+      "lemma": "repentir",
+      "pos": "verb",
+      "forms": {
+        "ind.pres.1.pl": [
+          "nous repentons"
+        ],
+        "ind.pres.1.sg": [
+          "me repens"
+        ],
+        "ind.pres.2.pl": [
+          "vous repentez"
+        ],
+        "ind.pres.2.sg": [
+          "te repens"
+        ],
+        "ind.pres.3.pl": [
+          "se repentent"
+        ],
+        "ind.pres.3.sg": [
+          "se repent"
+        ],
+        "ptcp.past": [
+          "repenti"
+        ]
+      },
+      "tags": [
+        "aux:etre",
+        "irregular",
+        "reflexive",
+        "reflexive-only"
+      ]
+    },
+    {
+      "id": "fr:souvenir:verb",
+      "lemma": "souvenir",
+      "pos": "verb",
+      "forms": {
+        "ind.pres.1.pl": [
+          "nous souvenons"
+        ],
+        "ind.pres.1.sg": [
+          "me souviens"
+        ],
+        "ind.pres.2.pl": [
+          "vous souvenez"
+        ],
+        "ind.pres.2.sg": [
+          "te souviens"
+        ],
+        "ind.pres.3.pl": [
+          "se souviennent"
+        ],
+        "ind.pres.3.sg": [
+          "se souvient"
+        ],
+        "ptcp.past": [
+          "souvenu"
+        ]
+      },
+      "tags": [
+        "aux:etre",
+        "irregular",
+        "reflexive",
+        "reflexive-only"
+      ]
+    }
+  ]
+}

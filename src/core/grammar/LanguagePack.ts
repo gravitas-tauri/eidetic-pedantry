@@ -9,6 +9,9 @@ export type NounFeatures = Partial<Record<typeof nounFeatureKeys[number], string
 export interface NoteGrammar extends NounFeatures {
   pos?: PartOfSpeech
   number?: 'sg' | 'pl'
+  reflexive?: 'yes' | 'no'
+  separable?: 'yes' | 'no'
+  literal?: 'yes'
 }
 
 export interface NounClassField {
@@ -50,10 +53,14 @@ export interface LanguagePack {
   inflectedForms(word: Lexeme): InflectedFormResult[]
   code: string
   fields: readonly GrammarField[]
-  extract(targetText: string): TargetContent
+  hasAlternatives(text: string): boolean
+  pairedNouns?(text: string, onConflict?: (reason: string) => void): { m: string; f: string; hints?: Partial<Record<'m' | 'f', Pick<NoteGrammar, 'number'>>> } | undefined
+  adjectiveAlternatives?(text: string): { lemma: string; forms: [string, string][] } | undefined
+  mixedSeparability?(word: Lexeme): boolean
+  extract(targetText: string, onConflict?: (reason: string) => void): TargetContent
   clean(targetText: string, grammar?: NoteGrammar): CleanedText
   plurals(lexeme: Lexeme): readonly string[]
-  fromWiktextract(record: unknown): Conversion
+  fromWiktextract(record: unknown, mode?: 'noun-candidate'): Conversion
   /** Compact only after all source entries with the same ID have been merged. */
   compact?(lexeme: Lexeme): Lexeme
 }

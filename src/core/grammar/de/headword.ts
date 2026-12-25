@@ -8,7 +8,7 @@ export const strings = (value: unknown): string[] => (Array.isArray(value) ? val
 
 type Headword = { kind: 'headword'; record: Json; word: string; partOfSpeech: PartOfSpeech; senses: Json[] }
 
-export function headword(record: unknown): Headword | Exclude<Conversion, { kind: 'kept' }> {
+export function headword(record: unknown, mode?: 'noun-candidate'): Headword | Exclude<Conversion, { kind: 'kept' }> {
   if (!isObject(record)) return { kind: 'bad', reason: 'not an object' }
   if ('redirect' in record && !('word' in record)) return { kind: 'skipped', reason: 'not-an-entry' }
   if (record.lang_code !== 'de') return { kind: 'skipped', reason: 'other-language' }
@@ -17,7 +17,7 @@ export function headword(record: unknown): Headword | Exclude<Conversion, { kind
   if (typeof pos !== 'string') return { kind: 'bad', reason: 'no part of speech' }
   if (pos !== 'noun' && pos !== 'verb' && pos !== 'adj') return { kind: 'skipped', reason: 'other-part-of-speech' }
   const senses = objects(record.senses)
-  if (senses.length && senses.every((sense) => 'form_of' in sense || strings(sense.tags).includes('form-of'))) {
+  if (!(pos === 'noun' && mode === 'noun-candidate') && senses.length && senses.every((sense) => 'form_of' in sense || strings(sense.tags).includes('form-of'))) {
     return { kind: 'skipped', reason: 'inflected-form' }
   }
   if (objects(record.head_templates).some((head) => typeof head.name === 'string' && head.name.endsWith('past participle'))) {

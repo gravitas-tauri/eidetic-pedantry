@@ -1,0 +1,5 @@
+[
+{"id":"fr:Ygrandais:noun:m","lemma":"Ygrandais","pos":"noun","gender":"m","forms":{"pl":["Ygrandais"]},"counterparts":["fr:Ygrandaise:noun:f"],"tags":[]},
+{"id":"fr:Ygrandaise:noun:f","lemma":"Ygrandaise","pos":"noun","gender":"f","forms":{"pl":["Ygrandaises"]},"counterparts":["fr:Ygrandais:noun:m"],"tags":[]},
+{"id":"fr:ygrandais:adj","lemma":"ygrandais","pos":"adj","forms":{"f.pl":["ygrandaises"],"f.sg":["ygrandaise"],"m.pl":["ygrandais"]},"tags":[]}
+]

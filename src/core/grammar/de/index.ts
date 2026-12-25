@@ -23,10 +23,40 @@ export const german: LanguagePack = {
       abbreviations: { m: 'm.', f: 'f.', n: 'n.' },
     },
     { key: 'number', label: 'Grammatical number', choices: { sg: 'Singular', pl: 'Plural' } },
+    { key: 'reflexive', label: 'Reflexive', choices: { yes: 'Yes', no: 'No' } },
+    { key: 'separable', label: 'Separable', choices: { yes: 'Yes', no: 'No' } },
   ],
+  // Subordinate clauses join separable verbs too. Imperatives distinguish the uses.
+  mixedSeparability: word => ['imp.pres.2.sg', 'imp.pres.2.pl'].some(key => {
+    const forms = word.forms[key] ?? []
+    return forms.some(form => /^\p{L}+$/u.test(form)) && forms.some(form => form.includes(' '))
+  }),
+  hasAlternatives: text => text.includes('/'),
+  pairedNouns,
   extract,
   clean: cleanGerman,
   plurals: word => word.pos === 'noun' ? word.forms.pl ?? [] : [],
   fromWiktextract,
   compact: word => word.pos === 'adj' ? { ...word, forms: compactAdjective(word.forms) } : word,
+}
+
+function pairedNouns(text: string) {
+  const parts = text.split(/,\s*/)
+  const m: string[] = []
+  const f: string[] = []
+  for (const part of parts) {
+    const compact = /^der\/die ([\p{L}-]+)\/in$/u.exec(part)
+    if (compact) {
+      m.push('der ' + compact[1])
+      f.push('die ' + compact[1] + 'in')
+      continue
+    }
+    const pair = part.split(/\s+\/\s+/)
+    const masculine = pair.find(value => /^der [\p{L}-]+$/u.test(value))
+    const feminine = pair.find(value => /^die [\p{L}-]+in$/u.test(value))
+    if (pair.length !== 2 || !masculine || !feminine) return
+    m.push(masculine)
+    f.push(feminine)
+  }
+  return { m: m.join(', '), f: f.join(', ') }
 }

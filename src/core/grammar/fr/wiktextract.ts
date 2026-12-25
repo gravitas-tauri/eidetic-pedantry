@@ -62,7 +62,7 @@ function conjugationPronunciations(forms: Json[]): Set<Json> {
  * feature key, so the lexicon update can report them instead of silently
  * losing them.
  */
-export function fromWiktextract(record: unknown, language: string): Conversion {
+export function fromWiktextract(record: unknown, language: string, mode?: 'noun-candidate'): Conversion {
   if (!isObject(record)) return { kind: 'bad', reason: 'not an object' }
   if ('redirect' in record && !('word' in record)) return { kind: 'skipped', reason: 'not-an-entry' }
   if (record.lang_code !== language) return { kind: 'skipped', reason: 'other-language' }
@@ -72,7 +72,7 @@ export function fromWiktextract(record: unknown, language: string): Conversion {
   const partOfSpeech = partsOfSpeech[pos]
   if (!partOfSpeech) return { kind: 'skipped', reason: 'other-part-of-speech' }
   const senses = objects(record.senses)
-  if (senses.length && senses.every((sense) => 'form_of' in sense || strings(sense.tags).includes('form-of'))) {
+  if (!(pos === 'noun' && mode === 'noun-candidate') && senses.length && senses.every((sense) => 'form_of' in sense || strings(sense.tags).includes('form-of'))) {
     return { kind: 'skipped', reason: 'inflected-form' }
   }
   // A past participle listed as a verb headword (*dit*, *accusé*) belongs to its verb (*dire*, *accuser*).

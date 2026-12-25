@@ -2,6 +2,22 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-25 · Number disagreements bypass confirmation · Greptile P1
+
+**Verdict — Valid.** At `374ff3a`, lookup matched `haus` to `Haus`, but the warning compared the strings literally. A plural hint allowed automatic linking despite the recorded plural `Häuser`.
+
+**Resolution.** Apply lookup normalisation to the cleaned input, lemma and every recorded plural in the shared grammar warning. Keep candidates available for manual selection.
+
+**Pre-PR check.** Run `tests/note-import-mapping.test.ts` and `tests/resolve-grammar.test.ts`. Check that plural `haus` requires confirmation, plural `hauser` links and singular `ZUGE` warns for `Züge`.
+
+## 2026-12-25 · Vocabulary splitter lacks its input · Greptile P2
+
+**Verdict — Valid at `cc25775`, resolved at `374ff3a`.** The splitter reads a fixed path and its only positional argument selects the output directory. The earlier tree omitted the source file.
+
+**Resolution.** Commit `374ff3a` includes `data/de-en/de-500-worten.txt`. The usage comment describes the numbered text format. Running the committed script and source in isolation produced 500 entries across 14 files.
+
+**Pre-PR check.** Export the script and vocabulary directory from the proposed commit with `git archive`. Run `node scripts/split-de-500.mjs out` in the export and compare the generated adjective, noun and verb CSVs byte for byte with the tracked files.
+
 ## 2026-12-25 · Duplicate filter notice stays hidden · Greptile P2 on #134
 
 **Verdict — Valid.** At `7cee962`, a second window saving equivalent criteria caused Study to reuse its filter name. The status message was restricted to Saved filters, so the reason was missing during Study, on the summary and at home.

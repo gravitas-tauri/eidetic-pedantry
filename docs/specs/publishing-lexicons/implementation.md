@@ -12,6 +12,10 @@ Check `data-src/<language>-wikextract-data-<date>.jsonl.gz` before the raw dump.
 
 Stream gzip through `node:zlib` and `node:readline`. The gzip checksum detects corruption. Parse lines mentioning the requested language and check other lines for JSON object boundaries so a broken file counts towards the 1% limit. Filter by language, [**part of speech**](../../glossary.md#part-of-speech), headword status and spaces. **Language packs** in `core/grammar` convert records. `core/lexicon` builds IDs and merges records.
 
+For French and German nouns, inspect `fr-noun` or `de-noun` templates, exact gender-only form labels, sense tags and `form_of` references. Keep the ordinary filter for inflection-only senses. Require explicit `agent` evidence and independent noun forms for agent nouns. Exclude plural and grammatical case references from promotion. Buffer only converted candidates and compact evidence. Resolve exact opposite-gender IDs after streaming, before canonicalisation and plural indexing. Report unresolved alternatives without synthesising a word. Memory grows with candidate nouns and relationship evidence.
+
+Optional `counterparts` lists contain sorted unique [**counterpart**](../../glossary.md#counterpart) IDs. Merge by union. Check shape and language on read and check reciprocal membership across all staged files before replacement. Include changes in comparison and hashing. No additional device fetch is needed.
+
 For each French verb record, index explicit spelling and IPA pairs and group conjugation entries by their sorted tags. Compare alternatives within each group against that record’s index before mapping forms. Protect explicit spellings and require a surviving spelling before excluding a pronunciation. Both passes use the current record in memory and preserve source order. Character membership alone cannot distinguish *va* from its pronunciation.
 
 French [**feature keys**](../../glossary.md#feature-key):
@@ -71,7 +75,7 @@ Compare **lexemes** by ID and group additions by [**lemma**](../../glossary.md#l
 
 - **[Lexicon update](../../glossary.md#lexicon-update):** one streaming pass over the source. Verification reads the previous and staged publications. Memory scales with the language’s **lexemes**, serialised files and indexes.
 - **Lexicon update, measured** on French from dump `2026-10-01` (3.1 GB compressed, about 11 million lines): the download, then under 2 minutes of reading on a laptop.
-- **Published size, measured:** 70,600 French **lexemes** in 650 files. That's 19.2 MB, or 2.2 MB compressed, committed to git. Files are split above 300 kB, but a split file can still be larger: `de-s` is 353 kB and `co-n` 306 kB. The median file is 4.7 kB.
+- **Published size, measured** for the October 2026 extract. French has 72,757 **lexemes** in 662 files (19.6 MB). German has 85,567 in 905 files (31.2 MB). A file split by third letter can still exceed 300 kB.
 - **Unmapped forms, measured:** 18 **inflected forms** are left out: obsolete, rare or dated adjective forms (*foux*, *châtaine*), and two compound forms of the defective verb *messeoir*.
 
 ## Documents to update
@@ -83,3 +87,5 @@ Keep the [build instructions](../../../data-src/README.md), [glossary](../../glo
 - **R1–R3, R7.** `tests/lexicon.test.ts` covers source mapping, IDs, merging, file selection, splitting, diffs and coverage. Check recorded reflexive forms against `tests/inflectedForms.test.ts`.
 - **R1–R7.** `tests/lexicon-update.test.ts` uses small gzip fixtures, a stubbed download and a controlled clock. Check resume, reporting, identical rebuilds, legacy transition, same-size and index-only corrections, clock reversal and preservation of the previous publication on failure.
 - **R3–R5.** For a real publication, review counts, sizes and sample coverage. Verify the built [**PWA**](../../glossary.md#pwa) fetches the new directory with an older copy already cached.
+
+- **R1–R3, R6, R7.** Test opposite source orders, multiple alternatives, missing targets, independent plurals, derived agents, plural and case exclusions, invalid references and unchanged rebuilds. Rerun both sample imports against the published files.

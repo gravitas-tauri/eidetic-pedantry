@@ -36,6 +36,7 @@ import {
   type LexiconManifest,
   type SkipReason,
 } from '../src/core/lexicon'
+import { NounCounterparts } from './noun-counterparts'
 import { contentHash, nextVersion, readPublication } from './lexicon-publication'
 import { languageName } from '../src/core/model'
 import { parseRows } from '../src/infra/importExport/csv'
@@ -197,9 +198,13 @@ interface ReadResult {
 async function readExtract(file: string, pack: LanguagePack, log: (line: string) => void, cache?: string): Promise<ReadResult> {
   const { code: language } = pack
   const builder = new LexiconBuilder()
+  const nouns = new NounCounterparts(pack)
   const skipped = new Map<SkipReason, number>()
   const bad = { count: 0, examples: [] as string[] }
   const unmapped = new Map<string, number>()
+  const countUnmapped = (values: string[]) => {
+    for (const tags of values) unmapped.set(tags, (unmapped.get(tags) ?? 0) + 1)
+  }
   const skip = (reason: SkipReason) => skipped.set(reason, (skipped.get(reason) ?? 0) + 1)
   // A cheap text test avoids parsing the many lines that cannot be in the
   // language. Those lines are only checked to be one whole JSON object, so a
@@ -236,13 +241,14 @@ async function readExtract(file: string, pack: LanguagePack, log: (line: string)
           if (result.kind === 'bad') unreadable++
           yield line + '\n'
         }
+        if (nouns.collect(record, result)) continue
         if (result.kind === 'bad') {
           bad.count++
           if (bad.examples.length < 10) bad.examples.push(`line ${lines}: ${result.reason}`)
         } else if (result.kind === 'skipped') skip(result.reason)
         else {
           builder.add(result.lexeme)
-          for (const tags of result.unmapped) unmapped.set(tags, (unmapped.get(tags) ?? 0) + 1)
+          countUnmapped(result.unmapped)
         }
       }
     } finally {
@@ -268,6 +274,7 @@ async function readExtract(file: string, pack: LanguagePack, log: (line: string)
       // noinspection ExceptionCaughtLocallyJS
       throw new UpdateError(`Too many unreadable lines (${number(bad.count)}). Check the download. ${bad.examples.join('; ')}`)
     }
+    nouns.resolve(builder, () => skip('inflected-form'), countUnmapped, log)
     if (cache && temporary && builder.size) {
       // A small subset can exceed the limit even though the full dump passed.
       if (unreadable <= matching * BAD_LINE_LIMIT) {

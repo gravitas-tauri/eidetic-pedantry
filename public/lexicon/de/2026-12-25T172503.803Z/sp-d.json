@@ -1,0 +1,5 @@
+[
+{"id":"de:SPDL:noun:f","lemma":"SPDL","pos":"noun","gender":"f","forms":{},"tags":[]},
+{"id":"de:SPDler:noun:m","lemma":"SPDler","pos":"noun","gender":"m","forms":{"acc.pl":["SPDler"],"acc.sg":["SPDler"],"dat.pl":["SPDlern"],"dat.sg":["SPDler"],"gen.pl":["SPDler"],"gen.sg":["SPDlers"],"nom.sg":["SPDler"],"pl":["SPDler"]},"counterparts":["de:SPDlerin:noun:f"],"tags":["strong"]},
+{"id":"de:SPDlerin:noun:f","lemma":"SPDlerin","pos":"noun","gender":"f","forms":{"acc.pl":["SPDlerinnen"],"acc.sg":["SPDlerin"],"dat.pl":["SPDlerinnen"],"dat.sg":["SPDlerin"],"gen.pl":["SPDlerinnen"],"gen.sg":["SPDlerin"],"nom.sg":["SPDlerin"],"pl":["SPDlerinnen"]},"counterparts":["de:SPDler:noun:m"],"tags":[]}
+]

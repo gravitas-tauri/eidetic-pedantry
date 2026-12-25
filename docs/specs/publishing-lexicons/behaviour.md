@@ -22,6 +22,10 @@ Suppose the French extract dated `2026-10-01` contains both senses of *livre*. T
 
 Each supported language uses its own [**language pack**](../../glossary.md#language-pack). Keep single-word noun, verb and adjective headwords in the requested language. Exclude [**phrases**](../../glossary.md#phrase), proper nouns, entries for [**inflected forms**](../../glossary.md#inflected-form) and nouns without usable **gender** information. A French past participle listed separately as a verb, such as *dit*, belongs to *dire*. Meanings, etymologies and pronunciation data are outside the grammar record.
 
+A source reference to another word can express derivation. A French or German noun with only such references qualifies independently when the dictionary identifies an agent noun, gives its **gender** and supplies its own paradigm. For example, *Lehrer* names someone who teaches. Keep *Lehrer* separately from *lehren*. A reference alone never promotes a gerund, diminutive, plural or [**case**](../../glossary.md#grammatical-case) form.
+
+A [**counterpart**](../../glossary.md#counterpart) is a separate noun [**lexeme**](../../glossary.md#lexeme). Require two distinct noun headwords in the same language with opposite masculine and feminine **genders**. One must explicitly name the other as its gendered alternative. The other must name the first as its alternative or refer back through a dictionary sense. A dependent headword must have its own recorded plural and no evidence that it is only a plural or **case** form. A singular label is compatible. Never infer a missing headword from spelling or translation. Keep independently valid entries even when the relationship is uncertain.
+
 For French verbs, keep ambiguous written alternatives in source order. Exclude a slash-delimited pronunciation alongside a spelling. Exclude a bare alternative only where the same verb record explicitly pairs another spelling in that grammatical group with that pronunciation. Keep spellings with their own pronunciation evidence, even where the two coincide.
 
 ## R2 — Lexeme identity and forms
@@ -34,6 +38,7 @@ The French examples below show how a headword determines the ID and which gramma
 | Verb | `fr:produire:verb` | Simple [**tenses**](../../glossary.md#tense--mood) in every **mood**, present and past participles, [**auxiliary**](../../glossary.md#auxiliary-verb) (*être* or *avoir*), reflexive, reflexive-only, [**irregular**](../../glossary.md#irregular) |
 | Adjective | `fr:marocain:adj` | Feminine and plural forms, and **irregular** comparative and superlative (*bon*: *meilleur*, *le meilleur*) |
 
+- **Counterparts** reference one another by stable ID. Keep all verified alternatives once each. Each noun retains its own **gender**, forms and learner [**links**](../../glossary.md#lexeme-link). A shared headword such as *journaliste* remains one entry. Never use the other noun’s forms to complete a paradigm.
 - **IDs survive updates.** An ID depends only on these values, so it stays the same as long as Wiktionary keeps the word's **lemma**, **part of speech** and **gender**.
 - **Merged entries.** Two Wiktionary entries with the same ID become one [**lexeme**](../../glossary.md#lexeme) with every form from both.
 - **Several forms per feature are allowed,** such as two plurals.
@@ -97,7 +102,7 @@ Coverage runs even for unchanged content. For every sample CSV in `data/<languag
 | No match | No. Report the **row** and missing headword |
 | Every match conflicts with a **gender** or **part-of-speech** hint | No. Report the **row** and disagreement |
 
-Coverage gaps and removals are advisory. A device [flags a removed **lexeme**](../linking-notes-to-lexemes/behaviour.md#e14-linked-lexeme-no-longer-in-the-lexicon) and preserves the learner’s [**link**](../../glossary.md#lexeme-link).
+Report unresolved gendered alternatives separately. Count relationship changes even when forms stay identical. Coverage gaps and removals are advisory. A device [flags a removed **lexeme**](../linking-notes-to-lexemes/behaviour.md#e14-linked-lexeme-no-longer-in-the-lexicon) and preserves the learner’s [**link**](../../glossary.md#lexeme-link).
 
 ## Decisions
 
@@ -122,3 +127,8 @@ Coverage gaps and removals are advisory. A device [flags a removed **lexeme**](.
 | R7 | French sample of 71 [**notes**](../../glossary.md#note) including *la livre* | 57 found, including 13 with several matches. Count 11 non-words, 3 missing and 0 disagreements |
 | R1 | *peux* and *pø* occur together and another entry pairs *peux* with */pø/*. | Keep only *peux*. Keep *va* with */va/* and alternatives without corroborating evidence. |
 | R7 | **Row** 43 has a feminine hint and only a masculine match | Report the disagreement on **row** 43. Publication succeeds |
+| R1, R2 | *artisan* lists *artisane*, which refers back and lists *artisanes* | Publish both with reciprocal IDs. Keep *artisans* and *artisanes* as their respective plurals only. |
+| R1, R2 | *Lehrer* derives from *lehren*, *Lehrerin* refers back | Publish both nouns and their own plurals. Exclude *Lehrern* and *Lehrerinnen* as headwords. |
+| R1, R2, R7 | *vendeur* explicitly lists two verified alternatives and one missing entry | Publish both verified pairs in either source order. Report the missing entry. |
+| R1, R2 | *étudiante* has a singular label and its own plural. *journaliste* has both **genders** | Retain *étudiante* with verified *étudiant*. Never create a self-reference for *journaliste*. |
+| R3, R6 | A **counterpart** ID is missing, mismatched or one-sided | Reject the publication before replacement. Older entries without relationships remain valid. |

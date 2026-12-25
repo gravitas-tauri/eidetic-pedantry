@@ -35,7 +35,10 @@ const language = ref<LanguagePair>({ targetLanguageCode: '', baseLanguageCode: '
 const state = ref<'idle' | 'reading' | 'preview' | 'saving' | 'saved' | 'error'>('idle')
 const message = ref('')
 const result = ref({ added: 0, linked: undefined as number | undefined, duplicates: 0, problems: 0 })
-const plan = computed(() => file.value ? planImport(file.value.rows, existing.value, validPair(language.value) ? language.value : null, file.value.headerPair) : null)
+const batchTags = ref('')
+const ignoreGrammar = ref(false)
+const reversedGrammar = computed(() => file.value?.headerPair && samePair(swapLanguages(file.value.headerPair), language.value) && file.value.rows.some(row => row.compact))
+const plan = computed(() => preview.value?.plan ?? (file.value ? planImport(file.value.rows, existing.value, validPair(language.value) ? language.value : null, file.value.headerPair, ignoreGrammar.value) : null))
 onBeforeRouteLeave(() => state.value !== 'saving')
 
 const online = ref(navigator.onLine)
@@ -69,7 +72,8 @@ function reconnect() {
   online.value = true
 }
 
-watch(language, cancelCheck, { flush: 'sync' })
+watch(ignoreGrammar, cancelCheck, { flush: 'sync' })
+watch(language, () => { ignoreGrammar.value = false; cancelCheck() }, { flush: 'sync' })
 watch(state, (value, previous) => {
   if (value === 'preview' && previous === 'reading') {
     if (invalidName.value) nameInput.value?.focus()
@@ -154,6 +158,8 @@ async function read(delimiter?: Delimiter) {
 async function choose(event: Event) {
   const selected = (event.target as HTMLInputElement).files?.[0]
   if (!selected) return
+  batchTags.value = ''
+  cancelCheck()
   bytes.value = null
   file.value = null
   state.value = 'reading'
@@ -168,7 +174,7 @@ async function choose(event: Event) {
 }
 
 async function save() {
-  if (invalidName.value || (creatingDeck.value && !cardTypes.value.length) || checking.value || !props.services || !plan.value || !validPair(language.value) || !plan.value.notes.length || state.value !== 'preview') return
+  if (invalidName.value || (creatingDeck.value && !cardTypes.value.length) || checking.value || !props.services || !plan.value || !validPair(language.value) || plan.value.problems.length || !plan.value.notes.length || state.value !== 'preview') return
   const current = plan.value
   const links = preview.value
   const selectedLanguage = language.value
@@ -176,10 +182,11 @@ async function save() {
   message.value = ''
   state.value = 'saving'
   try {
+    const tags = batchTags.value.split(/[,\n]/).map(tag => tag.trim()).filter(Boolean)
     const inputs = current.notes.map(row => ({
       ...selectedLanguage,
       targetText: row.targetText, grammar: row.grammar, meaning: row.meaning, context: row.context ?? '', source: row.source ?? '',
-      tags: row.tags, check: links?.checks.get(row.number), ...(selectedCardTypes && { cardTypes: selectedCardTypes }),
+      tags: [...new Set([...row.tags, ...tags])], check: links?.checks.get(row.outputId ?? row.number), ...(selectedCardTypes && { cardTypes: selectedCardTypes }),
     }))
     const deck = selectedDeck.value
     const importDestination = !destination.value
@@ -209,10 +216,15 @@ async function save() {
   }
 }
 
+function describeGrammar(row: ImportRow) {
+  return Object.entries(row.grammar ?? {}).map(([key, value]) => value === 'yes' ? key : value).join(' · ')
+}
+
 function reset() {
   if (!destination.value) destination.value = DEFAULT_DECK_ID
   newName.value = ''
   cardTypes.value = ['recognition', 'production']
+  batchTags.value = ''
   cancelCheck()
   bytes.value = null
   file.value = null
@@ -279,10 +291,10 @@ function reset() {
     >
       <p v-if="result.linked !== undefined">
         {{ result.added }} notes added, {{ result.linked }} linked.
-        Skipped {{ result.duplicates }} duplicate notes and {{ result.problems }} problem rows.
+        Skipped {{ result.duplicates }} duplicate notes.
       </p>
       <p v-else>
-        Added {{ result.added }} notes; skipped {{ result.duplicates }} duplicate notes and {{ result.problems }} problem rows.
+        Added {{ result.added }} notes; skipped {{ result.duplicates }} duplicate notes.
       </p>
       <p><RouterLink :to="{ name: 'library' }">View notes</RouterLink></p>
       <button
@@ -347,18 +359,65 @@ function reset() {
           Choose at least one card type.
         </p>
       </fieldset>
-      <p>{{ plan.notes.length }} notes to add; {{ plan.duplicates }} duplicate notes and {{ plan.problems.length }} problem rows skipped.</p>
+      <label
+        v-if="reversedGrammar"
+        class="link-option"
+      >
+        <input
+          v-model="ignoreGrammar"
+          type="checkbox"
+        >
+        Ignore grammar column
+      </label>
+      <label>Tags for all imported notes
+        <textarea
+          v-model="batchTags"
+          name="import-tags"
+          rows="2"
+          placeholder="Separate tags with commas or Enter"
+        />
+      </label>
+      <p>{{ file.rows.length }} source rows. {{ plan.notes.length }} notes to add. {{ plan.duplicates }} duplicate notes.</p>
+      <details v-if="plan.changes.length">
+        <summary>Review interpretations ({{ plan.changes.length }})</summary>
+        <ul>
+          <li
+            v-for="change in plan.changes"
+            :key="change"
+          >
+            {{ change }}
+          </li>
+        </ul>
+      </details>
+      <details v-if="plan.removals.length">
+        <summary>{{ plan.duplicates }} duplicate notes removed</summary>
+        <ul>
+          <li
+            v-for="({ removed, kept, reason }, index) in plan.removals"
+            :key="index"
+          >
+            {{ removed.targetText }} — {{ removed.meaning }}. Removed row {{ removed.number }} {{ describeGrammar(removed) }} {{ removed.source }}.
+            <template v-if="kept">
+              Kept row {{ kept.number }} {{ kept.source }} {{ describeGrammar(kept) }} {{ kept.context }} {{ kept.tags.join(', ') }}
+            </template>
+            {{ reason }}
+          </li>
+        </ul>
+      </details>
+      <p
+        v-if="plan.problems.length"
+        role="alert"
+      >
+        Import blocked. Correct the file and try again. {{ plan.problems.length }} problem {{ plan.problems.length === 1 ? 'row' : 'rows' }}.
+      </p>
       <ul v-if="plan.problems.length">
         <li
-          v-for="problem in plan.problems.slice(0, 20)"
+          v-for="problem in plan.problems"
           :key="problem.number"
         >
           Row {{ problem.number }}: {{ problem.reason }}
         </li>
       </ul>
-      <p v-if="plan.problems.length > 20">
-        And {{ plan.problems.length - 20 }} more problem rows.
-      </p>
       <p v-if="!plan.notes.length && !file.rows.length">
         The file has no note rows.
       </p>
@@ -368,7 +427,7 @@ function reset() {
       <p v-else-if="!plan.notes.length">
         All notes are duplicates.
       </p>
-      <template v-if="plan.notes.length && services?.lexicon && validPair(language) && cleaningRules(language.targetLanguageCode)">
+      <template v-if="(preview || (plan.notes.length && !plan.problems.length)) && services?.lexicon && validPair(language) && cleaningRules(language.targetLanguageCode)">
         <label class="link-option">
           <input
             ref="checkbox"
@@ -377,7 +436,7 @@ function reset() {
             :checked="checking || !!preview"
             @change="toggleLinks"
           >
-          Link words that have exactly one match in the {{ languageName(language.targetLanguageCode) }} lexicon
+          Link words that have exactly one compatible match in the {{ languageName(language.targetLanguageCode) }} lexicon
         </label>
         <p v-if="!online">
           Linking needs a connection. You can link words later from the Library.
@@ -396,14 +455,14 @@ function reset() {
         </p>
       </template>
       <button
-        v-if="plan.notes.length"
+        v-if="plan.notes.length || (reversedGrammar && plan.problems.length)"
         ref="confirmButton"
         type="button"
         class="button-primary"
-        :disabled="invalidName || (creatingDeck && !cardTypes.length) || checking || !validPair(language)"
+        :disabled="plan.problems.length > 0 || invalidName || (creatingDeck && !cardTypes.length) || checking || !validPair(language)"
         @click="save"
       >
-        Import {{ plan.notes.length }} notes<span v-if="plan.problems.length">, skip {{ plan.problems.length }} rows</span>
+        Import {{ plan.notes.length }} notes
       </button>
       <button
         type="button"
@@ -434,6 +493,7 @@ function reset() {
 </template>
 
 <style scoped>
+details { min-width: 0; overflow-wrap: anywhere; }
 .form-panel .link-option {
   grid-template-columns: auto 1fr;
   align-items: start;

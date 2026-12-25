@@ -1,0 +1,3 @@
+eidetic-notes-v3,id,schemaVersion,targetText,meaning,targetLanguageCode,baseLanguageCode,context,source,tags,grammar
+,1,2,übersetzen,to translate,de,en,null,null,[],"{""pos"":""verb"",""separable"":""no""}"
+,2,2,anfangen,to begin,de,en,null,null,[],"{""pos"":""verb"",""separable"":""no""}"

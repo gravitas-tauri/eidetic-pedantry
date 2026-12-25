@@ -15,16 +15,33 @@ function checkDelimiter(delimiter: NoteDelimiter): void {
   if (delimiter !== ',' && delimiter !== '\t') throw new Error('Unsupported delimiter')
 }
 
-export function parseRows(text: string, delimiter: NoteDelimiter | ';'): string[][] {
+export interface CellPosition { line: number; character: number }
+
+export function parseRows(text: string, delimiter: NoteDelimiter | ';', positions?: CellPosition[][]): string[][] {
   const rows: string[][] = []
   let row: string[] = []
   let cell = ''
   let state: 'start' | 'plain' | 'quoted' | 'closed' = 'start'
   let endedRow = false
-  const syntaxError = (message: string, offset: number) => new Error(`Invalid note record ${rows.length + 1}: ${message} (column ${row.length + 1}, character ${offset + 1})`)
+  let line = 1
+  let character = 1
+  const mark = () => {
+    if (positions) (positions[rows.length] ??= [])[row.length] = { line, character }
+  }
+  mark()
+  const finishRecord = () => {
+    row.push(cell)
+    if (positions) positions[rows.length]![row.length] = { line, character }
+    rows.push(row)
+  }
+  const syntaxError = (message: string) => {
+    const name = rows[0]?.[row.length]
+    return new Error(`Invalid note record ${rows.length + 1}: ${message}. Line ${line}, character ${character}, field ${row.length + 1}${name ? ' (' + name + ')' : ''}`)
+  }
   for (let i = 0; i < text.length; i++) {
     const ch = text[i]!
     endedRow = false
+    const start = i
     if (state === 'quoted') {
       if (ch === '"') {
         if (text[i + 1] === '"') { cell += '"'; i++ } else state = 'closed'
@@ -33,19 +50,25 @@ export function parseRows(text: string, delimiter: NoteDelimiter | ';'): string[
       row.push(cell); cell = ''; state = 'start'
     } else if (ch === '\n' || ch === '\r') {
       if (ch === '\r') {
-        if (text[i + 1] !== '\n') throw syntaxError('Bare carriage return outside quoted field', i)
+        if (text[i + 1] !== '\n') throw syntaxError('Bare carriage return outside quoted field')
         i++
       }
-      row.push(cell); rows.push(row); row = []; cell = ''; state = 'start'; endedRow = true
+      finishRecord(); row = []; cell = ''; state = 'start'; endedRow = true
     } else if (ch === '"' && state === 'start') {
+      if (positions) positions[rows.length]![row.length]!.character++
       state = 'quoted'
     } else {
-      if (ch === '"' || state === 'closed') throw syntaxError('Invalid quoted field', i)
+      if (ch === '"' || state === 'closed') throw syntaxError('Invalid quoted field')
       cell += ch; state = 'plain'
     }
+    if (ch === '\n' || (ch === '\r' && (i !== start || text[i + 1] !== '\n'))) {
+      line++
+      character = 1
+    } else if (!/[\uDC00-\uDFFF]/.test(ch)) character += i - start + 1
+    if (state === 'start') mark()
   }
-  if (state === 'quoted') throw syntaxError('Unterminated quoted field', text.length)
-  if (!endedRow) { row.push(cell); rows.push(row) }
+  if (state === 'quoted') throw syntaxError('Unterminated quoted field')
+  if (!endedRow) finishRecord()
   return rows
 }
 
@@ -88,13 +111,14 @@ export function writeNotes(notes: readonly FileNote[], delimiter: NoteDelimiter 
  * a final terminator. Throws on malformed syntax, headers, rows or values;
  * syntax and record errors include the 1-based logical record number (header
  * included) and original message. Syntax errors include a 1-based column and
- * UTF-16 character offset in the input (one past the end for unterminated
+ * character position on the physical line (one past the end for unterminated
  * fields); value errors identify the column where possible. No partial results
  * are returned. The delimiter defaults to CSV.
  */
 export function readNotes(text: string, delimiter: NoteDelimiter = ','): FileNote[] {
   checkDelimiter(delimiter)
-  const rows = parseRows(text, delimiter)
+  const positions: CellPosition[][] = []
+  const rows = parseRows(text, delimiter, positions)
   const expected = rows[0]?.[0] === previousHeader[0] ? previousHeader : header
   if (rows[0]?.length !== expected.length || !expected.every((value, i) => rows[0]?.[i] === value)) throw new Error('Invalid or unsupported note file header')
   return rows.slice(1).map((row, index) => {
@@ -151,7 +175,10 @@ export function readNotes(text: string, delimiter: NoteDelimiter = ','): FileNot
       validateNote(note)
       return note
     } catch (error) {
-      throw Object.assign(new Error(`Invalid note record ${index + 2}: ${error instanceof Error ? error.message : String(error)}${column ? ` (column ${column})` : ''}`), { cause: error })
+      const field = column ? expected.indexOf(column) : Math.min(row.length, expected.length)
+      const point = positions[index + 1]?.[field]
+      const location = point ? `. Line ${point.line}, character ${point.character}, field ${field + 1}` : ''
+      throw Object.assign(new Error(`Invalid note record ${index + 2}: ${error instanceof Error ? error.message : String(error)}${column ? ` (column ${column})` : ''}${location}`), { cause: error })
     }
   })
 }

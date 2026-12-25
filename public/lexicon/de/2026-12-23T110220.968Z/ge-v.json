@@ -1,8 +1,0 @@
-[
-{"id":"de:Gevatter:noun:m","lemma":"Gevatter","pos":"noun","gender":"m","forms":{"acc.pl":["Gevatter","Gevattern"],"acc.sg":["Gevatter"],"dat.pl":["Gevattern"],"dat.sg":["Gevatter"],"gen.pl":["Gevatter","Gevattern"],"gen.sg":["Gevatters","Gevattern"],"nom.sg":["Gevatter"],"pl":["Gevatter","Gevattern"]},"tags":["mixed","strong"]},
-{"id":"de:Gevelsberger:adj","lemma":"Gevelsberger","pos":"adj","forms":{},"tags":[]},
-{"id":"de:Gevelsberger:noun:m","lemma":"Gevelsberger","pos":"noun","gender":"m","forms":{"acc.pl":["Gevelsberger"],"acc.sg":["Gevelsberger"],"dat.pl":["Gevelsbergern"],"dat.sg":["Gevelsberger"],"gen.pl":["Gevelsberger"],"gen.sg":["Gevelsbergers"],"nom.sg":["Gevelsberger"],"pl":["Gevelsberger"]},"tags":["strong"]},
-{"id":"de:Geviert:noun:n","lemma":"Geviert","pos":"noun","gender":"n","forms":{"acc.pl":["Gevierte"],"acc.sg":["Geviert"],"dat.pl":["Gevierten"],"dat.sg":["Geviert","Gevierte"],"gen.pl":["Gevierte"],"gen.sg":["Geviertes","Gevierts"],"nom.sg":["Geviert"],"pl":["Gevierte"]},"tags":["strong"]},
-{"id":"de:Geviertstrich:noun:m","lemma":"Geviertstrich","pos":"noun","gender":"m","forms":{"acc.pl":["Geviertstriche"],"acc.sg":["Geviertstrich"],"dat.pl":["Geviertstrichen"],"dat.sg":["Geviertstrich","Geviertstriche"],"gen.pl":["Geviertstriche"],"gen.sg":["Geviertstriches","Geviertstrichs"],"nom.sg":["Geviertstrich"],"pl":["Geviertstriche"]},"tags":["strong"]},
-{"id":"de:Gevögel:noun:n","lemma":"Gevögel","pos":"noun","gender":"n","forms":{"acc.sg":["Gevögel"],"dat.sg":["Gevögel"],"gen.sg":["Gevögels"],"nom.sg":["Gevögel"]},"tags":["strong"]}
-]

@@ -1,4 +1,4 @@
-import { languagePack, validIdentity, validLexiconVersion, validSourceDate, lexiconFileName, type Lexeme, type LexiconManifest } from '../../core/lexicon'
+import { languagePack, validLexemeId, validIdentity, validLexiconVersion, validSourceDate, lexiconFileName, type Lexeme, type LexiconManifest } from '../../core/lexicon'
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -35,9 +35,18 @@ export function validManifest(data: unknown, language: string): data is LexiconM
       && split.has(key.slice(0, 2)) === key.includes('-') && count(size) && size > 0)
 }
 
+function validCounterparts(item: Record<string, unknown>, language: string) {
+  const ids = item.counterparts
+  if (ids === undefined) return true
+  if (item.pos !== 'noun' || (item.gender !== 'm' && item.gender !== 'f') || !strings(ids) || !ids.length) return false
+  const suffix = item.gender === 'm' ? ':noun:f' : ':noun:m'
+  return ids.every((id, i) => validLexemeId(id) && id.startsWith(language + ':') && id.endsWith(suffix)
+    && id.split(':')[1] !== item.lemma && (!i || ids[i - 1]! < id))
+}
+
 export function validLexeme(item: unknown, language: string): item is Lexeme {
   const pack = languagePack(language)
-  return !!pack && record(item) && validIdentity(pack, item)
+  return !!pack && record(item) && validIdentity(pack, item) && validCounterparts(item, language)
     && record(item.forms) && Object.values(item.forms).every(strings) && strings(item.tags)
 }
 

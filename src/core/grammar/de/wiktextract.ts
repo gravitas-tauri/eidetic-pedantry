@@ -149,8 +149,8 @@ function reflexiveTags(senses: Record<string, unknown>[], forms: Record<string, 
   return tags
 }
 
-export function fromWiktextract(input: unknown): Conversion {
-  const entry = headword(input)
+export function fromWiktextract(input: unknown, mode?: 'noun-candidate'): Conversion {
+  const entry = headword(input, mode)
   if (entry.kind !== 'headword') return entry
   const { record, word: lemma, partOfSpeech: pos, senses } = entry
   const traits = new Set(senses.flatMap(sense => strings(sense.tags)))
@@ -161,6 +161,10 @@ export function fromWiktextract(input: unknown): Conversion {
     gender = found[0]![1]
   }
   const tags = new Set(['strong', 'weak', 'mixed', 'irregular', 'reflexive', 'plural-only'].filter(tag => traits.has(tag)))
+  if (pos === 'verb' && templateText(record).some(text => {
+    const split = /^([\p{L}]+)\.([\p{L}]+)(?:<|$)/u.exec(text)
+    return split && split[1]! + split[2]! === lemma
+  })) tags.add('separable')
   const forms: Record<string, string[]> = {}
   const unmapped: string[] = []
   const principal: { past?: string[]; participle?: string[] } = pos === 'verb' ? principalParts(record) : {}
@@ -199,6 +203,8 @@ export function fromWiktextract(input: unknown): Conversion {
       if (!labels.some(tag => ignoredTags.has(tag))) unmapped.push(`${pos}: ${labels.sort().join(' ') || '(untagged)'}`)
       continue
     }
+    // Bare gender labels describe noun relationships, reported separately by the publisher.
+    if (pos === 'noun' && features.size === 1 && (features.has('feminine') || features.has('masculine'))) continue
     const key = formKey(pos, features, form)
     if (!key) {
       const labels = [...features]
