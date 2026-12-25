@@ -14,7 +14,7 @@ import { createInterface } from 'node:readline'
 import { Readable, Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { pathToFileURL } from 'node:url'
-import { createGunzip } from 'node:zlib'
+import { createGunzip, createGzip } from 'node:zlib'
 import {
   classifyCoverage,
   countByPartOfSpeech,
@@ -74,12 +74,12 @@ export async function updateLexicon(options: UpdateOptions): Promise<UpdateResul
   if (options.file && !options.version) throw new UpdateError('--file needs --version, the source dump date (YYYY-MM-DD)')
   if (options.version && !validSourceDate(options.version)) throw new UpdateError(`Version must be a date (YYYY-MM-DD), not '${options.version}'`)
 
-  const { file, version: sourceDate } = options.file
+  const { file, version: sourceDate, cache } = options.file
     ? { file: resolve(options.file), version: options.version! }
-    : await downloadSource(root, log, options.fetch ?? fetch)
+    : await downloadSource(root, language, log, options.fetch ?? fetch)
 
   if (!validSourceDate(sourceDate)) throw new UpdateError('Invalid source date')
-  const read = await readExtract(file, pack, log)
+  const read = await readExtract(file, pack, log, cache)
   const lexemes = read.builder.lexemes()
   if (!lexemes.length) throw new UpdateError(`No ${language} lexemes found in ${file}`)
 
@@ -124,7 +124,7 @@ export async function updateLexicon(options: UpdateOptions): Promise<UpdateResul
 }
 
 /** Download the current extract into `data-src/`, resuming a partial download. */
-async function downloadSource(root: string, log: (line: string) => void, fetcher: typeof fetch): Promise<{ file: string; version: string }> {
+async function downloadSource(root: string, language: string, log: (line: string) => void, fetcher: typeof fetch): Promise<{ file: string; version: string; cache?: string }> {
   let page: string
   try {
     const response = await fetcher(SOURCE_PAGE)
@@ -140,10 +140,15 @@ async function downloadSource(root: string, log: (line: string) => void, fetcher
   if (!version) throw new UpdateError(`Cannot find the dump date on ${SOURCE_PAGE}`)
 
   const directory = join(root, 'data-src')
+  const cache = join(directory, `${language}-wikextract-data-${version}.jsonl.gz`)
+  if (await exists(cache)) {
+    log(`Using ${relative(root, cache)}.`)
+    return { file: cache, version }
+  }
   const file = join(directory, `raw-wiktextract-data-${version}.jsonl.gz`)
   if (await exists(file)) {
     log(`Using ${relative(root, file)}, already downloaded.`)
-    return { file, version }
+    return { file, version, cache }
   }
   await mkdir(directory, { recursive: true })
   const part = `${file}.part`
@@ -178,7 +183,7 @@ async function downloadSource(root: string, log: (line: string) => void, fetcher
   } catch (error) {
     throw new UpdateError(`Cannot download ${SOURCE_URL}: ${message(error)}. Run again to resume.`)
   }
-  return { file, version }
+  return { file, version, cache }
 }
 
 interface ReadResult {
@@ -189,7 +194,7 @@ interface ReadResult {
 }
 
 /** Stream the gzipped JSON Lines extract and keep the language's lexemes. */
-async function readExtract(file: string, pack: LanguagePack, log: (line: string) => void): Promise<ReadResult> {
+async function readExtract(file: string, pack: LanguagePack, log: (line: string) => void, cache?: string): Promise<ReadResult> {
   const { code: language } = pack
   const builder = new LexiconBuilder()
   const skipped = new Map<SkipReason, number>()
@@ -200,19 +205,19 @@ async function readExtract(file: string, pack: LanguagePack, log: (line: string)
   // language. Those lines are only checked to be one whole JSON object, so a
   // wrong or broken file still counts as unreadable; gzip's checksum already
   // catches corrupted bytes.
-  const mentions = new RegExp(`"lang_code":\\s*"${language}"`)
+  const mentions = new RegExp(`"lang_code"\\s*:\\s*"${language}"`)
   const wholeObject = (line: string) => line.startsWith('{') && line.endsWith('}')
   let lines = 0
+  let matching = 0
+  let unreadable = 0
   log(`Reading ${file}…`)
-  try {
+  async function* convert() {
     const source = createReadStream(file)
     const input = createGunzip()
     source.on('error', (error) => input.destroy(error))
     source.pipe(input)
     const reader = createInterface({ input, crlfDelay: Number.POSITIVE_INFINITY })
-    const failure = new Promise<never>((_, reject) => input.on('error', reject))
-    failure.catch(() => {})
-    const done = (async () => {
+    try {
       for await (const line of reader) {
         lines++
         if (lines % 2_000_000 === 0) log(`  ${number(lines)} lines, ${number(builder.size)} lexemes`)
@@ -226,6 +231,11 @@ async function readExtract(file: string, pack: LanguagePack, log: (line: string)
           record = undefined
         }
         const result = record === undefined ? { kind: 'bad' as const, reason: 'not valid JSON' } : pack.fromWiktextract(record)
+        if (cache && record && typeof record === 'object' && 'lang_code' in record && record.lang_code === language) {
+          matching++
+          if (result.kind === 'bad') unreadable++
+          yield line + '\n'
+        }
         if (result.kind === 'bad') {
           bad.count++
           if (bad.examples.length < 10) bad.examples.push(`line ${lines}: ${result.reason}`)
@@ -235,13 +245,42 @@ async function readExtract(file: string, pack: LanguagePack, log: (line: string)
           for (const tags of result.unmapped) unmapped.set(tags, (unmapped.get(tags) ?? 0) + 1)
         }
       }
-    })()
-    await Promise.race([done, failure])
-  } catch (error) {
-    throw new UpdateError(`Cannot read ${file}: ${message(error)}`)
+    } finally {
+      reader.close()
+      source.destroy()
+      input.destroy()
+    }
   }
-  if (!lines) throw new UpdateError(`Cannot read ${file}: the file is empty`)
-  if (bad.count > lines * BAD_LINE_LIMIT) throw new UpdateError(`Too many unreadable lines (${number(bad.count)}). Check the download. ${bad.examples.join('; ')}`)
+
+  const temporary = cache && `${cache}.${process.pid}.part`
+  try {
+    if (temporary) {
+      await pipeline(convert(), createGzip({ level: 1 }), createWriteStream(temporary))
+    } else {
+      // Without a cache destination conversion consumes the input without yielding.
+      await convert().next()
+    }
+    if (!lines) {
+      // noinspection ExceptionCaughtLocallyJS
+      throw new UpdateError(`Cannot read ${file}: the file is empty`)
+    }
+    if (bad.count > lines * BAD_LINE_LIMIT) {
+      // noinspection ExceptionCaughtLocallyJS
+      throw new UpdateError(`Too many unreadable lines (${number(bad.count)}). Check the download. ${bad.examples.join('; ')}`)
+    }
+    if (cache && temporary && builder.size) {
+      // A small subset can exceed the limit even though the full dump passed.
+      if (unreadable <= matching * BAD_LINE_LIMIT) {
+        await rename(temporary, cache)
+        log(`Cached ${number(matching)} records in ${cache}.`)
+      } else log('Skipping language cache: more than 1% of matching records are unreadable.')
+    }
+  } catch (error) {
+    if (error instanceof UpdateError) throw error
+    throw new UpdateError(`Cannot read ${file}: ${message(error)}`)
+  } finally {
+    if (temporary) await rm(temporary, { force: true })
+  }
   return { builder, skipped, bad, unmapped }
 }
 

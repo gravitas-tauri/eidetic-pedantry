@@ -2,6 +2,14 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-24 · Pronunciation remains a written answer · Greptile P1 on #137
+
+**Verdict — Valid.** At `6f15285`, French `po.json` lists both `peux` and `pø` for `pouvoir` under `ind.pres.1.sg`. The transcription has no slashes and the character filter misses `ø`.
+
+**Resolution.** Match bare alternatives against explicit spelling and pronunciation pairs in the same verb record. The offline test for `pouvoir` reproduces the error. The regenerated publication keeps only `peux` for this feature.
+
+**Pre-PR check.** Verify that only `peux` survives for this feature and genuine written alternatives retain their order. Inspect alternatives independently of the filter's character list.
+
 ## 2026-12-24 · French adjective questions disappear · Greptile P1 on #53
 
 **Verdict — Valid.** Selecting Dative in a mixed session excluded French `f.sg`, `m.pl` and `f.pl` because the selector read gender and number as German strength and case.

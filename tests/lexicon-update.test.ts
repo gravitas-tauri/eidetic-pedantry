@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { gzipSync } from 'node:zlib'
+import { gunzipSync, gzipSync } from 'node:zlib'
 import { contentHash } from '../scripts/lexicon-publication'
 import { parseArguments, SOURCE_PAGE, SOURCE_URL, updateLexicon, UpdateError, type UpdateOptions } from '../scripts/lexicon-update'
 
@@ -223,17 +223,56 @@ describe('downloading the source', () => {
   const page = '<p>The enwiktionary dump dated 2026-10-01 …</p>'
   const body = () => gzipSync(JSON.stringify(records[0]))
 
-  it('finds the dump date, downloads into data-src and reuses the download', async () => {
+  const cache = 'fr-wikextract-data-2026-10-01.jsonl.gz'
+  const raw = 'raw-wiktextract-data-2026-10-01.jsonl.gz'
+  const automatic = { version: undefined, fetch: async () => new Response(page) }
+
+  it('downloads once and reuses only complete records for the requested language and date', async () => {
+    const data = gzipSync(records.map(record => JSON.stringify(record)).join('\n'))
     const requests: string[] = []
     const fetcher = (async (url: string) => {
       requests.push(url)
-      return url === SOURCE_PAGE ? new Response(page) : new Response(body(), { headers: { 'content-length': String(body().length) } })
+      return url === SOURCE_PAGE ? new Response(page) : new Response(data)
     }) as typeof fetch
+    const directory = join(root, 'data-src')
+    await mkdir(directory)
+    await extract('data-src/de-wikextract-data-2026-10-01.jsonl.gz', [])
+    await extract('data-src/fr-wikextract-data-2026-09-01.jsonl.gz', [])
     await run({ version: undefined, fetch: fetcher })
+    const first = await published()
+    const cached = gunzipSync(await readFile(join(directory, cache))).toString().trim().split('\n')
+    expect(cached.map(line => JSON.parse(line))).toEqual(records.filter(record => record.lang_code === 'fr'))
+    await rm(join(directory, raw))
     await run({ version: undefined, fetch: fetcher })
+    expect(await published()).toEqual(first)
     expect(requests).toEqual([SOURCE_PAGE, SOURCE_URL, SOURCE_PAGE])
-    expect(await readdir(join(root, 'data-src'))).toEqual(['raw-wiktextract-data-2026-10-01.jsonl.gz'])
-    expect(lines).toContain('Using data-src/raw-wiktextract-data-2026-10-01.jsonl.gz, already downloaded.')
+    expect(lines).toContain(`Using data-src/${cache}.`)
+  })
+
+  it('bypasses the cache for an explicit input and rejects corrupt cached gzip', async () => {
+    await mkdir(join(root, 'data-src'))
+    const path = join(root, 'data-src', cache)
+    await writeFile(path, 'broken')
+    await run({ file: await extract('local.gz', records) })
+    const before = await published()
+    await expect(run(automatic)).rejects.toThrow('Cannot read')
+    expect(await published()).toEqual(before)
+    expect(await readFile(path, 'utf8')).toBe('broken')
+  })
+
+  it('cleans up incomplete extracts and skips a subset that would fail validation on reuse', async () => {
+    await mkdir(join(root, 'data-src'))
+    const path = join(root, 'data-src', raw)
+    await writeFile(path, body().subarray(0, -4))
+    await expect(run(automatic)).rejects.toThrow('Cannot read')
+    expect(await readdir(join(root, 'data-src'))).toEqual([raw])
+    const mixed = [records[0], { lang_code: 'fr' }]
+    await extract('data-src/' + raw, mixed)
+    await expect(run(automatic)).rejects.toThrow('Too many unreadable')
+    expect(await readdir(join(root, 'data-src'))).toEqual([raw])
+    await extract('data-src/' + raw, [...mixed, ...Array(98).fill({ lang_code: 'de' })])
+    await run(automatic)
+    expect(await readdir(join(root, 'data-src'))).toEqual([raw])
   })
 
   it('resumes a partial download', async () => {
