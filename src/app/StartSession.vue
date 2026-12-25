@@ -206,6 +206,8 @@ const reviewed = computed(() => Object.values(counts.value).reduce((total, count
 const ended = ref(false)
 const startButton = ref<HTMLButtonElement | null>(null)
 const revealButton = ref<HTMLButtonElement | null>(null)
+const flashcard = ref<HTMLElement | null>(null)
+const revealedHeight = ref(0)
 const grades = ref<HTMLElement | null>(null)
 const summary = ref<HTMLElement | null>(null)
 const emit = defineEmits<{ reviewed: [], addNote: [] }>()
@@ -364,6 +366,7 @@ async function start() {
     counts.value = { again: 0, hard: 0, good: 0, easy: 0 }
     ended.value = false
     revealed.value = false
+    revealedHeight.value = 0
     saveError.value = ''
     queue.value = cards
   } catch (cause) {
@@ -391,6 +394,7 @@ async function start() {
 async function advance() {
   index.value++
   revealed.value = false
+  revealedHeight.value = 0
   emit('reviewed')
   await nextTick()
   if (current.value) revealButton.value?.focus()
@@ -459,9 +463,10 @@ async function grade(value: Grade) {
 }
 
 async function reveal() {
+  revealedHeight.value = flashcard.value?.getBoundingClientRect().height ?? 0
   revealed.value = true
   await nextTick()
-  answer.value?.focus()
+  answer.value?.focus({ preventScroll: true })
 }
 
 // Reload the preview snapshot while retaining the criteria and limits owned here.
@@ -485,6 +490,7 @@ async function reset() {
   counts.value = { again: 0, hard: 0, good: 0, easy: 0 }
   ended.value = false
   revealed.value = false
+  revealedHeight.value = 0
   saveError.value = ''
   goHome()
   focusWhenReady = true
@@ -927,8 +933,10 @@ async function end() {
           </button>
         </Teleport>
         <article
+          ref="flashcard"
           class="flashcard"
           :class="{ revealed }"
+          :style="revealedHeight ? { minHeight: `${revealedHeight}px` } : undefined"
           :data-card-type="current.type"
           :aria-label="revealed ? 'Answer' : 'Prompt'"
         >
@@ -943,6 +951,7 @@ async function end() {
           <div class="face">
             <p
               v-if="!revealed || objective(current) !== 'gender'"
+              id="study-prompt"
               class="prompt"
               :lang="sides.prompt.code"
             >
@@ -969,6 +978,17 @@ async function end() {
           >
             {{ note.context }}
           </p>
+          <button
+            v-if="!revealed"
+            ref="revealButton"
+            type="button"
+            class="reveal-card"
+            aria-describedby="study-prompt"
+            :disabled="saving"
+            @click="reveal"
+          >
+            Reveal answer
+          </button>
         </article>
         <p
           v-if="sides.conflict"
@@ -976,18 +996,8 @@ async function end() {
         >
           Check grammar · Edit note to review the conflict.
         </p>
-        <button
-          v-if="!revealed"
-          ref="revealButton"
-          type="button"
-          class="button-primary"
-          :disabled="saving"
-          @click="reveal"
-        >
-          Reveal answer
-        </button>
         <div
-          v-else
+          v-if="revealed"
           class="grading"
         >
           <p id="grade-question">
@@ -1095,11 +1105,14 @@ async function end() {
 .session { display: flex; flex-direction: column; gap: var(--space-3); }
 .session > * { margin: 0; }
 .flashcard {
-  display: flex; flex-direction: column; min-height: min(56dvh, 460px);
+  position: relative; box-sizing: border-box; display: flex; flex-direction: column; min-height: min(56dvh, 460px);
   padding: var(--space-5);
   background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-lg);
 }
+.flashcard:not(.revealed) { padding-bottom: calc(var(--space-5) * 2 + 1.2em); }
 .flashcard.revealed { background: var(--color-surface-muted); }
+.reveal-card { position: absolute; inset: 0; width: 100%; height: 100%; display: flex; align-items: flex-end; justify-content: center; padding: var(--space-5); border: 0; border-radius: inherit; background: transparent; color: var(--color-ink-muted); }
+.reveal-card:focus-visible { outline: 3px solid var(--color-brand); outline-offset: 3px; }
 .face-label {
   color: var(--color-ink-muted); font-size: var(--text-xs); font-weight: 600;
   letter-spacing: 0.08em; text-transform: uppercase;

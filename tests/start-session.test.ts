@@ -94,6 +94,26 @@ it('focuses Reveal answer when a nonempty session starts', async () => {
   })
 })
 
+it('reveals from the card without grading on a repeated card tap', async () => {
+  const { services, storage, container } = setup()
+  await addNote(makeCaptureInput(), services)
+  const start = container.querySelector<HTMLButtonElement>('.actions .button-primary')!
+  await vi.waitFor(() => expect(start.disabled).toBe(false))
+  start.click()
+  await vi.waitFor(() => expect(container.querySelector('.flashcard button')).not.toBeNull())
+  const card = container.querySelector<HTMLElement>('.flashcard')!
+  vi.spyOn(card, 'getBoundingClientRect').mockReturnValue({ height: 600 } as DOMRect)
+  const before = await storage.readEvents()
+  card.querySelector<HTMLButtonElement>('button')!.click()
+  await nextTick()
+  expect(document.activeElement).toBe(card.querySelector('.answer'))
+  expect(card.style.minHeight).toBe('600px')
+  card.click()
+  await nextTick()
+  expect(await storage.readEvents()).toEqual(before)
+  expect(container.querySelector('[data-grade="good"]')).not.toBeNull()
+})
+
 it('restores focus after explaining why settings exclude all cards without saving defaults', async () => {
   const { services, storage, container } = setup()
   await addNote(makeCaptureInput(), services)
@@ -1247,7 +1267,7 @@ it.each(['study', 'summary', 'home'])('restores keyboard focus after retrying Sa
   retry.focus()
   retry.click()
   await vi.waitFor(() => expect(container.textContent).not.toContain('Retry filters'))
-  const target = where === 'summary' ? '.summary' : where === 'home' ? '.routes button' : '.button-primary'
+  const target = where === 'summary' ? '.summary' : where === 'home' ? '.routes button' : '.reveal-card'
   expect(document.activeElement).toBe(container.querySelector(target))
 })
 

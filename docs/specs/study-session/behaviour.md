@@ -39,6 +39,8 @@ At start, recheck the objective against current data for one-off, saved and repe
 
 ## Prompt and answer
 
+Select the card to reveal its answer. The card is a keyboard-accessible “Reveal answer” control before reveal; focus moves to the answer afterwards. The revealed card retains at least the space occupied by the prompt, so a second tap at the same position cannot select a grade. Revealing or tapping the revealed card writes no review.
+
 The target expression is visually primary. Keep meanings, grammatical labels and context smaller and dimmer with readable contrast. Present a noun with its appropriate definite article on both prompt and answer whenever known, except where it would disclose the answer. Avoid duplicate articles and respect elision. For note questions, display a bare noun lemma as singular unless marked plural or plural-only, including when singular and plural look alike. This display default never sets note grammar. Use plural for a distinct known plural. Preserve the original expression when the grammar conflicts or an explicitly requested plural cannot be verified. Leave phrases and unrecognised wording intact. Show “Check grammar” on prompt and answer without revealing the correction. Edit note explains the conflict and saving a correction refreshes the warning.
 
 - Gender shows *___ Zug* and reveals **der Zug** with *masculine* beneath it. The task is to supply the article. French elision can hide gender, as in **l’école** with *feminine* beneath it.
@@ -252,3 +254,4 @@ The session size keeps a sitting manageable, while the minimum new-card selectio
 | 25 | J1 | A note has both directions and a plural. Review decks includes only the two **note cards**. Saving the equivalent objective reuses the same **saved filter**. |
 | 26 | E1 | A start fails after generation. Preview counts the stored **cards**. Retry creates no duplicates. |
 | 27 | J1 | Local Repeat data is damaged or a write fails. Logged **saved filters** stay usable. Retry preserves a selection repaired in another window without replaying filter edits. |
+| 28 | J1 | Tap the card twice in the same place, including a long gender prompt. The answer appears, focus reaches it, and no grade or review is recorded. Keyboard activation also reveals the answer. |
