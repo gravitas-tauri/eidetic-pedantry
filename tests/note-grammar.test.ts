@@ -8,7 +8,7 @@ import { readNoteFile } from '../src/infra/importExport/noteFile'
 import { fetchLexicon } from '../src/infra/lexicon/fetchLexicon'
 import { planImport } from '../src/modules/note-import'
 import { checkImport } from '../src/modules/note-import/linking'
-import { makeDeckEvent, makeLexeme, makeNoteEvents } from './fixtures'
+import { makeDeckEvent, makeLexeme, makeNote, makeNoteEvents } from './fixtures'
 
 const pair = { targetLanguageCode: 'fr', baseLanguageCode: 'de' }
 const grammar = { pos: 'noun', gender: 'mf', number: 'pl' } as const
@@ -185,4 +185,103 @@ it('keeps literal wording when editing other content and recognises German templ
     head_templates: [{ name: 'de-verb', args: { 1: 'ab.holen' } }],
   })
   expect(entry).toMatchObject({ lexeme: { tags: expect.arrayContaining(['separable']) } })
+})
+
+it('preserves alternatives before a French placeholder without linking the first verb', async () => {
+  const text = 'former/créer qn/qc'
+  const plan = planImport(readNoteFile('fr,de\n' + text + ',bilden').rows, [], pair)
+  const candidates = vi.fn(async () => ({ kind: 'ok' as const, version: '2026-10-01', value: [makeLexeme({ lemma: 'former', pos: 'verb' })] }))
+  const result = await checkImport(plan, 'fr', { candidates, manifest: vi.fn(), currentManifest: vi.fn(), lexeme: vi.fn() }, new AbortController().signal)
+  expect(result).toMatchObject({ skipped: 1, linked: 0 })
+  expect(candidates).not.toHaveBeenCalled()
+  const row = plan.notes[0]!
+  const saved = writeNotes([{ ...pair, id: 'n', schemaVersion: 2, targetText: row.targetText, meaning: row.meaning, grammar: row.grammar, tags: [] }])
+  expect(pack.clean(text, readNotes(saved)[0]?.grammar)).toEqual({ kind: 'not-a-word' })
+})
+
+it('round trips saved app fields even when compact input would reject the combination', () => {
+  const note = { ...pair, id: 'n', schemaVersion: 2, targetText: 'parler', meaning: 'sprechen', grammar: { pos: 'verb' as const, gender: 'f' }, tags: [] }
+  const result = planImport(readNoteFile(writeNotes([note])).rows, [], pair)
+  expect(result.problems).toEqual([])
+  expect(result.notes[0]?.grammar).toEqual(note.grammar)
+  expect(planImport(readNoteFile('fr,de,pos\nparler,sprechen,verb.f').rows, [], pair).problems).toHaveLength(1)
+})
+
+it('requires confirmation for a singular spelling labelled plural but accepts its recorded plural', async () => {
+  const file = readNoteFile('de,en,pos\nHaus,houses,noun.pl\nHäuser,houses,noun.pl')
+  const plan = planImport(file.rows, [], file.headerPair!)
+  const word = makeLexeme({ id: 'de:Haus:noun:n', lemma: 'Haus', gender: 'n', forms: { pl: ['Häuser'] } })
+  const result = await checkImport(plan, 'de', {
+    candidates: async () => ({ kind: 'ok', version: '2026-10-01', value: [word] }),
+    manifest: vi.fn(), currentManifest: vi.fn(), lexeme: vi.fn(),
+  }, new AbortController().signal)
+  if (typeof result === 'string') throw new Error(result)
+  expect(result.checks.get(2)).toMatchObject({ link: false, candidates: [word] })
+  expect(result.checks.get(3)?.selectedId).toBe(word.id)
+})
+
+it('blocks contradictory recognised annotations but leaves mixed prose alone', () => {
+  const file = readNoteFile('fr,de,grammar\nlivre (m. f.),Buch,noun.m\nlivre (m. avec notes),Buch,')
+  const result = planImport(file.rows, [], pair)
+  expect(result.problems).toEqual([{ number: 2, reason: expect.stringContaining('Conflicting gender') }])
+  expect(result.notes[0]?.targetText).toBe('livre (m. avec notes)')
+  const german = readNoteFile('de,en\nHaus (sg. pl.),house')
+  expect(planImport(german.rows, [], german.headerPair!).problems[0]?.reason).toContain('Conflicting number')
+})
+
+it('checks the whole destination group for conflicts even when incoming hints are absent', () => {
+  const file = readNoteFile('fr,de\nlivre,Buch\nmaison,Haus')
+  const existing = ['m', 'f'].map(gender => makeNote({ id: gender, targetText: 'livre', meaning: 'Buch', grammar: { pos: 'noun', gender } }))
+  for (const notes of [existing, [...existing].reverse()]) {
+    expect(planImport(file.rows, notes, pair).problems[0]?.reason).toContain('Conflicting gender')
+  }
+})
+
+it('uses optional content when neither duplicate contains all the other hints', () => {
+  const common = { pair, targetText: 'livre', meaning: 'Buch', tags: [] }
+  const plan = planImport([
+    { ...common, number: 2, grammar: { pos: 'noun', gender: 'm' }, source: 'A' },
+    { ...common, number: 3, grammar: { number: 'sg' }, source: 'B', context: 'reading' },
+  ], [], pair)
+  expect(plan.notes[0]).toMatchObject({ number: 3, source: 'B', grammar: { pos: 'noun', gender: 'm', number: 'sg' } })
+})
+
+it('identifies both sides of a conflict with a saved note', () => {
+  const file = readNoteFile('fr,de,pos\nlivre,Buch,noun.m')
+  const note = makeNote({ targetText: 'livre', meaning: 'Buch', grammar: { pos: 'noun', gender: 'f' } })
+  const problem = planImport(file.rows, [note], pair).problems[0]?.reason
+  expect(problem).toContain('Line 2, character 12, field 3')
+  expect(problem).toContain('"gender":"m"')
+  expect(problem).toContain('"gender":"f"')
+})
+
+it('leaves editor hints on existing duplicates intact during a simple import', () => {
+  const file = readNoteFile('fr,de\nparler,sprechen\nchat,Katze')
+  const note = makeNote({ targetText: 'parler', meaning: 'sprechen', source: 'Saved', grammar: { pos: 'verb', gender: 'f' } })
+  const plan = planImport(file.rows, [note], pair)
+  expect(plan.problems).toEqual([])
+  expect(plan.removals[0]?.reason).toContain('Saved')
+  expect(plan.notes.map(row => row.targetText)).toEqual(['chat'])
+})
+
+it('keeps reflexive hints for expressions with complements', () => {
+  const file = readNoteFile('fr,de,pos\nse rendre compte,bemerken,\nse rendre compte,merken,noun')
+  const plan = planImport(file.rows, [], pair)
+  expect(plan.notes[0]?.grammar).toEqual({ pos: 'verb', reflexive: 'yes' })
+  expect(plan.problems[0]?.reason).toContain('Conflicting pos')
+})
+
+it('compares headwords without articles and rejects contradictory labels within alternatives', () => {
+  const file = readNoteFile("fr,de\nle journaliste (m.) / la journaliste (f.),der Journalist / die Journalistin\nl'artisan (m. f.) / l'artisane (f.),der/die Handwerker/in")
+  const plan = planImport(file.rows, [], pair)
+  expect(plan.notes.map(n => n.targetText)).toEqual([file.rows[0]!.targetText])
+  expect(plan.problems[0]?.reason).toContain('Conflicting gender')
+  expect(planImport(file.rows.slice(0, 1), [], { targetLanguageCode: 'de', baseLanguageCode: 'fr' }, pair).notes).toHaveLength(1)
+})
+
+it('recognises German reflexive expressions with complements', () => {
+  const file = readNoteFile('de,en,pos\nsich Mühe geben,make an effort,noun\nsich auf etwas freuen,look forward to,')
+  const plan = planImport(file.rows, [], file.headerPair!)
+  expect(plan.notes[0]?.grammar).toEqual({ pos: 'verb', reflexive: 'yes' })
+  expect(plan.problems[0]?.reason).toContain('Conflicting pos')
 })

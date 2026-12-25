@@ -1,3 +1,4 @@
+import { mergeHints } from '../importHints'
 import { definiteArticle, inflectedForms } from './inflectedForms'
 import type { LanguagePack, NoteGrammar, TargetContent } from '../LanguagePack'
 import { cleanFrench } from './clean'
@@ -10,14 +11,19 @@ const annotations = new Map<string, NoteGrammar>(Object.entries({
 } satisfies Record<string, NoteGrammar>))
 
 /** Only split an unambiguous suffix. Separate alternatives can have different grammar. */
-function extract(targetText: string): TargetContent {
+function extract(targetText: string, onConflict?: (reason: string) => void): TargetContent {
   const match = /^([^()]+?)\s*\(([^()]+)\)$/u.exec(targetText)
   if (!match || !match[1]!.trim() || /\s+\/\s+/.test(match[1]!)) return { targetText }
   const grammar: NoteGrammar = {}
-  for (const token of match[2]!.trim().toLowerCase().replace(/m\.\s*\/\s*f\./g, 'm./f.').split(/\s+/)) {
-    const field = annotations.get(token)
-    if (!field || Object.keys(field).some(key => key in grammar)) return { targetText }
-    Object.assign(grammar, field)
+  const fields = match[2]!.trim().toLowerCase().replace(/m\.\s*\/\s*f\./g, 'm./f.').split(/\s+/).map(token => annotations.get(token))
+  if (fields.some(field => !field)) return { targetText }
+  for (const field of fields) {
+    const merged = mergeHints(grammar, field)
+    if (typeof merged === 'string') {
+      onConflict?.(merged)
+      return { targetText }
+    }
+    Object.assign(grammar, merged)
   }
   if (grammar.gender) grammar.pos ??= 'noun'
   return { targetText: match[1]!.trim(), grammar }
@@ -39,7 +45,8 @@ export const french: LanguagePack = {
     { key: 'number', label: 'Grammatical number', choices: { sg: 'Singular', pl: 'Plural' } },
     { key: 'reflexive', label: 'Reflexive', choices: { yes: 'Yes', no: 'No' } },
   ],
-  textbookVerb: text => /\s(?:qn|qc|qn\/qc|qc\/qn)$/iu.test(text),
+  reflexiveExpression: text => /^(?:se\s+|s[’'])\p{L}/iu.test(text),
+  textbookVerb: text => /^[^/]+\s(?:qn|qc|qn\/qc|qc\/qn)$/iu.test(text),
   pairedNouns,
   adjectiveAlternatives,
   extract,
@@ -52,12 +59,16 @@ export const french: LanguagePack = {
   fromWiktextract: (record, mode) => fromWiktextract(record, 'fr', mode),
 }
 
-function pairedNouns(text: string) {
-  const parts = text.split(/\s+\/\s+/).map(extract)
+function pairedNouns(text: string, onConflict?: (reason: string) => void) {
+  const parts = text.split(/\s+\/\s+/).map(text => extract(text, onConflict))
   if (parts.length !== 2 || parts.some(p => p.grammar?.pos !== 'noun' || p.grammar.number)) return
   const m = parts.find(p => p.grammar?.gender === 'm')?.targetText
   const f = parts.find(p => p.grammar?.gender === 'f')?.targetText
-  if (m && f && m !== f) return { m, f }
+  if (!m || !f || m === f) return
+  const masculine = cleanFrench(m)
+  const feminine = cleanFrench(f)
+  if (masculine.kind === 'word' && feminine.kind === 'word' && masculine.lemma === feminine.lemma) return
+  return { m, f }
 }
 
 function adjectiveAlternatives(text: string) {

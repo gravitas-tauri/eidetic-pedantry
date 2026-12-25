@@ -1,4 +1,4 @@
-import { compatibleCandidates, cleaningRules } from '../../core/lexicon'
+import { compatibleCandidates, grammarWarnings, languagePack } from '../../core/lexicon'
 import type { Lexicon } from '../../core/ports/Lexicon'
 import type { ImportCheck } from '../capture'
 import type { ImportPlan } from './index'
@@ -17,8 +17,9 @@ export interface LinkPreview {
 export async function checkImport(
   plan: ImportPlan, language: string, lexicon: Lexicon, signal: AbortSignal,
 ): Promise<LinkPreview | 'offline' | 'unavailable'> {
-  const clean = cleaningRules(language)
-  if (!clean) return 'unavailable'
+  const pack = languagePack(language)
+  if (!pack) return 'unavailable'
+  const clean = pack.clean
   const preview: LinkPreview = { plan, checks: new Map(), linked: 0, several: 0, none: 0, skipped: 0, confirmation: 0 }
   let version: string | undefined
   if (plan.problems.length) return preview
@@ -48,7 +49,9 @@ export async function checkImport(
     if (version && result.version !== version) return 'unavailable'
     version = result.version
     const candidates = result.value
-    const compatible = compatibleCandidates(candidates, row.grammar)
+    const compatible = compatibleCandidates(candidates, row.grammar).filter(word =>
+      !row.grammar?.number || !grammarWarnings(pack, row.targetText, row.grammar, word).has('number'),
+    )
     const link = compatible.length === 1
     if (link) preview.linked++
     else if (compatible.length > 1) preview.several++

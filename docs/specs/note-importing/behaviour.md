@@ -1,6 +1,6 @@
 # Note import: functional specification
 
-Status: planned. [Implementation](implementation.md).
+Status: current. [Implementation](implementation.md).
 
 ## Purpose
 
@@ -165,10 +165,10 @@ The app layout is the notes export format, described in [file formats](../file-f
 
 ### Interpreting textbook entries
 
-After selecting direction, interpret the [**target text**](../../glossary.md#target-text) and [**meaning**](../../glossary.md#meaning) before checking duplicates. Preserve app exports as structured data without reinterpreting their text. A populated compact column belongs to the original target. Reversing language headers requires explicit exclusion with “Ignore grammar column”. Simple files support two sources of [**note grammar**](../../glossary.md#note-grammar).
+After selecting direction, interpret the [**target text**](../../glossary.md#target-text) and [**meaning**](../../glossary.md#meaning) before checking duplicates. Preserve valid app exports as structured data without reinterpreting their text or imposing compact column restrictions on saved fields. Conflicting explicit values across duplicates still block the file. A populated compact column belongs to the original target. Reversing language headers requires explicit exclusion with “Ignore grammar column”. Simple files support two sources of [**note grammar**](../../glossary.md#note-grammar).
 
 - One optional `grammar` column, also called `pos` or `part of speech`. Reject multiple aliases together. Trim and ignore case around dot-separated tokens. A blank cell supplies no hints. Start with a supported [**part of speech**](../../glossary.md#part-of-speech), then independent qualifiers in either order. Examples include `noun.f`, `noun.m.pl`, `adj`, `verb`, `verb.reflexive`, `verb.separable` and `verb.separable.reflexive`. An omitted qualifier is unknown. Unknown, empty internal, unsupported or incompatible tokens block the whole file. Separate qualifier columns have no special meaning.
-- Recognised annotations in the expression, including French `(f.)`, `(m./f. pl.)`, `(adj.)`, reflexive pronouns and textbook placeholders such as `qn/qc`. Remove recognised grammatical labels from the [**prompt**](../../glossary.md#prompt) and [**answer**](../../glossary.md#answer). Preserve meaningful wording, including [**articles**](../../glossary.md#article), pronouns and complements. Combine consistent explicit hints. An ambiguous **article** cannot override explicit evidence. Contradictory explicit evidence blocks the file.
+- Recognised annotations in the expression, including French `(f.)`, `(m./f. pl.)`, `(adj.)`, reflexive pronouns and textbook placeholders such as `qn/qc`. Remove recognised grammatical labels from the [**prompt**](../../glossary.md#prompt) and [**answer**](../../glossary.md#answer). Preserve meaningful wording, including [**articles**](../../glossary.md#article), pronouns and complements. Combine consistent explicit hints. An ambiguous **article** cannot override explicit evidence. Contradictory explicit evidence blocks the file, including conflicting recognised labels within one suffix such as `livre (m. f.)`. Mixed prose stays intact.
 
 Apply annotations to the alternative they describe. Use these outcomes in the [**import preview**](../../glossary.md#import-preview).
 
@@ -197,7 +197,7 @@ A **row** is one record of the file. Numbers match a spreadsheet's, with the hea
 
 - A Simple layout row whose cells are all blank is ignored and not counted. A blank app-layout row is a file error under the strict app codec.
 - A **problem row** blocks the batch (E8). Examples include missing required text, wrong width, incompatible languages or invalid explicit grammar. Validate every record before eliminating duplicates.
-- Group outputs by trimmed, case-sensitive Unicode NFC **target text** and **meaning** within the destination **deck**. Compare all explicit hints within each group, including existing **notes**. Conflicting values block the batch even when a less specific entry appears first.
+- Group outputs by trimmed, case-sensitive Unicode NFC **target text** and **meaning** within the destination **deck**. Compare all explicit hints within each group, including existing **notes**. Conflicting values block the batch even when a less specific entry appears first or both conflicts come from existing **notes** matching an incoming pair.
 - For compatible [**duplicate notes**](../../glossary.md#duplicate-note), keep an existing **note** unchanged. Within the file prefer a strict superset of compatible hints, then more populated optional content, then the earliest **row**. Merge complementary hints, tags and missing optional content. Different nonblank contexts require correction before saving. Show merged values. Preserve first group position. Show each removed pair, original and retained **row** numbers or existing destination, and the reason. Different **meanings** survive independently.
 - A different source alone does not make a distinct **note**. Expose both sources in the removal list.
 - Saved text is trimmed but not normalised, as when adding one note. Blank optional fields are left out.
@@ -297,9 +297,9 @@ Keep linking optional so an unavailable lexicon cannot block capture. A fresh pr
 | 23 | J1, J2 | [French textbook](../../../data/fr-de/a-plus-2-unite-2.csv) accepts all 71 source **rows** as supplied. Line 4 keeps `les Touaregs` with both **genders** and plural. Line 67 keeps `les travaux` with masculine plural. |
 | 24 | J2, E5 | Line 30, `impérial/impériale / impériaux (m. pl. adj.)`, yields one `impérial` adjective with verified forms. Neither side displays the annotation. Without evidence keep the whole expression literal and unlinked. |
 | 25 | J1 | Line 34 yields `l'artisan` → `der Handwerker, der Handwerksmeister` and `l'artisane` → `die Handwerkerin, die Handwerksmeisterin`. Both inherit source and batch tags. Swapping the order of fully labelled translations preserves the pairing. |
-| 26 | J1 | Preserve `des milliers de (personnes/choses)` and `être composé/composée (de qn/qc)` intact. An uncertain slash pair stays whole with a warning. |
+| 26 | J1 | Preserve `des milliers de (personnes/choses)` and `être composé/composée (de qn/qc)` intact. An uncertain slash pair stays whole with a warning, including `former/créer qn/qc`. The slash within the placeholder alone is safe. |
 | 27 | J1 | Enter `À plus!, Unité 2, À plus!` on a file tagged `Unité 2`. Each new **note** has both tags once. Existing duplicates stay unchanged. |
 | 28 | E1 | After four physical lines, `abc,def,abcdefgh"i` reports line 5, character 17, field 3. Repeat with a quoted multiline field and CRLF. Report the physical line and logical **row** independently. |
 | 29 | J1 | Line 18 keeps one `l'Arabe` with `der Araber / die Araberin` and both **genders**. Keep one pair when only the base spelling is shared too. |
 | 30 | E3, E8 | Reverse German and English with a populated compact column. Block until “Ignore grammar column” is checked. Restoring direction restores the column. |
-| 31 | J1, E8 | Combine complementary hints and show the result. Competing contexts block confirmation until resolved in the file. Different sources appear in the removal report. |
+| 31 | J1, E8 | Combine complementary hints and show the result. Competing contexts identify the context field and block confirmation until resolved in the file, including after a language swap with the grammar column ignored. Different sources appear in the removal report. |

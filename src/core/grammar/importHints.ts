@@ -1,6 +1,6 @@
 import type { LanguagePack, NoteGrammar } from './LanguagePack'
 
-export function mergeHints(a: NoteGrammar = {}, b: NoteGrammar = {}): NoteGrammar | string {
+export function mergeHints(a: NoteGrammar = {}, b: NoteGrammar = {}, format: 'simple' | 'app' = 'simple'): NoteGrammar | string {
   const merged = { ...a }
   for (const key of Object.keys(b) as (keyof NoteGrammar)[]) {
     if (a[key] && a[key] !== b[key]) {
@@ -9,6 +9,9 @@ export function mergeHints(a: NoteGrammar = {}, b: NoteGrammar = {}): NoteGramma
     }
     Object.assign(merged, { [key]: b[key] })
   }
+  // App files already passed the versioned codec. Independent editor fields can
+  // predate the compact notation and must survive an export/import round trip.
+  if (format === 'app') return merged
   if (merged.pos === 'verb' && (merged.gender || merged.number)) return 'Incompatible verb hints'
   if ((merged.reflexive || merged.separable) && merged.pos !== 'verb') return 'Expected a verb'
   return merged

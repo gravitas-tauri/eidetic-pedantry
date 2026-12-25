@@ -1,6 +1,6 @@
 # Linking notes to lexemes
 
-Status: planned. [Implementation](implementation.md).
+Status: current. [Implementation](implementation.md).
 
 ## Purpose
 
@@ -262,7 +262,7 @@ Use the [final import preview](../note-importing/behaviour.md#interpreting-textb
 | Exactly one compatible candidate | Automatically **link** only with J4 consent |
 | Several compatible candidates | Leave unlinked and offer manual selection |
 
-Explicit [**note grammar**](../../glossary.md#note-grammar) records intended usage independently of a **link**. Eliminate only proven contradictions in **part of speech**, **gender**, number or supported verb properties. An unknown property remains compatible. A plural form can belong to a singular **lemma**. A verb supporting both reflexive and ordinary senses fits a reflexive hint. Ambiguous **articles** and other inferred hints can rank choices but cannot eliminate alternatives. Conflicts within the file block **import**. A disagreement with the **lexicon** alone never blocks saving an unlinked **note**.
+Explicit [**note grammar**](../../glossary.md#note-grammar) records intended usage independently of a **link**. Eliminate only proven contradictions in **part of speech**, **gender**, number or supported verb properties. An unknown property remains compatible. A plural form can belong to a singular **lemma**. Apply the same [number disagreement check](../note-editing/behaviour.md#inherited-grammar) as the editor. For example, *Haus* marked plural requires confirmation when the only recorded plural is *Häuser*. The spelling *Häuser* qualifies. A verb supporting both reflexive and ordinary senses fits a reflexive hint. Ambiguous **articles** and other inferred hints can rank choices but cannot eliminate alternatives. Conflicts within the file block **import**. A disagreement with the **lexicon** alone never blocks saving an unlinked **note**.
 
 Check a shared-spelling pair once, without inferring a specific **gender** from translation order. Check distinct expanded outputs independently. Keep all original candidates available for manual selection, including excluded ones. The linked **lexeme** alone supplies the paradigm for [grammar exercises](../generating-inflected-forms/behaviour.md). Hints cannot supply missing forms or override a paradigm. Preserve conflict safeguards. [Publication coverage](../publishing-lexicons/behaviour.md#r7--changes-and-coverage) counts source entries independently of **import** transformations.
 
@@ -353,7 +353,7 @@ Linked, declined and unlinked are the person's decisions. They are **events**, s
 | 21 | E19 | Untick during **lookup**, then tick again. A late success or failure from the first check cannot change the second. Unticking after completion removes all proposed **links**. |
 | 22 | J4 with E12 | Disconnect during or after checking. The linking counts clear, ordinary **import** remains available and reconnecting does not restart **lookup**. |
 | 23 | J4 | A single candidate contradicting **gender** or **part of speech** needs confirmation. No **link** is written. Its candidate is available offline in the **Library**. |
-| 24 | J3, J4, J5 | *les Touaregs* and *les Berbères* each offer the noun before the adjective. Neither links automatically. A recorded [**irregular**](../../glossary.md#irregular) plural remains linked after reopening. |
+| 24 | J3, J4, J5 | *les Touaregs* and *les Berbères* each offer the noun before the adjective. An inferred **article** alone leaves both choices. Explicit noun hints on **import** select the sole compatible noun. A recorded [**irregular**](../../glossary.md#irregular) plural remains linked after reopening. |
 | 25 | J3 | *café* ranks *café* before *cafe* even with a conflicting **gender** hint. Both remain available. |
 | 26 | J4 | [German verbs](../../../data/de-en/de-100-verbs.csv), corrected line 96. For `essen` with `verb` and one noun and one verb candidate, select the verb even when ranked second. Preserve both choices. Without explicit hints require a choice. |
 | 27 | J4 | `anfangen` with `verb.separable` and `erinnern` with `verb.reflexive` use the German verb paradigm. A mixed-use verb remains eligible. Two otherwise matching verbs, one with unknown separability, remain ambiguous. |

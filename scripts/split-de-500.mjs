@@ -6,7 +6,7 @@ import console from 'node:console'
 import process from 'node:process'
 import { URL, fileURLToPath } from 'node:url'
 
-const input = fileURLToPath(new URL('../data/de-en/de-500-worten.csv', import.meta.url))
+const input = fileURLToPath(new URL('../data/de-en/de-500-worten.txt', import.meta.url))
 const args = process.argv.slice(2)
 const keepLabels = args.includes('--keep-labels')
 const directories = args.filter(arg => arg !== '--keep-labels')

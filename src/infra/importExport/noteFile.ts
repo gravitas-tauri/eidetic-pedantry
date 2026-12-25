@@ -8,6 +8,7 @@ export interface ImportRow {
   grammar?: NoteGrammar
   compact?: string
   location?: string
+  contextLocation?: string
   grammarPosition?: { line: number; character: number; field: number; name: string }
   number: number
   targetText: string
@@ -109,6 +110,7 @@ export function readNoteFile(text: string, selected?: ImportDelimiter): NoteFile
       rows: rows.slice(1).flatMap((row, i) => row.some(cell => cell.trim()) ? [{
         number: i + 2, targetText: row[target] ?? '', meaning: row[base] ?? '',
         context: row[context] ?? '', source: row[source] ?? '', tags: [],
+        contextLocation: location(i + 1, context),
         location: location(i + 1, !row[target]?.trim() ? target : !row[base]?.trim() ? base : target),
         ...(grammar >= 0 && row[grammar]?.trim() ? {
           compact: row[grammar],

@@ -1,4 +1,4 @@
-import { compactHints, languagePack, mergeHints, targetContent, type NoteGrammar } from '../../core/grammar'
+import { compactHints, languagePack, mergeHints, type NoteGrammar } from '../../core/grammar'
 import { samePair, type Note, type LanguagePair } from '../../core/model'
 
 export interface ImportRow {
@@ -7,6 +7,7 @@ export interface ImportRow {
   grammar?: NoteGrammar
   compact?: string
   location?: string
+  contextLocation?: string
   grammarPosition?: { line: number; character: number; field: number; name: string }
   number: number
   targetText: string
@@ -34,8 +35,8 @@ export function swapLanguages(pair: LanguagePair): LanguagePair {
 
 function location(row: ImportRow, offset = 0) {
   const point = row.grammarPosition
-  if (!point) return row.location ? row.location + ': ' : ''
-  const lines = row.compact!.slice(0, offset).split(/\r?\n/)
+  if (!point || !row.compact) return row.location ? row.location + ': ' : ''
+  const lines = row.compact.slice(0, offset).split(/\r?\n/)
   const character = (lines.length === 1 ? point.character : 1) + [...lines[lines.length - 1]!].length
   return `Line ${point.line + lines.length - 1}, character ${character}, field ${point.field} (${point.name}): `
 }
@@ -49,7 +50,9 @@ function interpret(row: ImportRow, pair: LanguagePair, plan: ImportPlan, verifie
   }
   if ('error' in parsed && parsed.error) return fail(parsed.error, parsed.offset)
   const explicit = 'hints' in parsed ? parsed.hints : undefined
-  const nouns = pack?.pairedNouns?.(row.targetText)
+  let conflict: string | undefined
+  const nouns = pack?.pairedNouns?.(row.targetText, reason => { conflict = reason })
+  if (conflict) return fail(conflict)
   const translations = languagePack(pair.baseLanguageCode)?.pairedNouns?.(row.meaning)
   if (nouns && translations) {
     if (explicit && (explicit.pos !== 'noun' || explicit.gender || explicit.number === 'pl')) return fail('Conflicting paired noun hints')
@@ -67,7 +70,8 @@ function interpret(row: ImportRow, pair: LanguagePair, plan: ImportPlan, verifie
     return [{ ...row, targetText: adjective.lemma, grammar: { pos: 'adj', ...explicit } }]
   }
   if (adjective) plan.verify.set(row.number, adjective)
-  const content = targetContent(pair.targetLanguageCode, row.targetText)
+  const content = pack?.extract(row.targetText.trim(), reason => { conflict = reason }) ?? { targetText: row.targetText.trim() }
+  if (conflict) return fail(conflict)
   const cleaned = pack?.clean(content.targetText, content.grammar)
   const textbookVerb = cleaned?.kind === 'word' && pack?.textbookVerb?.(content.targetText)
   const unresolved = content.targetText.includes('/') && !textbookVerb
@@ -77,7 +81,7 @@ function interpret(row: ImportRow, pair: LanguagePair, plan: ImportPlan, verifie
   }
   const embedded: NoteGrammar = {}
   if (textbookVerb) embedded.pos = 'verb'
-  if (cleaned?.kind === 'word' && cleaned.hints.reflexive) {
+  if (pack?.reflexiveExpression?.(content.targetText) || (cleaned?.kind === 'word' && cleaned.hints.reflexive)) {
     embedded.pos = 'verb'
     embedded.reflexive = 'yes'
   }
@@ -94,19 +98,40 @@ function key(row: Pick<ImportRow, 'targetText' | 'meaning'>) {
 }
 
 function completeness(row: ImportRow) {
-  return Object.keys(row.grammar ?? {}).length * 3 + Number(!!row.context) + Number(!!row.source)
+  return Number(!!row.context) + Number(!!row.source)
 }
 
 function consolidate(group: ImportRow[], existing: Note[] | undefined, plan: ImportPlan) {
-  const best = group.reduce((a, b) => completeness(b) > completeness(a) ? b : a)
+  // Compare distinct field sets once. The language pack bounds their number.
+  const sets = new Map<string, string[]>()
+  const keys = group.map(row => {
+    const fields = Object.keys(row.grammar ?? {}).sort()
+    const key = fields.join(',')
+    sets.set(key, fields)
+    return key
+  })
+  const dominated = new Set<string>()
+  for (const [key, fields] of sets) {
+    for (const other of sets.values()) {
+      if (other.length > fields.length && fields.every(field => other.includes(field))) dominated.add(key)
+    }
+  }
+  const candidates = group.filter((_, i) => !dominated.has(keys[i]!))
+  const best = candidates.reduce((a, b) => completeness(b) > completeness(a) ? b : a)
+  const format = best.pair ? 'app' : 'simple'
   let hints = best.grammar
   const tags = new Set<string>()
   let context = best.context
   let source = best.source
   for (const row of group) {
-    const merged = mergeHints(hints, row.grammar)
+    const merged = mergeHints(hints, row.grammar, format)
     if (typeof merged === 'string' || (context && row.context && context !== row.context)) {
-      plan.problems.push({ number: row.number, reason: location(row) + (typeof merged === 'string' ? merged : 'Conflicting contexts') + ' in rows ' + group.map(r => r.number).join(', ') })
+      const reason = typeof merged === 'string' ? location(row) + merged
+        : (row.contextLocation ? row.contextLocation + ': ' : '') + 'Conflicting contexts'
+      const details = typeof merged === 'string'
+        ? group.filter(r => r.grammar).map(r => location(r) + JSON.stringify(r.grammar))
+        : group.filter(r => r.context).map(r => (r.contextLocation ?? 'Row ' + r.number) + ': ' + r.context)
+      plan.problems.push({ number: row.number, reason: reason + ' in rows ' + group.map(r => r.number).join(', ') + ' · ' + details.join(' · ') })
       return
     }
     if (Object.keys(merged).length) hints = merged
@@ -115,17 +140,24 @@ function consolidate(group: ImportRow[], existing: Note[] | undefined, plan: Imp
     for (const tag of row.tags) tags.add(tag)
   }
   for (const note of existing ?? []) {
-    if (typeof mergeHints(hints, note.grammar) === 'string') {
-      plan.problems.push({ number: best.number, reason: 'Conflicting grammar with existing note: ' + best.targetText })
+    const merged = mergeHints(hints, note.grammar, 'app')
+    if (typeof merged === 'string') {
+      const details = [
+        ...group.map(r => location(r) + JSON.stringify(r.grammar ?? {})),
+        ...(existing ?? []).map(n => 'Note ' + n.id + ': ' + JSON.stringify(n.grammar ?? {})),
+      ]
+      plan.problems.push({ number: best.number, reason: 'Conflicting grammar with existing note: ' + best.targetText + ' — ' + merged + ' · ' + details.join(' · ') })
       return
     }
+    hints = merged
   }
   const kept = existing ? undefined : { ...best, context, source, grammar: hints, tags: [...tags] }
   if (kept) plan.notes.push(kept)
-  for (const removed of group) {
+  for (const [i, removed] of group.entries()) {
     if (kept && removed === best) continue
-    const reason = existing ? 'Already in deck' : completeness(best) > completeness(removed) ? 'More complete' : 'First on tie'
-    plan.removals.push({ removed, kept, reason })
+    const reason = existing ? 'Already in deck' : dominated.has(keys[i]!) || completeness(best) > completeness(removed) ? 'More complete' : 'First on tie'
+    const sources = existing?.map(note => note.source).filter(Boolean).join(', ')
+    plan.removals.push({ removed, kept, reason: sources ? reason + ' — ' + sources : reason })
   }
 }
 

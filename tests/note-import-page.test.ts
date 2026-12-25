@@ -516,3 +516,31 @@ it('requires explicit exclusion of compact hints when reversing the file languag
   await vi.waitFor(async () => expect(await storage.readNotes()).toMatchObject([{ targetText: 'to eat', meaning: 'essen' }]))
   expect((await storage.readNotes())[0]?.grammar).toBeUndefined()
 })
+
+it('reports the original context field when reversed rows conflict after ignoring grammar', async () => {
+  const { container, storage } = await setup()
+  await selectFile(container, 'de,en,pos,context\nHaus,house,noun,A\nHaus,house,noun,B')
+  const swap = Array.from(container.querySelectorAll('button')).find(button => button.textContent?.includes('Swap languages'))!
+  swap.click()
+  await nextTick()
+  container.querySelector<HTMLInputElement>('.link-option input')!.click()
+  await nextTick()
+  expect(container.textContent).toContain('Conflicting contexts in rows 2, 3')
+  expect(container.textContent).toContain('Line 2, character 17, field 4 (context): A')
+  expect(container.textContent).toContain('Line 3, character 17, field 4 (context): B')
+  expect(container.querySelector<HTMLButtonElement>('button.button-primary')!.disabled).toBe(true)
+  swap.click()
+  await nextTick()
+  expect(container.textContent).toContain('Conflicting contexts')
+  expect(await storage.readNotes()).toEqual([])
+})
+
+it('hides confirmation when ignoring reversed grammar leaves only duplicates', async () => {
+  const { container, storage } = await setup()
+  await storage.appendEvents([makeDeckEvent(), ...makeNoteEvents({ note: { targetText: 'bonjour', meaning: 'hello' } })])
+  await selectFile(container, 'en,fr,pos\nhello,bonjour,noun')
+  container.querySelector<HTMLInputElement>('.link-option input')!.click()
+  await nextTick()
+  expect(container.textContent).toContain('All notes are duplicates')
+  expect(container.textContent).not.toContain('Import 0 notes')
+})
