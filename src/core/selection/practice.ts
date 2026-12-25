@@ -28,7 +28,11 @@ export function defaultPractice(): Practice {
   return { decks: [], tags: [], objectives: ['recognition', 'production'], cases: [], tenses: [], adjectiveCases: [], strengths: [] }
 }
 
-export function objective(card: Card): Objective | undefined {
+export function deckReview(decks: string[]): Practice {
+  return { ...defaultPractice(), decks, review: true }
+}
+
+export function objective(card: Pick<Card, 'type' | 'form'>): Objective | undefined {
   switch (card.type) {
     case 'article': return card.form?.features === 'def.nom.sg' || card.form?.features === 'def.sg' ? 'gender' : 'declension'
     case 'listening': case 'gender': case 'cloze': return
@@ -40,7 +44,7 @@ function matches(values: string[], key?: string) {
   return !values.length || (!!key && values.includes(key))
 }
 
-function requested(card: Card, practice: Practice, pack?: LanguagePack) {
+export function requested(card: Pick<Card, 'type' | 'form'>, practice: Practice, pack?: LanguagePack) {
   const kind = objective(card)
   if (!kind || !practice.objectives.includes(kind)) return false
   if (!card.form) return true
@@ -63,6 +67,7 @@ interface Library {
 }
 
 export function selectPractice(library: Library, practice: Practice, copies: readonly SavedLexeme[]) {
+  if (practice.review) practice = deckReview(practice.decks)
   const saved = new Map(copies.map(copy => [copy.lexeme.id, copy.lexeme]))
   const material = library.notes.filter(note => matches(practice.decks, note.deckId) &&
     practice.tags.every(tag => note.tags.includes(tag)))
@@ -83,7 +88,7 @@ export function selectPractice(library: Library, practice: Practice, copies: rea
     if (!card.form || link?.type !== 'noteLinked' || card.form.lexemeId !== link.lexemeId || parts.has(card.noteId)) continue
     parts.set(card.noteId, card.type === 'conjugation' ? 'verb' : card.type === 'agreement' ? 'adj' : 'noun')
   }
-  const selected = practice.review ? [] : (Object.keys(classes) as PartOfSpeech[]).filter(pos =>
+  const selected = (Object.keys(classes) as PartOfSpeech[]).filter(pos =>
     classes[pos].some(kind => practice.objectives.includes(kind)))
   const notes = material.filter(note => {
     const pos = parts.get(note.id)
@@ -92,10 +97,11 @@ export function selectPractice(library: Library, practice: Practice, copies: rea
   const packs = new Map(library.decks.map(deck => [deck.id, languagePack(deck.targetLanguageCode)]))
   const notePacks = new Map(notes.map(note => [note.id, packs.get(note.deckId)]))
   const cards = library.cards.filter(card => {
-    if (!notePacks.has(card.noteId) || (!practice.review && !requested(card, practice, notePacks.get(card.noteId)))) return false
+    if (!notePacks.has(card.noteId)) return false
+    if (!requested(card, practice, notePacks.get(card.noteId))) return false
     if (!card.form) return card.type === 'recognition' || card.type === 'production'
     const link = library.links.get(card.noteId)
-    return link?.type === 'noteLinked' && link.lexemeId === card.form.lexemeId && card.requested === true
+    return link?.type === 'noteLinked' && link.lexemeId === card.form.lexemeId
   })
   return { material, notes, cards, words, parts, selected }
 }

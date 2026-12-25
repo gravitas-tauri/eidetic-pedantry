@@ -38,6 +38,10 @@ The **note** must exist. Its latest decision in replay order determines the curr
 | `noteUnlinked` | `noteId` | Record removal of the link. |
 | `noteLinkDeclined` | `noteId` | Record a declined suggestion. |
 
+### Saved filters
+
+Version 2 `filterSaved` and `filterDeleted` **events** carry a `filter` with a nonblank name and normalised practice criteria. Use empty parents and replay in log order. Upsert or remove by criteria. Replace changed criteria with a deletion and save in one transaction. Keep the target on collision. The JSON **backup** carries both operations. Test replay after restore and histories without filters.
+
 ### Cards and generated questions (R2)
 
 | Type | Payload | Replay |
@@ -50,7 +54,7 @@ A **card** record (schema 2) contains `id`, `schemaVersion`, `noteId`, `type` an
 - Without `form`, ordinary types are `recognition` and `production`. Readers also accept reserved types `cloze`, `gender`, `conjugation`, `declension` and `listening`.
 - With `form`, use `article`, `plural`, `conjugation`, `declension` or `agreement`. Store the target-language `lexemeId`, nonblank strings `features` and `prompt`, and an ordered array `answers` with at least one answer. Answers must be distinct and nonblank.
 
-Reject a second generated question with the same `noteId`, `type`, `form.lexemeId` and `form.features`, even under a different ID. Each starts with `requested` true. Later choices preserve the original question and schedule. [Study eligibility](../choosing-inflected-forms/implementation.md) also depends on the current link.
+Reject a second generated question with the same `noteId`, `type`, `form.lexemeId` and `form.features`, even under a different ID. Accept historical `formChoiceChanged` records for compatibility. Study creates **cards** without recording editor choices. Ignore the legacy flag for selection. [Study eligibility](../choosing-inflected-forms/implementation.md) also depends on the current link.
 
 ### Reviews and undo (R2)
 

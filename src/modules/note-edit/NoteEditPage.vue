@@ -332,7 +332,6 @@ watch(() => props.sessionNoteId ?? route.params.noteId, () => {
           :service="services.linking"
           @linked-word="updateWord"
           @saving="linking = $event"
-          @generated="cardCount += $event"
         />
         <div class="form-actions">
           <button

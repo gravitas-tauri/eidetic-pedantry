@@ -1,6 +1,6 @@
 # Study sessions: functional specification
 
-Status: planned. [Implementation](implementation.md).
+Status: current. [Implementation](implementation.md).
 
 ## Purpose
 
@@ -10,9 +10,15 @@ A learner studies a manageable mix of due and new cards. This describes spaced-r
 
 Opening Review decks, Saved filters or New learning objective moves keyboard focus to the destination heading.
 
-Tap Review decks to include every eligible requested question across all or selected decks. New learning objective opens the criteria below. Saved filters lists named selections. Tap a filter or Repeat last selection to start immediately against current schedules. Show Repeat only after a successful non-empty start. Both limits are editable immediately, initially 10 and 5 unless defaults were saved.
+Review decks is a shortcut for [**recognition**](../../glossary.md#recognition) and [**production**](../../glossary.md#production) across all or selected [**decks**](../../glossary.md#deck). It includes only eligible [**note cards**](../../glossary.md#note-card) in those directions. The equivalent learning objective has the same criteria. New learning objective opens the criteria below. Saved filters lists named selections. Tap a filter or Repeat last selection to start immediately against current schedules. Show Repeat only after a successful non-empty start. Both limits are editable immediately, initially 10 and 5 unless defaults were saved.
 
 Check Save as filter before starting, or save during study, on the summary or on return after ending without grading. Derive an editable name from the material, objectives and refinements in stable order. Reusing equivalent criteria preserves the existing name. Saving never grades a card or changes the queue.
+
+### Managing saved filters
+
+A [**saved filter**](../../glossary.md#saved-filter) remembers criteria only. Save without starting, or save with a successful start. Edit opens those criteria and derives a fresh name on save. Rename changes only the label. Duplicate opens an unsaved copy. Back discards the draft and leaves the original intact. Delete removes only the **saved filter**. Repeat retains the criteria last used for a successful start.
+
+Equivalent criteria share one entry regardless of order, name or inactive refinements. On a match, show “A filter with these settings already exists. Using ‘French travel verbs’.” Use the matching name and remove the edited original only on successful save. A failed write keeps the draft for retry. Missing decks or tags still restrict the selection until explicitly removed.
 
 ### New learning objective
 
@@ -23,11 +29,13 @@ Under **What to practise**, toggle independent [learning objectives](../../gloss
 - Nouns offer Gender (the singular definite article), Plural and, where supported, Declension by case including case-specific article questions.
 - Verbs offer Conjugation by tense with all applicable persons and numbers.
 - Adjectives offer Agreement with all genders and numbers. Apply case and strength independently where supported. In a mixed German and French session, filtering German adjective agreement by case or strength keeps all French agreement questions.
-- Show applicable refinements only under active objectives. A blank refinement includes all variations. Use each source language’s supported groups. Keep individual form choices in the note editor.
+- Show applicable refinements only under active objectives. A blank refinement includes all variations. Use each source language’s supported groups. The [inflected forms table](../viewing-inflected-forms/behaviour.md) is for reference only.
 
 Show a live summary of qualifying notes or linked classes and matching eligible questions. Preview the actual prompts grouped by note. The session size limits the running queue, independently of the total. Disable Start when no objective is selected. Distinguish no matching notes, no eligible cards, nothing due and a read failure. Keep the criteria on failure, offer retry and never fall back to a broader queue. On a failed start restore lost focus to the retry action. A failed defaults save leaves Start unchanged.
 
-Recheck at start, then keep the running queue fixed. Selection creates no cards. Respect current requests, Settings, suspension, burial, due dates and session limits. The overview counts remain independent of the session selection.
+Preview separates reusable [**existing cards**](../../glossary.md#existing-card) from [**missing cards**](../../glossary.md#missing-card) to create. Only [**available forms**](../../glossary.md#available-form) qualify for creation. Use the [generation rules](../generating-inflected-forms/behaviour.md) for each linked word. Omit unsupported or ambiguous forms from creation. Reuse stored answers for a matching active link when the dictionary copy or answer is missing. Exclude **cards** for a different link or an inapplicable grammatical selection. Preview and filter operations never create or change **cards**.
+
+At start, recheck the objective against current data for one-off, saved and repeated selections. Create all matching **missing cards** together before applying the size limit. Reuse matching **cards** regardless of historical editor choices. Review decks never generates **cards**. A failed batch leaves no partial results. Offer retry with the same criteria. Keep the running [**queue**](../../glossary.md#queue) fixed. Respect Settings, suspension, burial, due dates and session limits. The overview counts remain independent of the session selection.
 
 ## Prompt and answer
 
@@ -238,3 +246,7 @@ The session size keeps a sitting manageable, while the minimum new-card selectio
 | 19 | E12 | Correct a typo and move the note to a matching deck created after the session started. Check answer focus, grade the card and reveal the corrected sibling. Cancel a second edit and retain the saved text and queue position. |
 | 20 | E13 | Bury one card and suspend the last. Zero reviews are saved. Only the buried card returns at local midnight. |
 | 21 | E14 | Resume one suspended card and verify the other stays suspended. |
+| 22 | J1 | Preview two linked verbs offline. Reuse one present form, create one at start and skip a gap. Repeat creates none. |
+| 23 | J1 | Duplicate a **saved filter**, edit the copy, then edit it back to match. Keep the original label and one entry. Delete it and verify **card** history survives. |
+| 24 | J1 | Interrupt generation across two notes. Retry with the same criteria and verify one complete batch. |
+| 25 | J1 | A note has both directions and a plural. Review decks includes only the two **note cards**. Saving the equivalent objective reuses the same **saved filter**. |

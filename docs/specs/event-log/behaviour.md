@@ -6,6 +6,8 @@ Status: current. [Implementation](implementation.md).
 
 The [**event log**](../../glossary.md#event-log) lets a learner reopen the app offline or [**restore**](../../glossary.md#restore) a [**backup**](../../glossary.md#backup) and recover their content and study progress. The [**event** catalogue](implementation.md#event-catalogue) lists what each action saves.
 
+[**Saved filters**](../../glossary.md#saved-filter) survive offline reopening and a **backup** round trip. Replaying their edits and deletions leaves [**cards**](../../glossary.md#card) and [**reviews**](../../glossary.md#review) untouched. A **backup** without filters remains usable.
+
 ## A correction after study
 
 A learner saves *la casa* with the meaning “house” and creates two [**cards**](../../glossary.md#card). They [**review**](../../glossary.md#review) recognition, correct the meaning to “house, home” and undo the **review**.
@@ -22,7 +24,7 @@ Deleting a **note** removes it, its link and its **cards** from current use. Ear
 
 Editing a **note** preserves each **card**’s identity, even when the learner replaces the target text or meaning. For an unrelated word, create a new **note** to start fresh.
 
-Turning a [generated question](../choosing-inflected-forms/behaviour.md) off and on preserves its schedule. Undo excludes only the selected **review** when the app [rebuilds schedules](../scheduling/behaviour.md). Later **reviews** still count.
+Using a [grammar card](../choosing-inflected-forms/behaviour.md) in different sessions preserves its schedule. Undo excludes only the selected **review** when the app [rebuilds schedules](../scheduling/behaviour.md). Later **reviews** still count.
 
 ## R3 — Combine histories safely
 
@@ -40,7 +42,8 @@ Keeping earlier actions makes undo and repeated **restore** possible. It also me
 | --- | --- | --- |
 | R1, R2 | Correct “house” and undo the only recognition **review**. | Both **cards** show the correction. Only recognition loses a **review**. |
 | R1 | Decline a link, later accept it, then delete the **note**. | Both decisions remain in history. No active link or **card** remains. |
-| R2 | Deselect a studied plural and select it again. | The same **card** resumes its schedule. |
+| R2 | Study a plural through two different filters. | The same **card** resumes its schedule. |
 | R2 | Undo the first of two **reviews** in the history. | Scheduling uses only the second **grade** from the initial state. |
+| R1, R3 | Save two filters, delete one and **restore** twice. | Only the surviving **saved filter** appears, once. |
 | R3 | **Restore** the same two distinct **reviews** twice. | Both count exactly once. |
 | R3 | **Restore** conflicting copies of one **event** or a **review** with no **card**. | Neither case writes any changes. |

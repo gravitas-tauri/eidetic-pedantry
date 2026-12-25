@@ -1,6 +1,6 @@
 import { formTypes, type InflectedFormSelection } from '../grammar'
 import { validLexemeId } from '../lexicon'
-import type { Card, FormQuestion } from './index'
+import type { FormQuestion } from './index'
 
 function nonempty(value: unknown): value is string {
   return typeof value === 'string' && !!value.trim()
@@ -14,18 +14,4 @@ export function validFormCard(card: { type?: unknown, form?: unknown }) {
   const { lexemeId, features, prompt, answers } = card.form as FormQuestion
   return validLexemeId(lexemeId) && nonempty(features) && nonempty(prompt) &&
     Array.isArray(answers) && answers.length > 0 && answers.every(nonempty) && new Set(answers).size === answers.length
-}
-
-export interface FormChoice {
-  key: string
-  id: string
-  requested: boolean
-  question: FormQuestion
-}
-
-export function formChoices(cards: readonly Card[], noteId: string, lexemeId: string): FormChoice[] {
-  return cards.flatMap(card => {
-    if (card.noteId !== noteId || card.form?.lexemeId !== lexemeId) return []
-    return [{ key: card.type + ':' + card.form.features, id: card.id, requested: !!card.requested, question: card.form }]
-  })
 }

@@ -89,7 +89,9 @@ const summary = computed(() => {
   const parts = [...new Set(selection.notes.map(note => selection.parts.get(note.id)))]
   const names = parts.flatMap(pos => pos ? [n === 1 ? pos === 'adj' ? 'adjective' : pos : labels[pos].toLowerCase()] : [])
   const title = scope.value.length ? n + ' linked ' + join(names) : count(n, 'note')
-  return title + ' · ' + count(selection.cards.length, 'question')
+  const total = selection.cards.length + selection.missing.length
+  const split = selection.missing.length ? ' · ' + selection.cards.length + ' existing · ' + selection.missing.length + ' to create' : ''
+  return title + ' · ' + count(total, 'question') + split
 })
 
 const titles = { decks: 'Source decks', tags: 'Note tags', cases: 'Case', adjectiveCases: 'Adjective case', strengths: 'Strength', tenses: 'Tense' }
@@ -147,6 +149,11 @@ const preview = computed(() => {
     const list = rows.get(note.id) ?? []
     list.push(objectives[kind] + ' · ' + question.prompt.text)
     rows.set(note.id, list)
+  }
+  for (const card of selection.missing) {
+    const list = rows.get(card.noteId) ?? []
+    list.push('To create · ' + objectives[objective(card)!] + ' · ' + card.form.prompt)
+    rows.set(card.noteId, list)
   }
   return selection.notes.map(note => ({ note, prompts: rows.get(note.id) ?? [] }))
 })

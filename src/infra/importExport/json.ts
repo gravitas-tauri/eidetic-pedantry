@@ -1,3 +1,4 @@
+import { validFilter } from '../../core/selection/saved'
 import type { SavedLexeme } from '../../core/ports/LexiconStore'
 import { validLexeme } from '../lexicon/validate'
 import { validGrammar, validLexemeId, validLexiconVersion } from '../../core/lexicon'
@@ -139,7 +140,7 @@ function validate(value: unknown): asserts value is JsonBackup {
   value.events.forEach((event: unknown, i: number) => {
     const path = `$.events[${i}]`
     object(event, path)
-    const payloads: Record<string, string> = { noteAdded: 'note', noteEdited: 'note', noteDeleted: 'noteId', noteLinked: 'noteId', noteUnlinked: 'noteId', noteLinkDeclined: 'noteId', cardAdded: 'card', formChoiceChanged: 'cardId', cardReviewed: 'review', reviewUndone: 'reviewEventId', deckChanged: 'deck', deckDeleted: 'deckId' }
+    const payloads: Record<string, string> = { filterSaved: 'filter', filterDeleted: 'filter', noteAdded: 'note', noteEdited: 'note', noteDeleted: 'noteId', noteLinked: 'noteId', noteUnlinked: 'noteId', noteLinkDeclined: 'noteId', cardAdded: 'card', formChoiceChanged: 'cardId', cardReviewed: 'review', reviewUndone: 'reviewEventId', deckChanged: 'deck', deckDeleted: 'deckId' }
     const payload = typeof event.type === 'string' && Object.prototype.hasOwnProperty.call(payloads, event.type) ? payloads[event.type] : undefined
     if (!payload) fail(`${path}.type`)
     const extra = event.type === 'noteLinked' ? ['lexemeId', 'side', 'via'] : []
@@ -164,7 +165,9 @@ function validate(value: unknown): asserts value is JsonBackup {
     }
     text(event.id, `${path}.id`, true)
     timestamp(event.timestamp, `${path}.timestamp`)
-    if (payload === 'cardId' || payload === 'deckId' || payload === 'noteId' || payload === 'reviewEventId') text(event[payload], `${path}.${payload}`, true)
+    if (payload === 'filter') {
+      if (event.schemaVersion !== 2 || !validFilter(event.filter)) fail(path + '.filter')
+    } else if (payload === 'cardId' || payload === 'deckId' || payload === 'noteId' || payload === 'reviewEventId') text(event[payload], `${path}.${payload}`, true)
     else record(event[payload], `${path}.${payload}`, payload as 'note' | 'card' | 'deck' | 'review')
   })
 }

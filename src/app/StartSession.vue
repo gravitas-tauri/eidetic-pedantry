@@ -6,13 +6,13 @@ import { defaultPractice, objective } from '../core/selection/practice'
 import { presentQuestion } from '../core/selection/presentation'
 import type { Lexeme } from '../core/lexicon'
 import { normalise, same, type Selection } from '../core/selection/saved'
-import { sessionFilters } from '../infra/storage/sessionFilters'
+import { loggedFilters } from '../infra/storage/sessionFilters'
 import { useSelections } from './savedSelections'
 import SessionFilters from './SessionFilters.vue'
 import { selectSession } from '../core/selection'
 import NoteEditPage from '../modules/note-edit/NoteEditPage.vue'
 import type { NoteSnapshot } from '../modules/note-edit'
-import { changeCardVisibility, gradeCard, ReviewClockError, loadSessionSettings, loadStudySnapshot, saveSessionSettings } from '../modules/study'
+import { generateForStart, changeCardVisibility, gradeCard, ReviewClockError, loadSessionSettings, loadStudySnapshot, saveSessionSettings } from '../modules/study'
 import { servicesKey } from './providers'
 import { headerActionTarget, pageHeaderKey } from './pageHeader'
 import { reportError } from '../shared/reportError'
@@ -43,7 +43,46 @@ const settingsRecovered = ref(false)
 const filters = ref<InstanceType<typeof SessionFilters>>()
 const practice = ref(defaultPractice())
 const screen = ref<'home' | 'saved' | 'configure'>('home')
-const { preferences, problem, remember, rename, retry } = useSelections(sessionFilters)
+const { preferences, problem, remember, rename, retry, replace, message, cancelPending } = useSelections(loggedFilters(() => services?.value ?? undefined))
+const originalFilter = ref<Selection>()
+const managing = ref(false)
+const pendingCriteria = ref(false)
+const retryButton = ref<HTMLButtonElement>()
+
+async function retryFilters() {
+  const saved = await retry()
+  if (saved && pendingCriteria.value) {
+    pendingCriteria.value = false
+    showSavedFilters()
+  }
+}
+
+function modifyFilter(item: Selection, duplicate: boolean) {
+  configure(false)
+  practice.value = { ...normalise(item.practice), review: false }
+  originalFilter.value = duplicate ? undefined : item
+  managing.value = true
+}
+
+async function saveCriteria() {
+  if (!filters.value || loading.value) return
+  loading.value = true
+  const saved = await replace(originalFilter.value, { name: filters.value.describe(), practice: normalise(practice.value) })
+  loading.value = false
+  if (!saved) {
+    pendingCriteria.value = true
+    await nextTick()
+    retryButton.value?.focus()
+    return
+  }
+  showSavedFilters()
+}
+
+function showSavedFilters() {
+  originalFilter.value = undefined
+  managing.value = false
+  screen.value = 'saved'
+}
 const saveFilter = ref(false)
 const selection = ref<Selection>()
 const renaming = ref<Selection>()
@@ -59,6 +98,9 @@ watch(screen, () => {
 }, { flush: 'post' })
 
 function configure(review: boolean) {
+  managing.value = false
+  originalFilter.value = undefined
+  message.value = ''
   practice.value = { ...defaultPractice(), review }
   screen.value = 'configure'
   saveFilter.value = false
@@ -68,6 +110,8 @@ function configure(review: boolean) {
 
 async function launch(item: Selection) {
   if (!filtersReady.value || loading.value) return
+  managing.value = false
+  originalFilter.value = undefined
   practice.value = normalise(item.practice)
   saveFilter.value = false
   selection.value = undefined
@@ -82,6 +126,9 @@ async function launch(item: Selection) {
 
 function goHome() {
   screen.value = 'home'
+  if (pendingCriteria.value) cancelPending()
+  pendingCriteria.value = false
+  message.value = ''
   renaming.value = undefined
   validationError.value = ''
   clearEmptyResult()
@@ -158,7 +205,7 @@ async function choicesReady(ready: boolean) {
   if (ready && focusWhenReady) {
     focusWhenReady = false
     await nextTick()
-    if (screen.value === 'configure') startButton.value?.focus()
+    if (screen.value === 'configure') (startButton.value ?? destination.value)?.focus()
     else menu.value?.querySelector('button')?.focus()
   }
 }
@@ -228,6 +275,7 @@ async function start() {
       // noinspection ExceptionCaughtLocallyJS
       throw new Error('Services unavailable')
     }
+    await generateForStart(services.value, practice.value)
     const snapshot = await loadStudySnapshot(services.value, practice.value)
     words.value = snapshot.words
     const cards = selectSession(snapshot.cards, services.value.scheduler, snapshot.now, settings, Math.random)
@@ -410,13 +458,20 @@ async function end() {
       Study session
     </h2>
     <p
+      v-if="message && screen === 'saved'"
+      role="status"
+    >
+      {{ message }}
+    </p>
+    <p
       v-if="problem"
       role="alert"
     >
       {{ problem }}
       <button
+        ref="retryButton"
         type="button"
-        @click="retry"
+        @click="retryFilters"
       >
         Retry filters
       </button>
@@ -467,11 +522,14 @@ async function end() {
           ref="destination"
           tabindex="-1"
         >
-          {{ screen === 'saved' ? 'Saved filters' : practice.review ? 'Review decks' : 'New learning objective' }}
+          {{ screen === 'saved' ? 'Saved filters' : managing ? (originalFilter ? 'Edit filter' : 'Duplicate filter') : practice.review ? 'Review decks' : 'New learning objective' }}
         </h2>
+        <p v-if="managing && screen === 'configure' && filtersReady">
+          {{ filters?.describe() }}
+        </p>
         <template v-if="screen === 'saved'">
           <p v-if="!preferences.saved.length">
-            Choose Save as filter when setting up a session or save it while studying.
+            Save a filter before starting, while studying or after a session.
           </p>
           <div
             v-for="(item, i) in preferences.saved"
@@ -508,6 +566,24 @@ async function end() {
                 @click="renaming = item; newName = item.name"
               >
                 Rename
+              </button>
+              <button
+                :disabled="loading || !!problem"
+                @click="modifyFilter(item, false)"
+              >
+                Edit
+              </button>
+              <button
+                :disabled="loading || !!problem"
+                @click="modifyFilter(item, true)"
+              >
+                Duplicate
+              </button>
+              <button
+                :disabled="loading || !!problem"
+                @click="replace(item); destination?.focus()"
+              >
+                Delete
               </button>
             </template>
           </div>
@@ -563,12 +639,12 @@ async function end() {
           ref="filters"
           v-model="practice"
           :configuring="screen === 'configure'"
-          :disabled="loading"
+          :disabled="loading || pendingCriteria"
           @ready="choicesReady"
           @change="clearEmptyResult"
         >
           <label
-            v-if="screen === 'configure' && practice.objectives.length && !savedName"
+            v-if="screen === 'configure' && practice.objectives.length && !savedName && !managing"
             class="filter-save"
           >
             <input
@@ -643,6 +719,13 @@ async function end() {
         </button>
       </div>
       <button
+        :disabled="loading || !!problem || !filtersReady || !practice.objectives.length"
+        @click="saveCriteria"
+      >
+        {{ managing ? 'Save filter' : 'Save without starting' }}
+      </button>
+      <button
+        v-if="!managing && !pendingCriteria"
         ref="startButton"
         type="button"
         class="button-primary"
@@ -912,8 +995,8 @@ async function end() {
 .routes > button { min-height:52px; }
 .routes button { text-align:left; overflow-wrap:anywhere; min-width:0; }
 .routes small,.filter-save small { display:block; font-weight:400; }
-.saved-row { display:flex; gap:var(--space-2); }
-.saved-row > :first-child { flex:1; min-width:0; }
+.saved-row { display:flex; flex-wrap:wrap; gap:var(--space-2); }
+.saved-row > :first-child { flex:1 1 12rem; overflow-wrap:anywhere; min-width:0; }
 .filter-save { display:block; overflow-wrap:anywhere; padding-block:var(--space-2); }
 .filter-save small { color:var(--color-ink-muted); }
 .filter-save input { width:1.2rem; height:1.2rem; vertical-align:middle; }

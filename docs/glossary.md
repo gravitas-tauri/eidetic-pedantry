@@ -36,17 +36,21 @@ Examples of clearer issue titles
 
 _n_ What the learner tries to recall. Several expressions can be valid answers to one prompt.
 
+### Available form
+
+_n_ A grammatical selection for which the language pack can supply a prompt and at least one reliable answer. A supported selection with insufficient evidence is unavailable. This says nothing about whether the form exists in the language. Unsupported selections fall outside the pack’s coverage.
+
 ### Base language
 
 _n_ The language the learner knows, used for meanings and production prompts. It differs from the target language.
 
 ### Bury
 
-_v_ Hide a card's siblings, or a card itself, for the rest of the session or day, so related cards don't appear back to back.
+_v_ Hide one card until the next local midnight. Its siblings and schedule are unaffected.
 
 ### Card
 
-_n_ One thing to test, created from a note. A card references its note and has a card type. Recognition and production derive their prompts and answers from the note. Generated grammar questions retain their prompt and accepted answers. Replay derives its scheduling state. One note can have several cards.
+_n_ One thing to test, created from a note. A card references its note and has a card type. Recognition and production derive their prompts and answers from the note. A grammar card stores a prompt and accepted answers in one direction. A question is what a card asks. Replay derives its scheduling state. One note can have several cards.
 
 ### Card type
 
@@ -72,9 +76,21 @@ _n_ A fast run of generated cards on one grammar area, such as German dative or 
 
 _n_ The date and time a card is next scheduled to be reviewed. A reviewed card is **due** at that time or once it has passed.
 
+### Eligible card
+
+_n_ An existing card that passes the selection, settings and visibility checks. Its schedule determines when it can enter the queue.
+
+### Existing card
+
+_n_ A card already stored for a note, even if suspended or deselected.
+
 ### Filtered session
 
 _n_ A session limited by source decks, note tags or learning objectives.
+
+### Grammar card
+
+_n_ A card for one grammatical selection, such as the first person singular present of *aller*. Its note, card type, linked lexeme and feature key identify it. Two notes linked to the same word have separate cards.
 
 ### Grade
 
@@ -104,6 +120,10 @@ _n_ The note’s translation or explanation in its deck’s base language.
 
 _n_ A review at least 24 hours after the same card's previous one, counted in retention.
 
+### Missing card
+
+_n_ An available form matching a learning objective for which the note has no grammar card. A new card already exists.
+
 ### New card
 
 _n_ A card with no active recorded review, including one whose reviews have all been undone.
@@ -111,6 +131,10 @@ _n_ A card with no active recorded review, including one whose reviews have all 
 ### Note
 
 _n_ One thing you want to remember (a word or phrase), in one deck, with target text, meaning, optional grammar, context, source and tags. Notes hold content, cards hold scheduling.
+
+### Note card
+
+_n_ A recognition or production card using the note’s own text and meaning. Each direction has its own schedule. Review decks is a shortcut for these two directions.
 
 ### Note form
 
@@ -170,7 +194,7 @@ _n_ The record of each review: which card, when and the grade.
 
 ### Saved filter
 
-_n_ A named selection of study material and learning objectives that can be run again against current cards and schedules.
+_n_ Reusable study criteria identified by their normalised values. The name is a display label. A saved filter owns no cards or schedules.
 
 ### Session
 
@@ -190,7 +214,7 @@ _n_ A session started by the learner with a fixed queue selected from due and ne
 
 ### Suspend
 
-_v_ Hide a card until the person turns it back on.
+_v_ Hide one card until explicitly resumed. Its siblings, schedule and history are unaffected.
 
 ### Target language
 

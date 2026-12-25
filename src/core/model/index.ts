@@ -51,7 +51,7 @@ export interface CardRecord {
 }
 
 export interface Card extends CardRecord {
-  /** Replayed note-level choice, independent of temporary visibility. */
+  /** Legacy editor choice retained for replay only. Study selects by criteria. */
   requested?: boolean
   schedulingState: SchedulingState
 }

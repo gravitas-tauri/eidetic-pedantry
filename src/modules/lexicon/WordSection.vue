@@ -4,11 +4,11 @@ import { generateInflectedForms, sameGrammar } from '../../core/grammar'
 import type { Lexeme } from '../../core/lexicon'
 import { languageName, type Note } from '../../core/model'
 import { describe, stateLabel, useWords, type Linking } from './linking'
-import FormCardChoices from './FormCardChoices.vue'
+import InflectedFormsTable from './InflectedFormsTable.vue'
 import WordChoices from './WordChoices.vue'
 
 const props = defineProps<{ service: Linking, note: Pick<Note, 'id' | 'targetText' | 'grammar'>, hideControls: boolean }>()
-const emit = defineEmits<{ saving: [value: boolean], generated: [count: number], linkedWord: [source?: Lexeme, linked?: Lexeme] }>()
+const emit = defineEmits<{ saving: [value: boolean], linkedWord: [source?: Lexeme, linked?: Lexeme] }>()
 const { words, load, save, pending, failed, error } = useWords(props.service)
 const word = computed(() => words.value.find(item => item.note.id === props.note.id && item.note.targetText === props.note.targetText))
 const controlsReady = computed(() => !props.hideControls && sameGrammar(word.value?.note.grammar, props.note.grammar))
@@ -70,23 +70,6 @@ async function toggleForms() {
   }
 }
 
-const result = ref<HTMLElement>()
-
-async function refreshChoices(confirmation: string) {
-  await load()
-  // A failed refresh unmounts the form before it can release the editor guard.
-  savingForms(false)
-  notice.value = confirmation
-  await nextTick()
-  result.value?.focus()
-}
-
-function savingForms(value: boolean) {
-  if (value) notice.value = ''
-  pending.value = value
-  emit('saving', value)
-}
-
 async function decide(action: 'link' | 'unlink', id?: string) {
   if (!word.value || pending.value) return
   if (id && linked.value === id) return toggle(false)
@@ -136,7 +119,6 @@ async function decide(action: 'link' | 'unlink', id?: string) {
       {{ error }}
     </p>
     <p
-      ref="result"
       role="status"
       tabindex="-1"
     >
@@ -163,17 +145,14 @@ async function decide(action: 'link' | 'unlink', id?: string) {
           <p v-if="forms.status === 'linked-word-unavailable'">
             The linked word is unavailable.
           </p>
-          <p v-else-if="forms.status === 'unsupported' || (!forms.results.length && !word.choices.length)">
+          <p v-else-if="forms.status === 'unsupported' || !forms.results.length">
             No inflected forms are available for this word.
           </p>
-          <FormCardChoices
-            v-if="word.choices.length || (forms.status === 'ready' && forms.results.length)"
-            :word="word"
-            :service="service"
-            :results="forms.status === 'ready' ? forms.results : []"
-            :reload="refreshChoices"
-            @saving="savingForms"
-            @generated="emit('generated', $event)"
+          <InflectedFormsTable
+            v-else-if="word.saved"
+            :word="word.saved.lexeme"
+            :language="word.language"
+            :results="forms.results"
           />
         </div>
       </template>

@@ -1,4 +1,8 @@
 // @vitest-environment jsdom
+import { expectationOf } from '../src/core/restore'
+import { checkBackup } from '../src/modules/restore'
+import { loggedFilters } from '../src/infra/storage/sessionFilters'
+import { readJsonBackup, writeJsonBackup } from '../src/infra/importExport/json'
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { makeCaptureInput, makeDeckEvent, makeLexeme, makeNote, makeNoteEvents } from './fixtures'
@@ -952,4 +956,70 @@ it.each(['Repeat', 'Saved filters'])('focuses retry after a failed launch from %
   expect(document.activeElement).toBe(container.querySelector('.actions .button-primary'))
   click('Retry session')
   await see('Reveal answer')
+})
+
+it('saves without starting, merges equivalent edits and deletes only the filter', async () => {
+  const { container, storage, services } = setup()
+  const { click, see } = sessionControls(container)
+  await addNote(makeCaptureInput(), services)
+  await see('What to practise')
+  click('Save without starting')
+  await see('Duplicate')
+  const before = await storage.readCards()
+  click('Duplicate')
+  await see('Production')
+  click('Production')
+  await nextTick()
+  click('Save filter')
+  await vi.waitFor(() => expect(container.querySelectorAll('.saved-row')).toHaveLength(2))
+  const row = container.querySelectorAll('.saved-row')[1]!
+  ;[...row.querySelectorAll('button')].find(button => button.textContent.trim() === 'Edit')!.click()
+  await see('What to practise')
+  click('Production')
+  await nextTick()
+  click('Save filter')
+  await see('already exists')
+  expect(container.querySelectorAll('.saved-row')).toHaveLength(1)
+  const backup = readJsonBackup(writeJsonBackup(await storage.readEvents(), {}))
+  const restored = createMemoryStorage(services.scheduler)
+  const target = { ...services, storage: restored }
+  const check = await checkBackup(target, backup, new AbortController().signal)
+  if (!check?.ok) throw new Error('Invalid backup')
+  await restored.restoreBackup(backup, expectationOf(check.plan))
+  const filters = await loggedFilters(() => target).update!(data => data)
+  expect(filters.saved.map(item => item.name)).toEqual(['All decks · Recognition · Production'])
+  expect(await restored.readCards()).toEqual(before)
+  click('Delete')
+  await vi.waitFor(() => expect(container.querySelectorAll('.saved-row')).toHaveLength(0))
+  expect(await storage.readCards()).toEqual(before)
+  const events = await storage.readEvents()
+  expect(events.slice(-4).map(event => event.type)).toEqual(['filterSaved', 'filterSaved', 'filterDeleted', 'filterDeleted'])
+  expect(readJsonBackup(writeJsonBackup(events, {})).events).toEqual(events)
+})
+
+it('imports a local filter once and retains an edit across a failed write', async () => {
+  const practice = { decks: [], tags: [], objectives: ['recognition'], tenses: [], cases: [], adjectiveCases: [], strengths: [] }
+  localStorage.setItem('study.filters.v1', JSON.stringify({ saved: [{ name: 'Reading', practice }] }))
+  const { container, storage } = setup()
+  const { click, see } = sessionControls(container)
+  await see('What to practise')
+  click('Back')
+  await see('Saved filters')
+  click('Saved filters')
+  await see('Reading')
+  click('Edit')
+  await see('Edit filter')
+  click('Production')
+  await nextTick()
+  vi.spyOn(storage, 'appendStudyChanges').mockRejectedValueOnce(new Error('full'))
+  click('Save filter')
+  await see('Could not save session filters')
+  expect(container.textContent).toContain('Edit filter')
+  expect(document.activeElement?.textContent?.trim()).toBe('Retry filters')
+  expect((await storage.readEvents()).map(event => event.type)).toEqual(['filterSaved'])
+  click('Retry filters')
+  await see('Rename')
+  expect(container.textContent).toContain('All decks · Recognition · Production')
+  expect(container.querySelectorAll('.saved-row')).toHaveLength(1)
+  expect((await storage.readEvents()).map(event => event.type).sort()).toEqual(['filterDeleted', 'filterSaved', 'filterSaved'])
 })

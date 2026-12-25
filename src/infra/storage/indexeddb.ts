@@ -210,6 +210,29 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
       return appendEvents([event])
     },
     appendEvents,
+    appendStudyChanges(prepare, filtersOnly) {
+      return new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(filtersOnly ? [EVENTS, SETTINGS] : [EVENTS, savedLexemeStore, SETTINGS], 'readwrite')
+        const store = tx.objectStore(EVENTS)
+        const history = store.getAll()
+        const copies = filtersOnly ? undefined : tx.objectStore(savedLexemeStore).getAll()
+        const settings = tx.objectStore(SETTINGS).get('current')
+        let failure: unknown
+        settings.onsuccess = () => {
+          try {
+            const changes = prepare(history.result, copies?.result ?? [], settings.result ?? {})
+            if (changes.length) {
+              for (const event of prepareAppend(history.result, changes, scheduler)) store.add(event)
+            }
+          } catch (cause) {
+            failure = cause
+            tx.abort()
+          }
+        }
+        tx.oncomplete = () => resolve()
+        tx.onabort = () => reject(failure ?? tx.error ?? new Error('Study changes aborted'))
+      })
+    },
     async appendDeckChange(command, eventId, now) {
       const copy = structuredClone(command)
       await appendChange(events => prepareDeckChange(events, copy, eventId, now, scheduler))

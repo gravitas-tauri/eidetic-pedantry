@@ -1,4 +1,3 @@
-import { formEvents } from '../../core/storage/formCards'
 import { nextTimestamp, type ImportLexiconData } from '../../core/storage'
 import { reduceEvents, type Event } from '../../core/events'
 import { cleaningRules, sameGrammar, type CleanedText } from '../../core/lexicon'
@@ -85,30 +84,6 @@ export function createLexiconStore(db: IDBDatabase, events: string, settings: st
   }
 
   return {
-    writeFormChoices(change) {
-      const expected = structuredClone(change)
-      return new Promise((resolve, reject) => {
-        const transaction = db.transaction([events, saved], 'readwrite')
-        const log = transaction.objectStore(events)
-        const current = transaction.objectStore(saved).get(expected.lexemeId)
-        const read = log.getAll()
-        let written = false
-        let failure: unknown
-        read.onsuccess = () => {
-          try {
-            const additions = formEvents(read.result, scheduler, expected, current.result)
-            if (!additions) return
-            for (const event of additions) log.add(event)
-            written = true
-          } catch (error) {
-            failure = error
-            transaction.abort()
-          }
-        }
-        transaction.oncomplete = () => resolve(written)
-        transaction.onabort = () => reject(failure ?? transaction.error ?? new Error('Form choice write aborted'))
-      })
-    },
     writeLink(change) {
       const { event, expectedId, targetText, grammar, version } = structuredClone(change)
       return new Promise((resolve, reject) => {
