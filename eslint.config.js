@@ -29,6 +29,7 @@ export default [
         { type: 'shared', pattern: 'src/shared' },
         { type: 'module', pattern: 'src/modules/*', capture: ['name'] },
         { type: 'app', pattern: 'src/app' },
+        { type: 'app', pattern: 'src/demo' },
       ],
       'boundaries/files': [
         { pattern: '**/src/modules/*/index.ts', category: 'module-public' },

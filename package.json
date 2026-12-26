@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:browser": "playwright test",
+    "screen:overview": "node scripts/screen-overview.mjs",
     "filter-wikextract": "node scripts/filter-wikextract.mjs",
     "lexicon:update": "node --import ./scripts/resolve-ts.mjs scripts/lexicon-update.ts"
   },

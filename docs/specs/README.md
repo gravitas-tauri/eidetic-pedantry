@@ -12,7 +12,9 @@ Start with the person's task. Each behaviour spec describes a journey and its ex
 
 | Behaviour | Responsibility | Implementation |
 | --- | --- | --- |
+| [Demo data](demo-data/behaviour.md) | Demonstrate a resettable synthetic library without changing learner data. | [Development bootstrap](demo-data/implementation.md) |
 | [App navigation](app-navigation/behaviour.md) | Move between pages, show headings and return to the right place. | [App.vue, app/router.ts, app/pageHeader.ts](app-navigation/implementation.md) |
+| [Phone screen overview](screen-overview/behaviour.md) | Review current phone-sized screens using isolated sample data. | [Screenshot generator](screen-overview/implementation.md) |
 | [Prototype PWA](prototype-pwa/behaviour.md) | Install, launch offline and reload for an update. | [app/pwa.ts and Vite configuration](prototype-pwa/implementation.md) |
 | [Changing settings](changing-settings/behaviour.md) | Edit preferences, validate values and apply the theme. | [app/SettingsPage.vue, core/preferences](changing-settings/implementation.md) |
 
