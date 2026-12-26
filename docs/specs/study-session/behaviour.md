@@ -16,8 +16,8 @@ risk-based ordering are separate work.
     4. Study a new `Learning objective`
 
 - Opening Review decks, Saved filters or New learning objective moves keyboard focus to the destination heading.
-- There is an editable field for both session size and minimum new cards. Editing either of these saves the values
-  immediately.
+- There is an editable field for both session size and minimum new cards.
+- Both values are saved when you select “Save session defaults” or successfully start a non-empty session.
 
 ### Repeat last selection
 
