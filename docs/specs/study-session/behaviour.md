@@ -16,12 +16,15 @@ risk-based ordering are separate work.
     4. Study a new `Learning objective`
 
 - Opening Review decks, Saved filters or New learning objective moves keyboard focus to the destination heading.
-- There is an editable field for both session size and minimum new cards.
-- Both values are saved when you select “Save session defaults” or successfully start a non-empty session.
+- The session actions are the main focus, with primary and secondary actions visually distinguished.
+- A compact, separate section contains editable fields for session size and minimum new cards, with the save icon to their right where space permits.
+- Both values are saved when you select “Save session defaults” or successfully start a non-empty session. The icon action to save defaults has an accessible name and is disabled until a value changes.
+- A separate Stats section below the session controls shows counts for cards due now, learning and total, and links to detailed stats. Learning follows the [Stats maturity definition](../viewing-stats/behaviour.md#maturity).
 
 ### Repeat last selection
 
 - Tapping this directly starts a session with the same criteria as the last session.
+- Its centered label stays on one line, with the centered selection name below it and able to wrap.
 
 ### Study a `Review deck`
 

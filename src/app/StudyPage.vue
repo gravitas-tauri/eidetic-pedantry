@@ -24,22 +24,23 @@ const pageHeader = inject(pageHeaderKey, null)
 </script>
 
 <template>
-  <DueSummary
-    v-show="!pageHeader?.session && !pageHeader?.title"
-    ref="dueSummary"
-    @resumed="session?.refreshAfterResume()"
-  />
   <StartSession
     ref="session"
     :resuming="dueSummary?.saving"
     @reviewed="dueSummary?.refresh()"
     @add-note="router.push({ name: 'note-add' })"
   />
-  <RouterLink
+  <DueSummary
     v-show="!pageHeader?.session && !pageHeader?.title"
-    class="button"
-    :to="{ name: 'stats' }"
+    ref="dueSummary"
+    @resumed="session?.refreshAfterResume()"
   >
-    View stats
-  </RouterLink>
+    <RouterLink
+      v-show="!pageHeader?.session && !pageHeader?.title"
+      class="button"
+      :to="{ name: 'stats' }"
+    >
+      View stats
+    </RouterLink>
+  </DueSummary>
 </template>

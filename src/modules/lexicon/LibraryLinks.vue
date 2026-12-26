@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { watch } from 'vue'
 import { grammarWarnings, languagePack } from '../../core/grammar'
-import { useWords, type Linking } from './linking'
+import { libraryDetails, useWords, type Linking } from './linking'
 
 const props = defineProps<{ service: Linking, count: number }>()
-const emit = defineEmits<{ conflicts: [ids: Set<string>] }>()
+const emit = defineEmits<{ conflicts: [ids: Set<string>], linked: [words: Map<string, { lemma: string, details: string }>] }>()
 const { words, failed, load, suggestions, flagged, unchecked } = useWords(props.service)
 watch([words, failed], () => {
   const ids = new Set<string>()
@@ -14,6 +14,8 @@ watch([words, failed], () => {
     }
   }
   emit('conflicts', ids)
+  emit('linked', new Map(failed.value ? [] : words.value.flatMap(({ note, linked }) => linked
+    ? [[note.id, { lemma: linked.lemma, details: libraryDetails(linked) }] as const] : [])))
 })
 watch(() => props.count, load, { immediate: true })
 </script>

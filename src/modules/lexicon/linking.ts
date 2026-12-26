@@ -37,6 +37,12 @@ export function describe(word: Lexeme) {
     + (label ? ', ' + label : '') + (plural ? ' · plural ' + plural : '')
 }
 
+export function libraryDetails(word: Lexeme) {
+  const pos = { noun: 'n.', verb: 'v.', adj: 'adj.' }[word.pos]
+  const gender = word.gender === 'mf' ? 'm./f.' : word.gender && `${word.gender}.`
+  return `: ${pos}${gender ? `, ${gender}` : ''}`
+}
+
 async function readWords({ storage, store }: Linking) {
   const [{ notes, decks, links }, checks, saved] = await Promise.all([
     storage.readLibrary(), store.checks(), store.savedLexemes(),

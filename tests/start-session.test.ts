@@ -250,6 +250,17 @@ it('saves defaults without starting a session and reports storage failure', asyn
   const { storage, container } = setup()
   await vi.waitFor(() => expect(container.querySelector('#session-size')).not.toBeNull())
   const save = [...container.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Save session defaults')!
+  expect(save.disabled).toBe(true)
+  expect(save.getAttribute('aria-label')).toBe('Save session defaults')
+  const size = container.querySelector<HTMLInputElement>('#session-size')!
+  size.value = '11'; size.dispatchEvent(new Event('input'))
+  await nextTick()
+  expect(save.disabled).toBe(false)
+  size.value = '10'; size.dispatchEvent(new Event('input'))
+  await nextTick()
+  expect(save.disabled).toBe(true)
+  size.value = '11'; size.dispatchEvent(new Event('input'))
+  await nextTick()
   const failure = new Error('disk full')
   const report = vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.spyOn(storage, 'updateSetting').mockRejectedValueOnce(failure)
@@ -257,9 +268,12 @@ it('saves defaults without starting a session and reports storage failure', asyn
   await vi.waitFor(() => expect(container.textContent).toContain('Could not save session defaults'))
   expect(report).toHaveBeenCalledWith('[Save session settings]', failure)
   expect(await storage.readSettings()).toEqual({})
+  save.focus()
   save.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Session defaults saved.'))
-  expect((await storage.readSettings()).studySession).toEqual({ size: 10, minimumNew: 5 })
+  expect((await storage.readSettings()).studySession).toEqual({ size: 11, minimumNew: 5 })
+  expect(save.disabled).toBe(true)
+  expect(document.activeElement).toBe(size)
 })
 
 it('explains when all reviewed cards are due in the future', async () => {
@@ -845,6 +859,9 @@ it('keeps Start session available when saving defaults fails with filters enable
   const { click, see } = sessionControls(container)
   vi.spyOn(console, 'error').mockImplementation(() => {})
   await see('What to practise')
+  const size = container.querySelector<HTMLInputElement>('#session-size')!
+  size.value = '11'; size.dispatchEvent(new Event('input'))
+  await nextTick()
   vi.spyOn(storage, 'updateSetting').mockRejectedValueOnce(new Error('disk full'))
   click('Save session defaults')
   await see('Could not save session defaults')

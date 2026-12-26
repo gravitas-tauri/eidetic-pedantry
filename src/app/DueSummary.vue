@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { inject, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { changeCardVisibility, loadStudySnapshot } from '../modules/study'
+import { calculateStats } from '../core/stats'
 import { servicesKey } from './providers'
 import { reportError } from '../shared/reportError'
 
@@ -13,6 +14,8 @@ const counts = ref<HTMLElement>()
 const services = inject(servicesKey)
 const dueCount = ref(0)
 const newCount = ref(0)
+const learningCount = ref(0)
+const totalCount = ref(0)
 const loading = ref(true)
 const error = ref(false)
 let request = 0
@@ -37,6 +40,8 @@ async function refresh() {
       })
       dueCount.value = snapshot.dueNow
       newCount.value = snapshot.newCards
+      learningCount.value = calculateStats(snapshot.cards, snapshot.reviews, services.value.scheduler, snapshot.now, []).maturity.learning
+      totalCount.value = snapshot.cards.length
     }
   } catch (cause) {
     reportError('Load due cards', cause)
@@ -92,14 +97,14 @@ defineExpose({ refresh: refreshAfterCard, saving })
 <template>
   <section
     ref="counts"
+    class="card-counts"
     tabindex="-1"
     aria-labelledby="due-heading"
   >
     <h2
       id="due-heading"
-      class="visually-hidden"
     >
-      Card counts
+      Stats
     </h2>
     <p
       v-if="loading"
@@ -124,7 +129,7 @@ defineExpose({ refresh: refreshAfterCard, saving })
       v-else
       class="muted"
     >
-      <span>{{ dueCount }} {{ dueCount === 1 ? 'card' : 'cards' }} due now</span> · <span>{{ newCount }} new {{ newCount === 1 ? 'card' : 'cards' }}</span>
+      <span>{{ dueCount }} {{ dueCount === 1 ? 'card' : 'cards' }} due now</span> · <span>{{ newCount }} new {{ newCount === 1 ? 'card' : 'cards' }}</span> · <span>{{ learningCount }} learning</span> · <span>{{ totalCount }} total</span>
     </p>
     <details v-if="suspended.length && !error">
       <summary ref="listHeading">
@@ -151,5 +156,12 @@ defineExpose({ refresh: refreshAfterCard, saving })
     >
       {{ feedback }}
     </p>
+    <slot />
   </section>
 </template>
+
+<style scoped>
+.card-counts { padding:var(--space-3); border:1px solid var(--color-line); border-radius:var(--radius-lg); background:var(--color-surface); }
+.card-counts h2 { margin:0 0 var(--space-2); font-size:var(--text-sm); }
+.card-counts > p:first-of-type { margin:0; }
+</style>

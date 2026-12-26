@@ -35,7 +35,7 @@ flowchart TD
 
 1. **App** shows the [header](#frame) with the app icon and "Study", the session setup below it, and the tabs **Study**, **Library** and **Data** at the bottom with **Study** marked as current.
 2. **Person** selects the **Library** tab.
-3. **App** shows "Library" in the header and **+ Add** at its right. The body starts with "42 notes", followed by the list. Each row shows the note's target text, its meaning and its number of cards, such as "der Lehrer · teacher · 1 card". Focus moves to the page title.
+3. **App** shows "Library" in the header and **+ Add** at its right. Compact filters show search with an icon and deck, tags and target language as label-and-selection rows. An accessible clear icon is disabled when no filters are active; the matching and total note counts are shown. Manage decks and check links appear together as actions. The compact list has no individual boxes; each row distinguishes the note's target and meaning from its card count and, where available, a linked lexeme identified by an icon, abbreviated word type and gender. Plural forms are not shown. Edit and delete are accessible icon actions. Focus moves to the page title.
 4. **Person** selects **Edit** on "der Lehrer".
 5. **App** shows "Edit note" in the header, with a back button labelled "Back to Library" where the icon was. **Library** stays marked as the current tab.
 6. **Person** corrects the back, selects **Save**, then selects the back button.

@@ -9,6 +9,7 @@ import { router } from '../src/app/router'
 import { createServices, servicesKey } from '../src/app/providers'
 import { rankCandidates } from '../src/core/lexicon'
 import { readJsonBackup, writeJsonBackup } from '../src/infra/importExport/json'
+import { libraryDetails } from '../src/modules/lexicon/linking'
 import { makeDeckEvent, makeLexeme, makeNoteEvents } from './fixtures'
 
 const version = '2026-10-01'
@@ -95,6 +96,31 @@ it('links checked words offline, undoes either decision and skips without writin
   const note = before.notes.find(item => item.id === 'm')!
   await storage.appendNoteDeletion(note, 'delete', history[history.length - 1]!.timestamp)
   expect((await storage.readLibrary()).links.has('m')).toBe(false)
+})
+
+it('shows only available linked words in Library rows offline without writing', async () => {
+  const { storage, root, see, click, fetch } = await setup()
+  click('Link')
+  await see('2 of 2')
+  const history = await storage.readEvents()
+  await router.push('/library')
+  await vi.waitFor(() => expect(root.querySelector('.note-lexeme')?.textContent).toContain('oasis: n., f.'))
+  const rows = [...root.querySelectorAll('.note-row')]
+  expect(rows).toHaveLength(3)
+  expect(rows[0]!.querySelector('.note-lexeme')?.textContent).toContain('1 card')
+  expect(rows[0]!.querySelector('[aria-label="Linked word"] svg')).not.toBeNull()
+  expect(rows[1]!.querySelector('[aria-label="Linked word"]')).toBeNull()
+  expect(root.textContent).toContain('3 notes of 3')
+  expect(await storage.readEvents()).toEqual(history)
+  expect(fetch).not.toHaveBeenCalled()
+})
+
+it('abbreviates Library word details without plural forms', () => {
+  expect(libraryDetails(makeLexeme({ pos: 'noun', gender: 'n', forms: { pl: ['examples'] } }))).toBe(': n., n.')
+  expect(libraryDetails(makeLexeme({ pos: 'noun', gender: 'm' }))).toBe(': n., m.')
+  expect(libraryDetails(makeLexeme({ pos: 'noun', gender: 'mf' }))).toBe(': n., m./f.')
+  expect(libraryDetails(makeLexeme({ pos: 'adj', gender: undefined }))).toBe(': adj.')
+  expect(libraryDetails(makeLexeme({ pos: 'verb', gender: undefined }))).toBe(': v.')
 })
 
 it('offers a skipped note again on the next visit but keeps suggestions off for a declined note', async () => {

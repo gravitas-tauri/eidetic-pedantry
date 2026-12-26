@@ -7,12 +7,26 @@ Use the stable screen references in the generated overview when a concern is ass
 | Reference | Concern | Status |
 | --- | --- | --- |
 | Not yet identified | Buttons wrap on iPhone. | Reported; identify affected screens and controls. |
-| Not yet identified | Sections lack visual distinction. | Reported; identify affected screens and sections. |
+| S01 | Start actions, session settings and statistics need clearer visual separation. | Done. |
+| S03 | The Library uses too much space for filters and note entries, and its actions are scattered. | Changes in review; awaiting approval. |
+| Other list pages | Lists have too much whitespace and show too little content. | Reported; review individual screens. |
+| Not yet identified | Sections lack visual distinction elsewhere. | Reported; identify affected screens and sections. |
 
 ## Suggestions
 
-No specific navigation or layout suggestions have been agreed yet.
+| Reference | Suggestion | Status |
+| --- | --- | --- |
+| S01 | Make session actions primary; use distinct primary and secondary button styles. | Done. |
+| S01 | Compact and box session size and minimum new cards; use a less prominent save icon enabled only after a change. | Done. |
+| S01 | Box Stats separately and show due, learning and total counts there. | Done. |
+| S01 | Move Stats to the bottom, keep the save icon to the right of the settings, and show the last selection name below an unwrapped Repeat label. | Done. |
+| S01 | Center the Repeat button's label and selection name. | Done. |
+| S03 | Show linked lexemes; use compact unboxed rows with edit and delete icons. | Changes in review; awaiting approval. |
+| S03 | Group deck and link actions, and compact the filters and note count. | Changes in review; awaiting approval. |
+| S03 | Identify linked lexemes with an icon and show their grammatical details alongside the card count, separate from the note's target and meaning. | Changes in review; awaiting approval. |
+| S03 | Further compact filters into inline rows; use search and clear icons, disabling clear when no filters are active. | Changes in review; awaiting approval. |
+| S03 | Use abbreviated word type and gender for linked lexemes; omit plural forms. | Changes in review; awaiting approval. |
 
 ## Improvements
 
-No application layout or navigation changes have been made in this review yet.
+S01 changes are approved and complete. S03 changes are awaiting review.

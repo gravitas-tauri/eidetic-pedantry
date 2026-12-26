@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Decorative stroke icons on a 24 px grid. `book` is public/icons/book.svg (Bootstrap Icons, MIT). */
-export type IconName = 'book' | 'study' | 'library' | 'data' | 'back' | 'plus' | 'arrow' | 'upload' | 'download' | 'restore' | 'trash'
+export type IconName = 'book' | 'study' | 'library' | 'data' | 'back' | 'plus' | 'arrow' | 'upload' | 'download' | 'restore' | 'trash' | 'edit' | 'link' | 'search' | 'clear'
 
 defineProps<{ name: IconName }>()
 </script>
@@ -72,6 +72,22 @@ defineProps<{ name: IconName }>()
     <path
       v-else-if="name === 'restore'"
       d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"
+    />
+    <path
+      v-else-if="name === 'edit'"
+      d="M4 20l4-.8L19 8.2 15.8 5 4.8 16zM14.5 6.3l3.2 3.2"
+    />
+    <path
+      v-else-if="name === 'link'"
+      d="M10 13.5l4-4M8.5 16H7a4 4 0 0 1 0-8h3M15.5 8H17a4 4 0 0 1 0 8h-3"
+    />
+    <path
+      v-else-if="name === 'search'"
+      d="M20 20l-4.5-4.5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0z"
+    />
+    <path
+      v-else-if="name === 'clear'"
+      d="M6 6l12 12M18 6L6 18"
     />
     <path
       v-else
