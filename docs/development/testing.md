@@ -40,4 +40,6 @@ Use fixed times and IDs for reproducible event sequences. Keep tests independent
 
 See [setup and commands](../../README.md#development) and [package scripts](../../package.json). For example, run `npm test -- tests/indexeddb.test.ts` for IndexedDB changes. Broader checks include `npm test`, `npm run lint` and `npm run build` (type checking and production build).
 
+For browser layout regressions, install Chromium with `npx playwright install chromium` and run `npm run test:browser`.
+
 Before committing UI changes, run `npm run build` followed by `npm run preview`. Open the printed URL at `/eidetic-pedantry/` and exercise the changed behaviour in the built PWA. Share the URL and leave the preview running for manual testing.

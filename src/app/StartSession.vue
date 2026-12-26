@@ -942,26 +942,30 @@ async function end() {
           </p>
           <div class="face">
             <p
+              v-if="revealed"
+              ref="answer"
+              tabindex="-1"
+              class="answer"
+              :lang="sides.answer.code"
+            >
+              {{ sides.answer.text }}
+            </p>
+            <p
               v-if="!revealed || objective(current) !== 'gender'"
               class="prompt"
               :lang="sides.prompt.code"
             >
-              {{ sides.prompt.text }}
+              {{ current.form ? sides.prompt.text.split(' · ')[0] : sides.prompt.text }}
             </p>
-            <template v-if="revealed">
-              <p
-                ref="answer"
-                tabindex="-1"
-                class="answer"
-                :lang="sides.answer.code"
-              >
-                {{ sides.answer.text }}
-              </p>
-              <small
-                v-if="sides.detail"
-                class="detail"
-              >{{ sides.detail }}</small>
-            </template>
+            <small
+              v-if="current.form && (!revealed || objective(current) !== 'gender') && sides.prompt.text.includes(' · ')"
+              class="cue"
+              :lang="sides.prompt.code"
+            >{{ sides.prompt.text.split(' · ').slice(1).join(' · ') }}</small>
+            <small
+              v-if="revealed && sides.detail"
+              class="detail"
+            >{{ sides.detail }}</small>
           </div>
           <p
             v-if="revealed && note.context"
@@ -1107,13 +1111,12 @@ async function end() {
 .face { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: var(--space-2); text-align: center; }
 .face > * { margin: 0; }
 .prompt { font-size: var(--text-card); line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; }
-.revealed:not([data-card-type="recognition"]) .prompt, .revealed[data-card-type="recognition"] .answer, .detail {
+.cue, .detail {
   font-size: var(--text-lg); color: var(--color-ink-muted); font-weight:400;
 }
-.revealed:not([data-card-type="recognition"]) .prompt { order:1; }
 .prompt,.answer { font-weight:600; }
 .answer { outline-offset:6px; border-radius:4px; font-size: var(--text-card); line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; }
-.context { padding-top: var(--space-3); border-top: 1px solid var(--color-line); font-size: var(--text-sm); }
+.context { padding-top: var(--space-3); border-top: 1px solid var(--color-line); font-size: var(--text-sm); color: var(--color-ink-muted); }
 .grading { display: flex; flex-direction: column; gap: var(--space-2); }
 .grading > * { margin: 0; }
 .grading > p:first-child { font-weight: 600; }

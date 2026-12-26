@@ -94,6 +94,30 @@ it('focuses Reveal answer when a nonempty session starts', async () => {
   })
 })
 
+it.each(['recognition', 'production'] as const)('shows the correct %s question and focuses its answer', async type => {
+  const { storage, container } = setup()
+  await storage.appendEvents([
+    makeDeckEvent({ targetLanguageCode: 'de', baseLanguageCode: 'fr' }),
+    ...makeNoteEvents({ note: { targetText: 'der Lehrer', meaning: 'le professeur' }, card: { type } }),
+  ])
+  const { click, see } = sessionControls(container)
+  await see('What to practise')
+  click('Start session')
+  await see('Reveal answer')
+  const card = container.querySelector('.flashcard')!
+  expect(card.querySelector('.face-label')?.textContent?.trim()).toBe(type === 'recognition' ? 'German → French' : 'French → German')
+  expect(card.querySelector('.prompt')?.textContent?.trim()).toBe(type === 'recognition' ? 'der Lehrer' : 'le professeur')
+  expect(card.querySelector('.answer')).toBeNull()
+  const before = await storage.readEvents()
+  click('Reveal answer')
+  await vi.waitFor(() => expect(document.activeElement).toBe(card.querySelector('.answer')))
+  const items = [...card.querySelectorAll<HTMLParagraphElement>('.face > p')]
+  expect(items.map(item => [item.textContent?.trim(), item.lang])).toEqual(type === 'recognition'
+    ? [['le professeur', 'fr'], ['der Lehrer', 'de']]
+    : [['der Lehrer', 'de'], ['le professeur', 'fr']])
+  expect(await storage.readEvents()).toEqual(before)
+})
+
 it('restores focus after explaining why settings exclude all cards without saving defaults', async () => {
   const { services, storage, container } = setup()
   await addNote(makeCaptureInput(), services)
@@ -651,7 +675,8 @@ it('reveals every generated alternative and grades only the requested grammar ca
   await nextTick()
   const button = await revealFirstCard(view)
   expect(view.container.querySelector('.face-label')?.textContent?.trim()).toBe('French · Plural')
-  expect(view.container.querySelector('.prompt')?.textContent?.trim()).toBe('travail · pluriel')
+  expect(view.container.querySelector('.prompt')?.textContent?.trim()).toBe('travail')
+  expect(view.container.querySelector('.cue')?.textContent?.trim()).toBe('pluriel')
   expect(view.container.querySelector('.answer')?.textContent?.trim()).toBe('travaux, travails')
   expect(document.activeElement).toBe(view.container.querySelector('.answer'))
   button('Good').click()
@@ -768,7 +793,11 @@ it('includes all persons of a tense offline and retries the same criteria', asyn
   await see('Could not start your session')
   click('Retry session')
   await see('Session started with 2 cards')
-  expect(container.querySelector('.prompt')?.textContent).toMatch(/aimer · (je|il)/)
+  expect(container.querySelector('.prompt')?.textContent?.trim()).toBe('aimer')
+  expect(container.querySelector('.cue')?.textContent?.trim()).toMatch(/^(je|il)$/)
+  click('Reveal answer')
+  await vi.waitFor(() => expect(document.activeElement).toBe(container.querySelector('.answer')))
+  expect([...container.querySelectorAll('.face > *')].map(item => item.className)).toEqual(['answer', 'prompt', 'cue'])
   expect(fetch).not.toHaveBeenCalled()
 })
 
