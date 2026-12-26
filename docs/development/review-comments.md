@@ -2,6 +2,22 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-25 · Production order documented backwards · Greptile P2
+
+**Verdict — Valid.** The production prompt is the meaning, and the flex order puts it below the target answer despite the DOM-order test and the specification saying otherwise.
+
+**Resolution.** Specify the answer above the prompt for both directions and align DOM and visual order. The learner's clarified hierarchy makes both main texts prominent and places grammatical cues and context beneath them.
+
+**Pre-PR check.** Verify rendered order and prominence for recognition, production and grammatical cards on desktop and mobile, including answer focus and no review on reveal.
+
+## 2026-12-25 · Repeated taps bypass layout · Greptile P2
+
+**Verdict — Valid test gap.** `tests/start-session.test.ts` clicks the card article again after reveal and checks for no review events. That targets the article directly rather than the same screen coordinates, so it cannot detect a grade button moving under the second tap. This does not establish that the current layout is broken.
+
+**Resolution.** Add a browser test that clicks the same coordinates twice, including on a long gender prompt, and verifies that no review was saved. A subsequent Greptile P1 finding identified that the initial browser test clicked the non-interactive card and never revealed the answer; use the reveal button's coordinates instead.
+
+**Pre-PR check.** Run the browser test against the rendered Study layout and verify both repeated-tap cases leave review history unchanged.
+
 ## 2026-12-25 · Number disagreements bypass confirmation · Greptile P1
 
 **Verdict — Valid.** At `374ff3a`, lookup matched `haus` to `Haus`, but the warning compared the strings literally. A plural hint allowed automatic linking despite the recorded plural `Häuser`.

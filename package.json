@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:browser": "playwright test",
     "filter-wikextract": "node scripts/filter-wikextract.mjs",
     "lexicon:update": "node --import ./scripts/resolve-ts.mjs scripts/lexicon-update.ts"
   },
@@ -19,6 +20,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^24.19.5",
     "@vitejs/plugin-vue": "^6.0.0",
     "@vue/tsconfig": "^0.8.0",
