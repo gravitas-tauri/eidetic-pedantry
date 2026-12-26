@@ -46,6 +46,7 @@ Start with the person's task. Each behaviour spec describes a journey and its ex
 | [File formats](file-formats/behaviour.md) | Distinguish a JSON backup from a CSV or TSV note file and validate its structure. | [infra/importExport/json.ts and csv.ts](file-formats/implementation.md) |
 | [Back up data](backup-data/behaviour.md) | Prepare and save a JSON copy. | [modules/backup, infra/platform/fileSink.ts](backup-data/implementation.md) |
 | [Restore a backup](restore-backup/behaviour.md) | Check replay, preview the merge and commit it atomically. | [modules/restore, core/restore](restore-backup/implementation.md) |
+| [Sync between devices](syncing-data/behaviour.md) | Combine histories through Google Drive (planned). | [Feasibility and boundaries](syncing-data/implementation.md) |
 | [Purge local data](purge-local-data/behaviour.md) | Confirm permanent removal of this device's database. | [App.vue, infra/storage/indexeddb.ts](purge-local-data/implementation.md) |
 | [Repair local data](repair-local-data/behaviour.md) | Planned alternative to purge that would preserve recoverable data. | [Proposed recovery design](repair-local-data/implementation.md) · No dedicated module |
 
@@ -63,5 +64,5 @@ Start with the person's task. Each behaviour spec describes a journey and its ex
 The [rough draft](../archive/Language%20Flashcard%20App%20Rough%20Spec.md) records product ideas. The [development guides](../development/README.md) cover engineering practice. Use the specs above for behaviour and the [issue tracker](https://github.com/gravitas-tauri/eidetic-pedantry/issues) for outstanding work.
 
 - **Phase 0.** The library, study and data specs cover the core loop. The CSV writer exists, but the backup journey only covers JSON and the app has no call to `writeNotes`. A user-facing notes export journey is missing.
-- **Later work.** Examples include typed answers, generating drill cards, audio, weak spots, Drive sync and onboarding.
+- **Later work.** Examples include typed answers, generating drill cards, audio, weak spots and onboarding.
 - **Unconfirmed ideas.** No clear commitment found for the ten-second capture target, personalised FSRS tuning, configurable interleaving, swipe controls, quiet notifications, optional streaks, Anki export, link sharing, browser extension, reading mode, pronunciation practice or native wrapper. Keep these as proposals pending a product decision.
