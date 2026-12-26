@@ -3,12 +3,20 @@ import { reduceEvents } from '../src/core/events'
 import { selectPractice } from '../src/core/selection/practice'
 import { validFilter } from '../src/core/selection/saved'
 import { demoData } from '../src/demo/data'
+import { readJsonBackup, writeJsonBackup } from '../src/infra/importExport/json'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 
 const now = new Date('2026-12-26T12:00:00.000Z')
 const scheduler = createFsrsScheduler()
 
 describe('demo data', () => {
+  it('round-trips through the backup format', () => {
+    const { events, lexemes } = demoData(now)
+    const backup = readJsonBackup(writeJsonBackup(events, {}, undefined, lexemes))
+    expect(backup.events).toEqual(events)
+    expect(backup.version === 2 && backup.savedLexemes).toEqual(lexemes)
+  })
+
   it('replays four distinct decks of twenty unique words with both directions', () => {
     const data = demoData(now)
     const state = reduceEvents(data.events, scheduler, { rejectReusedCardIds: true })

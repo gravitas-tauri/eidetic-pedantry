@@ -99,7 +99,7 @@ export function demoData(now: Date): { events: Event[], filters: Selection[], la
     words.forEach((word, index) => {
       const noteId = `${deck.id}-${index + 1}`
       const lexeme = wordLexeme(deck.targetLanguageCode, word)
-      lexemes.set(lexeme.id, { lexeme, version: '0000-00-00', inLexicon: false })
+      lexemes.set(lexeme.id, { lexeme, version: '2026-01-01', inLexicon: false })
       events.push({ ...envelope(), type: 'noteAdded', note: { id: noteId, schemaVersion: 2, deckId: deck.id,
         targetText: word[0], meaning: word[1], grammar: { pos: word[2], ...(lexeme.gender && { gender: lexeme.gender }) }, tags: [tag] } })
       events.push({ ...envelope(), type: 'noteLinked', noteId, lexemeId: lexeme.id, side: 'target', via: 'import' })
