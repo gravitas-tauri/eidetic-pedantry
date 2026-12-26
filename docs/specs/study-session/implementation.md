@@ -12,6 +12,8 @@ Use the same selection for preview and the fresh start snapshot. Derive the note
 
 Language packs interpret feature keys and supply safe article formatting. Derive the displayed [prompt](../../glossary.md#prompt) and [answer](../../glossary.md#answer) without rewriting stored questions. Render the revealed answer before the prompt in DOM and visual order, retaining answer focus. Separate grammatical cues from the word at the first stored cue separator for display; preserve all cue text and original wording when no separator is present. Use the same grammar conflict check as the Library and note editor before adding an article to note text. Use the [regenerated selection](../choosing-inflected-forms/implementation.md) with original wording as fallback. Use a matching saved noun for note expressions and keep the original text when uncertain.
 
+In `StartSession.vue`, place a native reveal button over the prompt card and retain the measured card height after reveal, including for gender questions. Keep grading outside the card, below its retained space, so a repeated tap cannot grade. Move focus without scrolling on reveal. Test reveal, focus, repeated taps and unchanged review history.
+
 ## Boundaries and design
 
 | Layer | Responsibility |

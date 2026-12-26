@@ -2,6 +2,16 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-26 · Spec promises unsaved changes persist · Greptile P2
+
+**Verdict — Valid.** Editing a session limit does not save it immediately. `StartSession.vue` saves both settings through
+“Save session defaults” or when starting a session with cards.
+
+**Resolution.** Describe those save actions in the study-session behaviour specification instead of promising immediate
+saving.
+
+**Pre-PR check.** Compare the specification with both save paths in `StartSession.vue`, including the non-empty condition.
+
 ## 2026-12-25 · Production order documented backwards · Greptile P2
 
 **Verdict — Valid.** The production prompt is the meaning, and the flex order puts it below the target answer despite the DOM-order test and the specification saying otherwise.

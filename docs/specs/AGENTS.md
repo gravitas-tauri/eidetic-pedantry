@@ -88,13 +88,15 @@ Use `flowchart TD`, with node IDs that are step or path IDs without dots (`J1s3`
 
 ### Reference, decisions and scenarios
 
-- **Reference:** one place per fact, linked from steps; prefer tables.
+- **Reference:** one place per fact, linked from steps; use tables for repeated combinations.
 - **Decisions:** the decision, why, and what was rejected or deferred and why. Only what is true now.
 - **Scenarios:** one row for each journey, each exception path, and important combinations such as "J1 with E4". Specific enough to write a test, including what must not change.
 
 ## Style
 
 - Plain, specific, short, present tense: "App shows…". Use numbers, names and exact text, not "some" or "appropriate".
+- Make requirements easy to scan and edit: use a separate list item and Markdown source line for each distinct requirement, rather than a dense paragraph or table cell. Use indented sub-items only for details that clarify the parent requirement.
+- Keep related conditions and outcomes together. Retain numbered journey and exception steps, examples, diagrams and tables where their structure makes relationships clearer.
 - No module, function, file or library names in `behaviour.md`. Formats and fields the person sees are fine.
 - Use relative links in the repository, and full `https://github.com/gravitas-tauri/eidetic-pedantry/blob/main/...` URLs in text pasted into issues.
 
