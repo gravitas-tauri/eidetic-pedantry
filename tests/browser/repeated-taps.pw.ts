@@ -15,13 +15,15 @@ for (const gender of [false, true]) {
     await expect(reveal).toBeVisible()
     if (gender) await expect(page.locator('.prompt')).toContainText('Donaudampfschifffahrtsgesellschaft')
     const before = await page.evaluate(() => (window as unknown as { readStudyEvents: () => Promise<unknown> }).readStudyEvents())
-    await reveal.scrollIntoViewIfNeeded()
+    await page.locator('.flashcard').evaluate(element => element.scrollIntoView({ block: 'end' }))
     const box = await reveal.boundingBox()
     if (!box) throw new Error('Reveal button has no layout')
-    const x = box.x + box.width / 2
-    const y = box.y + box.height / 2
+    const x = box.x + box.width * 0.6
+    const y = box.y + box.height - 15
+    expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.classList.contains('reveal-card'), { x, y })).toBe(true)
     await page.mouse.click(x, y)
     await expect(page.locator('.answer')).toBeVisible()
+    expect(await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('.flashcard'), { x, y })).toBe(true)
     await page.mouse.click(x, y)
     await expect(page.locator('[data-grade="good"]')).toBeVisible()
     expect(await page.evaluate(() => (window as unknown as { readStudyEvents: () => Promise<unknown> }).readStudyEvents())).toEqual(before)
