@@ -14,7 +14,7 @@ Check the evidence for each finding. Record the source, severity if supplied, ev
 
 **Verdict — Valid test gap.** `tests/start-session.test.ts` clicks the card article again after reveal and checks for no review events. That targets the article directly rather than the same screen coordinates, so it cannot detect a grade button moving under the second tap. This does not establish that the current layout is broken.
 
-**Outstanding action.** Add a browser test that clicks the same coordinates twice, including on a long gender prompt, and verifies that no review was saved.
+**Resolution.** Add a browser test that clicks the same coordinates twice, including on a long gender prompt, and verifies that no review was saved. A subsequent Greptile P1 finding identified that the initial browser test clicked the non-interactive card and never revealed the answer; use the reveal button's coordinates instead.
 
 **Pre-PR check.** Run the browser test against the rendered Study layout and verify both repeated-tap cases leave review history unchanged.
 

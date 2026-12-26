@@ -16,11 +16,10 @@ for (const gender of [false, true]) {
     if (gender) await expect(page.locator('.prompt')).toContainText('Donaudampfschifffahrtsgesellschaft')
     const before = await page.evaluate(() => (window as unknown as { readStudyEvents: () => Promise<unknown> }).readStudyEvents())
     await reveal.scrollIntoViewIfNeeded()
-    const card = page.locator('.flashcard')
-    const box = await card.boundingBox()
-    if (!box) throw new Error('Card has no layout')
-    const x = box.x + box.width * 0.6
-    const y = Math.min(box.y + box.height - 15, 800)
+    const box = await reveal.boundingBox()
+    if (!box) throw new Error('Reveal button has no layout')
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
     await page.mouse.click(x, y)
     await expect(page.locator('.answer')).toBeVisible()
     await page.mouse.click(x, y)
