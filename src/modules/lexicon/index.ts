@@ -1,3 +1,4 @@
+export { default as DraftWord } from './DraftWord.vue'
 export { refreshLexicon } from './refresh'
 export { backgroundChecks } from './background'
 export type { Linking } from './linking'

@@ -138,7 +138,7 @@ it.each(['recognition', 'production'] as const)('shows the correct %s question a
   expect(await storage.readEvents()).toEqual(before)
 })
 
-it('restores focus after explaining why settings exclude all cards without saving defaults', async () => {
+it('starts with loaded languages despite saved global filters', async () => {
   const { services, storage, container } = setup()
   await addNote(makeCaptureInput(), services)
   const preferences = { activeLanguages: ['de'], enabledCardTypes: ['recognition'], theme: 'light', strictness: 'strict' }
@@ -147,17 +147,8 @@ it('restores focus after explaining why settings exclude all cards without savin
   await vi.waitFor(() => expect(start.disabled).toBe(false))
   start.focus()
   start.click()
-  // Simulate Chrome dropping focus when Vue disables the button.
-  start.blur()
-  await nextTick()
-  expect(start.disabled).toBe(true)
-  expect(document.activeElement).not.toBe(start)
-  await vi.waitFor(() => expect(container.textContent).toContain('No cards match your settings'))
-  expect(start.disabled).toBe(false)
-  expect(start.textContent?.trim()).toBe('Start a new session')
-  expect(document.activeElement).toBe(start)
-  expect(container.textContent).not.toContain('Add a note')
-  expect(await storage.readSettings()).toEqual({ preferences })
+  await vi.waitFor(() => expect(container.textContent).toContain('Reveal answer'))
+  expect(await storage.readSettings()).toMatchObject({ preferences })
 })
 
 it('prepares a session from saved cards, showing pending and empty states', async () => {
@@ -659,7 +650,7 @@ it('keeps the answer on a failed burial and counts only grades after retry', asy
   expect((await view.storage.readEvents()).filter(event => event.type === 'cardReviewed')).toHaveLength(0)
 })
 
-it('keeps the answer and queued sibling usable after moving to a deck created during Study', async () => {
+it('keeps the answer and queued sibling usable with the original deck fixed during Study', async () => {
   const view = setup()
   const [note, card] = makeNoteEvents()
   await view.storage.appendEvents([
@@ -670,15 +661,13 @@ it('keeps the answer and queued sibling usable after moving to a deck created du
   await view.storage.appendEvents([makeDeckEvent({ id: 'travel', name: 'Travel' }, 'travel', view.services.clock.now())])
   button('Edit note').click()
   await vi.waitFor(() => expect(button('Save')).toBeDefined())
-  const destination = view.container.querySelector('select')!
-  destination.value = 'travel'
-  destination.dispatchEvent(new Event('change'))
+  expect(view.container.textContent).not.toContain('Travel')
   const target = view.container.querySelector('textarea')!
   target.value = 'salut'
   target.dispatchEvent(new Event('input'))
   button('Save').click()
   await vi.waitFor(() => expect(view.container.querySelector('.flashcard')?.textContent).toContain('salut'))
-  expect((await view.storage.readLibrary()).notes[0]?.deckId).toBe('travel')
+  expect((await view.storage.readLibrary()).notes[0]?.deckId).toBe('default')
   expect(document.activeElement).toBe(view.container.querySelector('.answer'))
   button('Good').click()
   await vi.waitFor(() => expect(document.activeElement).toBe(button('Reveal answer')))
@@ -702,10 +691,15 @@ it('reveals every generated alternative and grades only the requested grammar ca
         form: { lexemeId, features: 'pl', prompt: 'travail · pluriel', answers: ['travaux', 'travails'] } } },
   ])
   await view.storage.writeSettings({ preferences: {
-    activeLanguages: ['fr'], enabledCardTypes: ['plural'], theme: 'light', strictness: 'strict',
+    activeLanguages: ['de'], enabledCardTypes: ['recognition'], theme: 'light', strictness: 'strict',
   } })
   await vi.waitFor(() => expect(view.container.textContent).toContain('Plural'))
-  sessionControls(view.container).click('Plural')
+  const { click } = sessionControls(view.container)
+  click('Plural')
+  await nextTick()
+  click('Recognition')
+  await nextTick()
+  click('Production')
   await nextTick()
   const button = await revealFirstCard(view)
   expect(view.container.querySelector('.face-label')?.textContent?.trim()).toBe('French · Plural')

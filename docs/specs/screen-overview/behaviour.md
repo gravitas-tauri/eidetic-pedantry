@@ -1,16 +1,16 @@
-# Phone screen overview
+# iPhone and iPad screen overviews
 
 Status: current. [Implementation](implementation.md).
 
 ## Purpose
 
-People reviewing the interface need a common, reproducible reference for discussing phone layouts and navigation without using real learner data.
+People reviewing the interface need a common, reproducible reference for discussing iPhone and iPad layouts and navigation without using real learner data.
 
 ## R1 — Generate an overview
 
-The reviewer runs the overview command against the current source and opens the generated single HTML page. It shows the app's routed screens at a 390 × 844 phone viewport, each with a stable reference and descriptive name. The reference identifies the same screen across regenerations.
+The reviewer runs the overview command against the current source and gets two HTML pages generated in parallel for portrait iPhone (390 × 844) and iPad (820 × 1180). Each shows the same routed screens and selected states, each with a stable reference and descriptive name. The reference identifies the same screen across devices and regenerations. Each screen links to its counterpart.
 
-Screenshots extend to include content below the first viewport. A marker indicates the bottom of the initial phone viewport. The overview identifies the viewport size and explains that images must be regenerated to reflect code changes.
+Screenshots extend to include content below the first viewport. A marker indicates the bottom of the initial viewport. The overview identifies the viewport size and explains that images must be regenerated to reflect code changes.
 
 ## R2 — Use isolated sample data
 
@@ -28,7 +28,7 @@ Screenshots rather than interactive application frames avoid exposing a real lib
 
 | Rules | Given | Expected |
 | --- | --- | --- |
-| R1 | A reviewer generates the overview | One page shows each of the 13 routed screens with stable references, phone-width screenshots and initial viewport markers. |
-| R1 | A screen extends beyond 844 pixels | Its screenshot includes the lower content and marks the initial viewport boundary. |
+| R1 | A reviewer generates the overview | Both pages show S01–S13, the study prompt and revealed answer (S14–S15) and the lexeme review dialog (S16). Each link opens the matching reference on the other page. |
+| R1 | A screen extends beyond 844 pixels on iPhone or 1180 pixels on iPad | Its screenshot includes the lower content and marks the initial viewport boundary. |
 | R2 | A learner has existing browser data | Generation uses synthetic data in a separate temporary session and leaves that data untouched. |
 | R3 | A concern is reported before its screen is identified | The log records it as unconfirmed and leaves its screen reference open. |

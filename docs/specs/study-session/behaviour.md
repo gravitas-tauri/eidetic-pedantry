@@ -117,7 +117,7 @@ risk-based ordering are separate work.
   regardless of historical editor choices. Review decks never generates **cards**.
     - A failed batch leaves no partial results. If creation succeeds but a later step fails, Preview refreshes to count
       the committed **cards** as existing. The app offers retry with the same criteria.
-- The running [**queue**](../../glossary.md#queue) stays fixed. Selection respects Settings, suspension, burial, due
+- The running [**queue**](../../glossary.md#queue) stays fixed. Selection respects the learning objective, suspension, burial, due
   dates and session limits.
 - The overview counts remain independent of the session selection.
 
@@ -315,7 +315,7 @@ E8 --> Leave[Leave app]
        linking. The same validation, draft, discard and conflict rules apply.
     2. **Person** saves a correction or cancels. Failed loads offer retry or return. Failed saves keep the draft.
 - **Ends:** J1.4 at the same position with the prompt or revealed answer still showing. A save updates the note and its
-  deck for this card and all queued siblings, including moves to a deck created in another window during Study.
+  deck for this card and all queued siblings, keeping the deck fixed.
   Cancellation leaves the session snapshot intact.
 
 ### E13: Skip this card
@@ -340,15 +340,15 @@ E8 --> Leave[Leave app]
 
 ## Reference
 
-- Counts, next due time and session selection use only cards matching [Settings](../changing-settings/behaviour.md).
+- Counts, next due time and session selection include all loaded languages and playable card types unless narrowed by the learning objective.
   Study excludes suspended and buried cards.
 - [Generated questions](../choosing-inflected-forms/behaviour.md#r4--study) show the target language and card type.
-- With no cards matching the language and card type filters, Study explains how to adjust Settings.
+- With stored cards but none playable, Study says “No playable cards are available.”
 
 - **Due and new:** A card with no active recorded review is new, not due. A reviewed card is due at its due time or once
   that time has passed. Study counts due now and all new cards separately.
 - **Size and selection:** Initially the session size is 10 cards and the minimum new-card count is 5.
-    - The person can change these on the start screen; their choices are saved as defaults for future sessions and
+    - The person can change these on the start screen or in [Settings](../changing-settings/behaviour.md). Their choices are saved as defaults for future sessions and
       included in backups. Restore retains an existing setting on the device.
     - The app selects up to the minimum number of new cards, then fills remaining places with the most overdue cards and
       any remaining places with additional new cards. It selects no more than the session size or the available cards.
@@ -396,7 +396,7 @@ E8 --> Leave[Leave app]
 | 16 | E9                         | A minimum exceeding the size, or an invalid numeric value, is explained; no session starts and saved defaults and history remain unchanged.                                                                                                                                                               |
 | 17 | E10                        | Invalid saved defaults are recorded and atomically replaced by 10 and 5; a warning appears and studying remains available.                                                                                                                                                                                |
 | 18 | E11                        | Failed reads or recovery writes show retry without reporting a successful reset or changing data.                                                                                                                                                                                                         |
-| 19 | E12                        | Correct a typo and move the note to a matching deck created after the session started. Check answer focus, grade the card and reveal the corrected sibling. Cancel a second edit and retain the saved text and queue position.                                                                            |
+| 19 | E12                        | Correct a typo and verify that the deck stays fixed. Check answer focus, grade the card and reveal the corrected sibling. Cancel a second edit and retain the saved text and queue position.                                                                            |
 | 20 | E13                        | Bury one card and suspend the last. Zero reviews are saved. Only the buried card returns at local midnight.                                                                                                                                                                                               |
 | 21 | E14                        | Resume one suspended card and verify the other stays suspended.                                                                                                                                                                                                                                           |
 | 22 | J1                         | Preview two linked verbs offline. Reuse one present form, create one at start and skip a gap. Repeat creates none.                                                                                                                                                                                        |

@@ -3,12 +3,14 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowR
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { languagePack, sameGrammar } from '../../core/grammar'
 import type { Lexeme } from '../../core/lexicon'
+import NoteDetails from './NoteDetails.vue'
 import GrammarFields from './GrammarFields.vue'
 import { languageName, type Deck } from '../../core/model'
 import { reportError } from '../../shared/reportError'
-import { StaleDeckError, StaleNoteError, type NoteCardChoice } from '../../core/storage'
-import { WordSection } from '../lexicon'
-import { loadNote, saveNote } from './index'
+import { StaleDeckError, StaleNoteError } from '../../core/storage'
+import type { ImportCheck } from '../capture'
+import { DraftWord, WordSection } from '../lexicon'
+import { loadNote, saveNote, saveDraftLink } from './index'
 import DeleteNoteDialog from './DeleteNoteDialog.vue'
 import type { NoteEditInput, NoteEditServices, NoteSnapshot } from './index'
 
@@ -18,13 +20,14 @@ const heading = ref<HTMLElement>()
 const route = useRoute()
 const router = useRouter()
 const deck = ref<Deck>()
-const destinations = ref<Deck[]>([])
 const baseline = ref<NoteSnapshot | null>(null)
-const choices = ref<NoteCardChoice[]>([])
-const choiceBaseline = shallowRef<NoteCardChoice[]>([])
+const check = shallowRef<ImportCheck>()
+const chosen = computed(() => check.value?.candidates.find(item => item.id === check.value?.selectedId))
+let decisionId: string | undefined
 const draft = reactive<NoteEditInput>({ targetText: '', meaning: '', context: '', source: '' })
 const loading = ref(false)
 const linking = ref(false)
+const linkVersion = ref(0)
 const linkedWord = shallowRef<Lexeme>()
 const evidence = shallowRef<Lexeme>()
 
@@ -46,10 +49,17 @@ const attempted = ref(false)
 const saved = ref(false)
 const pack = computed(() => languagePack(deck.value?.targetLanguageCode ?? ''))
 const wordChanged = computed(() => draft.targetText !== baseline.value?.targetText || !sameGrammar(draft.grammar, baseline.value?.grammar))
+watch(wordChanged, changed => { if (!changed) check.value = undefined }, { flush: 'sync' })
+const draftGrammar = computed(() => {
+  if (!draft.grammar?.literal || draft.targetText.trim() === baseline.value?.targetText) return draft.grammar
+  const grammar = { ...draft.grammar }
+  delete grammar.literal
+  return grammar
+})
 const dirty = computed(() => baseline.value !== null && (
   draft.deckId !== baseline.value.deckId || draft.tagText !== baseline.value.tags.join('\n') ||
   wordChanged.value || draft.meaning !== baseline.value.meaning || draft.context !== (baseline.value.context ?? '') || draft.source !== (baseline.value.source ?? '') ||
-  choices.value.some((choice, index) => choice.enabled !== choiceBaseline.value[index]?.enabled)))
+  !!check.value))
 const targetInvalid = computed(() => attempted.value && !draft.targetText.trim())
 const meaningInvalid = computed(() => attempted.value && !draft.meaning.trim())
 
@@ -75,11 +85,10 @@ async function load(reload = false) {
       else missing.value = true
       return
     }
+    check.value = undefined
+    decisionId = result.decision?.id
     deck.value = result.deck
-    destinations.value = result.destinations
     cardCount.value = result.cardCount
-    choices.value = structuredClone(result.choices)
-    choiceBaseline.value = structuredClone(result.choices)
     setBaseline(result.note)
     missing.value = false
     conflict.value = false
@@ -101,27 +110,25 @@ async function save() {
   error.value = null
   saved.value = false
   try {
-    const changedChoices = choices.value.some((choice, index) => choice.enabled !== choiceBaseline.value[index]?.enabled)
-    const changes: NoteCardChoice[] | undefined = changedChoices ? choices.value.flatMap((choice, index) => choice.enabled === choiceBaseline.value[index]!.enabled ? [] : [{ type: choice.type, cards: choiceBaseline.value[index]!.cards.map(card => ({ id: card.id, visibility: card.visibility })), enabled: choice.enabled }]) : undefined
-    setBaseline(await saveNote(baseline.value, { ...draft }, props.services, deck.value?.targetLanguageCode, changes))
-    if (changes) {
-      for (const choice of changes) {
-        if (choice.newCardId) choice.cards = [{ id: choice.newCardId, visibility: undefined }]
-        else choice.cards = choice.cards.map(card => ({ ...card, visibility: choice.enabled ? card.visibility === 'suspended' ? 'active' : card.visibility : 'suspended' }))
+    const selected = check.value
+    const note = await saveNote(baseline.value, { ...draft }, props.services, deck.value?.targetLanguageCode)
+    setBaseline(note)
+    if (selected && props.services.linking) {
+      try {
+        decisionId = await saveDraftLink(note, selected, decisionId, props.services.linking)
+      } catch (cause) {
+        reportError('Save selected word', cause)
+        error.value = 'Note saved. The link could not be saved. Check the lexeme link before trying again.'
+        return
+      } finally {
+        check.value = undefined
+        linkVersion.value++
       }
-      cardCount.value += changes.filter(choice => choice.newCardId).length
-      choiceBaseline.value = choiceBaseline.value.map(choice => changes.find(change => change.type === choice.type) ?? choice)
-      choices.value = choiceBaseline.value.map(choice => ({ ...choice, cards: choice.cards.map(card => ({ ...card })) }))
     }
     saved.value = true
-    if (props.sessionNoteId) {
-      // The editor can see decks created after the session started.
-      const destination = destinations.value.find(item => item.id === baseline.value?.deckId)!
-      emit('finish', { note: baseline.value, deck: destination })
-    }
+    if (props.sessionNoteId && deck.value) emit('finish', { note, deck: deck.value })
   } catch (cause) {
     if (cause instanceof StaleDeckError) {
-      destinations.value = destinations.value.filter(item => item.id !== draft.deckId)
       draft.deckId = baseline.value.deckId
       error.value = 'That deck is unavailable. Nothing was saved. Check the deck before saving again.'
     } else if (cause instanceof StaleNoteError) {
@@ -239,26 +246,18 @@ watch(() => props.sessionNoteId ?? route.params.noteId, () => {
       @submit.prevent="save"
     >
       <fieldset
-        class="form-panel"
+        class="form-panel note-fields"
         :disabled="busy || loading || linking"
       >
         <legend class="visually-hidden">
           Note content
         </legend>
-        <p v-if="destinations.length === 1">
-          Deck · {{ destinations[0]?.name }}
+        <p
+          v-if="deck"
+          class="muted"
+        >
+          Deck · {{ deck.name }}
         </p>
-        <label v-else-if="deck">Deck (same languages)
-          <select v-model="draft.deckId">
-            <option
-              v-for="item in destinations"
-              :key="item.id"
-              :value="item.id"
-            >
-              {{ item.name }}
-            </option>
-          </select>
-        </label>
         <label>Target text{{ deck ? ' (' + languageName(deck.targetLanguageCode) + ')' : '' }}
           <textarea
             v-model="draft.targetText"
@@ -276,6 +275,15 @@ watch(() => props.sessionNoteId ?? route.params.noteId, () => {
         >
           Enter target text.
         </p>
+        <DraftWord
+          v-if="wordChanged && pack && services?.lexicon && services.linking && !sessionNoteId"
+          v-model="check"
+          :language="pack.code"
+          :text="draft.targetText"
+          :meaning="draft.meaning"
+          :grammar="draftGrammar"
+          :lexicon="services.lexicon"
+        />
         <label>Meaning{{ deck ? ' (' + languageName(deck.baseLanguageCode) + ')' : '' }}
           <textarea
             v-model="draft.meaning"
@@ -293,44 +301,27 @@ watch(() => props.sessionNoteId ?? route.params.noteId, () => {
         >
           Enter a meaning.
         </p>
-        <label>Context (optional) <textarea v-model="draft.context" /></label>
-        <label>Source (optional) <input
-          v-model="draft.source"
-          type="text"
-        ></label>
-        <label>Note tags (one per line, optional) <textarea v-model="draft.tagText" /></label>
-        <fieldset>
-          <legend>Card types</legend>
-          <label
-            v-for="choice in choices"
-            :key="choice.type"
-            class="check-choice"
-          >
-            <input
-              v-model="choice.enabled"
-              type="checkbox"
-            >
-            {{ choice.type === 'recognition' ? 'Recognition' : 'Production' }}
-          </label>
-        </fieldset>
-        <p class="muted">
-          Editing keeps your cards and review history. Add a new note for a different word.
-        </p>
         <GrammarFields
           v-if="pack"
           v-model="draft.grammar"
           :pack="pack"
           :text="draft.targetText"
-          :evidence="evidence"
-          :word="draft.targetText === baseline.targetText ? linkedWord : undefined"
+          :evidence="chosen ?? evidence"
+          :word="chosen ?? (draft.targetText === baseline.targetText ? linkedWord : undefined)"
+        />
+        <NoteDetails
+          v-model:context="draft.context"
+          v-model:source="draft.source"
+          v-model:tags="draft.tagText"
         />
         <WordSection
           v-if="services?.linking && pack"
-          :key="baseline.id"
+          :key="baseline.id + linkVersion"
           :hide-controls="!!sessionNoteId || wordChanged"
           :note="baseline"
           :service="services.linking"
           @linked-word="updateWord"
+          @decision="decisionId = $event"
           @saving="linking = $event"
         />
         <div class="form-actions">

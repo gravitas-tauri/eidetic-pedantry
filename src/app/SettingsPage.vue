@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { inject, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, toRaw, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
-import { cardTypeName, languages, type JsonValue } from '../core/model'
-import { defaultPreferences, playableTypes, validPreferences } from '../core/preferences'
+import type { JsonValue } from '../core/model'
+import { defaultPreferences, defaultSession, readSessionDefaults, validPreferences } from '../core/preferences'
 import { reportError } from '../shared/reportError'
 import { servicesKey } from './providers'
 
 const storage = inject(servicesKey)!.value!.storage
 const original = shallowRef<JsonValue>()
+let originalSession: JsonValue | undefined
+const size = ref('')
+const minimum = ref('')
 const draft = ref(defaultPreferences())
 const loading = ref(true)
 const failed = ref(false)
@@ -31,10 +34,14 @@ async function load() {
   failed.value = conflict.value = false
   error.value = ''
   try {
-    const { preferences } = await storage.readSettings()
+    const { preferences, studySession } = await storage.readSettings()
     if (!active) return
     original.value = preferences
-    invalid.value = preferences !== undefined && !validPreferences(preferences)
+    originalSession = studySession
+    const session = readSessionDefaults(studySession)
+    size.value = String(session?.size ?? defaultSession.size)
+    minimum.value = String(session?.minimumNew ?? defaultSession.minimumNew)
+    invalid.value = !session || (preferences !== undefined && !validPreferences(preferences))
     draft.value = validPreferences(preferences) ? structuredClone(preferences) : defaultPreferences()
     savedTheme = draft.value.theme
     document.documentElement.dataset.theme = savedTheme
@@ -50,26 +57,38 @@ async function retry() {
   await load()
   await nextTick()
   if (failed.value) retryButton.value?.focus()
-  else form.value?.querySelector('input')?.focus()
+  else form.value?.querySelector('select')?.focus()
 }
 
 async function save() {
   if (saving.value || conflict.value) return
   saved.value = false
   error.value = ''
-  const value = structuredClone(toRaw(draft.value))
-  if (!validPreferences(value)) {
-    error.value = 'Choose at least one language and one card type.'
-    form.value?.querySelector<HTMLInputElement>(draft.value.activeLanguages.length ? '[name="type"]' : '[name="language"]')?.focus()
+  const limits = { size: Number(size.value), minimumNew: Number(minimum.value) }
+  if (!/^\d+$/.test(size.value) || !Number.isSafeInteger(limits.size) || limits.size < 1) {
+    error.value = 'Session size must be a positive whole number.'
+    form.value?.querySelector<HTMLInputElement>('#session-size')?.focus()
     return
   }
+  if (!/^\d+$/.test(minimum.value) || !readSessionDefaults(limits)) {
+    error.value = 'Minimum new cards must be a whole number between zero and the session size.'
+    form.value?.querySelector<HTMLInputElement>('#minimum-new')?.focus()
+    return
+  }
+  const value = structuredClone(toRaw(draft.value))
   saving.value = true
   try {
-    if (!await storage.updateSetting({ key: 'preferences', value, expected: original.value })) {
+    const previous = readSessionDefaults(originalSession)
+    const changed = previous?.size !== limits.size || previous.minimumNew !== limits.minimumNew
+    if (!await storage.updateSetting({
+      key: 'preferences', value, expected: original.value,
+      ...(changed ? { session: { value: limits, expected: originalSession } } : {}),
+    })) {
       conflict.value = true
       return
     }
     if (!active) return
+    if (changed) originalSession = limits
     original.value = value
     savedTheme = value.theme
     invalid.value = false
@@ -129,76 +148,34 @@ onBeforeRouteLeave(() => !saving.value)
     >
       Stored settings are invalid. Saving will replace them.
     </p>
-    <p class="muted">
-      Choose which cards count towards Study and appear in new sessions. All cards stay in your library.
-    </p>
     <div class="panel">
-      <fieldset :disabled="saving">
-        <legend>Active languages</legend>
-        <label
-          v-for="language in languages"
-          :key="language.code"
-        >
-          <input
-            v-model="draft.activeLanguages"
-            type="checkbox"
-            name="language"
-            :value="language.code"
-          >
-          {{ language.name }}
-        </label>
-      </fieldset>
-    </div>
-    <div class="panel">
-      <fieldset :disabled="saving">
-        <legend>Enabled card types</legend>
-        <label
-          v-for="type in playableTypes"
-          :key="type"
-        >
-          <input
-            v-model="draft.enabledCardTypes"
-            type="checkbox"
-            name="type"
-            :value="type"
-          >
-          {{ cardTypeName(type) }}
-        </label>
-      </fieldset>
-    </div>
-    <div class="panel">
-      <label>Typed-answer strictness
-        <select
-          v-model="draft.strictness"
-          :disabled="saving"
-          aria-describedby="strictness-help"
-        >
-          <option value="forgiving">Forgiving</option>
-          <option value="strict">Strict</option>
-        </select>
-      </label>
-      <p
-        id="strictness-help"
-        class="muted"
-      >
-        Saved for future typed answers. This does not affect self-grading.
-      </p>
       <label>Theme
         <select
           v-model="draft.theme"
-          aria-describedby="theme-help"
           :disabled="saving"
         >
           <option value="light">Light</option>
           <option value="dark">Dark</option>
         </select>
       </label>
-      <p
-        id="theme-help"
-        class="muted"
-      >
-        Preview the theme here. Save settings to keep it.
-      </p>
+      <label>Session size
+        <input
+          id="session-size"
+          v-model="size"
+          inputmode="numeric"
+          :disabled="saving"
+          @input="saved = false; error = ''"
+        >
+      </label>
+      <label>Minimum new
+        <input
+          id="minimum-new"
+          v-model="minimum"
+          inputmode="numeric"
+          :disabled="saving"
+          @input="saved = false; error = ''"
+        >
+      </label>
     </div>
     <button
       class="button-primary"
@@ -233,7 +210,6 @@ onBeforeRouteLeave(() => !saving.value)
 
 <style scoped>
 label { display: flex; align-items: center; gap: var(--space-3); min-height: var(--control-height); }
-fieldset label { margin: 0; }
-input { min-height: 0; width: 1.25rem; height: 1.25rem; accent-color: var(--color-brand); }
+div.panel > label input, select { width: 7rem; }
 div.panel > label { flex-wrap: wrap; justify-content: space-between; margin-block: var(--space-3); }
 </style>

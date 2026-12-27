@@ -17,6 +17,7 @@ export interface CaptureServices {
 }
 
 export interface CaptureInput extends LanguagePair {
+  check?: ImportCheck
   targetText: string
   grammar?: NoteGrammar
   meaning: string
@@ -37,7 +38,7 @@ export async function defaultDeck(services: CaptureServices) {
 
 /** Save a note and its initial cards as one atomic operation. */
 export async function addNote(input: CaptureInput, services: CaptureServices, deck?: Deck): Promise<void> {
-  return addNotes([{ ...input, ...targetContent(input.targetLanguageCode, input.targetText, input.grammar) }], services, deck && { kind: 'existing', deck }, true)
+  return addNotes([{ ...input, ...targetContent(input.targetLanguageCode, input.targetText, input.grammar) }], services, deck && { kind: 'existing', deck }, true, undefined, 'person')
 }
 
 export interface ImportCheck extends LexiconCheck {
@@ -48,7 +49,7 @@ export interface ImportCheck extends LexiconCheck {
 
 type Destination = { kind: 'existing', deck: Deck } | { kind: 'new', name: string, cardTypes?: DefaultCardType[] }
 
-export async function addNotes(inputs: readonly (CaptureInput & { check?: ImportCheck })[], services: CaptureServices, destination?: Destination, checkDefaults = false, defaultCardTypes?: DefaultCardType[]): Promise<void> {
+export async function addNotes(inputs: readonly CaptureInput[], services: CaptureServices, destination?: Destination, checkDefaults = false, defaultCardTypes?: DefaultCardType[], via: 'person' | 'import' = 'import'): Promise<void> {
   if (!inputs.length) return
   const { targetLanguageCode, baseLanguageCode } = inputs[0]!
   const pair = { targetLanguageCode, baseLanguageCode }
@@ -86,7 +87,7 @@ export async function addNotes(inputs: readonly (CaptureInput & { check?: Import
     const lexeme = check.candidates.find(word => word.id === selectedId)
     if (!lexeme) throw new Error('Missing selected import candidate')
     data.saved.set(lexeme.id, { lexeme, version: check.version, inLexicon: true })
-    events.push({ ...base(events.length), type: 'noteLinked', noteId, lexemeId: lexeme.id, side: 'target', via: 'import' })
+    events.push({ ...base(events.length), type: 'noteLinked', noteId, lexemeId: lexeme.id, side: 'target', via })
   })
   await services.storage.appendEvents(events, { ...pair, ...(destination && { destination: destination.kind }), ...(checkDefaults && { checkDefaults }), ...(!destination && defaultCardTypes && { createDefault: true }) }, data.checks.size ? data : undefined)
 }

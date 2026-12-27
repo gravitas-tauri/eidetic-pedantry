@@ -184,17 +184,17 @@ describe('gradeCard', () => {
     await expect(gradeCard('x', 'good', services)).rejects.toThrow('disk failed')
   })
 })
-it('filters counts and queues by target and card type without touching history', async () => {
+it('ignores legacy language and type filters without touching history', async () => {
   const events = [...cardEvents('a'), review('a', 'review', earlier), ...makeNoteEvents({
     note: { id: 'b' }, card: { id: 'b', type: 'production' }, noteEventId: 'n2', cardEventId: 'z2',
   })]
   const services = setup(events)
   const preferences = { activeLanguages: ['fr'], enabledCardTypes: ['production'], strictness: 'strict', theme: 'dark' }
   await services.storage.writeSettings({ preferences })
-  expect(await loadStudySnapshot(services)).toMatchObject({ dueNow: 0, newCards: 1, nextDue: null })
-  expect((await startSession(services)).map(card => card.id)).toEqual(['b'])
+  expect(await loadStudySnapshot(services)).toMatchObject({ dueNow: 1, newCards: 1 })
+  expect((await startSession(services)).map(card => card.id).sort()).toEqual(['a', 'b'])
   await services.storage.writeSettings({ preferences: { ...preferences, activeLanguages: ['de'] } })
-  expect(await loadStudySnapshot(services)).toMatchObject({ cards: [], hasStoredCards: true, dueNow: 0, newCards: 0 })
+  expect(await loadStudySnapshot(services)).toMatchObject({ hasStoredCards: true, dueNow: 1, newCards: 1 })
   await services.storage.writeSettings({ preferences: null })
   expect(await loadStudySnapshot(services)).toMatchObject({ dueNow: 1, newCards: 1 })
   expect(await services.storage.readEvents()).toEqual(events)

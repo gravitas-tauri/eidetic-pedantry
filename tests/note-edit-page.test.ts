@@ -68,23 +68,6 @@ it('opens a direct route, validates, retains failed entries and saves', async ()
   expect((await storage.readNotes())[0]?.targetText).toBe('salut')
 })
 
-it('enables, suspends and resumes a production card from the editor', async () => {
-  const { container, storage } = await setup()
-  await vi.waitFor(() => expect(container.querySelector('fieldset input[type="checkbox"]')).not.toBeNull())
-  const production = [...container.querySelectorAll('fieldset label')].find(label => label.textContent?.includes('Production'))!.querySelector('input')!
-  production.click()
-  submit(container)
-  await vi.waitFor(async () => expect((await storage.readCards()).filter(card => card.type === 'production')).toHaveLength(1))
-  const card = (await storage.readCards()).find(item => item.type === 'production')!
-  production.click()
-  submit(container)
-  await vi.waitFor(async () => expect((await storage.readSettings())[`cardVisibility:${card.id}`]).toBe('suspended'))
-  production.click()
-  submit(container)
-  await vi.waitFor(async () => expect((await storage.readSettings())[`cardVisibility:${card.id}`]).toBe('active'))
-  expect((await storage.readCards()).find(item => item.type === 'production')).toEqual(card)
-})
-
 it('keeps a stale draft until an explicitly confirmed successful reload', async () => {
   const { container, storage } = await setup()
   await vi.waitFor(() => expect(container.querySelector('form')).not.toBeNull())
@@ -269,7 +252,7 @@ async function chooseDeck(container: HTMLElement, id: string) {
   await nextTick()
 }
 
-it('captures in a chosen deck, then moves and clears tags only within the language pair', async () => {
+it('captures in a chosen deck, then clears tags while keeping the deck fixed', async () => {
   const { storage, container } = await setup('/library', false)
   await storage.appendEvents([
     makeDeckEvent(),
@@ -290,29 +273,28 @@ it('captures in a chosen deck, then moves and clears tags only within the langua
   const [saved] = await storage.readNotes()
   expect(saved).toMatchObject({ deckId: 'travel', tags: ['greetings', 'day one'] })
   await router.push('/library/' + saved!.id + '/edit')
-  await vi.waitFor(() => expect(container.querySelector('select')?.value).toBe('travel'))
+  await vi.waitFor(() => expect(container.textContent).toContain('Deck · Travel'))
+  expect(container.querySelector('input[type=checkbox]')).toBeNull()
   expect(container.querySelector('select')!.textContent).not.toContain('Other')
-  await chooseDeck(container, 'default')
+  expect((await storage.readCards()).map(card => card.type).sort()).toEqual(['production', 'recognition'])
   const labels = container.querySelectorAll('textarea')[3]!
   expect(labels.value).toBe('greetings\nday one')
   input(labels, '')
   submit(container)
-  await vi.waitFor(async () => expect(await storage.readNotes()).toEqual([{ ...saved, deckId: 'default', tags: [] }]))
+  await vi.waitFor(async () => expect(await storage.readNotes()).toEqual([{ ...saved, tags: [] }]))
 })
 
-it.each(['add', 'edit'])('keeps the %s draft and retries after the selected deck is deleted', async page => {
+it('keeps the Add draft and retries after the selected deck is deleted', async () => {
   const { storage, container } = await setup('/library', false)
   const travel = makeDeckEvent({ id: 'travel', name: 'Travel' }, 'travel')
-  const editing = page === 'edit'
   await storage.appendEvents([
     makeDeckEvent(),
     makeDeckEvent({ id: 'home', name: 'Home' }, 'home'),
     travel,
     makeDeckEvent({ id: 'school', name: 'School' }, 'school'),
-    ...(editing ? makeNoteEvents({ note: { deckId: 'home' } }) : []),
   ])
-  await router.push(editing ? '/library/n/edit' : '/library/add')
-  const original = editing ? 'home' : 'default'
+  await router.push('/library/add')
+  const original = 'default'
   await vi.waitFor(() => expect(container.querySelector('select')?.value).toBe(original))
   await chooseDeck(container, 'travel')
   const draft = ['salut', 'hi', 'informal', 'book', 'greetings\nday one']
@@ -329,7 +311,7 @@ it.each(['add', 'edit'])('keeps the %s draft and retries after the selected deck
   expect([...select.options].map(option => option.value)).not.toContain('travel')
   expect(fields().map(field => field.value)).toEqual(draft)
   expect(button(container, 'Save').matches(':disabled')).toBe(false)
-  if (!editing) expect(document.activeElement).toBe(fields()[0])
+  expect(document.activeElement).toBe(fields()[0])
 
   await chooseDeck(container, 'school')
   button(container, 'Save').click()
@@ -339,5 +321,5 @@ it.each(['add', 'edit'])('keeps the %s draft and retries after the selected deck
     deckId: 'school', targetText: 'salut', meaning: 'hi', context: 'informal', source: 'book', tags: ['greetings', 'day one'],
   }])
   expect((await storage.readEvents()).slice(before.length).map(event => event.type))
-    .toEqual(editing ? ['noteEdited'] : ['noteAdded', 'cardAdded'])
+    .toEqual(['noteAdded', 'cardAdded', 'cardAdded'])
 })

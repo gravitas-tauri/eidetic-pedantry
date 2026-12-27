@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { reduceEvents } from '../src/core/events'
 import { cardSides } from '../src/core/model'
 import { defaultPractice, type Objective } from '../src/core/selection/practice'
-import { defaultPreferences, studyCards } from '../src/core/preferences'
+import { studyCards } from '../src/core/preferences'
 import { planRestore } from '../src/core/restore'
 import { readJsonBackup, writeJsonBackup } from '../src/infra/importExport/json'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
@@ -83,7 +83,7 @@ it('reuses graded questions across selection and link changes without lifting su
   const cleared = readJsonBackup(writeJsonBackup(await storage.readEvents(), {}, undefined, [saved]))
   const replay = reduceEvents(cleared.events, scheduler)
   expect(replay.cards).toEqual(reviewed.map(card => card.id === plural ? { ...card, requested: false } : card))
-  expect(studyCards(replay.cards, replay.notes, replay.decks, defaultPreferences(), replay.links)
+  expect(studyCards(replay.cards, replay.notes, replay.decks, replay.links)
     .map(card => card.id)).toEqual(['c', article, plural])
   await changeCardVisibility(plural, 'suspend', services)
   await generate(storage)
@@ -91,7 +91,7 @@ it('reuses graded questions across selection and link changes without lifting su
   await changeCardVisibility(plural, 'resume', services)
   expect(await storage.readCards()).toEqual(replay.cards)
   const state = await storage.readLibrary()
-  expect(studyCards(state.cards, state.notes, state.decks, { ...defaultPreferences(), enabledCardTypes: ['plural'] }, state.links)).toEqual([replay.cards.find(card => card.id === plural)])
+  expect(studyCards(state.cards, state.notes, state.decks, state.links)).toEqual(replay.cards)
   await storage.appendEvent({ type: 'noteUnlinked', id: 'off', noteId: note.id, schemaVersion: 1, timestamp: '2026-01-04T00:00:00.000Z' })
   expect(await eligible()).toEqual(['c'])
   await storage.appendEvent({ ...link, id: 'other', lexemeId: 'fr:livre:noun:m', timestamp: '2026-01-05T00:00:00.000Z' })
@@ -124,7 +124,7 @@ it('keeps equal answers distinct and rejects duplicate logical questions in a me
   const events = await storage.readEvents()
   const { notes, decks, links } = await storage.readLibrary()
   const legacy = { ...cards[0]!, id: 'legacy', form: undefined, requested: undefined }
-  expect(studyCards([legacy, ...cards], notes, decks, defaultPreferences(), links)).toEqual(cards)
+  expect(studyCards([legacy, ...cards], notes, decks, links)).toEqual(cards)
   const duplicate = events.map(event => event.type === 'cardAdded' && event.card.id === cards[0]!.id
     ? { ...event, id: 'other-event', card: { ...event.card, id: 'other-card' } } : event)
   expect(planRestore({ events, settings: {} }, { events: duplicate, settings: {} }, scheduler)).toMatchObject({ ok: false, problem: { kind: 'combined', reason: 'invalidCardAddition' } })

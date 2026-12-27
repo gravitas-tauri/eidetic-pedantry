@@ -35,7 +35,7 @@ flowchart TD
   J3s4 -->|write fails| E8["E8 Link not saved"]
   J3s4 -->|other window changed link| E9["E9 Link changed elsewhere"]
   J3s4 -->|mispress| E10["E10 Undo"]
-  J3s3 -->|Skip for now| E20["E20 Skip for this visit"]
+  J3s3 -->|Next| E20["E20 Skip for this visit"]
   J3s3 -->|Stop suggestions for this note| E11["E11 Declined"]
   J4s1 -->|no lexicon| E17
   J4s1 -->|offline| E12["E12 Import without linking"]
@@ -58,7 +58,7 @@ flowchart TD
 
 1. **Alex** opens the **Library**. Above the list it shows "23 **notes** can be linked · **Link words**".
 2. **Alex** selects **Link words**.
-3. **App** opens the Link words [**sub-page**](../../glossary.md#sub-page). It shows "1 of 23", the **note** "l'oasis (f.) · die Oase", and one choice, "oasis: noun, feminine · plural *oasis*". Each choice has a radio button beside its description. The selected row is highlighted. **Link** has focus beside **Skip for now**. A separate action below reads **Stop suggesting links for this note**.
+3. **App** opens the Link words [**sub-page**](../../glossary.md#sub-page). It shows "1 of 23", the **note** "l'oasis (f.) · die Oase", and one choice, "oasis: noun, feminine · plural *oasis*". Each choice has a radio button beside its description in the dialog. The selected row is highlighted. **Link** has focus beside **Previous** and **Next**. A separate action below reads **Stop suggesting links for this note**.
 4. **Alex** selects **Link**.
 5. **App** saves the **link**, saves the **lexeme** on the device, announces "Linked *l'oasis* to *oasis*. **Undo**" and shows the next **note**.
 6. **App** shows "2 of 23", the **note** "la livre · das Pfund", and two choices: "livre: noun, feminine · plural *livres*", already selected because the [**article**](../../glossary.md#article) *la* says feminine, and "livre: noun, masculine · plural *livres*".
@@ -69,6 +69,12 @@ flowchart TD
 **End.** 25 **notes** are linked: 4 before and 21 now. The 2 skipped **notes** stay in "can be linked". Each **link** is in the [**event log**](../../glossary.md#event-log), and each linked **lexeme** is saved on this device.
 
 **Paths that leave this journey.** E6, E17 and E18 (J3.1), E7 (J3.3), E8–E10 (J3.5), E11 and E20 (J3.4).
+
+### Choosing a word while editing
+
+Add and Edit offer the same dialog as Link words. After 400 ms without changes, look up a supported single word online. Ignore superseded results. Offline or failed lookups leave local editing available. A selection previews inherited grammar and applies on Save. Changing the lookup input clears it. Cancel leaves the note untouched. If an edited note saves but linking fails, report that the note was saved and the link needs attention.
+
+In a list, Next skips without writing. Previous revisits skipped notes. Undo reverses the last saved decision.
 
 ## Journey J4: Import and link single matches
 
@@ -182,9 +188,9 @@ Data lists each supported **target language** under “Lexicons” with the Wikt
   1. **App** saves the decline, announces "Won't suggest a **link** for *l'oasis* again. **Undo**" and shows the next **note**.
 - **Ends:** J3.6. The **note** leaves "can be linked". It can be reopened with **Find a word** on Edit **note** (J5.8).
 
-### E20: Skip for now
+### E20: Next
 
-- **Branches from:** J3.4. **When:** Alex selects **Skip for now**.
+- **Branches from:** J3.4. **When:** Alex selects **Next**.
 - **Path:**
   1. **App** counts the **note** as skipped for this visit and advances without saving a decision.
 - **Ends:** J3.6 or J3.9 at the end of the list. The **note** remains eligible next time Alex opens Link words.
@@ -238,8 +244,8 @@ Data lists each supported **target language** under “Lexicons” with the Wikt
   1. **App** shows **Check links** above the **Library** list.
   2. **Alex** selects **Check links**.
   3. **App** opens Link words directly at the flagged **notes** and shows why each needs checking.
-  4. **Alex** opens a **note**.
-- **Ends:** J5.1. No **links** or **notes** have changed.
+  4. **Alex** opens a **note** in the shared dialog. Previous and Next move between flagged notes. Unlink applies to the displayed note. Link appears only for alternative matches. Edit note opens the full editor.
+- **Ends:** J5.1 when Edit note is selected. No **links** or **notes** have changed.
 
 ### E19: Import without opting in or discard a check
 
@@ -336,7 +342,7 @@ Linked, declined and unlinked are the person's decisions. They are **events**, s
 | --- | --- | --- |
 | 3c | J6, J7 | A device holds a date-only copy when the first timestamped publication arrives. Refresh and **restore** keep the newest saved copy, even with cached older files. |
 | 4 | J3 | *l'oasis (f.)* offers one choice. *la livre* offers two, with the feminine one preselected. Link saves one **event** and one **saved lexeme**. The count drops by one. |
-| 5 | J3, E20 | A skipped **note** returns on the next visit. Keyboard only: Link, Skip for now, Stop suggesting **links** for this **note** and Undo all work, and focus moves to the next **note**'s **Link**. |
+| 5 | J3, E20 | A skipped **note** returns on the next visit. Keyboard only: Link, Next, Stop suggesting **links** for this **note** and Undo all work, and focus moves to the next **note**'s **Link**. |
 | 6 | J4 | With consent the four-entry example commits one **link**. *tour* remains available offline. Without consent save no **links**. Failed saves leave no partial data. |
 | 7 | J5 | Change, Unlink and Find a word each write one **event**. **Cards** and schedules are unchanged. |
 | 8 | J6 | After a **lexicon update**, **saved lexemes** carry the new version, changed counts are shown, and previously unmatched **notes** are re-checked. |

@@ -24,15 +24,15 @@ An edit sends a complete replacement note in `noteEdited`; deletion sends the no
 
 For J3 and E3 the list derives options from the local snapshot and filters it in memory. Each query scans the notes and their searchable content once. Only row rendering and deletion focus use the filtered rows. No search terms enter storage or the URL.
 
-J1 uses the capture destination transaction. J2 filters the loaded deck list in linear time and checks the destination again under the write lock (E1). Tags and deck participate in draft comparison (E2). Test moves, rejected writes and unchanged reviews in replay and the editor.
+J1 uses the capture destination transaction. J2 keeps the deck fixed. Test both card directions on capture and unchanged reviews in the editor.
 
 On replay, `noteEdited` replaces note content without changing cards. `noteDeleted` removes the note and its cards from derived state, but leaves prior events and active review records in history. This does not erase content from IndexedDB or backups. Local transactions do not resolve cross-device conflicts, causal ordering or merged-log conflicts. The [deck language design](../choosing-deck-languages/implementation.md) defines record versions.
 
-Type changes reuse the existing card visibility semantics, preserving card IDs and review events. Extend the storage port and both adapters as needed for atomic event and settings writes and stale visibility checks. Define and test backup compatibility and restore conflict handling before settling any new persisted representation; older records retain recognition-only defaults. No migration rewrites review history.
+Both forms share grammar fields and a debounced draft lookup. Capture stores an explicit selection with the note and cards. Edit saves content first, then checks the saved input and prior decision before writing a link. Report partial success separately.
 
 ## Offline and retry mechanics
 
-`vite-plugin-pwa` builds the service worker and precaches the app shell; after an initial successful load it can serve the app offline, subject to browser caching and storage availability. IndexedDB is the local working copy; note operations make no network request and do not depend on connectivity detection. There is no sync queue, server acknowledgement, automatic retry or background upload. The app reports success after local persistence, not remote backup. Browser storage eviction or clearing site data can remove local data.
+`vite-plugin-pwa` builds the service worker and precaches the app shell; after an initial successful load it can serve the app offline, subject to browser caching and storage availability. IndexedDB is the local working copy; local saves remain available without the optional online lookup. There is no sync queue, server acknowledgement, automatic retry or background upload. The app reports success after local persistence, not remote backup. Browser storage eviction or clearing site data can remove local data.
 
 An IndexedDB read or write failure rejects the operation; write validation and appends share a transaction and an abort leaves no partial batch. UI handlers report unexpected failures through `reportError`, show user-facing feedback and retain in-memory input. The person retries explicitly. A stale conflict is an expected separate condition, not an automatic retry: reloading is confirmed because it replaces the draft on success. A reload failure or missing note does not replace the draft. Drafts are not persisted across reloads or crashes. Initial load errors provide retry; a missing note is distinct from a storage error.
 

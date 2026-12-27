@@ -1,16 +1,25 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
-import { onBeforeRouteLeave } from 'vue-router'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { stateLabel, useWords, type Linking, type Word } from './linking'
 import WordChoices from './WordChoices.vue'
 
+const router = useRouter()
 const props = defineProps<{ service: Linking }>()
 const { suggestions, flagged, pending, failed, loading, error, load, save } = useWords(props.service, false)
 const queue = shallowRef<Word[]>([])
 const index = ref(0)
 const current = computed(() => queue.value[index.value])
+const reviewIndex = ref<number>()
+const review = computed(() => reviewIndex.value === undefined ? undefined : flagged.value[reviewIndex.value])
+const alternatives = computed(() => {
+  const decision = review.value?.decision
+  const currentId = decision?.type === 'noteLinked' ? decision.lexemeId : undefined
+  return review.value?.check?.candidates?.filter(candidate => candidate.id !== currentId) ?? []
+})
 const linked = ref(0)
 const skipped = ref(0)
+const skippedIds = new Set<string>()
 const declined = ref(0)
 const previous = shallowRef<Word>()
 const notice = ref('')
@@ -27,6 +36,7 @@ async function focus() {
 
 async function start(reload = true) {
   if (reload) await load()
+  skippedIds.clear()
   queue.value = failed.value ? [] : suggestions.value
   index.value = linked.value = skipped.value = declined.value = 0
   previous.value = undefined
@@ -41,8 +51,8 @@ watch(() => props.service.background.busy, busy => {
 
 // Wait for the current batch to finish so a check cannot replace a choice or
 // disturb focus. Keep the processed prefix for Skip, progress and Undo.
-watch([refreshNeeded, loading, pending, current], async () => {
-  if (!refreshNeeded.value || loading.value || pending.value || current.value) return
+watch([refreshNeeded, loading, pending, current, review], async () => {
+  if (!refreshNeeded.value || loading.value || pending.value || current.value || review.value) return
   refreshNeeded.value = false
   await load()
   if (failed.value) return
@@ -54,10 +64,41 @@ watch([refreshNeeded, loading, pending, current], async () => {
   if (finished && !pending.value) await focus()
 })
 
+function showReview(position?: number) {
+  if (pending.value) return
+  error.value = ''
+  reviewIndex.value = position
+}
+
+async function updateReview(id?: string) {
+  const word = review.value
+  if (!word || pending.value) return
+  if (id && word.decision?.type === 'noteLinked' && word.decision.lexemeId === id) return showReview()
+  const result = await save(word, id ? 'link' : 'unlink', id)
+  if (!result) return
+  reviewIndex.value = undefined
+  if (result !== 'conflict') {
+    notice.value = id ? 'Linked.' : 'Unlinked.'
+    await load()
+  }
+  await nextTick()
+  end.value?.focus()
+}
+
+function back() {
+  if (pending.value || previous.value || !index.value) return
+  skippedIds.delete(queue.value[index.value - 1]!.note.id)
+  skipped.value--
+  index.value--
+  notice.value = error.value = ''
+  void focus()
+}
+
 function skip() {
   if (pending.value || !current.value) return
   previous.value = undefined
   error.value = notice.value = ''
+  skippedIds.add(current.value.note.id)
   skipped.value++
   index.value++
   void focus()
@@ -120,12 +161,13 @@ async function decide(action: 'link' | 'decline' | 'unlink', id?: string) {
     </button>
   </p>
   <p
-    v-if="error"
+    v-if="error && !current"
     role="alert"
   >
     {{ error }}
   </p>
   <div
+    v-if="!current"
     class="decision"
     role="status"
   >
@@ -140,39 +182,71 @@ async function decide(action: 'link' | 'decline' | 'unlink', id?: string) {
       Undo
     </button>
   </div>
-  <template v-if="current">
-    <header class="note-heading">
-      <div>
-        <h2>{{ current.note.targetText }}</h2>
-        <p class="muted">
-          {{ current.note.meaning }}
-        </p>
+  <WordChoices
+    v-if="current"
+    :key="current.note.id"
+    ref="choices"
+    :title="current.note.targetText"
+    :meaning="current.note.meaning"
+    :choices="current.check!.candidates!"
+    :pending="pending"
+    @link="decide('link', $event)"
+    @cancel="router.push({ name: 'library' })"
+  >
+    <template #header>
+      <div class="decision">
+        <span>{{ index + 1 }} of {{ queue.length }}</span>
+        <RouterLink :to="{ name: 'library' }">Back to Library</RouterLink>
       </div>
-      <span class="muted">{{ index + 1 }} of {{ queue.length }}</span>
-    </header>
-    <WordChoices
-      :key="current.note.id"
-      ref="choices"
-      :choices="current.check!.candidates!"
-      :pending="pending"
-      @link="decide('link', $event)"
-    >
+      <p
+        v-if="error"
+        role="alert"
+      >
+        {{ error }}
+      </p>
+      <div
+        v-if="notice"
+        class="decision"
+        role="status"
+      >
+        {{ notice }}
+        <button
+          v-if="previous"
+          ref="undoButton"
+          type="button"
+          :disabled="pending"
+          @click="decide('unlink')"
+        >
+          Undo
+        </button>
+      </div>
+    </template>
+    <template #default>
+      <button
+        type="button"
+        :disabled="!index || !skippedIds.has(queue[index - 1]!.note.id)"
+        @click="back"
+      >
+        Previous
+      </button>
       <button
         type="button"
         @click="skip"
       >
-        Skip for now
+        Next
       </button>
-    </WordChoices>
-    <button
-      type="button"
-      class="stop-suggestions"
-      :disabled="pending"
-      @click="decide('decline')"
-    >
-      Stop suggesting links for this note
-    </button>
-  </template>
+    </template>
+    <template #footer>
+      <button
+        type="button"
+        class="stop-suggestions"
+        :disabled="pending"
+        @click="decide('decline')"
+      >
+        Stop suggesting links for this note
+      </button>
+    </template>
+  </WordChoices>
   <p
     v-else-if="!loading && !failed && (queue.length || !flagged.length)"
     ref="end"
@@ -194,24 +268,99 @@ async function decide(action: 'link' | 'decline' | 'unlink', id?: string) {
     </h2>
     <ul>
       <li
-        v-for="word in flagged"
+        v-for="(word, position) in flagged"
         :key="word.note.id"
       >
-        <RouterLink :to="{ name: 'note-edit', params: { noteId: word.note.id } }">{{ word.note.targetText }} · {{ word.note.meaning }}</RouterLink>
-        {{ stateLabel(word) }}
+        <button
+          type="button"
+          @click="showReview(position)"
+        >
+          {{ word.note.targetText }} · {{ word.note.meaning }}
+        </button>
+        <p class="muted">
+          {{ stateLabel(word) }}
+        </p>
       </li>
     </ul>
   </section>
-  <p class="return">
+  <WordChoices
+    v-if="review && reviewIndex !== undefined && !current"
+    :key="review.note.id"
+    :title="review.note.targetText"
+    :meaning="review.note.meaning"
+    :choices="alternatives"
+    :pending="pending"
+    @link="updateReview"
+    @cancel="showReview()"
+  >
+    <template #header>
+      <div class="decision">
+        <span>{{ reviewIndex + 1 }} of {{ flagged.length }}</span>
+        <button
+          type="button"
+          :disabled="pending"
+          @click="showReview()"
+        >
+          Close
+        </button>
+      </div>
+      <p
+        v-if="error"
+        role="alert"
+      >
+        {{ error }}
+      </p>
+    </template>
+    <template #description>
+      <p class="review-description">
+        {{ stateLabel(review) }}
+      </p>
+    </template>
+    <template #default>
+      <button
+        type="button"
+        class="button-danger-quiet"
+        @click="updateReview()"
+      >
+        Unlink
+      </button>
+    </template>
+    <template #footer>
+      <div class="decision review-navigation">
+        <button
+          type="button"
+          :disabled="pending || !reviewIndex"
+          @click="showReview(reviewIndex - 1)"
+        >
+          Previous
+        </button>
+        <RouterLink :to="{ name: 'note-edit', params: { noteId: review.note.id } }">Edit note</RouterLink>
+        <button
+          type="button"
+          :disabled="pending || reviewIndex + 1 === flagged.length"
+          @click="showReview(reviewIndex + 1)"
+        >
+          Next
+        </button>
+      </div>
+    </template>
+  </WordChoices>
+  <p
+    v-if="!current"
+    class="return"
+  >
     <RouterLink :to="{ name: 'library' }">Back to Library</RouterLink>
   </p>
 </template>
 
 <style scoped>
-li, .note-heading { overflow-wrap: anywhere; }
-.note-heading { display: flex; justify-content: space-between; gap: var(--space-3); align-items: baseline; }
-.note-heading h2 { font-size: var(--text-xl); }
-.note-heading span { white-space: nowrap; font-size: var(--text-sm); }
+.review-description, .review-navigation { margin-top: var(--space-3); }
+.review-navigation { flex-wrap: wrap; }
+.review-navigation button { padding-inline: var(--space-3); }
+ul { list-style: none; padding: 0; }
+li { overflow-wrap: anywhere; padding-block: var(--space-3); border-bottom: 1px solid var(--color-line); }
+li button { padding: 0; border: 0; background: none; text-align: left; text-decoration: underline; }
+
 .decision:empty { display: none; }
 .decision:not(:empty) { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); overflow-wrap: anywhere; }
 .decision button { margin: 0; }

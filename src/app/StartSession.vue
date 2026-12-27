@@ -362,11 +362,11 @@ async function start() {
     } else if (restricted.value && !snapshot.notes.length) {
       emptyMessage.value = 'No notes match these filters.'
     } else if (restricted.value && !snapshot.cards.length) {
-      emptyMessage.value = 'No eligible cards for these notes. Check the session filters, Settings and hidden cards.'
+      emptyMessage.value = 'No eligible cards for these notes. Check the session filters and hidden cards.'
     } else if (!snapshot.cards.length && snapshot.matchingCards.length) {
       emptyMessage.value = 'All matching cards are buried for today or suspended.'
     } else if (!snapshot.cards.length && snapshot.hasStoredCards) {
-      emptyMessage.value = 'No cards match your settings. Check active languages and card types in Data → Settings.'
+      emptyMessage.value = 'No playable cards are available.'
     } else if (snapshot.cards.length === 0) {
       noCards.value = true
       emptyMessage.value = 'Add a note to start studying.'

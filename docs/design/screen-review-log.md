@@ -1,6 +1,6 @@
-# Phone screen review log
+# iPhone and iPad screen review log
 
-Use the stable screen references in the generated overview when a concern is associated with a specific screen. Keep proposed changes separate from confirmed improvements.
+Use the stable screen references in both generated overviews when a concern is associated with a specific screen. Name the device for layout concerns specific to one size. Keep proposed changes separate from confirmed improvements.
 
 ## Reported concerns
 
@@ -29,7 +29,10 @@ Use the stable screen references in the generated overview when a concern is ass
 | S03 | Use abbreviated word type and gender for linked lexemes; omit plural forms. | Changes in review; awaiting approval. |
 | S04 | Use compact rows showing deck name, language pair, note and card counts, with accessible edit and delete icons disabled where unavailable. | Done. |
 | S04 | Remove the separate card-defaults action from deck rows. | Done. |
+| S05–S07, S16 | Share the lexeme dialog and offer online matches as the learner types. Allow navigation through pending links. | Changes in review; awaiting approval. |
+| S06/S07 | Align note fields, expand relevant grammar choices and keep deck selection on Add. Choose card types in Learning Objectives. | Changes in review; awaiting approval. |
+| S09 | Show Theme, Session size and Minimum new. Leave language and card type restrictions to learning objectives. Remove typed-answer strictness. | Changes in review; awaiting approval. |
 
 ## Improvements
 
-S01 and S04 changes are approved and complete. S03 changes are awaiting review.
+S01 and S04 changes are approved and complete. S03, S05–S07 and S09 changes are awaiting review.
