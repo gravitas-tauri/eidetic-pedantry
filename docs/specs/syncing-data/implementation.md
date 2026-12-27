@@ -4,7 +4,7 @@ Status: planned. [Behaviour](behaviour.md).
 
 ## Feasibility before design
 
-For R1, prototype with a test account and synthetic data only, after agreement on Google configuration and network access.
+For R1, use the [standalone prototype](../../../modules/eidetic-pedantry-drive-prototype/README.md) with a test account and synthetic data only, after agreement on Google configuration and network access.
 Use an HTTPS test origin registered with Google. Test Safari as a baseline, then launch separately from the iPhone and iPad Home Screens, authorise only `drive.appdata`, return to the installed app and verify access there by writing and reading a disposable sample.
 Repeat with refusal, cancellation, interrupted return, relaunch and expired access.
 Verify the originating standalone app can read the sample after closing any browser window. Test a repeat exchange after access expires and confirm local work survives cancellation.
