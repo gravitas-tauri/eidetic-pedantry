@@ -38,3 +38,25 @@ for (const width of [390, 1280]) {
     })
   }
 }
+for (const viewport of [{ width: 390, height: 844 }, { width: 820, height: 1180 }]) {
+  test(`keeps study actions visible and stationary on reveal at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await page.goto('/eidetic-pedantry/tests/browser/index.html?recognition')
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await button('New learning objective').click()
+    await button('Start session').click()
+    async function positions() {
+      return Promise.all(['Edit note', 'Bury for today', 'Suspend', 'Save filter'].map(async name => {
+        const action = button(name)
+        await expect(action).toBeInViewport({ ratio: 1 })
+        const box = await action.boundingBox()
+        expect(box!.height).toBeGreaterThanOrEqual(44)
+        return box
+      }))
+    }
+    const before = await positions()
+    await button('Reveal answer').click()
+    await expect(button('Good')).toBeInViewport({ ratio: 1 })
+    expect(await positions()).toEqual(before)
+  })
+}

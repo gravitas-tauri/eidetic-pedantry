@@ -209,7 +209,7 @@ E8 --> Leave[Leave app]
 2. **Person** selects “Start session”.
 3. **App** reads the latest data, selects the 5 most overdue cards and the 5 new cards, and shuffles them into a fixed
    queue. The header shows “Card 1 of 10” and a progress bar. The close icon ends the session.
-   On both prompt and answer, “More actions” below the card and grading controls contains “Edit note”, “Bury for today”, “Suspend” and “Save filter” or the saved filter name. It starts collapsed on each card.
+   On both prompt and answer, a quiet footer shows “Edit note”, “Bury for today”, “Suspend” and “Save filter” or the saved filter name. Each action takes one tap. The footer stays in place on reveal when the content fits. Long content pushes it down so it never covers the answer or grades.
 4. **Person** reveals each answer and chooses Again, Hard, Good or Easy; **App** saves each review before advancing and
    moves focus to the next card's “Reveal answer”. Each card appears once, including cards graded Again.
 5. **App** shows “Session complete”, “You reviewed 10 of 10 cards.” and the counts for each grade. **Person** selects

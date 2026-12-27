@@ -1059,42 +1059,39 @@ async function end() {
             Saving review…
           </p>
         </div>
-        <details
-          :key="current.id"
-          class="more-actions"
+        <footer
+          class="card-actions"
+          aria-label="Study actions"
         >
-          <summary>More actions</summary>
-          <div class="card-actions">
-            <button
-              type="button"
-              :disabled="saving"
-              @click="editNote"
-            >
-              Edit note
-            </button>
-            <button
-              type="button"
-              :disabled="saving"
-              @click="hideCard('bury', $event)"
-            >
-              Bury for today
-            </button>
-            <button
-              type="button"
-              :disabled="saving"
-              @click="hideCard('suspend', $event)"
-            >
-              Suspend
-            </button>
-            <SaveFilter
-              v-if="selection"
-              :saved-name="savedName || undefined"
-              :saving="savingSelection"
-              :disabled="loading || !!problem"
-              @save="saveSelection(selection)"
-            />
-          </div>
-        </details>
+          <button
+            type="button"
+            :disabled="saving"
+            @click="editNote"
+          >
+            Edit note
+          </button>
+          <button
+            type="button"
+            :disabled="saving"
+            @click="hideCard('bury', $event)"
+          >
+            Bury for today
+          </button>
+          <button
+            type="button"
+            :disabled="saving"
+            @click="hideCard('suspend', $event)"
+          >
+            Suspend
+          </button>
+          <SaveFilter
+            v-if="selection"
+            :saved-name="savedName || undefined"
+            :saving="savingSelection"
+            :disabled="loading || !!problem"
+            @save="saveSelection(selection)"
+          />
+        </footer>
         <p
           v-if="hiding"
           role="status"
@@ -1145,22 +1142,30 @@ async function end() {
   width: 44px; min-height: 44px; padding: 0; display: grid; place-items: center;
   background: transparent; border: 0; color: var(--color-ink);
 }
-.end-session:hover, .more-actions summary:hover { background: var(--color-surface-muted); }
-.more-actions { color: var(--color-ink-muted); font-size: var(--text-sm); }
-.more-actions summary {
-  width: fit-content; margin-inline: auto; padding: var(--space-3); min-height: 44px;
-  border-radius: var(--radius-md); cursor: pointer; font-weight: 600;
+.end-session:hover { background: var(--color-surface-muted); }
+/* Reserve the space below the card for grades without overlaying long answers. */
+.session:has(> .card-actions) {
+  --page-top: var(--space-4);
+  min-height: calc(100dvh - var(--header-height) - var(--page-top) - var(--space-6)
+    - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
-.card-actions {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
-  gap: var(--space-2); padding-block: var(--space-2);
+@media (min-width: 768px) {
+  .session:has(> .card-actions) { --page-top: var(--space-6); }
 }
-.card-actions .filter-save { padding: 0; display: grid; align-items: center; text-align: center; }
+.session > .card-actions {
+  margin-top: auto; padding-top: var(--space-2); border-top: 1px solid var(--color-line);
+  display: grid; grid-template-columns: 1fr 1.4fr 1fr 1fr; align-items: center;
+  color: var(--color-ink-muted); font-size: 0.8125rem; text-align: center;
+}
+.card-actions .filter-save { padding: 0; min-width: 0; }
 .card-actions :deep(button) {
-  width: 100%; padding-inline: var(--space-2); min-height: 44px; font-size: var(--text-sm);
-  background: transparent; color: var(--color-ink-muted);
+  width: 100%; min-height: 44px; padding: var(--space-1); border: 0;
+  background: transparent; color: inherit; font-size: inherit; font-weight: 500;
 }
 .card-actions :deep(button:hover) { background: var(--color-surface-muted); }
+@media (max-width: 23rem) {
+  .session > .card-actions { grid-template-columns: 1fr 1fr; }
+}
 .actions { display:grid; background:var(--color-bg); padding-bottom:var(--space-2); }
 .overview { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:var(--text-sm); }
 .overview button { padding:0; min-height:44px; border:none; background:none; text-decoration:underline; }

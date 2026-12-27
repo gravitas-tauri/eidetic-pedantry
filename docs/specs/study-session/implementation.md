@@ -4,7 +4,7 @@ Status: current. See [behaviour](behaviour.md).
 
 ## Start session
 
-For J1, E12 and E13, key the native More actions disclosure by card ID. Keep it open when revealing the answer and reset it when advancing. Share the filter save control across the session, summary and home screen.
+For J1, E12 and E13, use a flexible session column with spare space above the action footer. Keep the footer in document flow and retain 44 px touch targets. Compare button positions before and after reveal in the browser. Share the filter save control across the session, summary and home screen.
 
 Keep Repeat as a device-local snapshot separate from [**saved filters**](../../glossary.md#saved-filter). Treat the deck shortcut as presentation only. Compare its criteria as Recognition and Production with the same source decks. Replay [filter events](../event-log/implementation.md#saved-filters) by normalised criteria. Import local selections once after a successful write. Isolate device-local failures from log replay. Keep unreadable data intact and retain a pending Repeat write and its original value in memory. On retry, keep a newer selection written by another window. After a post-generation failure, reload the preview snapshot before enabling retry. Preserve old backups without filters. Test duplicate, rename, collision, deletion, retry and backup round trips. Independent edits producing different criteria survive a merge.
 
