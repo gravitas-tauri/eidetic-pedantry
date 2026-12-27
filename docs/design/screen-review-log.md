@@ -9,6 +9,7 @@ Use the stable screen references in the generated overview when a concern is ass
 | Not yet identified | Buttons wrap on iPhone. | Reported; identify affected screens and controls. |
 | S01 | Start actions, session settings and statistics need clearer visual separation. | Done. |
 | S03 | The Library uses too much space for filters and note entries, and its actions are scattered. | Changes in review; awaiting approval. |
+| S04 | Deck entries take too much space and expose an unexpected card-defaults action. | Done. |
 | Other list pages | Lists have too much whitespace and show too little content. | Reported; review individual screens. |
 | Not yet identified | Sections lack visual distinction elsewhere. | Reported; identify affected screens and sections. |
 
@@ -26,7 +27,9 @@ Use the stable screen references in the generated overview when a concern is ass
 | S03 | Identify linked lexemes with an icon and show their grammatical details alongside the card count, separate from the note's target and meaning. | Changes in review; awaiting approval. |
 | S03 | Further compact filters into inline rows; use search and clear icons, disabling clear when no filters are active. | Changes in review; awaiting approval. |
 | S03 | Use abbreviated word type and gender for linked lexemes; omit plural forms. | Changes in review; awaiting approval. |
+| S04 | Use compact rows showing deck name, language pair, note and card counts, with accessible edit and delete icons disabled where unavailable. | Done. |
+| S04 | Remove the separate card-defaults action from deck rows. | Done. |
 
 ## Improvements
 
-S01 changes are approved and complete. S03 changes are awaiting review.
+S01 and S04 changes are approved and complete. S03 changes are awaiting review.

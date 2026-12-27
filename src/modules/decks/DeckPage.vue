@@ -1,21 +1,22 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
-import { DEFAULT_DECK_ID, languages, languageName, type Deck, type DefaultCardType } from '../../core/model'
+import { DEFAULT_DECK_ID, languages, languageName, type Deck } from '../../core/model'
 import type { Clock } from '../../core/ports/Clock'
 import type { IdGenerator } from '../../core/ports/IdGenerator'
 import { StaleDeckError, deckNameTaken, type DeckCommand, type Storage } from '../../core/storage'
 import LanguageChoices from '../../shared/LanguageChoices.vue'
+import AppIcon from '../../shared/ui/AppIcon.vue'
 import { reportError } from '../../shared/reportError'
 
 const props = defineProps<{ services: { storage: Storage, clock: Clock, ids: IdGenerator } }>()
 const decks = shallowRef<readonly Deck[]>([])
 const counts = shallowRef(new Map<string, number>())
+const cardCounts = shallowRef(new Map<string, number>())
 const state = ref<'loading' | 'failed' | 'ready' | 'conflict'>('loading')
-const mode = ref<'create' | 'rename' | 'delete' | 'defaults' | null>(null)
+const mode = ref<'create' | 'rename' | 'delete' | null>(null)
 const selected = shallowRef<Deck>()
 const name = ref('')
-const cardTypes = ref<DefaultCardType[]>([])
 const pair = ref({ targetLanguageCode: '', baseLanguageCode: '' })
 const saving = ref(false)
 const notice = ref('')
@@ -51,6 +52,13 @@ async function load(focus = true) {
     const totals = new Map<string, number>()
     for (const note of library.notes) totals.set(note.deckId, (totals.get(note.deckId) ?? 0) + 1)
     counts.value = totals
+    const noteDecks = new Map(library.notes.map(note => [note.id, note.deckId]))
+    const cards = new Map<string, number>()
+    for (const card of library.cards) {
+      const deckId = noteDecks.get(card.noteId)
+      if (deckId) cards.set(deckId, (cards.get(deckId) ?? 0) + 1)
+    }
+    cardCounts.value = cards
     decks.value = library.decks
     state.value = 'ready'
   } catch (cause) {
@@ -67,7 +75,6 @@ async function start(event: MouseEvent, action: NonNullable<typeof mode.value>, 
   mode.value = action
   selected.value = deck
   name.value = deck?.name ?? ''
-  cardTypes.value = deck ? [...(deck.cardTypes ?? ['recognition'])] : ['recognition', 'production']
   pair.value = { targetLanguageCode: '', baseLanguageCode: '' }
   error.value = notice.value = ''
   await nextTick()
@@ -80,34 +87,8 @@ async function cancel() {
   opener?.focus()
 }
 
-async function reloadConflict() {
-  if (mode.value !== 'defaults' || !selected.value) return load()
-  try {
-    const library = await props.services.storage.readLibrary()
-    if (!active) return
-    const current = library.decks.find(deck => deck.id === selected.value?.id)
-    if (!current) {
-      error.value = 'This deck no longer exists. Discard the draft to reload the list.'
-      return
-    }
-    selected.value = current
-    state.value = 'ready'
-    error.value = 'Deck changed in another window. Review your choices and save again.'
-    await nextTick()
-    form.value?.querySelector<HTMLInputElement>('input')?.focus()
-  } catch (cause) {
-    reportError('Reload decks', cause)
-    error.value = 'Couldn’t load decks. Try again.'
-  }
-}
-
 function validate() {
   const messages: string[] = []
-  if (mode.value === 'defaults') {
-    error.value = cardTypes.value.length ? '' : 'Choose at least one card type.'
-    if (error.value) form.value?.querySelector<HTMLInputElement>('input')?.focus()
-    return !error.value
-  }
   if (!name.value.trim()) messages.push('Enter a deck name.')
   else if (deckNameTaken(decks.value, name.value, selected.value?.id)) messages.push('Choose a different deck name.')
   let invalid: HTMLElement | null | undefined = messages.length ? form.value?.querySelector('input') : undefined
@@ -117,10 +98,6 @@ function validate() {
     if (!base) messages.push('Choose a base language.')
     if (target && target === base) messages.push('Choose two different languages.')
     if (messages.length) invalid ??= form.value?.querySelectorAll('select')[target ? 1 : 0]
-    if (!cardTypes.value.length) {
-      messages.push('Choose at least one card type.')
-      invalid ??= form.value?.querySelector<HTMLInputElement>('input[type=checkbox]')
-    }
   }
   error.value = messages.join(' ')
   invalid?.focus()
@@ -137,10 +114,9 @@ async function submit() {
   const { storage, ids, clock } = props.services
   try {
     const command: DeckCommand = !expected
-      ? { kind: 'create', deck: { id: ids.generate(), schemaVersion: 2, name: name.value, ...pair.value, cardTypes: [...cardTypes.value] } }
+      ? { kind: 'create', deck: { id: ids.generate(), schemaVersion: 2, name: name.value, ...pair.value, cardTypes: ['recognition', 'production'] } }
       : action === 'delete' ? { kind: 'delete', expected }
-        : action === 'defaults' ? { kind: 'defaults', expected, cardTypes: [...cardTypes.value] }
-          : { kind: 'rename', expected, name: name.value }
+        : { kind: 'rename', expected, name: name.value }
     await storage.appendDeckChange(command, ids.generate(), clock.now())
   } catch (cause) {
     if (cause instanceof StaleDeckError) state.value = 'conflict'
@@ -156,7 +132,7 @@ async function submit() {
     if (error.value) form.value?.querySelector<HTMLButtonElement>('button[type=submit]')?.focus()
   }
   if (!active) return
-  notice.value = { create: 'Deck created.', rename: 'Deck renamed.', delete: 'Deck deleted.', defaults: 'Card defaults saved.' }[action]
+  notice.value = { create: 'Deck created.', rename: 'Deck renamed.', delete: 'Deck deleted.' }[action]
   await load()
 }
 </script>
@@ -178,19 +154,13 @@ async function submit() {
     <p>{{ state === 'failed' ? 'Couldn’t load decks.' : 'Decks changed in another window. Check the list and try again.' }}</p>
     <button
       ref="retry"
-      @click="state === 'conflict' ? reloadConflict() : load()"
+      @click="load()"
     >
       {{ state === 'failed' ? 'Retry' : 'Reload decks' }}
     </button>
     <p v-if="error">
       {{ error }}
     </p>
-    <button
-      v-if="state === 'conflict' && mode === 'defaults'"
-      @click="load()"
-    >
-      Discard draft and reload
-    </button>
   </div>
   <form
     v-else-if="mode"
@@ -203,23 +173,6 @@ async function submit() {
     <h2 v-if="mode === 'delete'">
       Delete the empty deck ‘{{ selected?.name }}’?
     </h2>
-    <fieldset
-      v-else-if="mode === 'defaults'"
-      :disabled="saving"
-    >
-      <legend>Card defaults for {{ selected?.name }}</legend>
-      <p>These defaults apply to future notes; existing cards are unchanged.</p>
-      <label class="check-choice"><input
-        v-model="cardTypes"
-        type="checkbox"
-        value="recognition"
-      > Recognition</label>
-      <label class="check-choice"><input
-        v-model="cardTypes"
-        type="checkbox"
-        value="production"
-      > Production</label>
-    </fieldset>
     <template v-else>
       <h2>{{ selected ? 'Rename deck' : 'Create deck' }}</h2>
       <label>Name
@@ -240,22 +193,6 @@ async function submit() {
           v-model="pair"
           :languages="languages"
         />
-      </fieldset>
-      <fieldset
-        v-if="mode === 'create'"
-        :disabled="saving"
-      >
-        <legend>Card defaults</legend>
-        <label class="check-choice"><input
-          v-model="cardTypes"
-          type="checkbox"
-          value="recognition"
-        > Recognition</label>
-        <label class="check-choice"><input
-          v-model="cardTypes"
-          type="checkbox"
-          value="production"
-        > Production</label>
       </fieldset>
     </template>
     <p
@@ -300,40 +237,33 @@ async function submit() {
     <section
       v-for="deck in decks"
       :key="deck.id"
-      class="panel"
+      class="deck-row"
       :aria-label="deck.name"
     >
-      <h2>{{ deck.name }}</h2>
-      <p>{{ languageName(deck.targetLanguageCode) }} → {{ languageName(deck.baseLanguageCode) }} · {{ counts.get(deck.id) ?? 0 }} {{ counts.get(deck.id) === 1 ? 'note' : 'notes' }}</p>
-      <button @click="start($event, 'defaults', deck)">
-        Card defaults
-      </button>
-      <p
-        v-if="deck.id === DEFAULT_DECK_ID"
-        class="muted"
-      >
-        Default is reserved for adding and importing notes.
-      </p>
-      <template v-else>
-        <p
-          v-if="counts.has(deck.id)"
-          class="muted"
-        >
-          Only empty decks can be deleted.
+      <div class="deck-text">
+        <h2>{{ deck.name }}</h2>
+        <p class="muted">
+          {{ languageName(deck.targetLanguageCode) }} → {{ languageName(deck.baseLanguageCode) }} · {{ counts.get(deck.id) ?? 0 }} {{ counts.get(deck.id) === 1 ? 'Note' : 'Notes' }}, {{ cardCounts.get(deck.id) ?? 0 }} {{ cardCounts.get(deck.id) === 1 ? 'Card' : 'Cards' }}
         </p>
-        <div class="form-actions">
-          <button @click="start($event, 'rename', deck)">
-            Rename
-          </button>
-          <button
-            v-if="!counts.has(deck.id)"
-            class="button-danger-quiet"
-            @click="start($event, 'delete', deck)"
-          >
-            Delete
-          </button>
-        </div>
-      </template>
+      </div>
+      <button
+        class="row-action"
+        :aria-label="`Edit ${deck.name}`"
+        :title="deck.id === DEFAULT_DECK_ID ? 'Default is reserved for adding and importing notes.' : `Edit ${deck.name}`"
+        :disabled="deck.id === DEFAULT_DECK_ID"
+        @click="start($event, 'rename', deck)"
+      >
+        <AppIcon name="edit" />
+      </button>
+      <button
+        class="row-action danger"
+        :aria-label="`Delete ${deck.name}`"
+        :title="deck.id === DEFAULT_DECK_ID ? 'Default is reserved for adding and importing notes.' : counts.has(deck.id) ? 'Only empty decks can be deleted.' : `Delete ${deck.name}`"
+        :disabled="deck.id === DEFAULT_DECK_ID || counts.has(deck.id)"
+        @click="start($event, 'delete', deck)"
+      >
+        <AppIcon name="trash" />
+      </button>
     </section>
   </div>
 </template>
@@ -341,4 +271,11 @@ async function submit() {
 <style scoped>
 .decks { display: grid; gap: var(--space-3); }
 .decks, form { overflow-wrap: anywhere; grid-template-columns: minmax(0, 1fr); }
+.deck-row { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-2) 0; border-bottom: 1px solid var(--color-line); }
+.deck-text { flex: 1; min-width: 0; }
+.deck-text h2 { font-size: var(--text-lg); line-height: 1.25; }
+.deck-text p { margin: 0; }
+.row-action { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--color-ink); }
+.row-action.danger { color: var(--color-danger); }
+.row-action:disabled { opacity: .4; }
 </style>
