@@ -54,7 +54,7 @@ flowchart TD
 **Start.** Study.
 
 1. **Person** selects **Start session**.
-2. **App** hides the tabs. The header shows "Card 1 of 20" and **End session** at its right. A progress bar runs along the bottom edge of the header. The card counts above the session settings are hidden. The card fills the body, labelled "Front".
+2. **App** hides the tabs. The header shows "Card 1 of 20" and a close icon labelled **End session** at its right. A progress bar runs along the bottom edge of the header. The card counts above the session settings are hidden. The card fills the body, labelled "Front".
 3. **Person** reviews and grades all 20 cards.
 4. **App** shows "Session complete" in the header with the app icon, the session summary in the body, and the tabs again with **Study** current.
 5. **Person** selects **Done**.

@@ -32,7 +32,8 @@ Use the stable screen references in both generated overviews when a concern is a
 | S05–S07, S16 | Share the lexeme dialog and offer online matches as the learner types. Allow navigation through pending links. | Changes in review; awaiting approval. |
 | S06/S07 | Align note fields, expand relevant grammar choices and keep deck selection on Add. Choose card types in Learning Objectives. | Changes in review; awaiting approval. |
 | S09 | Show Theme, Session size and Minimum new. Leave language and card type restrictions to learning objectives. Remove typed-answer strictness. | Changes in review; awaiting approval. |
+| S14/S15 | Group secondary actions and Save filter under More actions. Use a close icon to end the session and keep progress in the header. | Changes in review; awaiting approval. |
 
 ## Improvements
 
-S01 and S04 changes are approved and complete. S03, S05–S07 and S09 changes are awaiting review.
+S01 and S04 changes are approved and complete. S03, S05–S07, S09 and S14–S16 changes are awaiting review.

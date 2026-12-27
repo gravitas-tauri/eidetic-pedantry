@@ -8,6 +8,7 @@ import type { Lexeme } from '../core/lexicon'
 import { normalise, same, type Selection } from '../core/selection/saved'
 import { loggedFilters } from '../infra/storage/sessionFilters'
 import { useSelections } from './savedSelections'
+import SaveFilter from './SaveFilter.vue'
 import SessionFilters from './SessionFilters.vue'
 import { selectSession } from '../core/selection'
 import NoteEditPage from '../modules/note-edit/NoteEditPage.vue'
@@ -682,26 +683,13 @@ async function end() {
         </template>
       </template>
     </div>
-    <div
-      v-if="selection && (current || showingSummary || (screen === 'home' && !savedName)) && !editing"
-      class="filter-save"
-    >
-      <span
-        v-if="savedName"
-        role="status"
-      >Saved · {{ savedName }}</span>
-      <button
-        v-else
-        :disabled="savingSelection || loading || !!problem"
-        @click="saveSelection(selection)"
-      >
-        Save filter
-      </button>
-      <span
-        v-if="savingSelection"
-        role="status"
-      >Saving filter…</span>
-    </div>
+    <SaveFilter
+      v-if="selection && (showingSummary || (!current && screen === 'home' && !savedName)) && !editing"
+      :saved-name="savedName || undefined"
+      :saving="savingSelection"
+      :disabled="loading || !!problem"
+      @save="saveSelection(selection)"
+    />
     <div
       v-if="!current && !showingSummary"
       class="settings"
@@ -935,9 +923,6 @@ async function end() {
       v-else-if="queue"
       class="session"
     >
-      <p class="muted">
-        Session started with {{ queue.length }} {{ queue.length === 1 ? 'card' : 'cards' }}.
-      </p>
       <NoteEditPage
         v-if="editing && note"
         :services="services ?? null"
@@ -955,11 +940,24 @@ async function end() {
         >
           <button
             type="button"
-            class="button-small"
+            class="end-session"
+            title="End session"
             :disabled="saving"
             @click="end"
           >
-            End session
+            <svg
+              aria-hidden="true"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            >
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+            <span class="visually-hidden">End session</span>
           </button>
         </Teleport>
         <article
@@ -1061,29 +1059,42 @@ async function end() {
             Saving review…
           </p>
         </div>
-        <div class="card-actions">
-          <button
-            type="button"
-            :disabled="saving"
-            @click="editNote"
-          >
-            Edit note
-          </button>
-          <button
-            type="button"
-            :disabled="saving"
-            @click="hideCard('bury', $event)"
-          >
-            Bury for today
-          </button>
-          <button
-            type="button"
-            :disabled="saving"
-            @click="hideCard('suspend', $event)"
-          >
-            Suspend
-          </button>
-        </div>
+        <details
+          :key="current.id"
+          class="more-actions"
+        >
+          <summary>More actions</summary>
+          <div class="card-actions">
+            <button
+              type="button"
+              :disabled="saving"
+              @click="editNote"
+            >
+              Edit note
+            </button>
+            <button
+              type="button"
+              :disabled="saving"
+              @click="hideCard('bury', $event)"
+            >
+              Bury for today
+            </button>
+            <button
+              type="button"
+              :disabled="saving"
+              @click="hideCard('suspend', $event)"
+            >
+              Suspend
+            </button>
+            <SaveFilter
+              v-if="selection"
+              :saved-name="savedName || undefined"
+              :saving="savingSelection"
+              :disabled="loading || !!problem"
+              @save="saveSelection(selection)"
+            />
+          </div>
+        </details>
         <p
           v-if="hiding"
           role="status"
@@ -1130,7 +1141,26 @@ async function end() {
 .setting { display:flex; align-items:center; gap:6px; font-size:var(--text-sm); }
 .setting input { width:4rem; text-align:center; padding:4px; }
 .save-defaults { grid-column:2; grid-row:1 / 3; align-self:center; min-width:44px; min-height:44px; display:grid; place-items:center; padding:8px; }
-.card-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.end-session {
+  width: 44px; min-height: 44px; padding: 0; display: grid; place-items: center;
+  background: transparent; border: 0; color: var(--color-ink);
+}
+.end-session:hover, .more-actions summary:hover { background: var(--color-surface-muted); }
+.more-actions { color: var(--color-ink-muted); font-size: var(--text-sm); }
+.more-actions summary {
+  width: fit-content; margin-inline: auto; padding: var(--space-3); min-height: 44px;
+  border-radius: var(--radius-md); cursor: pointer; font-weight: 600;
+}
+.card-actions {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: var(--space-2); padding-block: var(--space-2);
+}
+.card-actions .filter-save { padding: 0; display: grid; align-items: center; text-align: center; }
+.card-actions :deep(button) {
+  width: 100%; padding-inline: var(--space-2); min-height: 44px; font-size: var(--text-sm);
+  background: transparent; color: var(--color-ink-muted);
+}
+.card-actions :deep(button:hover) { background: var(--color-surface-muted); }
 .actions { display:grid; background:var(--color-bg); padding-bottom:var(--space-2); }
 .overview { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:var(--text-sm); }
 .overview button { padding:0; min-height:44px; border:none; background:none; text-decoration:underline; }

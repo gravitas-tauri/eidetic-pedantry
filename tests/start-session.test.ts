@@ -170,7 +170,7 @@ it('prepares a session from saved cards, showing pending and empty states', asyn
   await vi.waitFor(() => expect(container.textContent).toContain('Add a note to start studying'))
   await addNote(makeCaptureInput(), services)
   button.click()
-  await vi.waitFor(() => expect(container.textContent).toContain('Session started with 1 card'))
+  await vi.waitFor(() => expect(container.textContent).toContain('Card 1 of 1'))
   expect(container.textContent).toContain('bonjour')
   expect(container.textContent).not.toContain('hello')
   expect([...container.querySelectorAll('button')].some(item => item.textContent?.trim() === 'Good')).toBe(false)
@@ -233,7 +233,7 @@ it('validates and saves the session settings as a pair', async () => {
   minimum.value = '1'; minimum.dispatchEvent(new Event('input'))
   await vi.waitFor(() => expect(container.querySelector<HTMLButtonElement>('.actions .button-primary')?.disabled).toBe(false))
   container.querySelector<HTMLButtonElement>('.actions .button-primary')!.click()
-  await vi.waitFor(() => expect(container.textContent).toContain('Session started'))
+  await vi.waitFor(() => expect(container.textContent).toContain('Reveal answer'))
   expect((await storage.readSettings()).studySession).toEqual({ size: 2, minimumNew: 1 })
 })
 
@@ -773,7 +773,7 @@ it('keeps every tag restriction through failed reads, empty results and retry', 
   click('Reset')
   await nextTick()
   click('Start session')
-  await see('Session started with 2 cards')
+  await see('Card 1 of 2')
 })
 
 it('reports nothing due for the selected notes even when another note is new', async () => {
@@ -820,7 +820,7 @@ it('includes all persons of a tense offline and retries the same criteria', asyn
   click('Start session')
   await see('Could not start your session')
   click('Retry session')
-  await see('Session started with 2 cards')
+  await see('Card 1 of 2')
   expect(container.querySelector('.prompt')?.textContent?.trim()).toBe('aimer')
   expect(container.querySelector('.cue')?.textContent?.trim()).toMatch(/^(je|il)$/)
   click('Reveal answer')
@@ -835,7 +835,7 @@ it('keeps a fixed queue and lets the learner remove the last tag after it disapp
   await storage.appendEvents([makeDeckEvent(), ...makeNoteEvents({ note: { tags: ['travel'] } })])
   await sessionControls(container).tags('travel')
   click('Start session')
-  await see('Session started with 1 card')
+  await see('Card 1 of 1')
   const note = (await storage.readNotes())[0]!
   await storage.appendNoteEdit(note, { ...note, tags: [] }, 'edit', '2026-01-03T00:00:00.000Z')
   expect(container.textContent).toContain('bonjour')
@@ -845,7 +845,7 @@ it('keeps a fixed queue and lets the learner remove the last tag after it disapp
   await see('No notes match these filters')
   await sessionControls(container).tags('travel')
   click('Start session')
-  await see('Session started with 1 card')
+  await see('Card 1 of 1')
 })
 
 it('keeps Start session available when saving defaults fails with filters enabled', async () => {
