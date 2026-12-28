@@ -19,6 +19,8 @@ Status: planned. [Behaviour](behaviour.md).
 
 Report unexpected fetch, parse and storage errors through [reportError](../../../src/shared/reportError.ts). `offline`, a stale **link** and conflicts are expected outcomes and are not reported.
 
+For [word selection](behaviour.md#choose-a-word), render **Clear choice** only when the current selection has an entry ID. Candidates alone do not count. Use the draft selection in Add and Edit, including during Study, and the current row selection in Review grammar. A selected removed entry can still be cleared. Hide the action immediately on clearing and preserve the explicit clear decision across lookup replies. In the editor, Save commits that decision and Cancel restores the original selection.
+
 ## Import selection and evidence
 
 Keep publication coverage and manual ranking independent of automatic selection. Return an explicit selected **lexeme** ID or a reason alongside the full ranked list. Pass that ID through preview, confirmation and atomic capture. Never commit the first ranked candidate by position. Use the same evidence and version for interpretation and selection. Associate each check with the final output identity, including distinct outputs of one source record.
@@ -48,6 +50,7 @@ Both [**lexicon version**](../../glossary.md#lexicon-version) formats, fixed-wid
 | --- | --- |
 | Version changes | Check startup and manual refresh against cached date-only files in the built [**PWA**](../../glossary.md#pwa). Verify that the **service worker** excludes **lexicons** from precaching. Exercise mixed versions and stale **restores** in `tests/saved-lexeme-backup.test.ts`. |
 | Cleaning and ranking | `tests/lexicon.test.ts` covers **lookup** cleaning and ranking. Check that plural choices survive reopening. |
+| Clear choice | With two matches for *tour*, check the action is absent until *la tour* is selected. Clear it and check immediate removal, including after a late reply. Verify Cancel restores a saved choice and Save keeps it cleared after reopening. Cover Add, Edit in Library and Study, and clearing a removed entry in Review grammar. |
 | Review grammar | `tests/link-words.test.ts` checks replay, undo and deletion. Component tests for Review grammar and the Grammar section, keyboard only, cover leaving a word undecided and declining a **note**, focus after each action, failing writes and a second-window conflict. |
 | Import | Exercise the [**import** examples](../note-importing/behaviour.md#acceptance-examples). Verify the [import counts](behaviour.md#import-counts), offline **Library** choices, stale replies and rollback of the entire batch. |
 | Refresh | `tests/fetch-lexicon.test.ts` and `tests/lexicon-refresh.test.ts` cover file selection and reuse, failed reads, the version 1 database upgrade, removed IDs and partial refreshes. |

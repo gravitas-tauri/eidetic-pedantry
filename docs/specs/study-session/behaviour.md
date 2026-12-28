@@ -104,7 +104,8 @@ My [settings](../changing-settings/behaviour.md) supply the session size and min
 - [Viewing forms](../viewing-inflected-forms/behaviour.md) is read-only. I select exercises in [New learning objective](#new-learning-objective).
 - A new [**grammar card**](../../glossary.md#grammar-card) needs a matching dictionary entry and a [reliably generated form](../generating-inflected-forms/behaviour.md#r6--what-happens-when-evidence-is-incomplete). An unresolved conflict blocks creation.
 - Study reuses the [same question](../generating-inflected-forms/behaviour.md#r2--what-identifies-a-question) for the active entry, including after restore. A different entry cannot inherit progress. Choosing the original entry again restores its schedules and suspensions.
-- Preview and each start refresh the prompt and all accepted answers together using current evidence. If a supported question lacks evidence, Study falls back to the original wording so a restored card can work offline without a dictionary copy. Unsupported questions are excluded.
+- Preview and each start refresh the prompt and all accepted answers together using current evidence. Only supported questions for the note’s active dictionary entry qualify. If a spelling or dictionary copy is missing, I can still practise a restored question offline using its stored wording while the same link remains active.
+- A Gender question also requires a reliable definite article for the noun. Without one, preview and study omit that question and use the saved text for vocabulary. With one, I see the meaning on both faces and a blank in place of the article in the prompt and reminder.
 - Refreshing wording preserves the stored card, schedule, suspension and review history.
 
 ## Reference
@@ -173,6 +174,8 @@ My [settings](../changing-settings/behaviour.md) supply the session size and min
 - A note has both directions and a plural. Choosing the deck includes only the two **note cards**. Saving the equivalent objective reuses the same **saved filter**.
 - A start fails after generation. Preview shows the same questions. Retry creates no duplicates.
 - Local Repeat data is damaged or a write fails. Logged **saved filters** stay usable. Retry preserves a selection repaired in another window without replaying filter edits.
+- Restore *tour* with an active link but no dictionary copy or reliable article. A supported stored plural remains available offline. Gender is absent from preview and study. Clear the link and only vocabulary remains. Earlier grades survive.
+- Choose *la tour* for “tower”. Preview and study show `___ tour` with “tower”. The answer shows *la tour*, the same blank reminder and “tower”.
 - Tap the card twice in the same place, including a long gender prompt. The answer appears, then the prompt returns, and no grade or review is recorded. Keyboard activation also reveals the answer.
 - Change a meaning on the answer. No question is skipped. Clear the word on its gender question and skip that question and its queued plural only. Earlier grades survive.
 - For the prompt `___ tour`, both faces show *tower* or *turn*. The answer distinguishes *la tour* from *le tour*.

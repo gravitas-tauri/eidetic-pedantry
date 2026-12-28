@@ -37,6 +37,7 @@ I can capture a [**note**](../../glossary.md#note) offline, find it again and co
 - I can edit the same fields as on Add note, choose a dictionary entry under Grammar and inspect its [forms](../viewing-inflected-forms/behaviour.md).
 - Saving applies my changes and returns to Library or my study question. Cancel follows the [draft safeguards](../app-navigation/behaviour.md#going-back).
 - Saving only content keeps the same cards, visibility, schedules and history. Unedited tags survive unchanged. An unchanged draft writes nothing.
+- [Save](../../idle-design-musings.md#forms-and-page-layout) is disabled until I make a change. Undoing every change disables it again. Changing only the dictionary choice counts as a change.
 - I see distinct loading, missing-note and retryable read errors. Loading or saving blocks competing actions and navigation. Closing or reloading a busy or unsaved editor requests a browser warning.
 - If saving fails I can retry with my draft. If the note changed or was deleted elsewhere, I see the conflict and cannot save or delete. Only a confirmed, successful reload replaces my draft.
 
@@ -79,6 +80,7 @@ After the app shell has been successfully loaded and cached, these local operati
 - Save different first notes in two windows with the same pair. Both belong to one Default. With different pairs the second draft stays unsaved until checked.
 - Search for HEL in Travel with the French and greetings filters. Only *bonjour · hello* matches. Clear its tags and check both schedules survive.
 - Save offline and reopen. A failed save keeps the draft and creates neither a note nor a card.
+- Open Edit note during study. Save is disabled. Change the meaning and Save becomes available. Restore the original meaning and Save is disabled again.
 - Edit in two windows. A stale save or delete leaves the newer content intact and retains the stale draft until an explicit reload succeeds.
 - Cancel deletion with unsaved edits, then confirm. Only confirmation removes the note. Its review history remains.
 

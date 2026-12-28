@@ -12,7 +12,7 @@ The [deck’s target language](../managing-decks/behaviour.md#deck-languages) de
 
 - In Add note or Edit note I see imported hints and dictionary matches under Grammar. One compatible match links automatically on save. A manual choice or explicit clearing takes precedence. A cleared choice stays clear until I choose again or change the lookup text or hints.
 - For *tour* I can choose *la tour* or *le tour* by meaning. If a hint contradicts the only match, I see why and can still choose it.
-- I can change the entry, keep the current word or clear my choice. Save commits the decision. Cancel discards it, including [during study](../study-session/behaviour.md#correct-a-note).
+- I can change the entry or keep the current word. I see [Clear choice](../../idle-design-musings.md#forms-and-page-layout) only while an entry is selected. Save commits the decision. Cancel discards it, including [during study](../study-session/behaviour.md#correct-a-note).
 - Changing lookup text clears pending suggestions. After 400 ms without changes the editor checks supported single words online. Late results cannot replace a newer choice.
 - With no match, no supported dictionary or no connection I can still save. Saved entries and completed choices work offline. If the note saves but linking fails, I see what succeeded and can retry the link.
 
@@ -117,6 +117,7 @@ Before matching, the target text is cleaned. The rules for each language are par
 - The old copy remains usable until I choose a replacement or clear it.
 - A late result preserves my active choice. A stale write preserves the other window’s decision.
 - A refresh that fails part-way keeps old versions where not refreshed and finishes at the next online start. Retrying through **Check now** or reopening includes earlier changes once, even when the remaining words are unchanged.
+- Open *tour* with two matches and no selection. Clear choice is absent. Choose *la tour* and Clear choice appears. Clear it and the action disappears immediately. Save and reopen to verify it stays absent.
 - A Spanish **deck** shows no linking anywhere.
 - A single candidate contradicting **gender** or **part of speech** needs confirmation. No automatic **link** is written. The candidate is available offline in the **Library**.
 - *les Touaregs* and *les Berbères* each offer the noun before the adjective. An inferred **article** alone leaves both choices. Explicit noun hints on **import** select the sole compatible noun. A recorded [**irregular**](../../glossary.md#irregular) plural remains linked after reopening.

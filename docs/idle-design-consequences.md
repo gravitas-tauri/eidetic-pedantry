@@ -67,7 +67,7 @@ Use **word · part of speech · grammatical features** as a house style. Omit un
 
 ### Corrections and card wording
 
-The mockup departs from [Study E12](specs/study-session/behaviour.md#e12-correct-a-note) by allowing the full Grammar controls during review. Keep question identity separate from display text. A vocabulary card reads the corrected note and shows the article from the chosen noun. A grammar question belongs to a particular dictionary entry. Replacing that entry cannot transfer the old question’s grade or schedule to the new word.
+The mockup departs from [Correct a note during study](specs/study-session/behaviour.md#correct-a-note) by allowing the full Grammar controls during review. Keep question identity separate from display text. A vocabulary card reads the corrected note and shows the article from the chosen noun. A grammar question belongs to a particular dictionary entry. Replacing that entry cannot transfer the old question’s grade or schedule to the new word.
 
 For example, correcting *la tour* to *le tour* updates the recognition reminder and production answer immediately. Skip the old gender and plural questions even if the plural looks identical. The next session can select questions for the corrected word. On a gender card, `___ tour` needs the meaning directly underneath it. *Tower* calls for *la tour* and *turn* calls for *le tour*. Keep the meaning visible after reveal so the learner can check the distinction. The [format table](idle-design-musings.md#prompt-and-answer-formats) gives examples for each objective.
 
