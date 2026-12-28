@@ -42,6 +42,11 @@ input, select, textarea {
   background: var(--color-surface); color: inherit; font: inherit;
 }
 textarea { min-height: 72px; resize: vertical; }
+@media (width < 768px) {
+  :root { --control-height: 44px; }
+  input, select, textarea { padding-block: 6px; }
+  textarea { min-height: 60px; }
+}
 label { font-size: var(--text-sm); font-weight: 600; }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 legend { padding: 0; font-weight: 600; }

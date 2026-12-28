@@ -31,9 +31,12 @@ Use the stable screen references in both generated overviews when a concern is a
 | S04 | Remove the separate card-defaults action from deck rows. | Done. |
 | S05–S07, S16 | Share the lexeme dialog and offer online matches as the learner types. Allow navigation through pending links. | Changes in review; awaiting approval. |
 | S06/S07 | Align note fields, expand relevant grammar choices and keep deck selection on Add. Choose card types in Learning Objectives. | Changes in review; awaiting approval. |
+| S08 | Give Settings and the four data tools one compact link each with an icon, arrow and brief description. | Changes in review; awaiting approval. |
+| S08 | Show Lexicons as compact language rows with Check now beside the heading. | Changes in review; awaiting approval. |
 | S09 | Show Theme, Session size and Minimum new. Leave language and card type restrictions to learning objectives. Remove typed-answer strictness. | Changes in review; awaiting approval. |
 | S14/S15 | Keep Edit note, Bury for today, Suspend and Save filter visible in a subtle footer that stays in place on reveal. Use a close icon to end the session and keep progress in the header. | Changes in review; awaiting approval. |
+| All screens | Reduce vertical spacing inside phone fields and buttons while retaining tablet sizing. | Changes in review; awaiting approval. |
 
 ## Improvements
 
-S01 and S04 changes are approved and complete. S03, S05–S07, S09 and S14–S16 changes are awaiting review.
+S01 and S04 changes are approved and complete. S03, S05–S09 and S14–S16 changes are awaiting review.

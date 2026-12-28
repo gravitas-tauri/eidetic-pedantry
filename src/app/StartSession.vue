@@ -1121,10 +1121,16 @@ async function end() {
 .study > * { margin: 0; }
 .routes { display:grid; gap:var(--space-2); }
 .routes h2 { margin:0; }
-.routes > button { min-height:52px; }
+@media (min-width: 768px) {
+  .routes > button { min-height: 52px; }
+  .routes .repeat-selection { padding-block: var(--space-2); }
+}
+@media (width < 768px) {
+  .routes .repeat-selection { padding-block: var(--space-1); }
+}
 .routes button { text-align:left; overflow-wrap:anywhere; min-width:0; }
 .routes small,.filter-save small { display:block; font-weight:400; }
-.routes .repeat-selection { flex-direction:column; align-items:center; text-align:center; gap:0; padding-block:var(--space-2); }
+.routes .repeat-selection { flex-direction:column; align-items:center; text-align:center; gap:0; }
 .repeat-selection span { white-space:nowrap; }
 .repeat-selection small { max-width:100%; }
 .saved-row { display:flex; flex-wrap:wrap; gap:var(--space-2); }
@@ -1144,15 +1150,15 @@ async function end() {
 }
 .end-session:hover { background: var(--color-surface-muted); }
 /* Reserve the space below the card for grades without overlaying long answers. */
-.session:has(> .card-actions) {
+.session:has(.card-actions) {
   --page-top: var(--space-4);
   min-height: calc(100dvh - var(--header-height) - var(--page-top) - var(--space-6)
     - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
 @media (min-width: 768px) {
-  .session:has(> .card-actions) { --page-top: var(--space-6); }
+  .session:has(.card-actions) { --page-top: var(--space-6); }
 }
-.session > .card-actions {
+.session .card-actions {
   margin-top: auto; padding-top: var(--space-2); border-top: 1px solid var(--color-line);
   display: grid; grid-template-columns: 1fr 1.4fr 1fr 1fr; align-items: center;
   color: var(--color-ink-muted); font-size: 0.8125rem; text-align: center;
@@ -1164,7 +1170,7 @@ async function end() {
 }
 .card-actions :deep(button:hover) { background: var(--color-surface-muted); }
 @media (max-width: 23rem) {
-  .session > .card-actions { grid-template-columns: 1fr 1fr; }
+  .session .card-actions { grid-template-columns: 1fr 1fr; }
 }
 .actions { display:grid; background:var(--color-bg); padding-bottom:var(--space-2); }
 .overview { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:var(--text-sm); }

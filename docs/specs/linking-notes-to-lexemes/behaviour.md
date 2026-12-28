@@ -123,7 +123,7 @@ In a list, Next skips without writing. Previous revisits skipped notes. Undo rev
 2. **App** refreshes the 61 **saved lexemes** from the new files and re-checks the 22 **notes** that had no match.
 3. **App** shows on Data, under "Lexicons": "French: updated to 2027-04-10T09:00:00.000Z. 2 linked words changed. 1 more **note** can be linked."
 
-Data lists each supported **target language** under “Lexicons” with the Wiktionary credit and **Check now**. The result stays visible for the session. While a check runs, the button stays in place and ignores repeat presses. A first failed check shows “Could not check for updates.” without a version when none is known.
+Data shows **Check now** beside the “Lexicons” heading. Each supported **target language** has a compact list row with its update status, version when known and Wiktionary credit. Thin dividers separate the rows. The result stays visible for the session. While a check runs, the button stays in place and ignores repeat presses. A first failed check shows “Could not check for updates.” without a version when none is known.
 
 **End.** **Saved lexemes** and checks use `2027-04-10T09:00:00.000Z`. **Links**, **notes** and the **event log** are unchanged.
 
@@ -275,7 +275,7 @@ Check a shared-spelling pair once, without inferring a specific **gender** from 
 
 ### Published files
 
-The [publication rules](../publishing-lexicons/behaviour.md) define **lexeme** IDs, forms and file grouping. The app reads the language manifest on online startup and **Check now**. It compares the **lexicon version** with saved copies and candidate checks. The Lexicons panel on Data credits Wiktionary contributors and shows the licence. It lists the [**source date**](../../glossary.md#source-date) separately when available. Date-only publications and offline copies remain usable.
+The [publication rules](../publishing-lexicons/behaviour.md) define **lexeme** IDs, forms and file grouping. The app reads the language manifest on online startup and **Check now**. It compares the **lexicon version** with saved copies and candidate checks. The Lexicons list on Data credits Wiktionary contributors and shows the licence. It lists the [**source date**](../../glossary.md#source-date) separately when available. Date-only publications and offline copies remain usable.
 
 Fetch only the files needed for a **lookup**. Once *oasis* has loaded, a second word in the same file and version reuses the cached copy.
 

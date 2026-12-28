@@ -1,8 +1,12 @@
 # App navigation and page layout: implementation notes
 
-Status: current. Design for [#96](behaviour.md).
+Status: current. [Behaviour](behaviour.md).
 
 ## Boundaries
+
+For J1.9, render the five Data destinations as a single list of router links. Each link uses its action as the accessible name and references the description separately. Keep icons decorative.
+
+Use the shared control height and vertical padding in the phone layout. Check text fields, dropdowns and buttons at 390 px and 820 px, including multiline input and the Study start actions.
 
 Follow the [layer boundaries](../../development/layer-boundaries.md). This is a presentation change: no domain, storage or persisted-data change.
 
