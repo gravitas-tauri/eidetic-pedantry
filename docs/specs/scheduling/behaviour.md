@@ -20,9 +20,10 @@ A learner wants the next review to reflect their answers across sessions and res
 
 ## Reference
 
-Capture and import record card identity, note, deck and type. Reviews record the card, grade, time and optional elapsed time. Replay derives each schedule from the card addition time and applies active reviews in order of their actual review time, breaking ties by event ID. Undo skips the targeted review and recalculates later ones. Both grades from concurrent sessions count when both are saved.
-
-A review always records the device clock's reading. Changes to other cards and notes never block a grade, whatever their time. A review at exactly the same time as the card's last one is accepted.
+- Capture and import record card identity, note, deck and type. Reviews record the card, grade, [**reported time**](../../glossary.md#reported-time) and optional elapsed time.
+- Replay uses [**ordering time**](../../glossary.md#ordering-time), then event ID. A review can have a later **ordering time** than its **reported time** so it replays after the card was added.
+- Scheduling starts from the card’s addition time and applies its active reviews by **reported time**, breaking ties by event ID. Undo skips the targeted review and recalculates later ones. Both grades from concurrent sessions count when both are saved.
+- A new grade is accepted if its **reported time** equals or follows the last active review’s **reported time** for that card. Changes to other cards and notes never block a grade because of their timestamps.
 
 ## How history affects the next interval
 
@@ -44,9 +45,8 @@ Again is not a full reset. The interval collapses, and earlier strength gives a 
 ## Decisions
 
 - **No scheduling state in history or backups.** The current scheduler can rebuild a consistent schedule after undo or merge.
-- **The actual time is kept, even when it looks wrong.** The app cannot tell which clock reading was right. Moving a review's time to fit history would change its interval and daily counts.
-- **A grade before the card's own last review is refused.** The time since that review would be negative, so no interval can be calculated. Waiting or correcting the clock resolves it. Recording a made-up time was rejected.
-- **Reviews apply in order of actual time.** Two devices can hold reviews of one card whose saved positions disagree with their times. Applying them by actual time lets the devices' histories combine.
+- Keeping the **reported time** preserves intervals and daily counts even when replay order differs. It also lets two devices rebuild the same schedule regardless of merge order.
+- A grade earlier than the card’s last active review would give a negative interval. Waiting or correcting the clock allows a retry.
 
 ## Acceptance examples
 
@@ -54,7 +54,7 @@ Again is not a full reset. The interval collapses, and earlier strength gives a 
 - Rejected grade leaves history unchanged and the answer visible.
 - Two merged reviews apply in order. Undoing the first leaves only the second active.
 - With the clock at 11:06 and a different card added at 12:00, a grade is saved with the time 11:06.
-- With the clock at 11:06 and this card added at 11:30, a grade is saved with the time 11:06 and history can be read again.
+- For a card added at 11:30, a first Good at 11:06 keeps 11:06 as its **reported time**. Its **ordering time** follows the card’s addition. Replaying the history gives a due time of 11:16.
 - With this card's last review at 12:00 and the clock at 11:06, nothing is saved, the clock message appears and focus stays on the chosen grade. After the clock reaches 12:00, the same grade is saved once.
 - A review at 09:00 saved after a card added at 12:00 combines with another device's 10:00 review. Merging in either order gives the same schedule as grading at 09:00 then 10:00.
-- Histories and backups whose reviews were saved at their actual time give the same schedule.
+- When **ordering time** and **reported time** coincide, restoring a backup reproduces the original schedule.
