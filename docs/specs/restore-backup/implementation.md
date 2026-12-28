@@ -34,7 +34,7 @@ Use the later of reported time and one millisecond after the latest direct depen
 
 Union sorts unique entries in O(n log n) time with O(n) space, plus duplicate content comparisons. Checking ordered dependencies takes linear time in entries and references. [Log tests](../../../tests/log.test.ts) cover union laws, branches and clocks. [Event tests](../../../tests/events.test.ts) cover version 1 compatibility. Keep the [glossary](../../glossary.md) aligned.
 
-For E5b, replay tagged setting entries and decisions by parent ID. Decisions reference the selected entry and retain its reported time. Compare the device history and choices again before writing. Sorting costs O(n log n) for n records. Test ties, future clocks, legacy imports and repeated merges. Settings history uses a separate union by record ID. Include missing records in preview and confirmation. Recheck that union under the same transaction as events and plain settings. A conflicting record stops the whole restore (E5a). The [file formats](../file-formats/implementation.md) define both versions.
+For E5b, replay tagged setting entries and decisions by parent ID. Decisions reference the selected entry and retain its reported time. Compare the device history and choices again before writing. Sorting costs O(n log n) for n records. Test ties, future clocks, legacy imports and repeated merges. Settings history uses a separate union by record ID. Include missing records in preview and confirmation. Recheck that union under the same transaction as events and plain settings. A conflicting record stops the whole restore (E5a). The [file formats](../../file-formats.md) define both versions.
 
 ## Checking and preview
 
@@ -76,7 +76,7 @@ Peak memory holds the file text, the parsed backup, the device log, the merged c
 ## Documents to update
 
 - Keep Restore, Restore preview and Problem report in the [shared glossary](../../glossary.md) aligned with the behaviour.
-- Keep `BackupFormatError` in [file formats](../file-formats/implementation.md#json-backup) aligned with the codec.
+- Keep `BackupFormatError` in [file formats](../../file-formats.md#json-backup) aligned with the codec.
 - Keep the restore rows in [scheduling](../scheduling/implementation.md#when-calculations-happen) aligned with the number of replays.
 
 ## Deck recovery (D1–D3)
@@ -85,7 +85,7 @@ Use the full event log, including decks without notes. Derive preview counts fro
 
 ## Verification
 
-Numbers refer to the [acceptance scenarios](behaviour.md#acceptance-scenarios).
+Check the [acceptance examples](behaviour.md#acceptance-examples) alongside the tests below.
 
 | Scenarios | Checks |
 | --- | --- |

@@ -24,7 +24,7 @@ Deleting a **note** removes it, its link and its **cards** from current use. Ear
 
 Editing a **note** preserves each **card**’s identity, even when the learner replaces the target text or meaning. For an unrelated word, create a new **note** to start fresh.
 
-Using a [grammar card](../choosing-inflected-forms/behaviour.md) in different sessions preserves its schedule. Undo excludes only the selected **review** when the app [rebuilds schedules](../scheduling/behaviour.md). Later **reviews** still count.
+Using a [grammar card](../study-session/behaviour.md#grammar-practice) in different sessions preserves its schedule. Undo excludes only the selected **review** when the app [rebuilds schedules](../scheduling/behaviour.md). Later **reviews** still count.
 
 ## R3 — Combine histories safely
 
@@ -34,7 +34,7 @@ If the same **event** ID describes different actions or a required **card** is m
 
 ## Decisions
 
-Keeping earlier actions makes undo and repeated **restore** possible. It also means a **backup** can include sensitive text that the learner has since edited out. Settings and [**saved lexemes**](../../glossary.md#saved-lexeme) travel separately in the [**backup** format](../file-formats/implementation.md#json-backup).
+Keeping earlier actions makes undo and repeated **restore** possible. It also means a **backup** can include sensitive text that the learner has since edited out. Settings and [**saved lexemes**](../../glossary.md#saved-lexeme) travel separately in the [**backup** format](../../file-formats.md#json-backup).
 
 ## Acceptance examples
 

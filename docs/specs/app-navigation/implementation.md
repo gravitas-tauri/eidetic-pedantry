@@ -38,7 +38,7 @@ Keep the [study session](../study-session/behaviour.md), [note editing](../note-
 
 ## Verification
 
-Numbers refer to the [acceptance scenarios](behaviour.md#acceptance-scenarios).
+Check the [acceptance examples](behaviour.md#acceptance-examples) alongside the tests below.
 
 | Scenarios | Checks |
 | --- | --- |

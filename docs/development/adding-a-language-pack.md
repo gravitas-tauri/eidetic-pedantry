@@ -1,6 +1,6 @@
 # Adding a language pack
 
-A [deck language](../specs/choosing-deck-languages/behaviour.md) can be available without a lexicon. Add a pack to supply grammar fields and rules for [lexeme lookup](../specs/linking-notes-to-lexemes/implementation.md).
+A [deck language](../specs/managing-decks/behaviour.md#deck-languages) can be available without a lexicon. Add a pack to supply grammar fields and rules for [lexeme lookup](../specs/linking-notes-to-lexemes/implementation.md).
 
 Keep language-specific rules in the pack so another language can be added without rewriting the core. Treat AI-generated grammar as suggestions requiring independent verification.
 

@@ -50,7 +50,7 @@ The [Study mockup](design/idle/index.html?screen=study) offers four starts. Repe
 
 [Manual capture](specs/note-editing/behaviour.md) already creates both directions. [Import](../src/modules/note-import/NoteImportPage.vue) still asks for card types when creating a deck. Recognition and production are the two default note cards everywhere. Remove the import choice and ignore legacy deck defaults. There is no override on a deck, note, import or settings screen. Objectives select what to practise. They never configure the default cards.
 
-Preview writes nothing. At session start, create missing cards for the selected directions automatically, following the [grammar card rules](specs/choosing-inflected-forms/behaviour.md). For example, an older note has only recognition. A recognition session leaves it alone. Review decks creates production once and reuses recognition with its existing schedule. Suspended and buried cards still exist. Preserve their state, handle concurrent starts without duplicates and keep old backups readable.
+Preview writes nothing. At session start, create missing cards for the selected directions automatically, following the [grammar card rules](specs/study-session/behaviour.md#grammar-practice). For example, an older note has only recognition. A recognition session leaves it alone. Review decks creates production once and reuses recognition with its existing schedule. Suspended and buried cards still exist. Preserve their state, handle concurrent starts without duplicates and keep old backups readable.
 
 ### Use hints to eliminate decisions
 

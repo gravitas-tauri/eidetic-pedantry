@@ -61,7 +61,7 @@ For N notes, C cards and L links the batch adds N + C + L events (and one for a 
 
 ## Documents and verification
 
-Keep [import behaviour](behaviour.md) and [linking J4](../linking-notes-to-lexemes/behaviour.md#journey-j4-import-and-link-single-matches) aligned with the [linking design](../linking-notes-to-lexemes/implementation.md). Verify [scenarios 1–31](behaviour.md#acceptance-scenarios) with the following checks.
+Keep [import behaviour](behaviour.md) and [dictionary matching on import](../linking-notes-to-lexemes/behaviour.md#import-a-file) aligned with the [linking design](../linking-notes-to-lexemes/implementation.md). Verify [acceptance examples](behaviour.md#acceptance-examples) with the following checks.
 
 - **Linking (5, 6, 9, 12–16)** Use deterministic candidate fixtures, deferred responses and simulated offline transitions. Check conflicting gender and part-of-speech hints, row identity, cancellation, retry, late errors, unsupported languages and zero preview writes. Verify offline Library choices after reopening. Force the last write to fail in both adapters and compare all stores before and after. Check that repeated confirmation commits once.
 

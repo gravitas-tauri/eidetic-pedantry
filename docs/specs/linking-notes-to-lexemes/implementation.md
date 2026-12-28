@@ -39,7 +39,7 @@ Both [**lexicon version**](../../glossary.md#lexicon-version) formats, fixed-wid
 ## Documents to update
 
 - [Glossary](../../glossary.md) and [spec index](../README.md) cover the **lexicon** terms and the responsibilities of `core/lexicon`, `infra/lexicon` and `modules/lexicon`.
-- [File formats](../file-formats/implementation.md): **backup** version 2.
+- [File formats](../../file-formats.md): **backup** version 2.
 - Specs for [**note** importing](../note-importing/behaviour.md), [**note** editing](../note-editing/behaviour.md), [app navigation](../app-navigation/behaviour.md) (the Link words **sub-page** and the Lexicons panel), [**backup**](../backup-data/behaviour.md), [**restore**](../restore-backup/behaviour.md) and [purge](../purge-local-data/behaviour.md).
 
 ## Verification
@@ -49,7 +49,7 @@ Both [**lexicon version**](../../glossary.md#lexicon-version) formats, fixed-wid
 | 3c, 8, 9 | Check startup and manual refresh against cached date-only files in the built [**PWA**](../../glossary.md#pwa). Verify that the **service worker** excludes **lexicons** from precaching. Exercise mixed versions and stale **restores** in `tests/saved-lexeme-backup.test.ts`. |
 | 24, 25 | `tests/lexicon.test.ts` covers **lookup** cleaning and ranking. Check that plural choices survive reopening. |
 | 4, 5, 7, 14, 15, 19 | `tests/link-words.test.ts` checks replay, undo and deletion. Component tests for Link words and the Word section, keyboard only, covering the distinction between skipping for a visit and declining a **note** (E20, E11), focus after each action, failing writes and a second-window conflict. |
-| 6, 12, 13, 18, 21–23 | Exercise the [**import** scenarios](../note-importing/behaviour.md#acceptance-scenarios). Verify the controlled J4 counts, offline **Library** choices, stale replies and rollback of the entire batch. |
+| 6, 12, 13, 18, 21–23 | Exercise the [**import** examples](../note-importing/behaviour.md#acceptance-examples). Verify the controlled J4 counts, offline **Library** choices, stale replies and rollback of the entire batch. |
 | 8, 13, 16, 17 | `tests/fetch-lexicon.test.ts` and `tests/lexicon-refresh.test.ts` cover file selection and reuse, failed reads, the version 1 database upgrade, removed IDs and partial refreshes. |
 | 8, 12, 17 | `tests/background-lexicon.test.ts` exercises the browser services with fake [**IndexedDB**](../../glossary.md#indexeddb--dexie) and stubbed fetches. It covers a deployment during **lookup**, failure and retry, edits, offline capture, batch **import**, grading and the next online start. |
 | 9 | Round-trip a version 2 **backup** and **restore** it onto an empty database offline. Read a version 1 **backup**. |

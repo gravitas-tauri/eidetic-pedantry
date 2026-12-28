@@ -94,7 +94,7 @@ Clock differences between devices can affect merge order.
 
 ## Local development
 
-See [local storage](../local-storage/implementation.md) for the database upgrade and [file formats](../file-formats/implementation.md) for version compatibility. Both backup versions reject persisted scheduling fields.
+See [local storage](../local-storage/implementation.md) for the database upgrade and [file formats](../../file-formats.md) for version compatibility. Both backup versions reject persisted scheduling fields.
 
 ## Verification
 

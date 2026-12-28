@@ -50,7 +50,7 @@ Two devices can record distinct changes at the same time. Both survive, even wit
 | File | The file name and the number of events in the backup. |
 | Events | The number of events to add and the number already on this device. |
 | Notes | Current notes on this device now and after restoring. |
-| Decks | Show live counts before and after restore and the number of new deletion events. Include empty decks. Preserve identity, language pairs and note ownership. A retired ID stays retired even after restoring an older file. A replacement can reuse its name with a fresh ID. |
+| Decks | Show live counts before and after restore and the number of new deletion events. Include empty decks. Preserve identity, language pairs and note ownership. Reject different final pairs for the same deck at preview and confirmation, even if the combined history replays. A retired ID stays retired even after restoring an older file. A replacement can reuse its name with a fresh ID. |
 | Dictionary entries | Count missing and strictly newer copies to restore, even when all events are present. |
 | Settings | Show additions and any choices needed before confirmation. |
 | Action | **Restore N events**, **Restore N settings** when only settings and their history are new, or **Restore N settings history records** for history alone. |

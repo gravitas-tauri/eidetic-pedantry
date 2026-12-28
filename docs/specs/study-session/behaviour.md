@@ -31,6 +31,12 @@ My [settings](../changing-settings/behaviour.md) supply the session size and min
 - Reset clears all restrictions and restores recognition and production. My criteria never change global defaults.
 - If nothing qualifies I can change the selection. Start is disabled without a matching question. I can tell whether I chose no exercise, matched no notes, have no eligible questions or have nothing due.
 
+## Card languages
+
+- Each question uses its own [deck languages](../managing-decks/behaviour.md#deck-languages). For German → French, recognition shows *der Lehrer* and reveals *le professeur*. Production reverses them. Each direction has its own schedule.
+- I can practise both directions without a language pack. [Grammar](../linking-notes-to-lexemes/behaviour.md#choose-a-word) always follows the language I am learning.
+- If the deck is missing or its languages are invalid, I see “Could not load card languages” and can return to Study without grading.
+
 ## Review a card
 
 - I see my position and the [prompt](../../idle-design-musings.md#prompt-and-answer-formats). I can flip to the answer and back by tap or keyboard. Focus follows the visible side.
@@ -87,24 +93,30 @@ My [settings](../changing-settings/behaviour.md) supply the session size and min
 ## Which questions qualify
 
 - Preview and saving filters never create cards. At each start, including Repeat and deck selection, the app checks current data and creates all missing selected directions and supported grammar questions together before applying the size limit.
-- [Grammar practice](../choosing-inflected-forms/behaviour.md) determines which forms can be generated or reused. A missing form never excludes an otherwise matching vocabulary question.
+- A missing [grammar form](#grammar-practice) never excludes an otherwise matching vocabulary question.
 - For an older note with recognition only, recognition practice leaves it alone. Selecting production creates that direction once and preserves the recognition schedule, suspension and burial.
 - A failed batch leaves no partial cards. If a later step fails, retry reuses committed cards. The preview shows the questions without separating new and existing records.
 - Case-specific article questions hide the requested article and retain case and number. Keep stored cues if reconstructing a full expression is unsafe.
 - A bare noun defaults to singular for display unless plural-only or reliably plural. Preserve uncertain wording and all accepted alternatives. Display choices never rewrite saved text.
 
+## Grammar practice
+
+- [Viewing forms](../viewing-inflected-forms/behaviour.md) is read-only. I select exercises in [New learning objective](#new-learning-objective).
+- A new [**grammar card**](../../glossary.md#grammar-card) needs a matching dictionary entry and a [reliably generated form](../generating-inflected-forms/behaviour.md#r6--what-happens-when-evidence-is-incomplete). An unresolved conflict blocks creation.
+- Study reuses the [same question](../generating-inflected-forms/behaviour.md#r2--what-identifies-a-question) for the active entry, including after restore. A different entry cannot inherit progress. Choosing the original entry again restores its schedules and suspensions.
+- Preview and each start refresh the prompt and all accepted answers together using current evidence. If a supported question lacks evidence, Study falls back to the original wording so a restored card can work offline without a dictionary copy. Unsupported questions are excluded.
+- Refreshing wording preserves the stored card, schedule, suspension and review history.
+
 ## Reference
 
 - Counts, next due time and session selection include all loaded languages and playable card types unless narrowed by the learning objective.
   Study excludes suspended and buried cards.
-- [Generated questions](../choosing-inflected-forms/behaviour.md#r4--study) show the target language and card type.
+- Generated questions show the target language and card type.
 - With stored cards but none playable, Study says “No playable cards are available.”
 
 - **Due and new:** A card with no active recorded review is new, not due. A reviewed card is due at its due time or once
   that time has passed. Study counts due now and all new cards separately.
-- **Size and selection:** Initially the session size is 10 cards and the minimum new-card count is 5.
-    - The person can change these in [Settings](../changing-settings/behaviour.md). Their choices are saved as defaults for future sessions and
-      included in backups. Restore resolves conflicting settings.
+- **Size and selection:** [Settings](../changing-settings/behaviour.md#reference) supplies the session size and minimum new count.
     - The app selects up to the minimum number of new cards, then fills remaining places with the most overdue cards and
       any remaining places with additional new cards. It selects no more than the session size or the available cards.
     - Due-time ties use card ID; new cards are selected by initial scheduled time, then card ID.
@@ -131,6 +143,10 @@ My [settings](../changing-settings/behaviour.md) supply the session size and min
 
 ## Acceptance examples
 
+- Mix German → French recognition with German → English production. The prompts are German and English respectively. Both use German grammar. A missing deck or equal languages block grading.
+- Start the same objective in two windows. Each eligible question gets one card. Retrying an interrupted start creates no duplicates.
+- Switch dictionary entries and then switch back. The original schedule and any suspension survive.
+- Refresh *travail* with a second plural. Preview and Study accept both spellings. If both disappear, the original spelling remains on the same schedule.
 - Select the 5 oldest of 30 due and 5 new, then shuffle all 10 together; all grades persist; counts remain distinct. For German–French recognition, reveal “le professeur” above “der Lehrer”; for production, reveal “der Lehrer” above “le professeur”. Focus the answer. Neither reveal writes a review.
 - With 3 new and at least 7 due, select 3 new and 7 due; ties use card ID.
 - With 3 due and at least 7 new, select 3 due and 7 new; with fewer than 10 cards total, select all.

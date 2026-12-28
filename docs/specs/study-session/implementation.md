@@ -1,35 +1,45 @@
 # Study sessions: implementation
 
-Status: current. See [behaviour](behaviour.md).
+Status: planned. See [behaviour](behaviour.md).
 
 ## Start session
 
-For J1, E12 and E13, use a flexible session column with spare space above the action footer. Keep the footer in document flow and retain 44 px touch targets. Compare button positions before and after reveal in the browser. Share the filter save control across the session, summary and home screen.
+Use a flexible session column with spare space above the action footer. Keep the footer in document flow and retain 44 px touch targets. Compare button positions before and after reveal in the browser. Share the filter save control across the session, summary and home screen.
 
 Keep Repeat as a device-local snapshot separate from [**saved filters**](../../glossary.md#saved-filter). Treat the deck shortcut as presentation only. Compare its criteria as Recognition and Production with the same source decks. Replay [filter events](../event-log/implementation.md#saved-filters) by normalised criteria. Import local selections once after a successful write. Isolate device-local failures from log replay. Keep unreadable data intact and retain a pending Repeat write and its original value in memory. On retry, keep a newer selection written by another window. After a post-generation failure, reload the preview snapshot before enabling retry. Preserve old backups without filters. Test duplicate, rename, collision, deletion, retry and backup round trips. Independent edits producing different criteria survive a merge.
 
-For J1, share a pure plan between preview and start. Index [**existing cards**](../../glossary.md#existing-card) by [identity](../choosing-inflected-forms/behaviour.md#r3--reuse-the-same-question). Generate candidates per matching word. Under a single storage transaction recheck history, settings and saved words and append the complete batch. Cost scales with history plus candidate forms. Keep preview read-only. Test repeated starts, stale inputs and aborted writes.
+Share a pure plan between preview and start. Index [**existing cards**](../../glossary.md#existing-card) by [identity](../generating-inflected-forms/behaviour.md#r2--what-identifies-a-question). Generate candidates per matching word. Under a single storage transaction recheck history, settings and saved words and append the complete batch. Cost scales with history plus candidate forms. Keep preview read-only. Test repeated starts, stale inputs and aborted writes.
 
 Use the same selection for preview and the fresh start snapshot. Derive the note scope from selected grammar objectives and the active lexeme link. The saved lexeme supplies part of speech. When its copy is missing, a stored question for that link still identifies its class. Never infer a link from explicit note grammar. Restrict each grammatical question to its own objective and feature group before ordinary eligibility checks. Consult the note’s source deck language pack before interpreting agreement features as strength and case. Use selectPractice for deck review and learning objectives. Unfiltered counts and statistics read the library directly.
 
-Language packs interpret feature keys and supply safe article formatting. Derive the displayed [prompt](../../glossary.md#prompt) and [answer](../../glossary.md#answer) without rewriting stored questions. Render the revealed answer before the prompt in DOM and visual order, retaining answer focus. Separate grammatical cues from the word at the first stored cue separator for display; preserve all cue text and original wording when no separator is present. Use the same grammar conflict check as the Library and note editor before adding an article to note text. Use the [regenerated selection](../choosing-inflected-forms/implementation.md) with original wording as fallback. Use a matching saved noun for note expressions and keep the original text when uncertain.
+Language packs interpret feature keys and supply safe article formatting. Derive the displayed [prompt](../../glossary.md#prompt) and [answer](../../glossary.md#answer) without rewriting stored questions. Render the revealed answer before the prompt in DOM and visual order, retaining answer focus. Separate grammatical cues from the word at the first stored cue separator for display; preserve all cue text and original wording when no separator is present. Use the same grammar conflict check as the Library and note editor before adding an article to note text. Use the [regenerated selection](#grammar-practice). Use a matching saved noun for note expressions and keep the original text when uncertain.
 
 In `StartSession.vue`, place a native reveal button over the prompt card and retain the measured card height after reveal, including for gender questions. Keep grading outside the card, below its retained space, so a repeated tap cannot grade. Move focus without scrolling on reveal. Test reveal, focus, repeated taps and unchanged review history.
+
+## Card languages
+
+Resolve each card through the note and deck maps in the session snapshot, using two ID lookups per card. Core presentation logic returns a typed failure for missing references or an invalid pair. For [both directions](behaviour.md#card-languages), return text and language codes together, keep the target code for grammar and set each side’s `lang` attribute independently. Keep grading and scheduling outside this mapping.
+
+## Grammar practice
+
+- For [grammar practice](behaviour.md#grammar-practice), index stored cards by note, lexeme, card type and feature key. Recompute the applicable forms under the write lock at start. Append only missing `cardAdded` events. Accept historical `formChoiceChanged` records during replay and ignore them for selection and scheduling.
+- Check spelling evidence for creation separately from reuse. In each snapshot, `planForms` overlays available wording on matching cards. Keep the original payload for fallback and replay. A missing plural spelling can still leave a supported stored question for the active link.
+- After replay the plan scales with stored cards and candidate forms. [Restore](../restore-backup/behaviour.md) rejects independent identities for the same logical card to protect both histories.
 
 ## Boundaries and design
 
 | Layer | Responsibility |
 | --- | --- |
-| `core/selection` | Pure classification and queue selection from a supplied snapshot, time, session size, minimum new count and injected randomness. Validate inputs; select due and new cards as in J1 and shuffle the combined selection. No storage, clock or UI access; supplied randomness makes tests deterministic. |
-| `modules/study` | Read and replay one event snapshot, derive active reviews, obtain the clock once, and return selection plus empty-state information (J1.3, E2, E4–E5). Continue validating each grade against current storage (E6). |
+| `core/selection` | Pure classification and queue selection from a supplied snapshot, time, session size, minimum new count and injected randomness. Validate inputs; select due and new cards from the [session rules](behaviour.md#reference) and shuffle the combined selection. No storage, clock or UI access; supplied randomness makes tests deterministic. |
+| `modules/study` | Read and replay one event snapshot, derive active reviews, obtain the clock once, and return selection plus empty-state information. Continue validating each grade against current storage. |
 | `app` | `DueSummary.vue` shows separate counts from the same classification; `StartSession.vue` owns accessible controls, fixed in-memory queue, failure paths and summary. Refresh after saved reviews and note creation, on visibility and periodically. Ignore stale asynchronous results. |
-| `infra` | Persist the learner's session defaults as a pair in existing settings, included in backups. Atomically compare and replace invalid saved defaults and append a separate local recovery record containing the original value and replacement (E10); a concurrent change is re-read rather than overwritten. The recovery log is not backed up. Restore keeps an existing setting on the device. See [restore rules](../restore-backup/behaviour.md) for settings history. No network or persisted queue is required. |
+| `infra` | Persist the learner's session defaults as a pair in existing settings, included in backups. Atomically compare and replace invalid saved defaults and append a separate local recovery record containing the original value and replacement; a concurrent change is re-read rather than overwritten. The recovery log is not backed up. See [restore rules](../restore-backup/behaviour.md) for settings history. No network or persisted queue is required. |
 
 The due count is due **now**, not by end of today. Re-read before starting rather than assuming a displayed count is still current. Active reviews after undo determine classification; no daily usage is counted. Grade-validation failures remain visible; see [scheduling](../scheduling/implementation.md#what-a-review-does) for grading when the clock moves back. No cross-window reservation is implied: a fixed snapshot can be stale and each write still validates against current history.
 
 Replay and sorting cost grow with event and card counts; count refreshes and session starts must not introduce per-card storage reads.
 
-For E12, embed the note editor with an explicit note ID and return the fixed deck with the saved note. Update the session maps before closing the editor. For E13–E14, store one opaque setting per card ID so independent writes share the existing atomic settings update and backup path. A suspension lasts until an explicit active value replaces it. Burial stores the next local midnight as an absolute instant. Expiry needs no write. Restore keeps existing device values for these keys, outside preference history. Keys for deleted cards are inert. Filtering costs one lookup per card. Test return to the same prompt or revealed answer, summary totals, failed writes, independent cards, resume and midnight expiry.
+For [corrections](behaviour.md#correct-a-note), embed the note editor with an explicit note ID and return the fixed deck with the saved note. Update the session maps before closing the editor. For burial and suspension, store one opaque setting per card ID so independent writes share the existing atomic settings update and backup path. A suspension lasts until an explicit active value replaces it. Burial stores the next local midnight as an absolute instant. Expiry needs no write. Restore keeps existing device values for these keys, outside preference history. Keys for deleted cards are inert. Filtering costs one lookup per card. Test return to the same prompt or revealed answer, summary totals, failed writes, independent cards, resume and midnight expiry.
 
 ## Documents
 
@@ -37,6 +47,8 @@ Align scheduling documentation and user-facing help with the agreed definitions.
 
 ## Verification
 
+- Alternate decks and directions offline. Check language attributes, target grammar code, missing references, invalid pairs and no saved review before grading.
+- Test read-only preview, overlapping starts, rollback, conflicting hints, relinking and suspension. Refresh alternatives on a reviewed card and verify the earlier snapshot, original wording and history survive a backup round trip.
 - Unit-test selection with fixed timestamps and controlled randomness: size and new-card minimum, shortages of either or both kinds, ties, combined shuffle preserving the selected cards, future cards, repeated sessions without daily limits, active-review undo and invalid inputs.
 - Test study integration with in-memory storage: fresh snapshots, empty results, stale or concurrent data, storage failures and no lost or duplicate review on retry.
 - Test invalid saved defaults, atomic recovery and its record, concurrent changes, and read and write failures separately from learner input validation.

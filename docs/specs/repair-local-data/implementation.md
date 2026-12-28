@@ -30,12 +30,12 @@ Inspection, preview and snapshot comparison require reading the complete event l
 ## Documents to update
 
 - Keep [purge](../purge-local-data/behaviour.md) consistent with recovery-copy removal and distinguish repair from purge.
-- Specify recovery-copy export and restore before implementation; align [backup](../backup-data/behaviour.md), [restore](../restore-backup/behaviour.md) and [file formats](../file-formats/implementation.md) without implying the existing JSON backup preserves malformed records.
+- Specify recovery-copy export and restore before implementation; align [backup](../backup-data/behaviour.md), [restore](../restore-backup/behaviour.md) and [file formats](../../file-formats.md) without implying the existing JSON backup preserves malformed records.
 - Define propagation and conflicts in a future sync specification before enabling repair with sync.
 
 ## Verification
 
-Numbers refer to the [acceptance scenarios](behaviour.md#acceptance-scenarios).
+Check the [acceptance examples](behaviour.md#acceptance-examples) alongside the tests below.
 
 | Scenarios | Checks |
 | --- | --- |

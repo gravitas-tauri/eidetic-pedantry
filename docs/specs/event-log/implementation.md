@@ -6,7 +6,7 @@ Status: current. [Behaviour](behaviour.md).
 
 [Local storage](../local-storage/implementation.md) appends immutable [**events**](../../glossary.md#event) to the IndexedDB `events` store in a transaction. The storage key records append order on this device. The **event** ID identifies the action across devices.
 
-The core validates and replays the history. Screens read the resulting [**derived state**](../../glossary.md#derived-state). The [JSON **backup**](../file-formats/implementation.md#json-backup) carries the same **events** alongside separate settings, settings history and [**saved lexemes**](../../glossary.md#saved-lexeme).
+The core validates and replays the history. Screens read the resulting [**derived state**](../../glossary.md#derived-state). The [JSON **backup**](../../file-formats.md#json-backup) carries the same **events** alongside separate settings, settings history and [**saved lexemes**](../../glossary.md#saved-lexeme).
 
 ## Event catalogue
 
@@ -54,7 +54,7 @@ A **card** record (schema 2) contains `id`, `schemaVersion`, `noteId`, `type` an
 - Without `form`, ordinary types are `recognition` and `production`. Readers also accept reserved types `cloze`, `gender`, `conjugation`, `declension` and `listening`.
 - With `form`, use `article`, `plural`, `conjugation`, `declension` or `agreement`. Store the target-language `lexemeId`, nonblank strings `features` and `prompt`, and an ordered array `answers` with at least one answer. Answers must be distinct and nonblank.
 
-Reject a second generated question with the same `noteId`, `type`, `form.lexemeId` and `form.features`, even under a different ID. Accept historical `formChoiceChanged` records for compatibility. Study creates **cards** without recording editor choices. Ignore the legacy flag for selection. [Study eligibility](../choosing-inflected-forms/implementation.md) also depends on the current link.
+Reject a second generated question with the same `noteId`, `type`, `form.lexemeId` and `form.features`, even under a different ID. Accept historical `formChoiceChanged` records for compatibility. Study creates **cards** without recording editor choices. Ignore the legacy flag for selection. [Study eligibility](../study-session/implementation.md#grammar-practice) also depends on the current link.
 
 ### Reviews and undo (R2)
 
@@ -135,7 +135,7 @@ Full replay reads the entire history. Sorting takes O(n log n) time and the work
 
 ## Verification and evolution
 
-When changing an action, update this catalogue, its behaviour and the affected feature spec. Check [file compatibility](../file-formats/implementation.md#compatibility-and-replay) before writing new fields. Older readers reject unknown keys and types.
+When changing an action, update this catalogue, its behaviour and the affected feature spec. Check [file compatibility](../../file-formats.md#compatibility-and-replay) before writing new fields. Older readers reject unknown keys and types.
 
 | Rules | Tests | Check |
 | --- | --- | --- |

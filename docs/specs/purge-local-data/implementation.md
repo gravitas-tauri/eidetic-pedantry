@@ -33,7 +33,7 @@ Deletion does not enumerate or replay the event log, so its work does not depend
 
 ## Verification
 
-Numbers refer to the [acceptance scenarios](behaviour.md#acceptance-scenarios).
+Check the [acceptance examples](behaviour.md#acceptance-examples) alongside the tests below.
 
 | Scenarios | Checks |
 | --- | --- |

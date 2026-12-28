@@ -30,7 +30,7 @@ A missing or mismatched **link** or copy makes the whole request unavailable. Th
 
 ## R2 — What identifies a question?
 
-Within a **note**, the **lexeme, kind of drill and combination of grammatical features** identify a question. The language and [**part of speech**](../../glossary.md#part-of-speech) determine the available choices. For example, *Haus* in the dative singular gives *dem* for an [**article**](../../glossary.md#article) **drill** and *Haus* or *Hause* for a noun [**declension**](../../glossary.md#declension) **drill**.
+A **note**, **lexeme**, [**card type**](../../glossary.md#card-type) and **feature key** together identify one question. Alternative answers share a schedule in [Study](../study-session/behaviour.md#grammar-practice). Two **notes** linked to the same **lexeme** have separate schedules. The language and [**part of speech**](../../glossary.md#part-of-speech) determine the available choices. For example, *Haus* in the dative singular gives *dem* for an [**article**](../../glossary.md#article) **drill** and *Haus* or *Hause* for a noun [**declension**](../../glossary.md#declension) **drill**.
 
 | Relationship | Example | Consequence |
 | --- | --- | --- |
@@ -123,6 +123,7 @@ For example, *aller* with *être* alone is outside French compound coverage. Mis
 | --- | --- | --- | --- |
 | 1 | R1, R3, R4, R7 | Offline, only *manger* saved, first **person** singular passé composé | Subject *j’*, answer *ai mangé*. No **lookup** or write. |
 | 2 | R2, R4, R7 | All six present selections for *avoir* in reverse order, *nous* twice | Six answers in order — *ai, as, a, avons, avez, ont*. Choosing none gives zero. |
+| 2a | R2 | Two **notes** linked to *travail* with the same plural selection | Each has its own question and schedule. |
 | 3 | R2, R4 | *travail* plural, *chat* **article**, *heureux* feminine plural | One plural question accepts *travaux* and *travails*. The **article** is *le* and the adjective is *heureuses*. |
 | 4 | R4 | Reflexive *laver* with *nous*, *aimer* with *je*, reflexive-only *fier* with *je* | Answers *nous lavons*, *m’aime*, *me fie*. |
 | 4a | R4 | Reflexive present with *je*, recorded as *me souviens* and *me repens* | Answers remain *me souviens* and *me repens*. |

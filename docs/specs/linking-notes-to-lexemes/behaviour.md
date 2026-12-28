@@ -8,6 +8,8 @@ I can practise [**gender**](../../glossary.md#gender), plurals and [**conjugatio
 
 ## Choose a word
 
+The [deck’s target language](../managing-decks/behaviour.md#deck-languages) determines the dictionary and language pack for articles, gender and inflected forms. Reversing a vocabulary question leaves that choice unchanged.
+
 - In Add note or Edit note I see imported hints and dictionary matches under Grammar. One compatible match links automatically on save. A manual choice or explicit clearing takes precedence. A cleared choice stays clear until I choose again or change the lookup text or hints.
 - For *tour* I can choose *la tour* or *le tour* by meaning. If a hint contradicts the only match, I see why and can still choose it.
 - I can change the entry, keep the current word or clear my choice. Save commits the decision. Cancel discards it, including [during study](../study-session/behaviour.md#correct-a-note).

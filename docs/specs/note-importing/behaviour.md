@@ -51,7 +51,7 @@ The header row is required. The layout is recognised from it.
 | Cell values | Text, trimmed | As the app writes them: `context` and `source` are JSON strings or `null`, `tags` is a JSON array of strings and `grammar` is a JSON object or `null` |
 | Language | `target` supplies target text and `base` supplies meaning, or match by language | Both codes must match the deck in order |
 
-The app layout is the notes export format, described in [file formats](../file-formats/implementation.md). Importing it is not a restore:
+The app layout is the notes export format, described in [file formats](../../file-formats.md#csv-and-tsv-notes). Importing it is not a restore:
 
 - File IDs and schema versions are ignored and every note gets a new ID. Reusing IDs could make merged histories unreadable.
 - Cards, scheduling and history are not in the file. Each note gets new cards according to the destination rules below.
@@ -133,7 +133,7 @@ A **row** is one record of the file. Numbers match a spreadsheet's, with the hea
 
 ### Languages
 
-The selected existing deck supplies the [target and base languages](../choosing-deck-languages/behaviour.md). Language headers must match both deck languages in either order. Map each value by language. A mismatch shows both pairs before any rows are imported.
+The selected existing deck supplies the [target and base languages](../managing-decks/behaviour.md#deck-languages). Language headers must match both deck languages in either order. Map each value by language. A mismatch shows both pairs before any rows are imported.
 
 After reading the file, “Deck” offers Default, all other existing decks and “New deck”. A mismatch still allows changing decks with the same file. “New deck” requires a trimmed, non-empty “Deck name” distinct from Default and existing names ignoring case. An invalid name blocks confirmation and receives focus on preview. A taken name shows “Choose a different deck name.” A deleted selection or a name taken during save stops the import with “Deck unavailable. Check the deck and name.” Choose again or correct the name and confirm a fresh preview. Nothing is saved until confirmation.
 
