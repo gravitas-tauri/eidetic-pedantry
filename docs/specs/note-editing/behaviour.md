@@ -22,19 +22,19 @@ flowchart TD
 
 ## Journey J1: Organise a new note
 
-A learner has two decks, Travel defaults to recognition only, and the learner starts at **+ Add**.
+A learner has two decks, including Travel, and the learner starts at **+ Add**.
 
 1. **Person** chooses Travel, enters bonjour and hello, enters greetings and day one on separate lines under Note tags and selects Save.
-2. **App** saves one note and one recognition card in Travel and shows “Saved.”
+2. **App** saves one note and both recognition and production cards in Travel and shows “Saved.”
 
 **End.** Add stays on Travel with empty content and tags. E1 leaves step 2.
 
-## Journey J2: Move and retag a note
+## Journey J2: Retag a note
 
 A learner opens bonjour with one reviewed card in Edit.
 
-1. **Person** chooses School, clears Note tags and saves.
-2. **App** moves the note and all its cards together and clears its tags.
+1. **Person** clears Note tags and saves.
+2. **App** clears the tags and keeps the note in its deck.
 
 **End.** The saved note retains its schedule and history. E1 leaves step 2 and E2 leaves step 1.
 
@@ -78,7 +78,7 @@ Branches from J2.1 on navigation.
 
 ## Reference
 
-Add starts on Default and offers existing decks. Edit offers only decks with the same ordered language pair to preserve the meaning and grammar. Cards inherit the note’s deck as defined by [deck languages](../choosing-deck-languages/behaviour.md). Enter one note tag per line. Trim each entry, ignore blanks and keep the first occurrence of each exact label. Unedited tags survive other edits unchanged.
+Add starts on Default when available, otherwise the first existing deck. Only an empty library needs language setup for its first deck. Edit shows the fixed deck. Both forms use its target and base languages and offer the same content, tags and grammar fields. Expand “Context, source and tags” for optional details. Its summary indicates populated fields. Expand a saved lexeme link to manage it or inspect inflected forms. Cards inherit the note’s deck as defined by [deck languages](../choosing-deck-languages/behaviour.md). Enter one note tag per line. Trim each entry, ignore blanks and keep the first occurrence of each exact label. Unedited tags survive other edits unchanged.
 
 ### Note grammar
 
@@ -90,7 +90,7 @@ Explicit grammar belongs to the [**note**](../../glossary.md#note), including va
 
 #### Inherited grammar
 
-On Edit, including [during study](../study-session/behaviour.md), each empty field uses evidence from the linked [**saved lexeme**](../../glossary.md#saved-lexeme) offline. Under “Word (optional)” the default option shows the value and “from linked word” or “Not specified” without evidence. Choosing a specific value records an explicit choice even if it matches the default. Choosing the default clears that override.
+On Add and Edit, including [during study](../study-session/behaviour.md), each empty field uses evidence from the linked [**saved lexeme**](../../glossary.md#saved-lexeme) offline. Part of speech expands noun details for nouns and supported verb details for verbs. Existing explicit fields remain visible until cleared. Under “Word (optional)” the default option shows the value and “from linked word” or “Not specified” without evidence. Choosing a specific value records an explicit choice even if it matches the default. Choosing the default clears that override.
 
 | Field | Evidence |
 | --- | --- |
@@ -108,20 +108,17 @@ Changing the target text hides inherited values until the saved text matches the
 
 - On Add note, opened with **+ Add** in the Library, enter target text and meaning, and optionally context and source. Target text and meaning must contain non-whitespace text; validation identifies missing fields without discarding input.
 - For the first note in Default, choose [two distinct languages](../choosing-deck-languages/behaviour.md) for the default deck. Each selected deck supplies its own fixed pair. Trim content on save; omit blank optional fields.
-- A successful save creates the note and its selected cards in the selected deck together, clears the content fields and reports success. The initial default deck is created if needed. [Card type choices](#card-type-choices) determine the cards.
+- A successful save creates the note and both cards in the selected deck together, clears the content fields and reports success. The initial default deck is created if needed. [Card type choices](#card-type-choices) determine the cards.
 - While saving, prevent duplicate submissions. If loading the default deck fails, show an error and offer retry. If saving fails, retain entries and offer another attempt. If another window chose a different default deck pair, show the saved languages and ask the person to check their entries before retrying.
 
 For adding notes from a file, see the [note import specification](../note-importing/behaviour.md). Import creates new cards rather than restoring their scheduling or history.
 
 ## Card type choices
 
-The learner can choose recognition and production for an individual [**note**](../../glossary.md#note), and set defaults for future notes added in the app in a [**deck**](../../glossary.md#deck). Recognition prompts with target text; production prompts with the meaning. New decks default to both; older decks without stored defaults retain recognition only. A new note and deck defaults require at least one type; existing cards may all be suspended. Deck defaults do not change existing notes or their [**cards**](../../glossary.md#card); moving a note does not apply the destination's defaults. These choices are separate from the global study filter.
-
-Enabling a [**card type**](../../glossary.md#card-type) on an existing note creates its card if none exists. Disabling an existing card suspends it from study without deleting it, its identity, schedule or review history. Re-enabling a suspended card resumes that same card and schedule, rather than creating another. A content-only edit leaves cards unchanged. No ordinary type choice removes review history. The linked word offers a [read-only reference table](../viewing-inflected-forms/behaviour.md). Choose grammatical objectives in Study. Editing a note keeps its cards and review history. Use a new note for a different word. Cloze is outside this scope.
+Add creates recognition and production together regardless of stored deck defaults. Choose card types through learning objectives in Study. Edit preserves existing cards and visibility. The linked word offers a [read-only reference table](../viewing-inflected-forms/behaviour.md). Choose grammatical objectives in Study. Editing a note keeps its cards and review history. Use a new note for a different word. Cloze is outside this scope.
 
 Saving note and card changes succeeds together or leaves them all unchanged. On a stale or failed save, retain the draft and explain the conflict or error; never create a duplicate card or silently overwrite another window's change. Work remains local and available offline.
 
-On Add, choosing a different deck replaces the draft's card choices with that deck's defaults. If defaults change in another window, reject the save and retain the draft for review.
 
 ## List notes
 
@@ -134,8 +131,8 @@ On Add, choosing a different deck replaces the draft's card choices with that de
 ## Edit a note
 
 - Open a known note at `#/library/:noteId/edit`. Show loading, missing-note and retryable load-error states. Edit target text, meaning, context and source; require nonblank target text and meaning. Trim saved values and remove blank optional fields.
-- The [linking part of the Word section](../linking-notes-to-lexemes/behaviour.md) uses the saved target text. It stays hidden while the target text or grammar has unsaved changes. Link decisions save independently of the note draft.
-- Preserve identity and language pair. A content-only edit does not change cards, their scheduling state or the review log. An unchanged normalized save writes nothing but reports success. Card type changes follow [card type choices](#card-type-choices).
+- The [lexeme dialog](../linking-notes-to-lexemes/behaviour.md) offers matches for entered text. A draft selection applies on Save. Existing saved links can also be managed independently.
+- Preserve identity and language pair. A content-only edit does not change cards, their scheduling state or the review log. An unchanged normalized save writes nothing but reports success.
 - On success, show saved feedback only while the displayed draft is unchanged. While loading or saving, block conflicting actions and navigation. Warn before leaving an unsaved draft or reloading it; browser unload also requests a warning for a dirty or busy editor.
 - On save failure, retain the draft and allow retry. If the note changed or was deleted elsewhere, retain the draft, explain the conflict and disable save and deletion. Offer an explicit reload with confirmation; a failed reload or missing note retains the draft. A successful reload replaces it with the current note.
 
@@ -153,8 +150,8 @@ After the app shell has been successfully loaded and cached, these local operati
 
 | # | Path | Expected |
 | --- | --- | --- |
-| 1 | J1 | Travel owns the note and card. Repeated tags collapse and fields clear. |
-| 2 | J2 | School owns the same note with no tags. Reviews and schedules match. |
+| 1 | J1 | Travel owns the note and both cards. Repeated tags collapse and fields clear. |
+| 2 | J2 | The original deck owns the same note with no tags. Reviews and schedules match. |
 | 3 | E1 | No partial save or deck recreation. Draft remains editable. |
 | 4 | E2 | Cancelling retains the draft. Discard writes nothing. |
 | 5 | J3 | Only notes meeting every criterion appear. Editing opens the matching note. |
@@ -166,9 +163,7 @@ After the app shell has been successfully loaded and cached, these local operati
 3. Edit required and optional fields: reject blank required text, normalize saved content, preserve protected fields and card scheduling, and retain a failed draft.
 4. Open the same note in two windows: after one changes or deletes it, a changed save or delete from the stale editor is rejected without discarding its draft; deliberate reload warns before replacement.
 5. Cancel deletion and confirm deletion with a dirty draft, from the Library and from the editor: cancellation changes nothing and returns focus; confirmation removes current note and cards but retains the event and review history, and the Library announces "Note deleted".
-6. With production enabled as a deck default, add a note: its selected cards have independent schedules. Changing the default leaves existing notes, cards and reviews unchanged.
-7. Enable production on a recognition-only note, review it, disable it and re-enable it: the same production card and review history return with the same schedule; recognition is unchanged.
-8. Race two editors enabling production or fail the save: no duplicate card or partial note and card changes appear; the losing draft is retained.
+6. Add in a recognition-only deck creates both directions. Edit keeps the deck and both schedules fixed.
 
 ### Inherited grammar examples
 

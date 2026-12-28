@@ -3,7 +3,7 @@ import type { Card, Deck, Grade, Note, Review } from '../../core/model'
 import type { Clock } from '../../core/ports/Clock'
 import type { IdGenerator } from '../../core/ports/IdGenerator'
 import type { Scheduler } from '../../core/scheduler'
-import { defaultSession, studyCards } from '../../core/preferences'
+import { defaultSession, readSessionDefaults, studyCards } from '../../core/preferences'
 import type { LexiconStore } from '../../core/ports/LexiconStore'
 import { selectSession } from '../../core/selection'
 import type { SelectionCard, SessionSelection } from '../../core/selection'
@@ -36,12 +36,8 @@ export async function loadSessionSettings(services: StudyServices, onRecovery?: 
   for (let attempt = 0; attempt < 3; attempt++) {
     const stored = (await services.storage.readSettings()).studySession
     if (stored === undefined) return { ...DEFAULT_SESSION_SETTINGS }
-    if (stored !== null && typeof stored === 'object' && !Array.isArray(stored)) {
-      const object = stored as { readonly [key: string]: unknown }
-      const settings = { size: object.size, minimumNew: object.minimumNew } as SessionSelection
-      if (Number.isSafeInteger(settings.size) && settings.size >= 1
-        && Number.isSafeInteger(settings.minimumNew) && settings.minimumNew >= 0 && settings.minimumNew <= settings.size) return settings
-    }
+    const settings = readSessionDefaults(stored)
+    if (settings) return { ...settings }
     const defaults = { ...DEFAULT_SESSION_SETTINGS }
     if (await services.storage.recoverStudySessionSettings(stored, defaults, services.ids.generate(), services.clock.now())) {
       onRecovery?.()
@@ -84,7 +80,7 @@ export interface StudySnapshot {
 }
 
 function eligible(library: Awaited<ReturnType<Storage['readLibrary']>>, settings: Settings, now: string) {
-  const matching = studyCards(library.cards, library.notes, library.decks, settings.preferences, library.links)
+  const matching = studyCards(library.cards, library.notes, library.decks, library.links)
   const visible = matching.filter(card => {
     const value = settings[`cardVisibility:${card.id}`]
     return value !== 'suspended' && !(typeof value === 'string' && Date.parse(value) > Date.parse(now))
@@ -102,7 +98,7 @@ export async function loadPractice(services: StudyServices) {
 
 export function previewPractice(data: Awaited<ReturnType<typeof loadPractice>>, practice: Practice, now: string) {
   const result = selectPractice(data.library, practice, data.copies)
-  const { cards, missing } = planForms(data.library, result, practice, data.copies, data.settings)
+  const { cards, missing } = planForms(data.library, result, practice, data.copies)
   const { visible } = eligible({ ...data.library, ...result, cards }, data.settings, now)
   return { ...result, cards: visible, missing }
 }
@@ -111,10 +107,10 @@ export async function generateForStart(services: StudyServices, practice: Practi
   if (practice.review || practice.objectives.every(key => key === 'recognition' || key === 'production')) return false
   let generated = false
   const { scheduler, clock, ids } = services
-  await services.storage.appendStudyChanges((history, copies, settings) => {
+  await services.storage.appendStudyChanges((history, copies) => {
     const library = reduceEvents(history, scheduler)
     const result = selectPractice(library, practice, copies)
-    const { missing } = planForms(library, result, practice, copies, settings)
+    const { missing } = planForms(library, result, practice, copies)
     if (!missing.length) return []
     generated = true
     const reportedAt = clock.now()
@@ -140,7 +136,7 @@ export async function loadStudySnapshot(services: StudyServices, practice?: Prac
   const copies = practice && store ? await store.savedLexemes() : []
   const result = practice && selectPractice(state, practice, copies)
   const selection = result && practice
-    ? { ...result, cards: planForms(state, result, practice, copies, settings).cards }
+    ? { ...result, cards: planForms(state, result, practice, copies).cards }
     : state
   const { matching, visible } = eligible({ ...state, ...selection }, settings, now)
   const classify = (card: Card) => ({ card, isNew: !reviewed.has(card.id) })

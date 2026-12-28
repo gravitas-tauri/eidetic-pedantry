@@ -31,12 +31,16 @@ export interface SettingsHistory {
 export type SettingUpdate =
   | { key: `cardVisibility:${string}`, value: string }
   | { key: 'studySession', value: JsonValue }
-  | { key: 'preferences', value: JsonValue, expected: JsonValue | undefined }
+  | { key: 'preferences', value: JsonValue, expected: JsonValue | undefined, session?: { value: JsonValue, expected: JsonValue | undefined } }
 
 export function updatedSettings(current: Settings, update: SettingUpdate): Settings | undefined {
   // A stale session burying a card must never shorten a suspension.
   if (current[update.key] === 'suspended' && update.key.startsWith('cardVisibility:') && update.value !== 'active') return undefined
   if (update.key === 'preferences' && canonical(current.preferences) !== canonical(update.expected)) return undefined
+  if (update.key === 'preferences' && update.session) {
+    if (canonical(current.studySession) !== canonical(update.session.expected)) return undefined
+    return { ...current, preferences: update.value, studySession: update.session.value }
+  }
   return { ...current, [update.key]: update.value }
 }
 
@@ -223,7 +227,7 @@ export interface Storage {
   readSettings(): Promise<Settings>
   readSettingsSnapshot?(): Promise<{ settings: Settings, settingsHistory: SettingsHistory }>
   readSettingsHistory(): Promise<SettingsHistory>
-  /** Atomically update one key. False means the expected preferences are stale. */
+  /** Atomically update settings. False means an expected value is stale. */
   updateSetting(update: SettingUpdate): Promise<boolean>
   /** Replace the complete settings object. */
   writeSettings(settings: Settings): Promise<void>

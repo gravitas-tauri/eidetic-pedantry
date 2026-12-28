@@ -8,6 +8,7 @@ import type { Lexeme } from '../core/lexicon'
 import { normalise, same, type Selection } from '../core/selection/saved'
 import { loggedFilters } from '../infra/storage/sessionFilters'
 import { useSelections } from './savedSelections'
+import SaveFilter from './SaveFilter.vue'
 import SessionFilters from './SessionFilters.vue'
 import { selectSession } from '../core/selection'
 import NoteEditPage from '../modules/note-edit/NoteEditPage.vue'
@@ -197,6 +198,10 @@ const restricted = computed(() => {
 const filtersReady = ref(false)
 const size = ref('10')
 const minimumNew = ref('5')
+const savedSettings = ref({ size: 10, minimumNew: 5 })
+const defaultsChanged = computed(() => String(size.value) !== String(savedSettings.value.size) || String(minimumNew.value) !== String(savedSettings.value.minimumNew))
+const sizeInput = ref<HTMLInputElement>()
+const saveDefaultsButton = ref<HTMLButtonElement>()
 const validationError = ref('')
 const settingsSaved = ref(false)
 const emptyMessage = ref('')
@@ -246,6 +251,7 @@ async function loadSettings() {
     const settings = await loadSessionSettings(services.value, () => { settingsRecovered.value = true })
     size.value = String(settings.size)
     minimumNew.value = String(settings.minimumNew)
+    savedSettings.value = settings
   } catch (cause) {
     reportError('Load session settings', cause)
     settingsError.value = true
@@ -288,7 +294,7 @@ function selectedSettings() {
 }
 
 async function saveDefaults() {
-  if (loading.value || saving.value || settingsLoading.value || settingsError.value) return
+  if (loading.value || saving.value || settingsLoading.value || settingsError.value || !defaultsChanged.value) return
   settingsSaved.value = false
   const settings = selectedSettings()
   if (!settings) return
@@ -302,12 +308,17 @@ async function saveDefaults() {
       throw new Error('Services unavailable')
     }
     await saveSessionSettings(settings, services.value)
+    savedSettings.value = settings
     settingsSaved.value = true
   } catch (cause) {
     reportError('Save session settings', cause)
     error.value = 'defaults'
   } finally {
     loading.value = false
+  }
+  if (settingsSaved.value) {
+    await nextTick()
+    if (document.activeElement === document.body || document.activeElement === saveDefaultsButton.value) sizeInput.value?.focus()
   }
 }
 
@@ -345,17 +356,18 @@ async function start() {
     }
     if (cards.length) {
       await saveSessionSettings(settings, services.value)
+      savedSettings.value = settings
       selection.value = { name: savedName.value || filters.value!.describe(), practice: normalise(practice.value) }
       remember(selection.value, saveFilter.value)
       saveFilter.value = false
     } else if (restricted.value && !snapshot.notes.length) {
       emptyMessage.value = 'No notes match these filters.'
     } else if (restricted.value && !snapshot.cards.length) {
-      emptyMessage.value = 'No eligible cards for these notes. Check the session filters, Settings and hidden cards.'
+      emptyMessage.value = 'No eligible cards for these notes. Check the session filters and hidden cards.'
     } else if (!snapshot.cards.length && snapshot.matchingCards.length) {
       emptyMessage.value = 'All matching cards are buried for today or suspended.'
     } else if (!snapshot.cards.length && snapshot.hasStoredCards) {
-      emptyMessage.value = 'No cards match your settings. Check active languages and card types in Data → Settings.'
+      emptyMessage.value = 'No playable cards are available.'
     } else if (snapshot.cards.length === 0) {
       noCards.value = true
       emptyMessage.value = 'Add a note to start studying.'
@@ -561,26 +573,29 @@ async function end() {
         <h2>Start session</h2>
         <button
           v-if="preferences.last"
-          class="button-primary"
+          class="button-primary repeat-selection"
           :disabled="!filtersReady || loading || savingSelection || resuming"
           @click="launch(preferences.last)"
         >
-          Repeat last selection
+          <span>Repeat last selection</span>
           <small>{{ preferences.last.name }}</small>
         </button>
         <button
+          class="button-primary"
           :disabled="loading || savingSelection"
           @click="configure(true)"
         >
           Review decks
         </button>
         <button
+          class="button-primary"
           :disabled="loading || savingSelection"
           @click="screen = 'saved'"
         >
           Saved filters
         </button>
         <button
+          class="button-primary"
           :disabled="loading || savingSelection"
           @click="configure(false)"
         >
@@ -668,26 +683,13 @@ async function end() {
         </template>
       </template>
     </div>
-    <div
-      v-if="selection && (current || showingSummary || (screen === 'home' && !savedName)) && !editing"
-      class="filter-save"
-    >
-      <span
-        v-if="savedName"
-        role="status"
-      >Saved · {{ savedName }}</span>
-      <button
-        v-else
-        :disabled="savingSelection || loading || !!problem"
-        @click="saveSelection(selection)"
-      >
-        Save filter
-      </button>
-      <span
-        v-if="savingSelection"
-        role="status"
-      >Saving filter…</span>
-    </div>
+    <SaveFilter
+      v-if="selection && (showingSummary || (!current && screen === 'home' && !savedName)) && !editing"
+      :saved-name="savedName || undefined"
+      :saving="savingSelection"
+      :disabled="loading || !!problem"
+      @save="saveSelection(selection)"
+    />
     <div
       v-if="!current && !showingSummary"
       class="settings"
@@ -743,6 +745,7 @@ async function end() {
               <label for="session-size">Session size</label>
               <input
                 id="session-size"
+                ref="sizeInput"
                 v-model="size"
                 type="number"
                 inputmode="numeric"
@@ -765,14 +768,29 @@ async function end() {
                 @input="settingsSaved = false"
               >
             </div>
+            <button
+              ref="saveDefaultsButton"
+              type="button"
+              class="save-defaults"
+              :disabled="loading || settingsLoading || !defaultsChanged"
+              aria-label="Save session defaults"
+              title="Save session defaults"
+              @click="saveDefaults"
+            >
+              <svg
+                aria-hidden="true"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              ><path d="M4 3h13l3 3v15H4z" /><path d="M8 3v6h8V3M8 21v-8h8v8" /></svg>
+              <span class="visually-hidden">Save session defaults</span>
+            </button>
           </div>
-          <button
-            type="button"
-            :disabled="loading || settingsLoading"
-            @click="saveDefaults"
-          >
-            Save session defaults
-          </button>
         </SessionFilters>
         <p
           v-if="validationError"
@@ -905,9 +923,6 @@ async function end() {
       v-else-if="queue"
       class="session"
     >
-      <p class="muted">
-        Session started with {{ queue.length }} {{ queue.length === 1 ? 'card' : 'cards' }}.
-      </p>
       <NoteEditPage
         v-if="editing && note"
         :services="services ?? null"
@@ -925,11 +940,24 @@ async function end() {
         >
           <button
             type="button"
-            class="button-small"
+            class="end-session"
+            title="End session"
             :disabled="saving"
             @click="end"
           >
-            End session
+            <svg
+              aria-hidden="true"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            >
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+            <span class="visually-hidden">End session</span>
           </button>
         </Teleport>
         <article
@@ -1031,7 +1059,10 @@ async function end() {
             Saving review…
           </p>
         </div>
-        <div class="card-actions">
+        <footer
+          class="card-actions"
+          aria-label="Study actions"
+        >
           <button
             type="button"
             :disabled="saving"
@@ -1053,7 +1084,14 @@ async function end() {
           >
             Suspend
           </button>
-        </div>
+          <SaveFilter
+            v-if="selection"
+            :saved-name="savedName || undefined"
+            :saving="savingSelection"
+            :disabled="loading || !!problem"
+            @save="saveSelection(selection)"
+          />
+        </footer>
         <p
           v-if="hiding"
           role="status"
@@ -1083,9 +1121,18 @@ async function end() {
 .study > * { margin: 0; }
 .routes { display:grid; gap:var(--space-2); }
 .routes h2 { margin:0; }
-.routes > button { min-height:52px; }
+@media (min-width: 768px) {
+  .routes > button { min-height: 52px; }
+  .routes .repeat-selection { padding-block: var(--space-2); }
+}
+@media (width < 768px) {
+  .routes .repeat-selection { padding-block: var(--space-1); }
+}
 .routes button { text-align:left; overflow-wrap:anywhere; min-width:0; }
 .routes small,.filter-save small { display:block; font-weight:400; }
+.routes .repeat-selection { flex-direction:column; align-items:center; text-align:center; gap:0; }
+.repeat-selection span { white-space:nowrap; }
+.repeat-selection small { max-width:100%; }
 .saved-row { display:flex; flex-wrap:wrap; gap:var(--space-2); }
 .saved-row > :first-child { flex:1 1 12rem; overflow-wrap:anywhere; min-width:0; }
 .filter-save { display:block; overflow-wrap:anywhere; padding-block:var(--space-2); }
@@ -1093,10 +1140,38 @@ async function end() {
 .filter-save input { width:1.2rem; height:1.2rem; vertical-align:middle; }
 .settings { display: flex; flex-direction: column; gap: var(--space-3); }
 .settings > * { margin: 0; }
-.limits { display:flex; gap:8px; flex-wrap:wrap; justify-content:space-between; }
+.limits { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:var(--space-2); padding:var(--space-2); border:1px solid var(--color-line); border-radius:var(--radius-lg); background:var(--color-surface); }
 .setting { display:flex; align-items:center; gap:6px; font-size:var(--text-sm); }
 .setting input { width:4rem; text-align:center; padding:4px; }
-.card-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.save-defaults { grid-column:2; grid-row:1 / 3; align-self:center; min-width:44px; min-height:44px; display:grid; place-items:center; padding:8px; }
+.end-session {
+  width: 44px; min-height: 44px; padding: 0; display: grid; place-items: center;
+  background: transparent; border: 0; color: var(--color-ink);
+}
+.end-session:hover { background: var(--color-surface-muted); }
+/* Reserve the space below the card for grades without overlaying long answers. */
+.session:has(.card-actions) {
+  --page-top: var(--space-4);
+  min-height: calc(100dvh - var(--header-height) - var(--page-top) - var(--space-6)
+    - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  .session:has(.card-actions) { --page-top: var(--space-6); }
+}
+.session .card-actions {
+  margin-top: auto; padding-top: var(--space-2); border-top: 1px solid var(--color-line);
+  display: grid; grid-template-columns: 1fr 1.4fr 1fr 1fr; align-items: center;
+  color: var(--color-ink-muted); font-size: 0.8125rem; text-align: center;
+}
+.card-actions .filter-save { padding: 0; min-width: 0; }
+.card-actions :deep(button) {
+  width: 100%; min-height: 44px; padding: var(--space-1); border: 0;
+  background: transparent; color: inherit; font-size: inherit; font-weight: 500;
+}
+.card-actions :deep(button:hover) { background: var(--color-surface-muted); }
+@media (max-width: 23rem) {
+  .session .card-actions { grid-template-columns: 1fr 1fr; }
+}
 .actions { display:grid; background:var(--color-bg); padding-bottom:var(--space-2); }
 .overview { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:var(--text-sm); }
 .overview button { padding:0; min-height:44px; border:none; background:none; text-decoration:underline; }

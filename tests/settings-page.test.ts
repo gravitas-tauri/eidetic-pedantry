@@ -35,7 +35,6 @@ it('keeps the draft on failure, previews the theme and restores choices', async 
     select.selectedIndex = 1
     select.dispatchEvent(new Event('change'))
   }
-  root.querySelector<HTMLInputElement>('[value=production]')!.click()
   const save = root.querySelector('button')!
   vi.spyOn(storage, 'updateSetting').mockRejectedValueOnce(new Error())
   save.click()
@@ -50,18 +49,7 @@ it('keeps the draft on failure, previews the theme and restores choices', async 
   await router.push('/away')
   await router.push('/')
   await nextTick()
-  await vi.waitFor(() => expect(root.querySelector('select')?.value).toBe('strict'))
-  expect(root.querySelector<HTMLInputElement>('[value=production]')?.checked).toBe(false)
-})
-
-it.each(['type', 'language'])('focuses an empty %s group and leaves without saving', async name => {
-  const { root, storage, router } = await mount()
-  const inputs = root.querySelectorAll<HTMLInputElement>('[name=' + name + ']')
-  for (const input of inputs) { input.click(); await nextTick() }
-  root.querySelector('button')!.click()
-  expect(document.activeElement).toBe(inputs[0])
-  await router.push('/away')
-  expect(await storage.readSettings()).toEqual({})
+  await vi.waitFor(() => expect(root.querySelector('select')?.value).toBe('dark'))
 })
 
 it('retries reads, warns about invalid choices and refuses a stale draft', async () => {
@@ -82,7 +70,7 @@ it('retries reads, warns about invalid choices and refuses a stale draft', async
 
 it('accepts one selection immediately after saving and rolls back an unsaved preview', async () => {
   const { root, storage, router } = await mount()
-  const theme = root.querySelectorAll('select')[1]!
+  const theme = root.querySelector('select')!
   const save = root.querySelector('button')!
   save.click()
   await vi.waitFor(() => expect(root.textContent).toContain('Settings saved.'))
@@ -129,18 +117,44 @@ it.each(['success', 'failure', 'conflict'])('guards navigation and unload only d
   expect(router.currentRoute.value.path).toBe('/away')
 })
 
-it('preserves an existing study filter and lets the learner enable individual grammar types', async () => {
-  const storage = createMemoryStorage(createFsrsScheduler())
-  await storage.writeSettings({ preferences: {
-    activeLanguages: ['fr'], enabledCardTypes: ['recognition'], theme: 'light', strictness: 'strict',
-  } })
-  const { root } = await mount(storage)
-  const types = [...root.querySelectorAll<HTMLInputElement>('[name=type]')]
-  expect(types.map(input => input.value)).toEqual(['recognition', 'production', 'article', 'plural', 'declension', 'agreement', 'conjugation'])
-  expect(types.filter(input => input.checked).map(input => input.value)).toEqual(['recognition'])
-  types.find(input => input.value === 'conjugation')!.click()
-  await nextTick()
+it('shares session limits with Study and rejects an invalid minimum', async () => {
+  const { root, storage, router } = await mount()
+  expect(root.textContent).not.toContain('strictness')
+  expect(root.querySelectorAll('input,select')).toHaveLength(3)
+  const size = root.querySelector<HTMLInputElement>('#session-size')!
+  const minimum = root.querySelector<HTMLInputElement>('#minimum-new')!
+  expect([size.value, minimum.value]).toEqual(['10', '5'])
+  size.value = '3'
+  size.dispatchEvent(new Event('input'))
+  root.querySelector('button')!.click()
+  expect(document.activeElement).toBe(minimum)
+  expect(await storage.readSettings()).toEqual({})
+  minimum.value = '0'
+  minimum.dispatchEvent(new Event('input'))
   root.querySelector('button')!.click()
   await vi.waitFor(() => expect(root.textContent).toContain('Settings saved.'))
-  expect(await storage.readSettings()).toMatchObject({ preferences: { enabledCardTypes: ['recognition', 'conjugation'] } })
+  expect(await storage.readSettings()).toMatchObject({ studySession: { size: 3, minimumNew: 0 } })
+  await router.push('/away')
+  await router.push('/')
+  await vi.waitFor(() => expect(root.querySelector<HTMLInputElement>('#session-size')?.value).toBe('3'))
+})
+
+it.each([true, false])('protects concurrent Study changes when editing limits is %s', async edited => {
+  const { root, storage } = await mount()
+  const studySession = { size: 20, minimumNew: 1 }
+  await storage.writeSettings({ studySession })
+  if (edited) {
+    const size = root.querySelector<HTMLInputElement>('#session-size')!
+    size.value = '12'
+    size.dispatchEvent(new Event('input'))
+  }
+  const theme = root.querySelector('select')!
+  theme.value = 'dark'
+  theme.dispatchEvent(new Event('change'))
+  root.querySelector('button')!.click()
+  await vi.waitFor(() => expect(root.textContent).toContain(edited ? 'another window' : 'Settings saved.'))
+  const settings = await storage.readSettings()
+  expect(settings.studySession).toEqual(studySession)
+  if (edited) expect(settings.preferences).toBeUndefined()
+  else expect(settings.preferences).toMatchObject({ theme: 'dark' })
 })

@@ -9,6 +9,7 @@ import { pwaState, reloadForUpdate } from './app/pwa'
 import { createServices, servicesKey, IncompatibleData } from './app/providers'
 import type { Services } from './app/providers'
 import { purgeIndexedDbStorage } from './infra/storage/indexeddb'
+import { databaseName, demoMode } from './infra/storage/storageMode'
 import { reportError } from './shared/reportError'
 
 const services = shallowRef<Services | null>(null)
@@ -65,7 +66,26 @@ async function openStorage() {
   }
 }
 
-onMounted(async () => { await openStorage(); opening.value = false })
+onMounted(async () => {
+  try {
+    if (import.meta.env.DEV && demoMode) {
+      await purgeIndexedDbStorage(() => { upgradeBlocked.value = true; storageError.value = true }, databaseName)
+      localStorage.removeItem('study.filters.demo.v1')
+    }
+    await openStorage()
+    if (import.meta.env.DEV && demoMode && services.value) {
+      const { seedDemo } = await import('./demo/seed')
+      await seedDemo(services.value)
+    }
+  } catch (cause) {
+    services.value?.closeStorage?.()
+    services.value = null
+    reportError('Load demo data', cause)
+    storageError.value = true
+  } finally {
+    opening.value = false
+  }
+})
 const removeGuard = router.beforeEach(() => purgeState.value !== 'pending' && purgeState.value !== 'blocked')
 onBeforeUnmount(() => { removeGuard(); services.value?.closeStorage?.() })
 watch(() => route.name, () => {
@@ -93,7 +113,7 @@ async function purge() {
   services.value?.closeStorage?.()
   services.value = null
   try {
-    await purgeIndexedDbStorage(() => { purgeState.value = 'blocked' })
+    await purgeIndexedDbStorage(() => { purgeState.value = 'blocked' }, databaseName)
   } catch (cause) {
     reportError('Purge local data', cause)
     purgeState.value = 'failed'
@@ -293,7 +313,7 @@ async function retry() {
       >Purge local data</RouterLink>
     </div>
     <p
-      v-else-if="!services"
+      v-else-if="(demoMode && opening) || !services"
       role="status"
     >
       Opening local storage…

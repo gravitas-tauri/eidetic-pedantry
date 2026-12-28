@@ -40,7 +40,10 @@ async function mount(targetLanguageCode: string) {
 
 it('keeps focus on Check now and ignores repeat presses during an offline retry', async () => {
   const { root, lexicons, fetch, online } = await mount('fr')
-  expect(root.textContent).toContain('Could not check for updates.')
+  const row = root.querySelector('section ul > li')!
+  expect(row.querySelector('h3')?.textContent).toBe('French')
+  expect(row.textContent).toContain('Could not check for updates.')
+  expect(root.querySelector('section ul button')).toBeNull()
   expect(fetch).not.toHaveBeenCalled()
   online.mockReturnValue(true)
   const button = root.querySelector<HTMLButtonElement>('section button')!

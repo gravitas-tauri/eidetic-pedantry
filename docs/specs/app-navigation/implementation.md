@@ -1,8 +1,12 @@
 # App navigation and page layout: implementation notes
 
-Status: current. Design for [#96](behaviour.md).
+Status: current. [Behaviour](behaviour.md).
 
 ## Boundaries
+
+For J1.9, render the five Data destinations as a single list of router links. Each link uses its action as the accessible name and references the description separately. Keep icons decorative.
+
+Use the shared control height and vertical padding in the phone layout. Check text fields, dropdowns and buttons at 390 px and 820 px, including multiline input and the Study start actions.
 
 Follow the [layer boundaries](../../development/layer-boundaries.md). This is a presentation change: no domain, storage or persisted-data change.
 
@@ -16,7 +20,7 @@ Follow the [layer boundaries](../../development/layer-boundaries.md). This is a 
 ## Design
 
 - **Frame (J1, E7).** Each route's `meta` holds its `area`, `title`, `back` route and optional header `action`. `AppHeader` renders the icon or back link, the title as the only `h1`, the action and the tabs from that metadata, so pages never set their own title. The back link goes to the fixed `back` route. `App.vue` focuses the title after every route change and sets `document.title`.
-- **Session header (J2, E4).** `App.vue` provides a reactive `PageHeader` (`title`, `session`). `StartSession` sets `session` while a card is showing and `title` for the summary, and clears both on unmount. While `session` is set the header shows "Card *n* of *m*" and a progress bar and hides the tabs. **End session** stays in `StartSession`, with its own disabled state, and is teleported into the header's action slot (`#page-header-action`). Without a provided header, as in component tests, the teleport is disabled and the button renders in place.
+- **Session header (J2, E4).** `App.vue` provides a reactive `PageHeader` (`title`, `session`). `StartSession` sets `session` while a card is showing and `title` for the summary, and clears both on unmount. While `session` is set the header shows "Card *n* of *m*" and a progress bar and hides the tabs. The **End session** icon button keeps its accessible name and stays in `StartSession`, with its own disabled state, and is teleported into the header's action slot (`#page-header-action`). Without a provided header, as in component tests, the teleport is disabled and the button renders in place.
 - **Blocking (E1, E2).** The back link, tabs and **+ Add** are ordinary router links, so the existing `beforeRouteLeave` draft guards and the purge `beforeEach` guard apply unchanged. Tabs are hidden while a purge is pending or blocked.
 - **Storage error (E3).** `App.vue` shows "Storage unavailable" as the title and hides the tabs while storage cannot open, except on the purge page.
 - **Delete dialog (J3, E5, E6).** `ConfirmDialog` uses the native `<dialog>` and `showModal()`, which provide focus containment, Escape and an inert background, and falls back to the `open` attribute where `showModal` is missing. It focuses **Cancel** on open. On close it restores focus to the opener immediately, before the parent re-renders, unless the opener is gone or disabled, so a parent can then move focus elsewhere. After a conflict the note list reloads and focuses the same note's Delete or the nearest row, and the edit page focuses Reload note. `DeleteNoteDialog` deletes through `deleteNote`, keeping the baseline check, and reports busy, conflict and deletion to its parent. Both parents block leaving while it is busy, with a route guard and a `beforeunload` warning, so a failure stays visible and retryable. The note list removes the row, announces in a polite live region and focuses the next row's Edit. The edit page navigates to the Library with `history.state.notice`, which the list announces.

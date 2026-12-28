@@ -33,23 +33,6 @@ function mount(languageCode: string | null = null) {
 }
 
 describe('capture form', () => {
-  it('lets the learner select production and requires at least one card type', async () => {
-    const view = mount('fr')
-    await view.fill('Target text', 'Bonjour')
-    await view.fill('Meaning', 'Hello')
-    const recognition = view.field('Recognition') as HTMLInputElement
-    const production = view.field('Production') as HTMLInputElement
-    recognition.click()
-    await nextTick()
-    view.submit()
-    await nextTick()
-    expect(view.onSubmit).not.toHaveBeenCalled()
-    expect(view.container.textContent).toContain('Choose at least one card type.')
-    production.click()
-    await nextTick()
-    view.submit()
-    expect(view.onSubmit).toHaveBeenCalledWith(expect.objectContaining({ cardTypes: ['production'] }))
-  })
   it('requires a language and both sides before emitting the entered values', async () => {
     const view = mount()
     expect([...view.field('Target language').querySelectorAll('option')].map((option) => option.value)).toEqual(['', 'en', 'fr', 'de', 'it', 'es'])
@@ -66,17 +49,18 @@ describe('capture form', () => {
     await view.fill('Source', 'Book')
     expect(view.form.checkValidity()).toBe(true)
     view.submit()
-    expect(view.onSubmit).toHaveBeenCalledWith({ targetText: 'Guten Tag', meaning: 'Good day', baseLanguageCode: 'en', targetLanguageCode: 'de', context: 'Greeting', source: 'Book', cardTypes: ['recognition'] })
+    expect(view.onSubmit).toHaveBeenCalledWith({ targetText: 'Guten Tag', meaning: 'Good day', baseLanguageCode: 'en', targetLanguageCode: 'de', context: 'Greeting', source: 'Book', cardTypes: ['recognition', 'production'] })
   })
 
   it('uses and displays a fixed language and permits empty optional fields', async () => {
     const view = mount('fr')
     expect(view.container.textContent).toContain('Target text (French)')
-    expect(view.container.querySelector('select')).toBeNull()
+    expect(view.container.querySelector('input[type=checkbox]')).toBeNull()
+    expect(view.container.querySelectorAll('select')).toHaveLength(1)
     await view.fill('Target text', 'Bonjour')
     await view.fill('Meaning', 'Hello')
     view.submit()
-    expect(view.onSubmit).toHaveBeenCalledWith({ targetText: 'Bonjour', meaning: 'Hello', baseLanguageCode: 'en', targetLanguageCode: 'fr', context: '', source: '', cardTypes: ['recognition'] })
+    expect(view.onSubmit).toHaveBeenCalledWith({ targetText: 'Bonjour', meaning: 'Hello', baseLanguageCode: 'en', targetLanguageCode: 'fr', context: '', source: '', cardTypes: ['recognition', 'production'] })
     view.props.pair!.targetLanguageCode = 'de'
     await nextTick()
     expect(view.container.textContent).toContain('Target text (German)')
@@ -102,7 +86,7 @@ describe('capture form', () => {
     expect(view.container.textContent).toContain('Enter a meaning')
     await view.fill('Meaning', ' Hello ')
     view.submit()
-    expect(view.onSubmit).toHaveBeenCalledWith({ targetText: ' Bonjour ', meaning: ' Hello ', baseLanguageCode: 'en', targetLanguageCode: 'fr', context: 'Keep me', source: '', cardTypes: ['recognition'] })
+    expect(view.onSubmit).toHaveBeenCalledWith({ targetText: ' Bonjour ', meaning: ' Hello ', baseLanguageCode: 'en', targetLanguageCode: 'fr', context: 'Keep me', source: '', cardTypes: ['recognition', 'production'] })
   })
 
   it('preserves input on error, disables controls while busy, and clears text on a save transition', async () => {
@@ -150,4 +134,18 @@ it('focuses the missing or duplicate choice without clearing the draft', async (
   expect(view.container.textContent).toContain('Choose two different languages.')
   expect(view.field('Meaning').value).toBe('le professeur')
   expect(view.onSubmit).not.toHaveBeenCalled()
+})
+
+it('expands supported grammar details and keeps explicit fields available to clear', async () => {
+  const view = mount('de')
+  expect(view.container.textContent).not.toContain('Gender')
+  await view.fill('Part of speech', 'noun')
+  await view.fill('Gender', 'm')
+  expect(view.container.textContent).toContain('Grammatical number')
+  await view.fill('Part of speech', 'verb')
+  expect(view.field('Gender').value).toBe('m')
+  expect(view.container.textContent).toContain('Reflexive')
+  expect(view.container.textContent).toContain('Separable')
+  await view.fill('Gender', '')
+  expect(view.container.textContent).not.toContain('Gender')
 })

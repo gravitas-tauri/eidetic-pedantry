@@ -1,6 +1,6 @@
 # App navigation and page layout: functional specification
 
-Status: current. Issues: [#96](https://github.com/gravitas-tauri/eidetic-pedantry/issues/96). Design: [implementation](implementation.md). Visual reference: [Figma exports](../../design/figma/).
+Status: current. Design: [implementation](implementation.md). Visual reference: [Figma exports](../../design/figma/).
 
 ## Purpose
 
@@ -35,13 +35,13 @@ flowchart TD
 
 1. **App** shows the [header](#frame) with the app icon and "Study", the session setup below it, and the tabs **Study**, **Library** and **Data** at the bottom with **Study** marked as current.
 2. **Person** selects the **Library** tab.
-3. **App** shows "Library" in the header and **+ Add** at its right. The body starts with "42 notes", followed by the list. Each row shows the note's target text, its meaning and its number of cards, such as "der Lehrer · teacher · 1 card". Focus moves to the page title.
+3. **App** shows "Library" in the header and **+ Add** at its right. Compact filters show search with an icon and deck, tags and target language as label-and-selection rows. An accessible clear icon is disabled when no filters are active; the matching and total note counts are shown. Manage decks and check links appear together as actions. The compact list has no individual boxes; each row distinguishes the note's target and meaning from its card count and, where available, a linked lexeme identified by an icon, abbreviated word type and gender. Plural forms are not shown. Edit and delete are accessible icon actions. Focus moves to the page title.
 4. **Person** selects **Edit** on "der Lehrer".
 5. **App** shows "Edit note" in the header, with a back button labelled "Back to Library" where the icon was. **Library** stays marked as the current tab.
 6. **Person** corrects the back, selects **Save**, then selects the back button.
 7. **App** returns to the Library, where the list shows the saved change.
 8. **Person** selects the **Data** tab.
-9. **App** shows "Data" in the header with [Settings](../changing-settings/behaviour.md) and four data tools: **Import notes**, **Back up data**, **Restore backup** and **Purge local data**. The purge panel uses the danger style. For supported target languages, Data also shows [Lexicons](../linking-notes-to-lexemes/behaviour.md#journey-j6-receive-a-lexicon-update) with version, update status, credit and **Check now**.
+9. **App** shows "Data" in the header with [Settings](../changing-settings/behaviour.md) and four data tools: **Import notes**, **Back up data**, **Restore backup** and **Purge local data**. All five destinations appear as compact, full-width links in one list. Each row shows an icon, one action label, a right arrow and a short description in smaller type. The purge link uses the danger style. For supported target languages, Data also shows [Lexicons](../linking-notes-to-lexemes/behaviour.md#journey-j6-receive-a-lexicon-update) with version, update status, credit and **Check now**.
 
 **End.** The learner is on Data with the corrected note saved. Nothing else changed.
 
@@ -54,7 +54,7 @@ flowchart TD
 **Start.** Study.
 
 1. **Person** selects **Start session**.
-2. **App** hides the tabs. The header shows "Card 1 of 20" and **End session** at its right. A progress bar runs along the bottom edge of the header. The card counts above the session settings are hidden. The card fills the body, labelled "Front".
+2. **App** hides the tabs. The header shows "Card 1 of 20" and a close icon labelled **End session** at its right. A progress bar runs along the bottom edge of the header. The card counts above the session settings are hidden. The card fills the body, labelled "Front".
 3. **Person** reviews and grades all 20 cards.
 4. **App** shows "Session complete" in the header with the app icon, the session summary in the body, and the tabs again with **Study** current.
 5. **Person** selects **Done**.
@@ -136,6 +136,8 @@ The edit page's **Delete** opens the same dialog. After deleting from there, the
 
 ## Reference
 
+Below 768 px, standard text fields, dropdowns and buttons use less vertical space while retaining a minimum height of 44 px. Horizontal spacing and text size stay the same. At 768 px and above, standard controls retain their full spacing.
+
 ### Frame
 
 Every page has three parts, in this order.
@@ -209,12 +211,12 @@ Any other address opens Study.
 - **A back button on every sub-page.** The design mixes Cancel buttons, a "Back to data tools" link and pages with no way back. One back button in the same place on every sub-page is predictable. It goes to a fixed parent, not to browser history, so it behaves the same when a page is opened directly (E7). Forms still keep **Cancel**.
 - **Deleting a note uses a dialog.** A dialog keeps the person's place in the list. The design's full delete page loses it. The design's text "removes the card and its study history" is not used, because review history is kept.
 - **No tabs during a session.** **End session** is the only way out, which keeps the session calm and avoids leaving by accident. Progress moves into the header, which removes the design's "Study session" row. The card label is "Front" or "Back", without the design's number, which could be mistaken for the card's position.
-- **Purge is in Data.** It sits with the other data operations and is the only Data panel in the danger style. Restore is not styled as dangerous, unlike in the design, because restoring only adds data and never removes or changes anything.
+- **Purge is in Data.** It sits with the other data operations and is the only Data link in the danger style. Restore is not styled as dangerous, unlike in the design, because restoring only adds data and never removes or changes anything.
 - **Backup keeps its page.** The design downloads the backup directly from Data. The [backup spec](../backup-data/behaviour.md) needs a page to explain saving through the share sheet and checking the file, so **Back up data** opens a sub-page.
 - **"Library" for the list of notes, "note" everywhere else.** The design's "Cards" tab would be wrong once one note has several cards, and "Notes" reads like jottings. Interface text keeps the glossary's "note" (Add note, Edit note, 42 notes, Import notes), so one concept has one word. Each row shows its card count, because studying counts cards while the Library counts notes.
 - **Adding a note is a sub-page.** It costs one more selection than a form on the main page, but **+ Add** is always in the Library header. Reconsider if capture feels slow on a phone.
 - **Earlier addresses keep working.** Installed apps and bookmarks may hold them, and redirecting costs nothing.
-- **Deferred:** settings, a home screen with a summary, and searching and filtering the Library ([#36](https://github.com/gravitas-tauri/eidetic-pedantry/issues/36)). The design's search field and paging are left out until then.
+- **Deferred:** settings, a home screen with a summary, and searching and filtering the Library. The design's search field and paging are left out until then.
 
 ## Acceptance scenarios
 

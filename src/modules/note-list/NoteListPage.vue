@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { languageName, type Deck, type Note } from '../../core/model'
 import { reportError } from '../../shared/reportError'
+import AppIcon from '../../shared/ui/AppIcon.vue'
 import { LibraryLinks } from '../lexicon'
 import { DeleteNoteDialog } from '../note-edit'
 import type { NoteEditServices } from '../note-edit'
@@ -13,6 +14,7 @@ const router = useRouter()
 const decks = shallowRef(new Map<string, Deck>())
 const notes = shallowRef<readonly Note[]>([])
 const grammarConflicts = shallowRef(new Set<string>())
+const linkedWords = shallowRef(new Map<string, { lemma: string, details: string }>())
 const cardCounts = shallowRef<ReadonlyMap<string, number>>(new Map())
 const loading = ref(true)
 const error = ref(false)
@@ -36,6 +38,7 @@ const list = ref<HTMLElement | null>(null)
 const search = ref<HTMLInputElement | null>(null)
 const emptyFilters = { text: '', deckId: '', tag: '', language: '' }
 const filters = ref({ ...emptyFilters })
+const hasFilters = computed(() => Object.values(filters.value).some(Boolean))
 const tags = computed(() => {
   const values = new Set(notes.value.flatMap(note => note.tags))
   // Keep the selected tag visible after deleting its last note.
@@ -47,8 +50,8 @@ const results = computed(() => filterNotes(notes.value, decks.value, filters.val
 const countText = computed(() => {
   if (!notes.value.length) return 'No notes yet.'
   const count = results.value.length
-  if (!count) return 'No matching notes.'
-  return count === 1 ? '1 note' : `${count} notes`
+  if (!count) return `No matching notes. 0 of ${notes.value.length} ${notes.value.length === 1 ? 'note' : 'notes'}`
+  return `${count} ${count === 1 ? 'note' : 'notes'} of ${notes.value.length}`
 })
 
 function clearFilters() {
@@ -130,7 +133,16 @@ onMounted(async () => {
 </script>
 
 <template>
-  <RouterLink :to="{ name: 'decks' }">Manage decks</RouterLink>
+  <div class="library-actions">
+    <RouterLink :to="{ name: 'decks' }">Manage decks</RouterLink>
+    <LibraryLinks
+      v-if="services?.linking && notes.length"
+      :service="services.linking"
+      :count="notes.length"
+      @conflicts="grammarConflicts = $event"
+      @linked="linkedWords = $event"
+    />
+  </div>
   <p
     class="visually-hidden"
     role="status"
@@ -162,8 +174,9 @@ onMounted(async () => {
       role="search"
       aria-label="Library"
     >
-      <label>
-        Search notes
+      <label class="search-filter">
+        <span class="visually-hidden">Search notes</span>
+        <AppIcon name="search" />
         <input
           ref="search"
           v-model="filters.text"
@@ -172,7 +185,7 @@ onMounted(async () => {
         >
       </label>
       <label>
-        Deck
+        <span class="visually-hidden">Deck</span>
         <select v-model="filters.deckId">
           <option value="">All decks</option>
           <option
@@ -185,7 +198,7 @@ onMounted(async () => {
         </select>
       </label>
       <label>
-        Note tag
+        <span class="visually-hidden">Note tag</span>
         <select v-model="filters.tag">
           <option value="">All tags</option>
           <option
@@ -198,7 +211,7 @@ onMounted(async () => {
         </select>
       </label>
       <label>
-        Target language
+        <span class="visually-hidden">Target language</span>
         <select v-model="filters.language">
           <option value="">All languages</option>
           <option
@@ -212,9 +225,13 @@ onMounted(async () => {
       </label>
       <button
         type="button"
+        class="clear-filters"
+        aria-label="Clear filters"
+        title="Clear filters"
+        :disabled="!hasFilters"
         @click="clearFilters"
       >
-        Clear filters
+        <AppIcon name="clear" />
       </button>
     </div>
     <p
@@ -225,12 +242,6 @@ onMounted(async () => {
     >
       {{ countText }}
     </p>
-    <LibraryLinks
-      v-if="services?.linking && notes.length"
-      :service="services.linking"
-      :count="notes.length"
-      @conflicts="grammarConflicts = $event"
-    />
     <ul
       v-if="results.length"
       ref="list"
@@ -250,7 +261,19 @@ onMounted(async () => {
             {{ note.targetText }}
           </p>
           <p class="muted note-meta">
-            <span :lang="decks.get(note.deckId)?.baseLanguageCode">{{ note.meaning }}</span> · {{ cardsFor(note) }}
+            <span :lang="decks.get(note.deckId)?.baseLanguageCode">{{ note.meaning }}</span>
+          </p>
+          <p
+            class="muted note-lexeme"
+          >
+            <template v-if="linkedWords.has(note.id)">
+              <span
+                role="img"
+                aria-label="Linked word"
+              ><AppIcon name="link" /></span>
+              <span :lang="decks.get(note.deckId)?.targetLanguageCode">{{ linkedWords.get(note.id)?.lemma }}</span>{{ linkedWords.get(note.id)?.details }} ·
+            </template>
+            {{ cardsFor(note) }}
           </p>
           <p
             v-if="grammarConflicts.has(note.id)"
@@ -265,7 +288,7 @@ onMounted(async () => {
           :to="{ name: 'note-edit', params: { noteId: note.id } }"
           :aria-label="`Edit ${note.targetText}`"
         >
-          Edit
+          <AppIcon name="edit" />
         </RouterLink>
         <button
           type="button"
@@ -274,7 +297,7 @@ onMounted(async () => {
           :aria-label="`Delete ${note.targetText}`"
           @click="deleting = note"
         >
-          Delete
+          <AppIcon name="trash" />
         </button>
       </li>
     </ul>
@@ -292,27 +315,29 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.library-actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-4); }
 .filters {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
-  align-items: end; gap: var(--space-2); margin-top: var(--space-3);
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-3);
 }
-.filters label { display: grid; gap: var(--space-1); min-width: 0; }
-.filters label:first-child { grid-column: 1 / -1; }
+.filters label { flex: 1 1 9rem; min-width: 0; }
+.filters .search-filter { flex: 1 1 100%; display: flex; align-items: center; gap: var(--space-2); }
 .filters :is(input, select) { width: 100%; min-width: 0; font-weight: 400; }
-.note-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.clear-filters { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.note-list { list-style: none; padding: 0; display: flex; flex-direction: column; }
 .note-list > li { margin: 0; }
 .note-row {
   display: flex; align-items: center; gap: var(--space-1);
-  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4);
-  background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-md);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-line);
 }
 .note-text { flex: 1; min-width: 0; }
 .note-text > p + p { margin: 0; }
 .note-target-text { font-size: var(--text-lg); line-height: 1.25; overflow-wrap: anywhere; }
-.note-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.note-meta, .note-lexeme { overflow-wrap: anywhere; }
+.note-lexeme .icon { vertical-align: middle; }
 .grammar-warning { font-size: var(--text-sm); color: var(--color-caution); }
 .row-action {
-  display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-2);
+  display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0;
   border: 0; background: none; color: var(--color-ink); font-size: var(--text-sm); font-weight: 600; text-decoration: none;
 }
 .row-action.danger { color: var(--color-danger); }

@@ -4,6 +4,8 @@ Status: current. See [behaviour](behaviour.md).
 
 ## Start session
 
+For J1, E12 and E13, use a flexible session column with spare space above the action footer. Keep the footer in document flow and retain 44 px touch targets. Compare button positions before and after reveal in the browser. Share the filter save control across the session, summary and home screen.
+
 Keep Repeat as a device-local snapshot separate from [**saved filters**](../../glossary.md#saved-filter). Treat the deck shortcut as presentation only. Compare its criteria as Recognition and Production with the same source decks. Replay [filter events](../event-log/implementation.md#saved-filters) by normalised criteria. Import local selections once after a successful write. Isolate device-local failures from log replay. Keep unreadable data intact and retain a pending Repeat write and its original value in memory. On retry, keep a newer selection written by another window. After a post-generation failure, reload the preview snapshot before enabling retry. Preserve old backups without filters. Test duplicate, rename, collision, deletion, retry and backup round trips. Independent edits producing different criteria survive a merge.
 
 For J1, share a pure plan between preview and start. Index [**existing cards**](../../glossary.md#existing-card) by [identity](../choosing-inflected-forms/behaviour.md#r3--reuse-the-same-question). Generate candidates per matching word. Under a single storage transaction recheck history, settings and saved words and append the complete batch. Cost scales with history plus candidate forms. Keep preview read-only. Test repeated starts, stale inputs and aborted writes.
@@ -27,7 +29,7 @@ The due count is due **now**, not by end of today. Re-read before starting rathe
 
 Replay and sorting cost grow with event and card counts; count refreshes and session starts must not introduce per-card storage reads.
 
-For E12, embed the note editor with an explicit note ID and return the selected deck with the saved note. Update both session maps before closing the editor so a destination absent at session start resolves without another storage read or queue selection. For E13–E14, store one opaque setting per card ID so independent writes share the existing atomic settings update and backup path. A suspension lasts until an explicit active value replaces it. Burial stores the next local midnight as an absolute instant. Expiry needs no write. Restore keeps existing device values for these keys, outside preference history. Keys for deleted cards are inert. Filtering costs one lookup per card. Test return to the same prompt or revealed answer, summary totals, failed writes, independent cards, resume and midnight expiry.
+For E12, embed the note editor with an explicit note ID and return the fixed deck with the saved note. Update the session maps before closing the editor. For E13–E14, store one opaque setting per card ID so independent writes share the existing atomic settings update and backup path. A suspension lasts until an explicit active value replaces it. Burial stores the next local midnight as an absolute instant. Expiry needs no write. Restore keeps existing device values for these keys, outside preference history. Keys for deleted cards are inert. Filtering costs one lookup per card. Test return to the same prompt or revealed answer, summary totals, failed writes, independent cards, resume and midnight expiry.
 
 ## Documents
 

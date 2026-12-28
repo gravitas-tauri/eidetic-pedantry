@@ -1,17 +1,20 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { languages, languageName, validPair, type LanguagePair } from '../../core/model'
 import { parseNoteTags } from '../../core/model/noteTags'
 import LanguageChoices from '../../shared/LanguageChoices.vue'
-import type { CaptureInput } from './index'
+import { languagePack, type NoteGrammar } from '../../core/grammar'
+import type { Lexicon } from '../../core/ports/Lexicon'
+import { DraftWord } from '../lexicon'
+import { GrammarFields, NoteDetails } from '../note-edit'
+import type { ImportCheck, CaptureInput } from './index'
 
 const props = defineProps<{
   pair: LanguagePair | null
   busy: boolean
   error: string | null
   saved: boolean
-  cardDefaults?: readonly ('recognition' | 'production')[]
-  selectionVersion?: number
+  lexicon?: Lexicon
 }>()
 
 const emit = defineEmits<{ submit: [payload: CaptureInput] }>()
@@ -23,16 +26,20 @@ const meaning = ref('')
 const context = ref('')
 const source = ref('')
 const tags = ref('')
-const cardTypes = ref<('recognition' | 'production')[]>([...(props.cardDefaults ?? ['recognition'])])
+const grammar = shallowRef<NoteGrammar>()
+const check = shallowRef<ImportCheck>()
+const word = computed(() => check.value?.candidates.find(item => item.id === check.value?.selectedId))
+const pack = computed(() => languagePack(selected.value.targetLanguageCode))
 const validationAttempted = ref(false)
 const targetInvalid = computed(() => validationAttempted.value && !targetText.value.trim())
 const meaningInvalid = computed(() => validationAttempted.value && !meaning.value.trim())
 const dirty = computed(() => Boolean(targetText.value || meaning.value || context.value || source.value || tags.value ||
   (!props.pair && (choices.value.targetLanguageCode || choices.value.baseLanguageCode)) ||
-  JSON.stringify(cardTypes.value) !== JSON.stringify(props.cardDefaults ?? ['recognition'])))
+  grammar.value || check.value))
 
-watch(() => props.selectionVersion, () => {
-  cardTypes.value = [...(props.cardDefaults ?? ['recognition'])]
+watch(() => selected.value.targetLanguageCode, () => {
+  grammar.value = undefined
+  check.value = undefined
 })
 
 watch(() => props.busy, busy => {
@@ -50,7 +57,8 @@ watch(() => props.saved, (saved, wasSaved) => {
     context.value = ''
     source.value = ''
     tags.value = ''
-    cardTypes.value = [...(props.cardDefaults ?? ['recognition'])]
+    grammar.value = undefined
+    check.value = undefined
   }
 })
 
@@ -67,11 +75,7 @@ function submit(event: Event) {
     form.querySelectorAll('textarea')[targetText.value.trim() ? 1 : 0]?.focus()
     return
   }
-  if (!cardTypes.value.length) {
-    form.querySelector<HTMLInputElement>('input[value="recognition"]')?.focus()
-    return
-  }
-  emit('submit', { targetText: targetText.value, meaning: meaning.value, targetLanguageCode, baseLanguageCode, context: context.value, source: source.value, ...(tags.value && { tags: parseNoteTags(tags.value) }), cardTypes: [...cardTypes.value] })
+  emit('submit', { targetText: targetText.value, meaning: meaning.value, targetLanguageCode, baseLanguageCode, context: context.value, source: source.value, ...(tags.value && { tags: parseNoteTags(tags.value) }), cardTypes: ['recognition', 'production'], ...(grammar.value && { grammar: grammar.value }), ...(check.value && { check: check.value }) })
 }
 </script>
 
@@ -81,7 +85,7 @@ function submit(event: Event) {
     @submit.prevent="submit"
   >
     <fieldset
-      class="form-panel"
+      class="form-panel note-fields"
       :disabled="busy"
     >
       <legend class="visually-hidden">
@@ -116,6 +120,15 @@ function submit(event: Event) {
       >
         Enter target text.
       </p>
+      <DraftWord
+        v-if="pack && lexicon"
+        v-model="check"
+        :language="pack.code"
+        :text="targetText"
+        :meaning="meaning"
+        :grammar="grammar"
+        :lexicon="lexicon"
+      />
       <label>Meaning{{ selected.baseLanguageCode ? ' (' + languageName(selected.baseLanguageCode) + ')' : '' }} <textarea
         v-model="meaning"
         :lang="selected.baseLanguageCode || undefined"
@@ -131,31 +144,20 @@ function submit(event: Event) {
       >
         Enter a meaning.
       </p>
-      <label>Context (optional) <textarea v-model="context" /></label>
-      <label>Source (optional) <input
-        v-model="source"
-        type="text"
-      ></label>
-      <label>Note tags (one per line, optional) <textarea v-model="tags" /></label>
-      <fieldset>
-        <legend>Card types</legend>
-        <label class="check-choice"><input
-          v-model="cardTypes"
-          type="checkbox"
-          value="recognition"
-        > Recognition</label>
-        <label class="check-choice"><input
-          v-model="cardTypes"
-          type="checkbox"
-          value="production"
-        > Production</label>
-        <p
-          v-if="validationAttempted && !cardTypes.length"
-          role="alert"
-        >
-          Choose at least one card type.
-        </p>
-      </fieldset>
+      <GrammarFields
+        v-if="pack"
+        v-model="grammar"
+        :pack="pack"
+        :word="word"
+        :evidence="word"
+        :text="targetText"
+      />
+      <NoteDetails
+        v-model:context="context"
+        v-model:source="source"
+        v-model:tags="tags"
+      />
+
       <div class="form-actions">
         <button
           type="submit"

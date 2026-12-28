@@ -7,7 +7,8 @@ const props = defineProps<{ pack: LanguagePack, text: string, word?: Lexeme, evi
 const grammar = defineModel<NoteGrammar>()
 
 const visibleFields = computed(() => props.pack.fields.filter(field =>
-  !['separable', 'reflexive'].includes(field.key) || grammar.value?.pos === 'verb' || grammar.value?.[field.key],
+  field.key === 'pos' || grammar.value?.[field.key] ||
+  (grammar.value?.pos ?? props.word?.pos) === (['separable', 'reflexive'].includes(field.key) ? 'verb' : 'noun'),
 ))
 
 const warnings = computed(() => grammarWarnings(props.pack, props.text, grammar.value, props.evidence))
@@ -29,7 +30,9 @@ function change(field: GrammarField, event: Event) {
 
 <template>
   <fieldset class="grammar">
-    <legend>Word (optional)</legend>
+    <legend class="visually-hidden">
+      Word (optional)
+    </legend>
     <label
       v-for="field in visibleFields"
       :key="field.key"
@@ -61,11 +64,11 @@ function change(field: GrammarField, event: Event) {
 
 <style scoped>
 .grammar {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
-  min-width: 0; gap: var(--space-3);
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  align-items: start; min-width: 0; gap: var(--space-3);
 }
-.grammar legend { padding: 0 0 var(--space-2); font-weight: 600; }
+.grammar label:first-of-type { grid-column: 1 / -1; }
 .warning { font-weight: 400; }
-.grammar select { min-width: 0; }
+.grammar select { min-width: 0; text-overflow: ellipsis; }
 .grammar label { min-width: 0; margin: 0; }
 </style>

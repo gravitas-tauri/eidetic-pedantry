@@ -38,7 +38,7 @@ flowchart TD
 3. **Person** chooses “German” and “French” respectively.
 4. **App** labels the fields “Target text (German)” and “Meaning (French)”.
 5. **Person** enters “der Lehrer” and “le professeur” and selects “Save”.
-6. **App** checks the pair and saves the default deck, its note and the selected recognition and production cards together. It shows “Saved.”, clears the text fields and keeps the language labels fixed for the next note.
+6. **App** checks the pair and saves the default deck, its note and both recognition and production cards together. It shows “Saved.”, clears the text fields and keeps the language labels fixed for the next note.
 
 **End.** Add note stays open. The Library has 1 note with 2 cards.
 

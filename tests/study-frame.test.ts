@@ -59,7 +59,12 @@ it('shows session progress and End session in the header, then the summary with 
   await vi.waitFor(() => expect(title(element)).toBe('Card 1 of 2'))
   await flush()
   expect(tabs(element)).toBeNull()
-  expect(button(header(element), 'End session')).toBeDefined()
+  expect(button(header(element), 'End session')?.querySelector('svg')).toBeTruthy()
+  expect(element.textContent).not.toContain('Session started with')
+  const actions = element.querySelector('footer.card-actions')!
+  for (const name of ['Edit note', 'Bury for today', 'Suspend', 'Save filter']) {
+    expect(button(actions, name)).toBeDefined()
+  }
   expect(element.querySelector('main')!.textContent).not.toContain('End session')
   const counts = () => element.querySelector<HTMLElement>('section[aria-labelledby="due-heading"]')!
   expect(counts().style.display).toBe('none')
@@ -68,8 +73,10 @@ it('shows session progress and End session in the header, then the summary with 
 
   button(element, 'Reveal answer')!.click()
   await flush()
+  expect(element.querySelector('footer.card-actions')).toBe(actions)
   button(element, 'Good')!.click()
   await vi.waitFor(() => expect(title(element)).toBe('Card 2 of 2'))
+  expect(element.querySelector('footer.card-actions')).toBe(actions)
   expect(document.activeElement?.textContent?.trim()).toBe('Reveal answer')
   expect(header(element).querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('1')
 

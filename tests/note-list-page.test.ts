@@ -89,7 +89,9 @@ it('lists each note with its back and card count, and links to its edit page (J1
   await router.push({ name: 'library' })
   await vi.waitFor(() => expect(container.textContent).toContain('2 notes'))
   const rows = [...container.querySelectorAll('li')].map(row => row.textContent?.replace(/\s+/g, ' ').trim())
-  expect(rows).toEqual(['bonjourhello · 1 card Edit Delete', 'mercithank you · 2 cards Edit Delete'])
+  expect(rows).toEqual(['bonjourhello 1 card', 'mercithank you 2 cards'])
+  expect(container.querySelectorAll('li [aria-label^="Edit "] svg[aria-hidden="true"]')).toHaveLength(2)
+  expect(container.querySelectorAll('li [aria-label^="Delete "] svg[aria-hidden="true"]')).toHaveLength(2)
   const edit = container.querySelector<HTMLAnchorElement>('a[aria-label="Edit bonjour"]')!
   expect(edit.getAttribute('href')).toBe('#/library/n/edit')
   edit.click()
@@ -170,7 +172,7 @@ it.each(['delete', 'stale reload'])('focuses the next visible match after %s wit
 it('focuses the count after deleting the only match while a hidden note remains', async () => {
   const { container, storage } = await openFilteredDeletion(0)
   buttonIn(dialog(container), 'Delete note').click()
-  await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe('No matching notes.'))
+  await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe('No matching notes. 0 of 1 note'))
   expect(document.activeElement?.getAttribute('role')).toBe('status')
   expect(container.querySelector('li')).toBeNull()
   expect(container.querySelector('input')?.value).toBe('thank')
@@ -189,7 +191,7 @@ it('reports a stale delete in the dialog and reloads the list on cancel (E6)', a
   await vi.waitFor(() => expect(dialog(container).textContent).toContain('changed or was deleted elsewhere. Nothing was deleted.'))
   expect(buttonIn(dialog(container), 'Delete note').disabled).toBe(true)
   buttonIn(dialog(container), 'Cancel').click()
-  await vi.waitFor(() => expect(container.textContent).toContain('thanks · 2 cards'))
+  await vi.waitFor(() => expect(container.textContent).toContain('thanks 2 cards'))
   await vi.waitFor(() => expect(document.activeElement).toBe(container.querySelector('button[aria-label="Delete merci"]')))
   expect(await storage.readNotes()).toHaveLength(2)
 })
@@ -261,6 +263,9 @@ it('combines Library filters and restores rows and search focus on clear', async
   await router.push('/library')
   await vi.waitFor(() => expect(container.textContent).toContain('3 notes'))
   const search = container.querySelector('input')!
+  const clear = container.querySelector<HTMLButtonElement>('button[aria-label="Clear filters"]')!
+  expect(clear.disabled).toBe(true)
+  expect(container.querySelector('label svg[aria-hidden="true"]')).not.toBeNull()
   const [deck, tag, language] = container.querySelectorAll('select')
   function choose(control: HTMLSelectElement, value: string) {
     control.value = value
@@ -269,6 +274,7 @@ it('combines Library filters and restores rows and search focus on clear', async
   search.value = ' HEL '
   search.dispatchEvent(new Event('input'))
   await vi.waitFor(() => expect(container.querySelectorAll('li')).toHaveLength(2))
+  expect(clear.disabled).toBe(false)
   choose(tag!, 'greetings')
   await vi.waitFor(() => expect(container.querySelectorAll('li')).toHaveLength(1))
   expect(container.querySelector('li')?.textContent).toContain('hallo')
@@ -279,8 +285,11 @@ it('combines Library filters and restores rows and search focus on clear', async
   await vi.waitFor(() => expect(container.querySelector('li')).toBeNull())
   choose(language!, 'de')
   await vi.waitFor(() => expect(container.querySelector('[data-edit]')?.getAttribute('href')).toContain('/de/edit'))
-  buttonIn(container, 'Clear filters').click()
+  clear.click()
   await vi.waitFor(() => expect(container.querySelectorAll('li')).toHaveLength(3))
   expect(document.activeElement).toBe(search)
   expect(search.value).toBe('')
+  expect(clear.disabled).toBe(true)
+  choose(tag!, 'greetings')
+  await vi.waitFor(() => expect(clear.disabled).toBe(false))
 })

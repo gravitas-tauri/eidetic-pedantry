@@ -138,7 +138,7 @@ it.each(['recognition', 'production'] as const)('shows the correct %s question a
   expect(await storage.readEvents()).toEqual(before)
 })
 
-it('restores focus after explaining why settings exclude all cards without saving defaults', async () => {
+it('starts with loaded languages despite saved global filters', async () => {
   const { services, storage, container } = setup()
   await addNote(makeCaptureInput(), services)
   const preferences = { activeLanguages: ['de'], enabledCardTypes: ['recognition'], theme: 'light', strictness: 'strict' }
@@ -147,17 +147,8 @@ it('restores focus after explaining why settings exclude all cards without savin
   await vi.waitFor(() => expect(start.disabled).toBe(false))
   start.focus()
   start.click()
-  // Simulate Chrome dropping focus when Vue disables the button.
-  start.blur()
-  await nextTick()
-  expect(start.disabled).toBe(true)
-  expect(document.activeElement).not.toBe(start)
-  await vi.waitFor(() => expect(container.textContent).toContain('No cards match your settings'))
-  expect(start.disabled).toBe(false)
-  expect(start.textContent?.trim()).toBe('Start a new session')
-  expect(document.activeElement).toBe(start)
-  expect(container.textContent).not.toContain('Add a note')
-  expect(await storage.readSettings()).toEqual({ preferences })
+  await vi.waitFor(() => expect(container.textContent).toContain('Reveal answer'))
+  expect(await storage.readSettings()).toMatchObject({ preferences })
 })
 
 it('prepares a session from saved cards, showing pending and empty states', async () => {
@@ -179,7 +170,7 @@ it('prepares a session from saved cards, showing pending and empty states', asyn
   await vi.waitFor(() => expect(container.textContent).toContain('Add a note to start studying'))
   await addNote(makeCaptureInput(), services)
   button.click()
-  await vi.waitFor(() => expect(container.textContent).toContain('Session started with 1 card'))
+  await vi.waitFor(() => expect(container.textContent).toContain('Card 1 of 1'))
   expect(container.textContent).toContain('bonjour')
   expect(container.textContent).not.toContain('hello')
   expect([...container.querySelectorAll('button')].some(item => item.textContent?.trim() === 'Good')).toBe(false)
@@ -242,7 +233,7 @@ it('validates and saves the session settings as a pair', async () => {
   minimum.value = '1'; minimum.dispatchEvent(new Event('input'))
   await vi.waitFor(() => expect(container.querySelector<HTMLButtonElement>('.actions .button-primary')?.disabled).toBe(false))
   container.querySelector<HTMLButtonElement>('.actions .button-primary')!.click()
-  await vi.waitFor(() => expect(container.textContent).toContain('Session started'))
+  await vi.waitFor(() => expect(container.textContent).toContain('Reveal answer'))
   expect((await storage.readSettings()).studySession).toEqual({ size: 2, minimumNew: 1 })
 })
 
@@ -250,6 +241,17 @@ it('saves defaults without starting a session and reports storage failure', asyn
   const { storage, container } = setup()
   await vi.waitFor(() => expect(container.querySelector('#session-size')).not.toBeNull())
   const save = [...container.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Save session defaults')!
+  expect(save.disabled).toBe(true)
+  expect(save.getAttribute('aria-label')).toBe('Save session defaults')
+  const size = container.querySelector<HTMLInputElement>('#session-size')!
+  size.value = '11'; size.dispatchEvent(new Event('input'))
+  await nextTick()
+  expect(save.disabled).toBe(false)
+  size.value = '10'; size.dispatchEvent(new Event('input'))
+  await nextTick()
+  expect(save.disabled).toBe(true)
+  size.value = '11'; size.dispatchEvent(new Event('input'))
+  await nextTick()
   const failure = new Error('disk full')
   const report = vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.spyOn(storage, 'updateSetting').mockRejectedValueOnce(failure)
@@ -257,9 +259,12 @@ it('saves defaults without starting a session and reports storage failure', asyn
   await vi.waitFor(() => expect(container.textContent).toContain('Could not save session defaults'))
   expect(report).toHaveBeenCalledWith('[Save session settings]', failure)
   expect(await storage.readSettings()).toEqual({})
+  save.focus()
   save.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Session defaults saved.'))
-  expect((await storage.readSettings()).studySession).toEqual({ size: 10, minimumNew: 5 })
+  expect((await storage.readSettings()).studySession).toEqual({ size: 11, minimumNew: 5 })
+  expect(save.disabled).toBe(true)
+  expect(document.activeElement).toBe(size)
 })
 
 it('explains when all reviewed cards are due in the future', async () => {
@@ -645,7 +650,7 @@ it('keeps the answer on a failed burial and counts only grades after retry', asy
   expect((await view.storage.readEvents()).filter(event => event.type === 'cardReviewed')).toHaveLength(0)
 })
 
-it('keeps the answer and queued sibling usable after moving to a deck created during Study', async () => {
+it('keeps the answer and queued sibling usable with the original deck fixed during Study', async () => {
   const view = setup()
   const [note, card] = makeNoteEvents()
   await view.storage.appendEvents([
@@ -656,15 +661,13 @@ it('keeps the answer and queued sibling usable after moving to a deck created du
   await view.storage.appendEvents([makeDeckEvent({ id: 'travel', name: 'Travel' }, 'travel', view.services.clock.now())])
   button('Edit note').click()
   await vi.waitFor(() => expect(button('Save')).toBeDefined())
-  const destination = view.container.querySelector('select')!
-  destination.value = 'travel'
-  destination.dispatchEvent(new Event('change'))
+  expect(view.container.textContent).not.toContain('Travel')
   const target = view.container.querySelector('textarea')!
   target.value = 'salut'
   target.dispatchEvent(new Event('input'))
   button('Save').click()
   await vi.waitFor(() => expect(view.container.querySelector('.flashcard')?.textContent).toContain('salut'))
-  expect((await view.storage.readLibrary()).notes[0]?.deckId).toBe('travel')
+  expect((await view.storage.readLibrary()).notes[0]?.deckId).toBe('default')
   expect(document.activeElement).toBe(view.container.querySelector('.answer'))
   button('Good').click()
   await vi.waitFor(() => expect(document.activeElement).toBe(button('Reveal answer')))
@@ -688,10 +691,15 @@ it('reveals every generated alternative and grades only the requested grammar ca
         form: { lexemeId, features: 'pl', prompt: 'travail · pluriel', answers: ['travaux', 'travails'] } } },
   ])
   await view.storage.writeSettings({ preferences: {
-    activeLanguages: ['fr'], enabledCardTypes: ['plural'], theme: 'light', strictness: 'strict',
+    activeLanguages: ['de'], enabledCardTypes: ['recognition'], theme: 'light', strictness: 'strict',
   } })
   await vi.waitFor(() => expect(view.container.textContent).toContain('Plural'))
-  sessionControls(view.container).click('Plural')
+  const { click } = sessionControls(view.container)
+  click('Plural')
+  await nextTick()
+  click('Recognition')
+  await nextTick()
+  click('Production')
   await nextTick()
   const button = await revealFirstCard(view)
   expect(view.container.querySelector('.face-label')?.textContent?.trim()).toBe('French · Plural')
@@ -765,7 +773,7 @@ it('keeps every tag restriction through failed reads, empty results and retry', 
   click('Reset')
   await nextTick()
   click('Start session')
-  await see('Session started with 2 cards')
+  await see('Card 1 of 2')
 })
 
 it('reports nothing due for the selected notes even when another note is new', async () => {
@@ -812,7 +820,7 @@ it('includes all persons of a tense offline and retries the same criteria', asyn
   click('Start session')
   await see('Could not start your session')
   click('Retry session')
-  await see('Session started with 2 cards')
+  await see('Card 1 of 2')
   expect(container.querySelector('.prompt')?.textContent?.trim()).toBe('aimer')
   expect(container.querySelector('.cue')?.textContent?.trim()).toMatch(/^(je|il)$/)
   click('Reveal answer')
@@ -827,7 +835,7 @@ it('keeps a fixed queue and lets the learner remove the last tag after it disapp
   await storage.appendEvents([makeDeckEvent(), ...makeNoteEvents({ note: { tags: ['travel'] } })])
   await sessionControls(container).tags('travel')
   click('Start session')
-  await see('Session started with 1 card')
+  await see('Card 1 of 1')
   const note = (await storage.readNotes())[0]!
   await storage.appendNoteEdit(note, { ...note, tags: [] }, 'edit', '2026-01-03T00:00:00.000Z')
   expect(container.textContent).toContain('bonjour')
@@ -837,7 +845,7 @@ it('keeps a fixed queue and lets the learner remove the last tag after it disapp
   await see('No notes match these filters')
   await sessionControls(container).tags('travel')
   click('Start session')
-  await see('Session started with 1 card')
+  await see('Card 1 of 1')
 })
 
 it('keeps Start session available when saving defaults fails with filters enabled', async () => {
@@ -845,6 +853,9 @@ it('keeps Start session available when saving defaults fails with filters enable
   const { click, see } = sessionControls(container)
   vi.spyOn(console, 'error').mockImplementation(() => {})
   await see('What to practise')
+  const size = container.querySelector<HTMLInputElement>('#session-size')!
+  size.value = '11'; size.dispatchEvent(new Event('input'))
+  await nextTick()
   vi.spyOn(storage, 'updateSetting').mockRejectedValueOnce(new Error('disk full'))
   click('Save session defaults')
   await see('Could not save session defaults')

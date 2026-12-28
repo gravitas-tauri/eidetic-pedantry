@@ -1,0 +1,112 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { languagePack, targetContent, type NoteGrammar } from '../../core/grammar'
+import type { Lexicon } from '../../core/ports/Lexicon'
+import type { ImportCheck } from '../capture'
+import { reportError } from '../../shared/reportError'
+import { describe } from './linking'
+import WordChoices from './WordChoices.vue'
+
+const props = defineProps<{ language: string, text: string, meaning: string, grammar?: NoteGrammar, lexicon: Lexicon }>()
+const selection = defineModel<ImportCheck>()
+const result = shallowRef<ImportCheck>()
+const open = ref(false)
+const status = ref('')
+const online = ref(navigator.onLine)
+const update = () => { online.value = navigator.onLine }
+onMounted(() => {
+  window.addEventListener('online', update)
+  window.addEventListener('offline', update)
+})
+onUnmounted(() => {
+  window.removeEventListener('online', update)
+  window.removeEventListener('offline', update)
+})
+
+const input = computed(() => {
+  const pack = languagePack(props.language)
+  if (!pack || !props.text.trim()) return undefined
+  const content = targetContent(props.language, props.text, props.grammar)
+  const cleaned = pack.clean(content.targetText, content.grammar)
+  if (cleaned.kind === 'word' && !pack.hasAlternatives(content.targetText)) return cleaned
+  return undefined
+})
+const chosen = computed(() => selection.value?.candidates.find(item => item.id === selection.value?.selectedId))
+watch([input, () => props.language], () => {
+  open.value = false
+  result.value = selection.value = undefined
+  status.value = ''
+}, { flush: 'sync' })
+
+watch([input, online, () => props.language], ([cleanedText, connected, language], _, cleanup) => {
+  if (!cleanedText || !connected || result.value) return
+  let active = true
+  const timer = setTimeout(async () => {
+    if (!navigator.onLine) return
+    try {
+      const response = await props.lexicon.candidates(language, cleanedText)
+      if (!active) return
+      if (response.kind !== 'ok') {
+        status.value = 'Lookup unavailable. You can still save.'
+        return
+      }
+      const candidates = response.value
+      result.value = { cleanedText, version: response.version, candidates, candidateIds: candidates.map(item => item.id), link: false }
+      status.value = candidates.length ? '' : 'No matching word.'
+    } catch (cause) {
+      if (!active) return
+      reportError('Look up word', cause)
+      status.value = 'Lookup unavailable. You can still save.'
+    }
+  }, 400)
+  cleanup(() => { active = false; clearTimeout(timer) })
+}, { immediate: true })
+
+function choose(selectedId: string) {
+  selection.value = { ...result.value!, selectedId, link: true }
+  open.value = false
+}
+</script>
+
+<template>
+  <div
+    v-if="result?.candidates.length"
+    class="draft-link"
+  >
+    <span v-if="chosen">{{ describe(chosen) }}</span>
+    <button
+      type="button"
+      @click="open = true"
+    >
+      {{ chosen ? 'Change word' : 'Choose word (' + result.candidates.length + ')' }}
+    </button>
+    <button
+      v-if="chosen"
+      type="button"
+      @click="selection = undefined"
+    >
+      Clear choice
+    </button>
+    <WordChoices
+      v-if="open"
+      :title="text"
+      :meaning="meaning"
+      :choices="result.candidates"
+      :current="selection?.selectedId"
+      :pending="false"
+      @link="choose"
+      @cancel="open = false"
+    />
+  </div>
+  <p
+    v-else-if="status"
+    role="status"
+    class="muted"
+  >
+    {{ status }}
+  </p>
+</template>
+
+<style scoped>
+.draft-link { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); overflow-wrap: anywhere; }
+</style>

@@ -9,6 +9,7 @@ import { router } from '../src/app/router'
 import { createServices, servicesKey } from '../src/app/providers'
 import { rankCandidates } from '../src/core/lexicon'
 import { readJsonBackup, writeJsonBackup } from '../src/infra/importExport/json'
+import { libraryDetails } from '../src/modules/lexicon/linking'
 import { makeDeckEvent, makeLexeme, makeNoteEvents } from './fixtures'
 
 const version = '2026-10-01'
@@ -61,7 +62,7 @@ async function setup(initial: 'both' | 'empty' | 'livre' = 'both') {
     await see('1 of 2')
     await focus()
   }
-  return { storage, store, root, see, click, focus, fetch, check, background }
+  return { services, storage, store, root, see, click, focus, fetch, check, background }
 }
 
 it('links checked words offline, undoes either decision and skips without writing', async () => {
@@ -82,7 +83,7 @@ it('links checked words offline, undoes either decision and skips without writin
   await focus()
   click('Undo')
   await see('Undone')
-  click('Skip for now')
+  click('Next')
   await focus()
   click('Link')
   await see('1 linked, 1 skipped')
@@ -97,9 +98,34 @@ it('links checked words offline, undoes either decision and skips without writin
   expect((await storage.readLibrary()).links.has('m')).toBe(false)
 })
 
+it('shows only available linked words in Library rows offline without writing', async () => {
+  const { storage, root, see, click, fetch } = await setup()
+  click('Link')
+  await see('2 of 2')
+  const history = await storage.readEvents()
+  await router.push('/library')
+  await vi.waitFor(() => expect(root.querySelector('.note-lexeme')?.textContent).toContain('oasis: n., f.'))
+  const rows = [...root.querySelectorAll('.note-row')]
+  expect(rows).toHaveLength(3)
+  expect(rows[0]!.querySelector('.note-lexeme')?.textContent).toContain('1 card')
+  expect(rows[0]!.querySelector('[aria-label="Linked word"] svg')).not.toBeNull()
+  expect(rows[1]!.querySelector('[aria-label="Linked word"]')).toBeNull()
+  expect(root.textContent).toContain('3 notes of 3')
+  expect(await storage.readEvents()).toEqual(history)
+  expect(fetch).not.toHaveBeenCalled()
+})
+
+it('abbreviates Library word details without plural forms', () => {
+  expect(libraryDetails(makeLexeme({ pos: 'noun', gender: 'n', forms: { pl: ['examples'] } }))).toBe(': n., n.')
+  expect(libraryDetails(makeLexeme({ pos: 'noun', gender: 'm' }))).toBe(': n., m.')
+  expect(libraryDetails(makeLexeme({ pos: 'noun', gender: 'mf' }))).toBe(': n., m./f.')
+  expect(libraryDetails(makeLexeme({ pos: 'adj', gender: undefined }))).toBe(': adj.')
+  expect(libraryDetails(makeLexeme({ pos: 'verb', gender: undefined }))).toBe(': v.')
+})
+
 it('offers a skipped note again on the next visit but keeps suggestions off for a declined note', async () => {
   const { click, see, focus, root } = await setup()
-  click('Skip for now')
+  click('Next')
   await see('2 of 2')
   click('Stop suggesting links for this note')
   await see('1 skipped, 1 declined')
@@ -113,7 +139,7 @@ it('offers a skipped note again on the next visit but keeps suggestions off for 
 
 it('reopens a decline and changes or unlinks without editing the note', async () => {
   const { storage, root, see, click } = await setup()
-  click('Skip for now')
+  click('Next')
   click('Stop suggesting links for this note')
   await see('1 declined')
   await router.push('/library/m/edit')
@@ -153,6 +179,8 @@ it('keeps Check links accessible with no suggestions after removal', async () =>
   click("l'oasis (f.) · hello")
   await see('Unlink')
   await see('No longer in the lexicon.')
+  expect(document.querySelector('dialog[open]')).toBeTruthy()
+  click('Close')
   expect((await storage.readLibrary()).links.get('n')?.type).toBe('noteLinked')
 })
 
@@ -279,11 +307,11 @@ it('preserves the active choice and shows new matches after Skip', async () => {
   await see('1 of 1')
   expect(document.activeElement).toBe(radio)
   expect(radio.checked).toBe(true)
-  click('Skip for now')
+  click('Next')
   await see('2 of 2')
   await see("l'oasis")
   await focus()
-  click('Skip for now')
+  click('Next')
   await see('2 skipped')
 })
 
@@ -299,6 +327,8 @@ it('rejects a stale choice when another window changes grammar without changing 
 it('inherits offline, saves only overrides and restores the linked default when cleared', async () => {
   const { storage, root, see, click, fetch } = await setup()
   await router.push('/library/m/edit')
+  await see('Find a word')
+  click('Find a word')
   await see('Link to a word?')
   click('Link')
   await see('Feminine (from linked word)')
@@ -393,6 +423,8 @@ it('keeps restored cards intact when reference data is missing', async () => {
 it('marks only the Library row with conflicting explicit grammar and explains how to resolve it', async () => {
   const { root, click, see, storage } = await setup()
   await router.push('/library/m/edit')
+  await see('Find a word')
+  click('Find a word')
   await see('Link to a word?')
   click('Link')
   await see('Feminine (from linked word)')
@@ -410,4 +442,48 @@ it('marks only the Library row with conflicting explicit grammar and explains ho
   await router.push('/library/m/edit')
   await see('Check the link')
   await see('Choose the default')
+})
+
+it('revisits skipped notes without recording a decision', async () => {
+  const { root, see, click, storage } = await setup()
+  click('Next')
+  await see('2 of 2')
+  click('Previous')
+  await see('1 of 2')
+  expect(root.querySelector('dialog h2')?.textContent).toContain('oasis')
+  expect((await storage.readLibrary()).links.size).toBe(0)
+})
+
+it.each(['add', 'edit'])('looks up a draft online and saves the chosen word on %s', async mode => {
+  const { services, root, storage, see, click } = await setup('empty')
+  const candidates = vi.spyOn(services.lexicon!, 'candidates').mockResolvedValue({ kind: 'ok', value: [book, pound], version })
+  await router.push(mode === 'add' ? '/library/add' : '/library/n/edit')
+  await vi.waitFor(() => expect(root.querySelector('textarea')).toBeTruthy())
+  const [target, meaning] = root.querySelectorAll('textarea')
+  const enter = (field: HTMLTextAreaElement, value: string) => {
+    field.value = value
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+  }
+  enter(target!, 'tour')
+  enter(meaning!, 'book')
+  await new Promise(resolve => setTimeout(resolve, 450))
+  expect(candidates).not.toHaveBeenCalled()
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
+  window.dispatchEvent(new Event('online'))
+  enter(target!, 'liv')
+  await new Promise(resolve => setTimeout(resolve, 100))
+  enter(target!, 'livre')
+  await see('Choose word (2)')
+  expect(candidates).toHaveBeenCalledTimes(1)
+  click('Choose word (2)')
+  await see('Link to a word?')
+  click('Link')
+  await see('Masculine (from linked word)')
+  expect((await storage.readLibrary()).links.size).toBe(0)
+  click('Save')
+  await see('Saved.')
+  const library = await storage.readLibrary()
+  const note = library.notes.find(item => item.targetText === 'livre')!
+  expect(note.grammar).toBeUndefined()
+  expect(library.links.get(note.id)).toMatchObject({ type: 'noteLinked', lexemeId: book.id, via: 'person' })
 })

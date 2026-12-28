@@ -1,12 +1,17 @@
 import { sameGrammar, targetContent, type NoteGrammar } from '../../core/grammar'
+import type { ImportCheck } from '../capture'
 import type { Linking } from '../lexicon'
 import { parseNoteTags } from '../../core/model/noteTags'
-import { samePair, type Note } from '../../core/model'
+import type { Note } from '../../core/model'
 import type { Clock } from '../../core/ports/Clock'
 import type { IdGenerator } from '../../core/ports/IdGenerator'
 import type { NoteCardChoice, Storage } from '../../core/storage'
 
+export { default as NoteDetails } from './NoteDetails.vue'
+export { default as GrammarFields } from './GrammarFields.vue'
+
 export interface NoteEditServices {
+  lexicon?: import('../../core/ports/Lexicon').Lexicon
   linking?: Linking
   storage: Storage
   clock: Clock
@@ -39,20 +44,15 @@ function snapshot(note: Note): NoteSnapshot {
 
 /** Load an independent, immutable baseline, or null when the note is missing. */
 export async function loadNote(noteId: string, services: NoteEditServices) {
-  const { notes, decks, cards } = await services.storage.readLibrary()
-  const settings = await services.storage.readSettings()
+  const { notes, decks, cards, links } = await services.storage.readLibrary()
   const note = notes.find(item => item.id === noteId)
   if (!note) return null
   const deck = decks.find(item => item.id === note.deckId)
   return {
     note: snapshot(note),
+    decision: links.get(noteId),
     deck,
-    destinations: deck ? decks.filter(item => samePair(item, deck)) : [],
     cardCount: cards.filter(card => card.noteId === noteId).length,
-    choices: (['recognition', 'production'] as const).map(type => {
-      const matches = cards.filter(card => card.noteId === noteId && card.type === type)
-      return { type, cards: matches.map(card => ({ id: card.id, visibility: settings[`cardVisibility:${card.id}`] })), enabled: matches.some(card => settings[`cardVisibility:${card.id}`] !== 'suspended') }
-    }),
   }
 }
 
@@ -92,6 +92,22 @@ export async function saveNote(original: NoteSnapshot, input: NoteEditInput, ser
     await services.storage.appendNoteCardEdit(expected, edited, services.ids.generate(), services.clock.now(), choices)
   } else await services.storage.appendNoteEdit(expected, edited, services.ids.generate(), services.clock.now())
   return snapshot(edited)
+}
+
+export async function saveDraftLink(note: NoteSnapshot, selection: ImportCheck, expectedId: string | undefined, service: Linking) {
+  const { selectedId, version, cleanedText, candidates, candidateIds } = selection
+  if (!selectedId || !await service.store.saveCheck(note.id, { version, cleanedText, candidates, candidateIds })) {
+    throw new Error('The selected word is stale')
+  }
+  const timestamp = service.clock.now()
+  const id = service.ids.generate()
+  const written = await service.store.writeLink({
+    event: { id, timestamp, reportedAt: timestamp, schemaVersion: 2, parentIds: expectedId ? [expectedId] : [],
+      type: 'noteLinked', noteId: note.id, lexemeId: selectedId, side: 'target', via: 'person' },
+    expectedId, targetText: note.targetText, grammar: note.grammar, version,
+  })
+  if (!written) throw new Error('The note or link changed')
+  return id
 }
 
 /** Delete the note only if its complete baseline still matches. */

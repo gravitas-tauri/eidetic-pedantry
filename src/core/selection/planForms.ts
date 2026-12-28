@@ -1,8 +1,6 @@
 import { formKey, generateInflectedForms, languagePack, resolveGrammar } from '../grammar'
 import type { Card, FormQuestion, Note } from '../model'
 import type { SavedLexeme } from '../ports/LexiconStore'
-import { defaultPreferences, validPreferences } from '../preferences'
-import type { Settings } from '../storage'
 import { matchesWord, type Lexeme } from '../lexicon'
 import { requested, type Practice, type selectPractice } from './practice'
 
@@ -16,10 +14,9 @@ function canGenerate(language: string, note: Note, word: Lexeme) {
 type Candidate = Pick<Card, 'noteId' | 'type'> & { form: FormQuestion }
 
 export function planForms(library: Parameters<typeof selectPractice>[0], selection: ReturnType<typeof selectPractice>,
-  practice: Practice, copies: readonly SavedLexeme[], settings: Settings) {
+  practice: Practice, copies: readonly SavedLexeme[]) {
   const missing: Candidate[] = []
   if (practice.review || !selection.selected.length) return { cards: selection.cards, missing }
-  const preferences = validPreferences(settings.preferences) ? settings.preferences : defaultPreferences()
   const words = new Map(copies.map(copy => [copy.lexeme.id, copy]))
   const languages = new Map(library.decks.map(deck => [deck.id, deck.targetLanguageCode]))
   const applicable = new Map<string, Card>()
@@ -30,7 +27,7 @@ export function planForms(library: Parameters<typeof selectPractice>[0], selecti
   for (const note of selection.notes) {
     const language = languages.get(note.deckId)
     const link = library.links.get(note.id)
-    if (!language || link?.type !== 'noteLinked' || !preferences.activeLanguages.includes(language)) continue
+    if (!language || link?.type !== 'noteLinked') continue
     const lexemeId = link.lexemeId
     const saved = words.get(lexemeId)
     if (!saved) continue
@@ -45,7 +42,7 @@ export function planForms(library: Parameters<typeof selectPractice>[0], selecti
           : card)
         continue
       }
-      if (!canGenerateWording || result.status !== 'available' || !preferences.enabledCardTypes.includes(result.kind)) continue
+      if (!canGenerateWording || result.status !== 'available') continue
       const { kind, features, prompt, answers } = result
       const candidate = { noteId: note.id, type: kind, form: { lexemeId, features, prompt, answers } }
       if (!requested(candidate, practice, languagePack(language))) continue

@@ -8,7 +8,7 @@ import InflectedFormsTable from './InflectedFormsTable.vue'
 import WordChoices from './WordChoices.vue'
 
 const props = defineProps<{ service: Linking, note: Pick<Note, 'id' | 'targetText' | 'grammar'>, hideControls: boolean }>()
-const emit = defineEmits<{ saving: [value: boolean], linkedWord: [source?: Lexeme, linked?: Lexeme] }>()
+const emit = defineEmits<{ decision: [id: string], saving: [value: boolean], linkedWord: [source?: Lexeme, linked?: Lexeme] }>()
 const { words, load, save, pending, failed, error } = useWords(props.service)
 const word = computed(() => words.value.find(item => item.note.id === props.note.id && item.note.targetText === props.note.targetText))
 const controlsReady = computed(() => !props.hideControls && sameGrammar(word.value?.note.grammar, props.note.grammar))
@@ -80,6 +80,7 @@ async function decide(action: 'link' | 'unlink', id?: string) {
   if (result) {
     editing.value = false
     if (result !== 'conflict') {
+      emit('decision', result.id)
       notice.value = action === 'unlink' ? 'Unlinked.' : 'Linked.'
       await load()
     }
@@ -93,7 +94,7 @@ async function decide(action: 'link' | 'unlink', id?: string) {
 <template>
   <section
     v-if="failed || error || (controlsReady && word && (!word.available || word.check))"
-    class="panel"
+    class="panel saved-word"
   >
     <h2
       ref="heading"
@@ -125,79 +126,106 @@ async function decide(action: 'link' | 'unlink', id?: string) {
       {{ notice }}
     </p>
     <template v-if="controlsReady && word && !failed">
-      <p v-if="!word.available">
-        {{ stateLabel(word) }}
-      </p>
-      <p v-if="removed">
-        The lexicon now has {{ describe(matches[0]!) }}.
-      </p>
-      <template v-if="linked && !editing">
-        <button
-          type="button"
-          :aria-expanded="viewing"
-          :disabled="pending"
-          :aria-busy="opening"
-          @click="toggleForms"
-        >
-          {{ viewing ? 'Hide inflected forms' : 'View inflected forms' }}
-        </button>
-        <div v-if="viewing && forms">
-          <p v-if="forms.status === 'linked-word-unavailable'">
-            The linked word is unavailable.
-          </p>
-          <p v-else-if="forms.status === 'unsupported' || !forms.results.length">
-            No inflected forms are available for this word.
-          </p>
-          <InflectedFormsTable
-            v-else-if="word.saved"
-            :word="word.saved.lexeme"
-            :language="word.language"
-            :results="forms.results"
-          />
-        </div>
-      </template>
-      <WordChoices
-        v-if="matches.length && (editing || word.available)"
-        ref="choices"
-        :choices="matches"
-        :current="linked"
-        :pending="pending"
-        @link="decide('link', $event)"
+      <component
+        :is="linked ? 'details' : 'div'"
+        :open="word.warning ? true : undefined"
       >
-        <button
-          v-if="editing"
-          type="button"
-          @click="toggle(false)"
-        >
-          Cancel change
-        </button>
-      </WordChoices>
-      <template v-else>
-        <p v-if="word.check && !word.check.candidateIds.length">
-          No match in the {{ languageName(word.language) }} lexicon {{ word.check.version }}
+        <summary v-if="linked">
+          {{ stateLabel(word) }}
+        </summary>
+        <p v-else-if="!word.available">
+          {{ stateLabel(word) }}
         </p>
-        <div
-          v-if="!word.available"
-          class="form-actions"
-        >
+        <p v-if="removed">
+          The lexicon now has {{ describe(matches[0]!) }}.
+        </p>
+        <template v-if="linked && !editing">
           <button
-            ref="change"
             type="button"
-            :disabled="pending || !matches.length"
-            @click="toggle(true)"
-          >
-            {{ linked ? (removed ? 'Change link' : 'Change') : 'Find a word' }}
-          </button>
-          <button
-            v-if="linked"
-            type="button"
+            :aria-expanded="viewing"
             :disabled="pending"
-            @click="decide('unlink')"
+            :aria-busy="opening"
+            @click="toggleForms"
           >
-            Unlink
+            {{ viewing ? 'Hide inflected forms' : 'View inflected forms' }}
           </button>
-        </div>
-      </template>
+          <div v-if="viewing && forms">
+            <p v-if="forms.status === 'linked-word-unavailable'">
+              The linked word is unavailable.
+            </p>
+            <p v-else-if="forms.status === 'unsupported' || !forms.results.length">
+              No inflected forms are available for this word.
+            </p>
+            <InflectedFormsTable
+              v-else-if="word.saved"
+              :word="word.saved.lexeme"
+              :language="word.language"
+              :results="forms.results"
+            />
+          </div>
+        </template>
+        <WordChoices
+          v-if="matches.length && editing"
+          ref="choices"
+          :title="note.targetText"
+          :meaning="word.note.meaning"
+          :choices="matches"
+          :current="linked"
+          :pending="pending"
+          @cancel="toggle(false)"
+          @link="decide('link', $event)"
+        >
+          <template #header>
+            <p
+              v-if="error"
+              role="alert"
+            >
+              {{ error }}
+            </p>
+          </template>
+          <button
+            v-if="editing"
+            type="button"
+            @click="toggle(false)"
+          >
+            Cancel change
+          </button>
+        </WordChoices>
+        <template v-else>
+          <p v-if="word.check && !word.check.candidateIds.length">
+            No match in the {{ languageName(word.language) }} lexicon {{ word.check.version }}
+          </p>
+          <div
+            v-if="!word.available || matches.length"
+            class="form-actions"
+          >
+            <button
+              ref="change"
+              type="button"
+              :disabled="pending || !matches.length"
+              @click="toggle(true)"
+            >
+              {{ linked ? (removed ? 'Change link' : 'Change') : 'Find a word' }}
+            </button>
+            <button
+              v-if="linked"
+              type="button"
+              :disabled="pending"
+              @click="decide('unlink')"
+            >
+              Unlink
+            </button>
+          </div>
+        </template>
+      </component>
     </template>
   </section>
 </template>
+
+<style scoped>
+.saved-word { padding: var(--space-3); }
+.saved-word > :empty { display: none; }
+.saved-word details { margin: 0; }
+summary { padding-block: var(--space-1); cursor: pointer; overflow-wrap: anywhere; }
+.form-actions { margin-top: var(--space-2); }
+</style>

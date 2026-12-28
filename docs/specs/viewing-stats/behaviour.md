@@ -23,7 +23,7 @@ flowchart TD
   E1 -->|Try again| J1s2
   E1 -->|Leave| Study
   J1s2 -->|No cards| E2["E2 Add a note"] --> Leave([Add note or Study])
-  J1s2 -->|No cards match Settings| E3["E3 Adjust settings"] --> Leave2([Settings or Study])
+  J1s2 -->|No playable cards| E3["E3 No playable cards"] --> Leave2([Study])
   J1s2 -->|No measurable reviews| E4["E4 No retention yet"] --> J1s3
   J1s2 -->|No reviewed cards| E5["E5 Nothing scheduled"] --> J1s3
   J1s3 -->|Return to the app| E6["E6 Refresh"] --> J1s2
@@ -64,12 +64,12 @@ flowchart TD
   1. **App** shows “Add a note to start studying.” and **Add a note** in place of the sections.
 - **Ends:** Add note, or Study. Nothing is written.
 
-### E3: No cards match Settings
+### E3: No playable cards
 
-- **Branches from:** J1.2. **When:** Cards are stored, but none match the active languages and card types.
+- **Branches from:** J1.2. **When:** Cards are stored, but none are playable.
 - **Path:**
-  1. **App** shows “No cards match your settings.” and **Settings** in place of the sections.
-- **Ends:** Settings, or Study. Nothing is written.
+  1. **App** shows “No playable cards are available.” in place of the sections.
+- **Ends:** Study. Nothing is written.
 
 ### E4: No reviews to measure
 
@@ -96,7 +96,7 @@ flowchart TD
 
 ### Cards included
 
-All three sections cover the same cards: those matching the active languages and card types in [Settings](../changing-settings/behaviour.md). Suspended and buried cards still contribute because hiding a card leaves its schedule and history intact. Reviews of deleted cards are not counted. Undone reviews are not counted.
+All three sections cover the same cards: playable cards across all loaded languages and types. Suspended and buried cards still contribute because hiding a card leaves its schedule and history intact. Reviews of deleted cards are not counted. Undone reviews are not counted.
 
 ### Retention
 
@@ -151,11 +151,11 @@ Each section has a heading. Every bar's value is text, and the forecast is a tab
 | 2 | J1 retention | First reviews and gaps under 24 hours are left out. A gap of exactly 24 hours is measured. A review exactly 30 days old is measured, one 1 ms older is not. Undone reviews, reviews of deleted cards and reviews dated after now are not counted. |
 | 3 | J1 maturity | An interval of exactly 21 days is mature, 1 ms less is learning. An overdue mature card stays mature. A mature card graded Again is learning. A card whose only review was undone is new. |
 | 4 | J1 forecast | A card overdue by 10 days and one due at 23:59 count today. One due at midnight counts tomorrow. One due at the end of day 7 is in Later. Days stay correct across both clock changes. |
-| 5 | J1 with one language disabled | All three sections leave out its cards, and new plus learning plus mature equals the number matching Settings, including hidden cards. |
+| 5 | J1 with stored language and type filters | All sections include playable cards regardless of those filters. |
 | 6 | J1 by keyboard, at 390 px and 1024 px | The link, back button and actions work by keyboard. Focus starts on the page title. There is no horizontal scrolling. |
 | 7 | E1 | A failed read shows no figures. A retry moves focus as described and shows the figures once it succeeds. |
 | 8 | E2 | With no cards, **Add a note** opens Add note. |
-| 9 | E3 | With only German active and only French cards, **Settings** opens Settings. |
+| 9 | E3 | Only disconnected form cards remain. Stats shows the empty message. |
 | 10 | E4 | With only first reviews, no percentage appears, and Cards and Upcoming reviews are shown. |
 | 11 | E5 | With 5 new cards, “5 new”, “0 learning” and “0 mature” appear and no forecast rows. |
 | 12 | E6 | Returning after a review in another window updates the figures without a loading message or moving focus. A failed refresh shows E1. |

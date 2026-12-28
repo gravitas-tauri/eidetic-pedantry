@@ -20,7 +20,7 @@ A [**note**](../../glossary.md#note), [**card type**](../../glossary.md#card-typ
 
 ## R4 — Study
 
-Reuse matching **grammar cards** for the active **lexeme link**, including those restored with historical choices. A different **lexeme** cannot inherit progress. Restoring the original link restores access to the same schedules. Apply [settings](../changing-settings/behaviour.md), suspension, burial and [scheduling](../scheduling/behaviour.md). Keep the running [**queue**](../../glossary.md#queue) fixed.
+Reuse matching **grammar cards** for the active **lexeme link**, including those restored with historical choices. A different **lexeme** cannot inherit progress. Restoring the original link restores access to the same schedules. Apply the learning objective, suspension, burial and [scheduling](../scheduling/behaviour.md). Keep the running [**queue**](../../glossary.md#queue) fixed.
 
 ## R5 — Regenerate wording
 
