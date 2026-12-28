@@ -1,6 +1,6 @@
 # Practising inflected forms
 
-Status: current. [Implementation](implementation.md).
+Status: planned. [Implementation](implementation.md).
 
 ## Purpose
 
@@ -8,11 +8,11 @@ A learner practises [**grammar cards**](../../glossary.md#grammar-card) by choos
 
 ## R1 — Reference and practice
 
-The [inflected forms table](../viewing-inflected-forms/behaviour.md) is read-only. Choose material and grammatical groups in [Study](../study-session/behaviour.md#new-learning-objective). Review decks selects only [**recognition**](../../glossary.md#recognition) and [**production**](../../glossary.md#production).
+The [inflected forms table](../viewing-inflected-forms/behaviour.md) is read-only. Choose material and grammatical groups in [Study](../study-session/behaviour.md#new-learning-objective). Choosing a deck starts only [**recognition**](../../glossary.md#recognition) and [**production**](../../glossary.md#production).
 
 ## R2 — Create cards together
 
-Preview writes nothing. At the start of a matching [**session**](../../glossary.md#session), create [**missing cards**](../../glossary.md#missing-card) together from [available forms](../generating-inflected-forms/behaviour.md). Missing evidence, conflicting grammar or a mismatched [**lexeme link**](../../glossary.md#lexeme-link) prevents creation. A failed batch leaves no partial results. Retry with the same criteria.
+Preview writes nothing. At the start of a matching [**session**](../../glossary.md#session), create [**missing cards**](../../glossary.md#missing-card) together from [available forms](../generating-inflected-forms/behaviour.md). Missing evidence, an unresolved conflict or a mismatched [**lexeme link**](../../glossary.md#lexeme-link) prevents creation. A failed batch leaves no partial results. Retry with the same criteria.
 
 ## R3 — Reuse the same question
 
@@ -20,7 +20,7 @@ A [**note**](../../glossary.md#note), [**card type**](../../glossary.md#card-typ
 
 ## R4 — Study
 
-Reuse matching **grammar cards** for the active **lexeme link**, including those restored with historical choices. A different **lexeme** cannot inherit progress. Restoring the original link restores access to the same schedules. Apply the learning objective, suspension, burial and [scheduling](../scheduling/behaviour.md). Keep the running [**queue**](../../glossary.md#queue) fixed.
+Reuse matching **grammar cards** for the active **lexeme link**, including those restored with historical choices. A different **lexeme** cannot inherit progress. Restoring the original link restores access to the same schedules. Apply the learning objective, suspension, burial and [scheduling](../scheduling/behaviour.md). Keep the order of the running [**queue**](../../glossary.md#queue). [Corrections](../study-session/behaviour.md#correct-a-note) can skip invalid questions.
 
 ## R5 — Regenerate wording
 
@@ -34,7 +34,7 @@ Keeping the original wording makes restored questions usable offline without a d
 
 | Rules | Given | Expected |
 | --- | --- | --- |
-| R1 | Open *avoir* in the Library offline. | Read the forms without controls or writes. Review decks excludes all conjugations. |
+| R1 | Open *avoir* in the Library offline. | Read the forms without controls or writes. Choosing a deck excludes all conjugations. |
 | R2 | Two windows start the same objective. | Each available form gets one **card** per **note**. Retry after an interruption creates no duplicates. |
 | R3 | *travail* has two plurals. | One **card** accepts *travaux* and *travails*. |
 | R5 | A refresh supplies a second plural for *travail*, then loses both spellings. | Preview and Study first accept both, then fall back to the original spelling on the same schedule. |

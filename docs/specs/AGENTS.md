@@ -5,7 +5,7 @@ A spec says how the app behaves. It always describes one state: the intended beh
 ## Keeping specs true
 
 1. **Spec first.** A new story, a feature that extends another, or a bug whose fix changes behaviour starts by editing the spec. Then change the code. A story that extends a topic edits that topic's spec; a new folder is for a new topic only.
-2. **Complete.** Reading the spec alone gives the whole behaviour. Edit in place: rewrite what no longer holds and delete what is obsolete. Never append.
+2. **Complete.** Describe the whole task and link to shared rules where they apply. Edit in place: rewrite what no longer holds and delete what is obsolete. Never append.
 3. **State, not change.** Write what the app does, not what changed. No "now", "no longer", "previously", "changed to", "added in", and no changelog or "Changes" section. Git and the issues hold history.
 4. **Keep the reasoning that is still true.** Record decisions, trade-offs, justifications, compromises, deferred improvements and reasons for not doing something, where they apply: beside the rule or step, or under `Decisions`. When a change makes one stale, update or delete it. A reason for something that no longer holds is history.
 5. **Status.** `planned` means the code may not match yet. `current` means it matches. The pull request that makes them match sets `current`.
@@ -25,7 +25,7 @@ Each topic has a folder, `docs/specs/<topic>/`, named for what the person does, 
 
 | File | Answers | Contains |
 | --- | --- | --- |
-| `behaviour.md` | What can the person expect? | Journeys and exception paths or rules and outcomes, with decisions and acceptance examples |
+| `behaviour.md` | What can the person expect? | Journeys and their outcomes or rules and outcomes, with decisions and acceptance examples |
 | `implementation.md` | How is it built? | Layers, design, documents to update, verification |
 
 Behaviour never goes in `implementation.md`, nor design in `behaviour.md`. Older specs use other layouts; convert them when you next change them.
@@ -56,47 +56,22 @@ Between purpose and decisions, use descriptive headings that fit the subject. Co
 
 ## Journey-based behaviour
 
-Between purpose and decisions, include **Where it fits**, **Journeys**, **Exception paths** and **Reference**, in that order. Show how the person arrives and leaves, related journeys and one Mermaid flowchart of the journeys and their exception paths. Keep each journey to the happy path.
+Write in the first person as someone trying to achieve a goal. Use short headings for pages or tasks, such as **Library** or **Correct a note**. See [Getting around the app](app-navigation/behaviour.md) and [Import notes](note-importing/behaviour.md).
 
-### Journeys
+- For a page, start with “On the Library page I can” and list the available actions and destinations.
+- For a task, use bullets in the order I encounter things. Say where I start, what I choose, what I see and where I end up. Mention what gets saved, discarded or left unchanged when it matters.
+- Put a condition and its outcome together. For example, “If saving fails, I keep my draft and can try again.” Group several related problems under a short heading when that makes them easier to find.
+- Cover relevant empty states, invalid input, failures, concurrent changes, offline use, repeated actions and leaving partway. Explain how I can recover or leave safely.
+- Link to the [IDLE guidelines](../idle-design-musings.md) for shared controls, layout and feedback. Check navigation against the [prototype](../design/idle/README.md). Keep task-specific behaviour and safeguards explicit, including those the prototype skips.
+- Use a reference section or table for detailed rules shared across several actions. Keep the reason for a decision beside it or under **Decisions**.
+- Finish with concrete **Acceptance examples** covering success, important alternatives and failures. Give enough detail to test the outcome and what must remain unchanged.
 
-A journey is one goal told as a story with concrete values.
-
-- ID (`J1`), a name for what the person achieves, **who and when** with real numbers ("128 notes, 1,284 events"), and the **start** in the app.
-- Numbered steps, each opening with its actor, **Person** or **App**. Refer to a step as `J1.4`.
-- Person steps say what they select, choose or enter. App steps quote the text shown that matters, and say what is read, written or handed over. Say what is stored or changed in the step where it happens.
-- **End:** where the person is left, and what has changed.
-- List the exception paths that leave it, and at which step.
-- About a dozen steps at most; more means two journeys.
-
-A step never contains "if", "unless", "otherwise" or "when it fails". A condition is a different path: write it as an exception path. A choice within the story, such as CSV or TSV, is a step; choices with different outcomes are different journeys.
-
-### Exception paths
-
-An exception path is anything but the happy path: an error, empty state, cancellation, conflict, refusal, limit, or the person leaving partway. Each has an ID (`E1`), a name, and:
-
-- **Branches from:** the steps it leaves, such as `J1.4, J2.3`.
-- **When:** the condition, in one sentence.
-- **Path:** numbered steps, with actors, quoting the text shown.
-- **Ends:** a named step to return to, or the end of the task. Say what was and was not stored.
-
-A path that can occur at several steps is written once and lists them all. Check every step for: empty data, unreadable or invalid input, a failed read or write, another window or device changing the data, going offline, cancelling or leaving, and the same action twice. A path with no definite end is a missing path.
-
-### Diagrams
-
-Use `flowchart TD`, with node IDs that are step or path IDs without dots (`J1s3`, `E2`) and the real ID in the label. Journeys are the spine; exception paths branch off, labelled with the condition. Show where the person leaves the app. If diagram and text disagree, the text rules.
-
-### Reference, decisions and scenarios
-
-- **Reference:** one place per fact, linked from steps; use tables for repeated combinations.
-- **Decisions:** the decision, why, and what was rejected or deferred and why. Only what is true now.
-- **Scenarios:** one row for each journey, each exception path, and important combinations such as "J1 with E4". Specific enough to write a test, including what must not change.
+Journey IDs, actor labels, numbered steps, separate exception paths and flowcharts are optional. Use a diagram only when it clarifies a complicated choice or return route.
 
 ## Style
 
-- Plain, specific, short, present tense: "App shows…". Use numbers, names and exact text, not "some" or "appropriate".
+- Write short, specific sentences in the present tense. Use concrete values and quote exact wording when it affects a decision.
 - Make requirements easy to scan and edit: use a separate list item and Markdown source line for each distinct requirement, rather than a dense paragraph or table cell. Use indented sub-items only for details that clarify the parent requirement.
-- Keep related conditions and outcomes together. Retain numbered journey and exception steps, examples, diagrams and tables where their structure makes relationships clearer.
 - No module, function, file or library names in `behaviour.md`. Formats and fields the person sees are fine.
 - Use relative links in the repository, and full `https://github.com/gravitas-tauri/eidetic-pedantry/blob/main/...` URLs in text pasted into issues.
 
@@ -112,13 +87,14 @@ Give each term a level-three Markdown heading in the shared glossary, such as `#
 
 ## `implementation.md`
 
-Start with the title, `Status:` and a link to the behaviour. Follow the [layer boundaries](../development/layer-boundaries.md). Include boundaries (what each layer gains and what does not change), design tied to journey and path IDs or rule IDs, cost and limits (see the [scheduling spec](scheduling/implementation.md)), the documents to update, and the tests that show each scenario or example holds. The same rules apply: current state, complete, no history.
+Start with the title, `Status:` and a link to the behaviour. Follow the [layer boundaries](../development/layer-boundaries.md). Include boundaries (what each layer gains and what does not change), design linked to relevant journey headings or rule IDs, cost and limits (see the [scheduling spec](scheduling/implementation.md)), the documents to update, and the tests that show each scenario or example holds. The same rules apply: current state, complete, no history.
 
 ## Before you finish
 
 - Does the spec describe one state, with no history in it?
 - Do spec and code agree, or is it marked `planned`?
-- For journeys, does each condition branch from a named step to an exception path with a definite end? Does each scenario identify its path?
+- For journeys, can I follow the task from start to finish, see what changes and recover if something goes wrong? Do the examples cover the important outcomes?
+- Does navigation agree with the guidelines and prototype? Are shared conventions linked where needed?
 - For rules, can a reader predict the result from the stated inputs? Do acceptance examples cover each rule and outcome by ID?
 - Do any diagrams agree with the text and do the implementation references resolve?
 - Is each reason still true? Are new and revised terms defined only in the shared glossary before merge?
@@ -151,47 +127,36 @@ Status: planned. [Implementation](implementation.md).
 
 ## Journey-based template
 
+Use the page overview, the task bullets or both. Repeat headings only where they help the reader.
+
 ```text
-# <Topic>: functional specification
+# <Topic>
 
 Status: planned. [Implementation](implementation.md).
 
 ## Purpose
 
-## Where it fits
+I want to <goal> so I can <benefit>.
 
-## Journey J1: <what the person achieves>
+## <Page or task>
 
-**Who and when.**
+On <page> I can
 
-**Start.**
+- <action and destination>
+- <another action and what I see>.
 
-1. **Person** …
-2. **App** …
+## <What I want to do>
 
-**End.**
-
-**Paths that leave this journey:** E1 (step 2).
-
-### Exception paths
-
-### E1: <name>
-
-- **Branches from:** J1 step 2. **When:** …
-- **Path:**
-  1. **App** …
-- **Ends:** …
-
-## Reference
+- I choose <action> and see <result>.
+- If <problem>, I can <recovery action>. <What happens to my work>.
+- When I <finish or cancel>, I return to <place>. <What changed or stayed the same>.
 
 ## Decisions
 
-## Acceptance scenarios
+- <Choice and reason, if not already explained>.
 
-| # | Path | Expected |
-| --- | --- | --- |
+## Acceptance examples
 
-## Glossary
-
-## Open questions
+- <Starting situation and action>. <Expected result>.
+- <Failure or cancellation>. <Recovery and what stays unchanged>.
 ```
