@@ -51,11 +51,13 @@ Return the **lexeme** ID, **drill** kind, grammatical features, prompt and accep
 
 This identifies a question within a **note**. **Drill** **card** creation must also distinguish two **notes** linked to the same **lexeme**. It owns persistent references, [**deck**](../../glossary.md#deck) membership and the **event** that creates a **card**. [CardRecord and cardSides](../../../src/core/model/index.ts) currently lack a grammatical selection and rendering for **drill** **cards**. The same-**deck** check also needs a decision for separate **drill** **decks**. Resolve these before persisting questions. Regeneration reconciles existing schedules.
 
+Keep the subject, grammatical features and accepted forms separate for [Study formatting](../study-session/implementation.md#grammar-practice). The **language pack** supplies the definite **article** for the requested case and number and applies elision when combining a subject with a verb. Display formatting never changes the generated alternatives or their shared identity.
+
 ## Cost and limits
 
 For one **lexeme**, index the requested selections once and traverse the pack's ordered selections once. With sets for duplicate removal, expected work is linear in the number of requested and supported selections plus the text read and produced. Temporary space includes the full set of generated results before filtering, the selection index and any expanded German adjective table. No scan of the **deck**, [**event log**](../../glossary.md#event-log) or [**lexicon**](../../glossary.md#lexicon) is required.
 
-The **lexicon** does not distinguish pronunciations from written variants once both are stored under the same **feature key**. In the [French snapshot for manger](../../../public/lexicon/fr/2026-12-23T110214.624Z/ma-n.json), the first **person** singular includes both *mange* and *mɑ̃ʒ*. This is a source-quality risk for written answers. Verify the extraction against the source before release and add a builder regression test for confirmed contamination. Keep that correction separate from French **conjugation** rules.
+The **lexicon** does not distinguish pronunciations from written variants once both are stored under the same **feature key**. In the [archived French snapshot for manger](https://github.com/gravitas-tauri/eidetic-pedantry/blob/fdf4b88ffa29f202e5099f673c216feb8f962d58b802c397ce32b98019cbc4dc/public/lexicon/fr/2026-12-23T110214.624Z/ma-n.json), the first **person** singular includes both *mange* and *mɑ̃ʒ*. This is a source-quality risk for written answers. Verify the extraction against the source before release and add a builder regression test for confirmed contamination. Keep that correction separate from French **conjugation** rules.
 
 ## Related documents
 
@@ -76,5 +78,7 @@ Run `npm test -- tests/inflectedForms.test.ts` for the [generator tests](../../.
 | 12 | Check the shipped *gehen* entry and refreshed *machen* data and a synthetic conflicting **auxiliary** choice. |
 | 13–14 | Check the recorded *sputen* paradigm and every **person** and [**tense**](../../glossary.md#tense--mood) of *erholen*, ambiguous reflexive use and the existing plain *machen* questions. |
 | 15 | Check both auxiliaries, all persons, reflexive placement, missing participles and unclear auxiliaries for pluperfect and future I. |
+| 16 | Assert *dem* separately from *Haus* and *Hause*. Both noun forms belong to one selection. |
+| 17 | Assert the subject *je* and generated *ai mangé* independently. Check French elision produces *j’ai mangé*. |
 
 Cross-check the **auxiliary** table against the shipped *avoir* **lexeme**. Check the dependency boundary with the project's lint and type checks. UI and storage integration tests cover viewing [**inflected forms**](../../glossary.md#inflected-form) and saving **drill** **cards**.

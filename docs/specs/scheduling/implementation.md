@@ -47,9 +47,9 @@ The scheduler takes a state, a grade (Again, Hard, Good, Easy) and the actual re
 `gradeCard` then:
 
 1. Reads and replays the log to get the card's current state.
-2. Takes the current time and throws `ReviewClockError` if one of this card's active reviews is later (E2). `StartSession.vue` shows the clock message for that error and reports anything else as E1.
+2. Takes the current time and throws `ReviewClockError` if one of this card's active reviews is later. `StartSession.vue` shows the clock message for that error and reports other save failures.
 3. Gives the review an ordering time from `reviewOrderingTime`.
-4. Submits the review to storage. Append replays the combined log before writing (J1.4, J2.3, E1).
+4. Submits the review to storage. Append replays the combined log before writing.
 
 ## Review times
 
@@ -58,11 +58,11 @@ The scheduler takes a state, a grade (Again, Hard, Good, Easy) and the actual re
 | `review.timestamp` | The device clock's reading | FSRS, retention and the order in which a card's reviews apply |
 | `event.timestamp` | The later of that reading and 1 ms after the latest event the review depends on: its note added, its card added and the card's earlier reviews | Placing the review after what it refers to |
 
-`reviewOrderingTime` in `core/events` collects those dependencies for `orderingTime`. Events for other cards are left out (J2).
+`reviewOrderingTime` in `core/events` collects those dependencies for `orderingTime`. Events for other cards are left out.
 
-`reduceEvents` works in two passes. The first follows event order and checks references. The second applies active reviews in order of `review.timestamp`, then event ID, and returns them in that order. In version 1 events both times are equal, so the order is the same as event order (scenario 8). A review of a card deleted later is still applied and returned.
+`reduceEvents` works in two passes. The first follows event order and checks references. The second applies active reviews in order of `review.timestamp`, then event ID, and returns them in that order. In version 1 events both times are equal, so the order is the same as event order. A review of a card deleted later is still applied and returned.
 
-No event, backup or database version changes. Version 2 events already allow a review time before the ordering time. A cached window that applies reviews in event order can still read what one device records, because E2 keeps each card's reviews in time order there. It can fail to read a merged log such as scenario 7. It then writes nothing and works again after a reload. A reader that applies reviews in event order refuses such a backup before writing.
+No event, backup or database version changes. Version 2 events allow a review time before the ordering time. A cached window that applies reviews in event order can still read what one device records, because the clock check keeps each card's reviews in time order there. It can fail to read a merged log whose review times and event order differ. It then writes nothing and works again after a reload. A reader that applies reviews in event order refuses such a backup before writing.
 
 ## Cost of replaying everything
 
@@ -94,8 +94,8 @@ Clock differences between devices can affect merge order.
 
 ## Local development
 
-See [local storage](../local-storage/implementation.md) for the database upgrade and [file formats](../file-formats/implementation.md) for version compatibility. Both backup versions reject persisted scheduling fields.
+See [local storage](../local-storage/implementation.md) for the database upgrade and [file formats](../../file-formats.md) for version compatibility. Both backup versions reject persisted scheduling fields.
 
 ## Verification
 
-Test J1 through capture, batch import, grading, due counts and selection. Compare replay with direct scheduler calls for tied additions, merged reviews and undo. Test E1 with a rejecting scheduler and verify storage is unchanged. `tests/review-clock.test.ts` covers J2, E2 and scenarios 4–8 with the FSRS adapter. `tests/start-session.test.ts` covers the messages and focus. Keep the glossary, file formats and backup and restore specs aligned.
+Test scheduling through capture, batch import, grading, due counts and selection. Compare replay with direct scheduler calls for tied additions, merged reviews and undo. Test a rejecting scheduler and verify storage is unchanged. `tests/review-clock.test.ts` covers clock rollback, per-card rejection, merged review times and equal ordering and review times with the FSRS adapter. `tests/start-session.test.ts` covers the messages and focus. Keep the glossary, file formats and backup and restore specs aligned.

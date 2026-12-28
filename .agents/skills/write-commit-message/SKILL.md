@@ -5,11 +5,13 @@ description: Draft or revise a Git commit message for this repository when asked
 
 # Write a commit message
 
-Inspect the requested changes with read-only Git commands. Check `git status --short --branch`, `git diff --cached` and `git diff`. Honour an explicit scope or supplied patch. Otherwise use the staged diff when present, or the working tree when nothing is staged. Inspect relevant new files separately. Never stage, edit or commit files.
+Honour an explicit scope or supplied patch. Otherwise cover all staged, unstaged and untracked changes in the repository. Inspect `git status --short --branch --untracked-files=all`, `git diff --cached` and `git diff`. Use `git diff HEAD` when HEAD exists to check the combined result for partially staged files. Inspect new files separately. When drafting, use read-only commands and never stage, edit or commit files.
 
-Check for partial staging, unrelated changes and accidental inclusions. If the index differs materially from the intended commit, briefly flag the discrepancy outside the message and state which changes the draft covers. Suggest splitting unrelated work when warranted. Keep temporary working-tree warnings out of the message.
+Check for new issue files, unrelated changes and accidental inclusions. If new issues or separate work are present and the user has not already specified how to group them, briefly identify the groups and ask whether to write one message covering everything or separate messages. Wait for their choice before drafting. An explicit request to include everything in one message or to split the work settles that choice.
 
-Return one copyable plain-text code block. Use British English and the [project glossary](../../../docs/glossary.md).
+If the index differs materially from the requested scope, briefly flag the discrepancy outside the message and state what the draft covers. Keep temporary working-tree warnings out of the message.
+
+Return one copyable plain-text code block per commit message. Use British English and the [project glossary](../../../docs/glossary.md).
 
 ## Title
 

@@ -31,7 +31,7 @@ Viewing works offline using the saved copy. It makes no lookup and writes no not
 
 ## Decisions
 
-The table shows the selections supported by the generator, not a complete dictionary paradigm. The table is for reference only. It has no checkboxes, selection counts or save actions. Choose what to practise in [Study](../choosing-inflected-forms/behaviour.md).
+The table shows the selections supported by the generator, not a complete dictionary paradigm. The table is for reference only. It has no checkboxes, selection counts or save actions. Choose what to practise in [Study](../study-session/behaviour.md#grammar-practice).
 
 ## Acceptance examples
 

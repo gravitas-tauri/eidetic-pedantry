@@ -26,11 +26,13 @@ A [**feature tag**](../../glossary.md#feature-tag) describes one grammatical pro
 
 The **note**'s active [**link**](../../glossary.md#lexeme-link), the requested **lexeme** and the saved copy must identify the same word in the [**target language**](../../glossary.md#target-language). This distinguishes the verb *manger* from the noun *manger* even though the spelling is identical.
 
-A missing or mismatched **link** or copy makes the whole request unavailable. The app never substitutes a word by spelling. A saved copy [marked as removed](../linking-notes-to-lexemes/behaviour.md#e14-linked-lexeme-no-longer-in-the-lexicon) from the [**lexicon**](../../glossary.md#lexicon) remains usable. Each request uses the latest saved copy.
+A missing or mismatched **link** or copy makes the whole request unavailable. The app never substitutes a word by spelling. A saved copy [marked as removed](../linking-notes-to-lexemes/behaviour.md#missing-or-removed-entries) from the [**lexicon**](../../glossary.md#lexicon) remains usable. Each request uses the latest saved copy.
 
 ## R2 — What identifies a question?
 
-Within a **note**, the **lexeme, kind of drill and combination of grammatical features** identify a question. The language and [**part of speech**](../../glossary.md#part-of-speech) determine the available choices. For example, *Haus* in the dative singular gives *dem* for an [**article**](../../glossary.md#article) **drill** and *Haus* or *Hause* for a noun [**declension**](../../glossary.md#declension) **drill**.
+A **note**, **lexeme**, [**card type**](../../glossary.md#card-type) and **feature key** together identify one question. Alternative answers share a schedule in [Study](../study-session/behaviour.md#grammar-practice). Two **notes** linked to the same **lexeme** have separate schedules. The language and [**part of speech**](../../glossary.md#part-of-speech) determine the available choices.
+
+For *Haus* in the dative singular, the [**article**](../../glossary.md#article) **drill** generates *dem*. The noun [**declension**](../../glossary.md#declension) **drill** accepts *Haus* and *Hause*. In [preview and study](../../idle-design-musings.md#prompt-and-answer-formats), the **declension** prompt shows *das Haus* with *Dativ* and *Singular* on separate lines. The full answers are *dem Haus* and *dem Hause*.
 
 | Relationship | Example | Consequence |
 | --- | --- | --- |
@@ -48,7 +50,7 @@ A question accepts each distinct nonblank answer once, preserving spelling and a
 | Grammatical rule | The neuter [**gender**](../../glossary.md#gender) of *Haus* and the German **article** table give *dem* in the dative singular. |
 | Combination | The saved entry for *manger* identifies *avoir* and records *mangé*. The French pack supplies *ai*, giving *ai mangé*. |
 
-For the last example, the complete question is “manger · passé composé · j’___”. The answer fills the blank, giving *j’ai mangé*. The [**auxiliary**](../../glossary.md#auxiliary-verb) forms travel with the [**language pack**](../../glossary.md#language-pack) so no second linked **note** or [**lookup**](../../glossary.md#lexeme-lookup) is needed.
+The tables below use dots to separate inputs and arrows to point to generated forms. Preview and Study show each cue on its own line. For *manger*, both faces show *Passé composé* and *je* beneath the main text and any reminder. The prompt is *manger*. The answer combines the subject with *ai mangé* to give *j’ai mangé*. The [**auxiliary**](../../glossary.md#auxiliary-verb) forms travel with the [**language pack**](../../glossary.md#language-pack) so no second linked **note** or [**lookup**](../../glossary.md#lexeme-lookup) is needed.
 
 An **article** is a separate grammatical choice. It can be available even when the noun's plural is missing. A missing recorded form never authorises guessing a likely ending.
 
@@ -65,7 +67,7 @@ The table gives the group order for each **part of speech**.
 | Verb, reflexive present indicative | Keep the expected pronoun when the recorded form already includes it, even in elided form. Add it to plain forms. Reflexive-only verbs offer only this group. | se laver · présent de l’indicatif · nous ___ → nous lavons |
 | Verb, passé composé | Combine the corresponding present form of *avoir* with each past participle for plain use with *avoir* as the sole **auxiliary**. | manger · passé composé · j’___ → ai mangé |
 
-Verb order is *je, tu, il, nous, vous, ils*. The corresponding reflexive pronouns are *me, te, se, nous, vous, se*. A reflexive question names the reflexive infinitive. The subject belongs to the prompt and the reflexive pronoun to the answer, as in *je* + *m’aime*.
+Verb order is *je, tu, il, nous, vous, ils*. The corresponding reflexive pronouns are *me, te, se, nous, vous, se*. A reflexive question names the reflexive infinitive. The subject is a separate cue. The generated form includes the reflexive pronoun, so *je* + *m’aime* displays as *je m’aime*.
 
 Elision depends on the next spoken word. Use *j’*, *m’*, *t’* and *s’* before a known vowel sound. An uncertain initial sound such as initial *h* leaves only the choices that depend on it unavailable. The same applies when alternatives need different subject spellings for a single blank.
 
@@ -123,6 +125,7 @@ For example, *aller* with *être* alone is outside French compound coverage. Mis
 | --- | --- | --- | --- |
 | 1 | R1, R3, R4, R7 | Offline, only *manger* saved, first **person** singular passé composé | Subject *j’*, answer *ai mangé*. No **lookup** or write. |
 | 2 | R2, R4, R7 | All six present selections for *avoir* in reverse order, *nous* twice | Six answers in order — *ai, as, a, avons, avez, ont*. Choosing none gives zero. |
+| 2a | R2 | Two **notes** linked to *travail* with the same plural selection | Each has its own question and schedule. |
 | 3 | R2, R4 | *travail* plural, *chat* **article**, *heureux* feminine plural | One plural question accepts *travaux* and *travails*. The **article** is *le* and the adjective is *heureuses*. |
 | 4 | R4 | Reflexive *laver* with *nous*, *aimer* with *je*, reflexive-only *fier* with *je* | Answers *nous lavons*, *m’aime*, *me fie*. |
 | 4a | R4 | Reflexive present with *je*, recorded as *me souviens* and *me repens* | Answers remain *me souviens* and *me repens*. |
@@ -137,3 +140,5 @@ For example, *aller* with *être* alone is outside French compound coverage. Mis
 | 13 | R5, R6 | Present, preterite and perfect of *sich erholen* with *ich* and recorded accusative | Accept only *erhole mich*, *erholte mich* and *habe mich erholt*. Unresolved reflexive use gives no bare answers. |
 | 14 | R5, R6 | *spute mich*, *mich spute* and *sich gesputet* with *ich* | Accept only *spute mich* and *habe mich gesputet* for present and perfect respectively. A pronoun-first variant alone gives no present answer. |
 | 15 | R5, R6 | *gehen* with *sein* and participle *gegangen*; *sich erholen* with accusative and *haben*; missing or conflicting **auxiliary** | Pluperfect gives *war gegangen* and *hatte mich erholt*; future I gives *werde gehen* and *werde mich erholen*. An unclear **auxiliary** prevents pluperfect but not future I. |
+| 16 | R2, R3, R5 | Dative singular **declension** of *Haus* | Show *das Haus* with separate cues and accept *dem Haus* and *dem Hause* on one schedule. |
+| 17 | R3, R4 | *manger*, passé composé, first person singular | Show *manger*, *Passé composé* and *je* on separate lines in preview and study. Reveal *j’ai mangé* above the reminder and cues. |

@@ -47,7 +47,7 @@ Review the applicable items before completing an implementation or bug fix. When
 - [ ] Do notes retain content and cards retain independent [schedules](../specs/scheduling/implementation.md) rebuildable from the event log?
 - [ ] Does [restore](../specs/restore-backup/implementation.md) validate the merged log by replaying it before committing?
 - [ ] If an event type or payload changed, does the [event catalogue](../specs/event-log/implementation.md#event-catalogue) match the stored fields and replay rules? Do tests cover replay, backup round trips and restore with older and mixed versions?
-- [ ] Do [storage migrations](../specs/local-storage/implementation.md) account for separate database, event and [file format](../specs/file-formats/implementation.md) versions?
+- [ ] Do [storage migrations](../specs/local-storage/implementation.md) account for separate database, event and [file format](../file-formats.md) versions?
 - [ ] Have you considered the effects on backup, restore and migration?
 - [ ] Can the app still read existing data without losing information?
 

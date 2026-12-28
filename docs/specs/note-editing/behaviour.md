@@ -1,181 +1,92 @@
-# Note management: functional specification
+# Note management
 
-Status: planned. See [implementation notes](implementation.md) for persistence and concurrency details.
+Status: planned. [Implementation](implementation.md).
 
 ## Purpose
 
-A note contains content; its cards have independent scheduling. Note management must work locally without an account or network once the app is available offline. Use accessible labels, keyboard-operable controls and clear loading, success and error feedback on desktop and mobile.
+I can capture a [**note**](../../glossary.md#note) offline, find it again and correct it without losing progress.
 
-## Where it fits
+## Create a note
 
-From the Library, add a note or open Edit. Both work offline and return to the Library.
+- I choose **+ Add notes → Add a note** and check the destination and its [languages](../managing-decks/behaviour.md#deck-languages).
+- Opening the form from Travel selects Travel. From Library I start on Default if available, otherwise the first deck.
+- I enter *bonjour* and *hello*. Both fields need more than whitespace. Missing values are identified without clearing anything.
+- I can check Grammar, add [tags](../../idle-design-musings.md#notes), context and a source. Tags are trimmed, blanks ignored and the first occurrence of each exact label kept.
+- Save trims the text, omits blank optional fields and returns me to the list. The note, both vocabulary cards and any first deck are saved together.
+- If the destination disappears or its languages change, I keep my draft to check or redirect. Nothing recreates a deleted deck.
 
-```mermaid
-flowchart TD
-  J1s1[J1 Add] --> J3s1[J3 Find a note]
-  J3s1 --> J2s1[J2 Edit]
-  J3s1 -->|no matches| E3[E3 Clear filters] --> J3s1
-  J1s1 -->|deck unavailable| E1[E1 Keep draft]
-  J2s1 -->|deck unavailable| E1
-  J2s1 -->|leave| E2[E2 Confirm discard]
-```
+## My first note
 
-## Journey J1: Organise a new note
+- If I need to create Default, I choose its [languages](../managing-decks/behaviour.md#deck-languages) before saving. For German → French I enter *der Lehrer* as target text and *le professeur* as meaning. I check the languages myself. The app does not detect or translate the text.
+- If the deck cannot load, I can retry before saving. Cancelling leaves no partial deck.
+- If another window creates Default with the same pair, my save uses that deck. If German → English wins instead, I see the saved languages and keep my draft to correct before submitting again.
 
-A learner has two decks, including Travel, and the learner starts at **+ Add**.
+## List notes
 
-1. **Person** chooses Travel, enters bonjour and hello, enters greetings and day one on separate lines under Note tags and selects Save.
-2. **App** saves one note and both recognition and production cards in Travel and shows “Saved.”
+- I see the number of notes. Each row shows the word, meaning and grammar status. In Library it also shows the deck.
+- I can search and filter the list, open a note to edit it or [review grammar](../linking-notes-to-lexemes/behaviour.md) across the whole Library.
+- I see how many notes match. With no matches I can clear the filters to restore the original order and focus Search notes.
+- The list refreshes when I return. I can distinguish loading, an empty list and a read error. A successful retry focuses the note count.
+- I can search any part of the target text, meaning, context or source. Search ignores case and surrounding spaces but respects accents.
+- I can combine search with one deck, tag and target language. Each selected filter must match exactly.
+- Results update as I type and keep their order. My filters last for this Library visit, including after deletion.
 
-**End.** Add stays on Travel with empty content and tags. E1 leaves step 2.
+## Edit a note
 
-## Journey J2: Retag a note
+- I open a note from a list or [during study](../study-session/behaviour.md#correct-a-note). The deck and language pair stay fixed.
+- I can edit the same fields as on Add note, choose a dictionary entry under Grammar and inspect its [forms](../viewing-inflected-forms/behaviour.md).
+- Saving applies my changes and returns to Library or my study question. Cancel follows the [draft safeguards](../app-navigation/behaviour.md#going-back).
+- Saving only content keeps the same cards, visibility, schedules and history. Unedited tags survive unchanged. An unchanged draft writes nothing.
+- [Save](../../idle-design-musings.md#forms-and-page-layout) is disabled until I make a change. Undoing every change disables it again. Changing only the dictionary choice counts as a change.
+- I see distinct loading, missing-note and retryable read errors. Loading or saving blocks competing actions and navigation. Closing or reloading a busy or unsaved editor requests a browser warning.
+- If saving fails I can retry with my draft. If the note changed or was deleted elsewhere, I see the conflict and cannot save or delete. Only a confirmed, successful reload replaces my draft.
 
-A learner opens bonjour with one reviewed card in Edit.
+## Delete a note
 
-1. **Person** clears Note tags and saves.
-2. **App** clears the tags and keeps the note in its deck.
-
-**End.** The saved note retains its schedule and history. E1 leaves step 2 and E2 leaves step 1.
-
-## Journey J3: Find a note
-
-A learner opens the Library with 20 notes across three decks.
-
-1. **Person** enters “HEL” in Search notes and chooses Travel, greetings and French under Deck, Note tag and Target language.
-2. **App** shows the matching count and the single matching note, bonjour with meaning hello.
-3. **Person** selects Edit on bonjour.
-
-**End.** The editor opens. Searching writes nothing. E3 leaves step 1.
-
-## Exception paths
-
-### E3: No matches
-
-- **Branches from:** J3.1 when no note meets all criteria.
-- **Path:**
-  1. **App** announces “No matching notes.” and keeps the filters available.
-  2. **Person** selects Clear filters.
-  3. **App** restores all rows and focuses Search notes.
-- **Ends:** J3.1 with the library unchanged.
-
-
-### E1: Destination unavailable
-
-Branches from J1.2 and J2.2 when another window deletes the chosen deck or changes its languages.
-
-1. **App** rejects the write and retains the draft.
-2. **Person** checks the languages or selects another deck.
-
-Ends at J1.1 or J2.1 with nothing written.
-
-### E2: Leave a dirty editor
-
-Branches from J2.1 on navigation.
-
-1. **App** asks “Discard your unsaved changes?”
-2. **Person** confirms to leave without saving or cancels to resume J2.1.
+- In Library or its editor I choose Delete. The confirmation shows the word, meaning and actual card count, explains that review history stays in the event log and warns about losing unsaved changes.
+- Focus starts on Cancel. Cancelling, pressing Escape or tapping outside returns focus to Delete and keeps the draft.
+- Confirming removes only this note and its cards from use. The app announces “Note deleted” and I return to Library. The list keeps its position and focus moves to the next result, the count or “No notes yet.”
+- While deleting, closing or reloading requests a browser warning. A failed write keeps the dialog and draft open for retry. A stale or missing note disables confirmation. On closing I can reload the editor, or see the refreshed list focused on the same Delete or the nearest remaining row.
+- Deletion has no undo and does not securely erase history.
 
 ## Reference
-
-Add starts on Default when available, otherwise the first existing deck. Only an empty library needs language setup for its first deck. Edit shows the fixed deck. Both forms use its target and base languages and offer the same content, tags and grammar fields. Expand “Context, source and tags” for optional details. Its summary indicates populated fields. Expand a saved lexeme link to manage it or inspect inflected forms. Cards inherit the note’s deck as defined by [deck languages](../choosing-deck-languages/behaviour.md). Enter one note tag per line. Trim each entry, ignore blanks and keep the first occurrence of each exact label. Unedited tags survive other edits unchanged.
 
 ### Note grammar
 
 On capture, edit and Simple import, the target language recognises complete grammar annotations at the end of the text. French recognises gender (`m.`, `f.`, `m./f.`), number (`sg.`, `pl.`) and part of speech (`n.`, `adj.`, `v.`). Gender without an explicit part of speech indicates a noun. Keep unfamiliar or mixed prose, an annotation with no target text and annotations specific to separate alternatives intact.
 
-For example, saving *les Touaregs (m./f. pl.)* with meaning *die Tuareg* keeps **les Touaregs** as target text on the note and its cards. Edit note shows three optional choices under **Word**. Part of speech is noun, Gender is masculine or feminine and Grammatical number is plural. The article, capitalisation, meaning, context and source are preserved.
+For example, saving *les Touaregs (m./f. pl.)* with meaning *die Tuareg* keeps **les Touaregs** as target text on the note and its cards. Edit note shows the hints under **Grammar**. Part of speech is noun, Gender is masculine or feminine and Grammatical number is plural. The article, capitalisation, meaning, context and source are preserved.
 
-Explicit grammar belongs to the [**note**](../../glossary.md#note), including values captured from annotations or imports. Manual choices take precedence over annotations. An [**article**](../../glossary.md#article) alone supplies lookup hints without filling fields. Leaving with unsaved explicit changes prompts the usual discard warning. Saving only grammar preserves schedules and review history.
+Under Grammar I see imported hints separately from the dictionary entry. Hints help [match a word](../linking-notes-to-lexemes/behaviour.md). Only the chosen entry supplies grammar exercises. Tags never supply grammar.
 
 #### Inherited grammar
 
-On Add and Edit, including [during study](../study-session/behaviour.md), each empty field uses evidence from the linked [**saved lexeme**](../../glossary.md#saved-lexeme) offline. Part of speech expands noun details for nouns and supported verb details for verbs. Existing explicit fields remain visible until cleared. Under “Word (optional)” the default option shows the value and “from linked word” or “Not specified” without evidence. Choosing a specific value records an explicit choice even if it matches the default. Choosing the default clears that override.
+- The saved word supplies its part of speech, noun gender and any plural-only restriction offline. A list of possible plurals alone does not establish number.
+- A singular hint on a distinct known plural, or a plural hint on the singular headword, needs confirmation. Compare spelling with the headword and recorded plurals using the lookup rules. Identical spellings or absent plural data alone prove no conflict.
+- Changing the word refreshes the displayed evidence. Clearing a choice leaves imported hints intact. A failed read offers retry.
+- Dictionary details never become saved hints or exported hint fields.
 
-| Field | Evidence |
-| --- | --- |
-| [**Part of speech**](../../glossary.md#part-of-speech) | The linked word’s **part of speech**. |
-| [**Gender**](../../glossary.md#gender) | The linked noun’s recorded **gender**. A specific French **gender** is compatible with masculine or feminine. |
-| [**Grammatical number**](../../glossary.md#grammatical-number) | A plural-only noun supplies plural. Neither a dictionary headword nor a list of possible plurals establishes the number used. |
+## Decisions
 
-Mark the affected Library row and the Study question with “Check grammar” when explicit [note grammar](../../glossary.md#note-grammar) conflicts with the linked lexeme. In both editors identify the field, explain the evidence and how to clear or correct the choice. Recheck as the learner edits. A known distinct plural conflicts with a plural-marked lemma or a singular-marked plural. Compare the cleaned spelling with both the lemma and recorded plurals using the same case and accent normalisation as lookup. A spelling matching both forms or absent plural data alone is insufficient evidence of a conflict.
+Choose exercises in [Study](../study-session/behaviour.md). Manual capture creates recognition and production regardless of historical deck defaults. [Import](../note-importing/behaviour.md) creates the same pair. Study can supply a missing direction for older notes. Use a new note for a different word.
 
-An explicit value wins for its field. Show “Check the link” with the conflicting value for incompatible choices. A **part of speech** conflict also prevents inheriting noun properties for a different use. Keep the explicit choices editable. [**Note tags**](../../glossary.md#note-tag) never supply grammar.
-
-Changing the target text hides inherited values until the saved text matches the linked word. Unlinking, a missing copy or an unrelated spelling leaves explicit choices intact. A matching saved copy remains usable after removal from the dictionary. A failed read offers retry. Relinking and refreshing recompute defaults without marking the draft edited. Inherited values never enter lookup hints, saved **note** fields or exports of those fields. Viewing or saving an unchanged draft writes nothing.
-
-## Create a note
-
-- On Add note, opened with **+ Add** in the Library, enter target text and meaning, and optionally context and source. Target text and meaning must contain non-whitespace text; validation identifies missing fields without discarding input.
-- For the first note in Default, choose [two distinct languages](../choosing-deck-languages/behaviour.md) for the default deck. Each selected deck supplies its own fixed pair. Trim content on save; omit blank optional fields.
-- A successful save creates the note and both cards in the selected deck together, clears the content fields and reports success. The initial default deck is created if needed. [Card type choices](#card-type-choices) determine the cards.
-- While saving, prevent duplicate submissions. If loading the default deck fails, show an error and offer retry. If saving fails, retain entries and offer another attempt. If another window chose a different default deck pair, show the saved languages and ask the person to check their entries before retrying.
-
-For adding notes from a file, see the [note import specification](../note-importing/behaviour.md). Import creates new cards rather than restoring their scheduling or history.
-
-## Card type choices
-
-Add creates recognition and production together regardless of stored deck defaults. Choose card types through learning objectives in Study. Edit preserves existing cards and visibility. The linked word offers a [read-only reference table](../viewing-inflected-forms/behaviour.md). Choose grammatical objectives in Study. Editing a note keeps its cards and review history. Use a new note for a different word. Cloze is outside this scope.
-
-Saving note and card changes succeeds together or leaves them all unchanged. On a stale or failed save, retain the draft and explain the conflict or error; never create a duplicate card or silently overwrite another window's change. Work remains local and available offline.
-
-
-## List notes
-
-- For **Link words** and **Check links** above the list, see [linking notes to lexemes](../linking-notes-to-lexemes/behaviour.md).
-- The Library lists all current notes and starts with their number. Each row shows the target text, the meaning and the number of cards, with **Edit**, which opens the note's editor, and **Delete**, which opens the delete confirmation.
-- Show loading, empty and retryable read-error states. Reload current notes on return from the editor, including after deletion; never present a read failure as an empty list. After a successful retry, focus moves to the note count.
-- Search notes matches a trimmed, case-insensitive substring in target text, meaning, context or source. Accents matter. Combine it with one exact deck, note tag and target language in any combination. Empty criteria impose no restriction.
-- Update results as controls change, preserving row order. Filters last for this Library visit. Deletion keeps remaining results filtered and moves focus within them or to the count. Link actions still cover the whole library. The direct editor remains usable with a known note ID.
-
-## Edit a note
-
-- Open a known note at `#/library/:noteId/edit`. Show loading, missing-note and retryable load-error states. Edit target text, meaning, context and source; require nonblank target text and meaning. Trim saved values and remove blank optional fields.
-- The [lexeme dialog](../linking-notes-to-lexemes/behaviour.md) offers matches for entered text. A draft selection applies on Save. Existing saved links can also be managed independently.
-- Preserve identity and language pair. A content-only edit does not change cards, their scheduling state or the review log. An unchanged normalized save writes nothing but reports success.
-- On success, show saved feedback only while the displayed draft is unchanged. While loading or saving, block conflicting actions and navigation. Warn before leaving an unsaved draft or reloading it; browser unload also requests a warning for a dirty or busy editor.
-- On save failure, retain the draft and allow retry. If the note changed or was deleted elsewhere, retain the draft, explain the conflict and disable save and deletion. Offer an explicit reload with confirmation; a failed reload or missing note retains the draft. A successful reload replaces it with the current note.
-
-## Delete a note
-
-- From the Library or the editor, require explicit confirmation in a dialog. It shows the note's target text and meaning and "This deletes the note and its 1 card. Review history is kept in the event log.", with the note's card count, and adds "Your unsaved changes will be lost." when the editor has an unsaved draft. Cancelling changes nothing and returns focus to the **Delete** that opened it. The [app navigation](../app-navigation/behaviour.md) spec describes the dialog.
-- On success from the Library, remove the row, announce "Note deleted" and focus the next row. On success from the editor, return to the Library and announce "Note deleted". The note and its cards are no longer available for ordinary use; other notes and cards are unaffected. Deletion is not secure erasure and has no undo in this increment.
-- While deletion is in flight, from the Library or the editor, block other actions and navigation, and warn before the tab is closed or reloaded. A failure keeps the dialog open with "Could not delete your note. Nothing was deleted. Please try again.", retains any draft and allows retry. A stale or missing note keeps the dialog open with "This note changed or was deleted elsewhere. Nothing was deleted." and disables deletion; the editor then handles it as the edit conflict above and focuses **Reload note**, and the Library reloads its list and focuses the same note's **Delete** or the nearest row, rather than deleting newer content.
-
-## Offline, durability and recovery
+### Offline, durability and recovery
 
 After the app shell has been successfully loaded and cached, these local operations do not require a connection. Offline is not itself a save error and does not queue changes for a server. A first visit, uncached assets, unavailable local storage or browser eviction can prevent use; local persistence is not a backup. Drafts are held in the page, not durably saved, and can be lost on reload, tab closure or crash despite warnings. Retry is a deliberate user action, not an automatic background retry. Sync and cross-device conflict resolution are outside this scope.
 
-## Acceptance scenarios
+## Acceptance examples
 
-| # | Path | Expected |
-| --- | --- | --- |
-| 1 | J1 | Travel owns the note and both cards. Repeated tags collapse and fields clear. |
-| 2 | J2 | The original deck owns the same note with no tags. Reviews and schedules match. |
-| 3 | E1 | No partial save or deck recreation. Draft remains editable. |
-| 4 | E2 | Cancelling retains the draft. Discard writes nothing. |
-| 5 | J3 | Only notes meeting every criterion appear. Editing opens the matching note. |
-| 6 | E3 | Clear filters restores the original order and search focus. |
+- Save the first note offline and submit twice. On reopening, one deck owns one note and both directions. Failure on the final write leaves none of them.
+- Save different first notes in two windows with the same pair. Both belong to one Default. With different pairs the second draft stays unsaved until checked.
+- Search for HEL in Travel with the French and greetings filters. Only *bonjour · hello* matches. Clear its tags and check both schedules survive.
+- Save offline and reopen. A failed save keeps the draft and creates neither a note nor a card.
+- Open Edit note during study. Save is disabled. Change the meaning and Save becomes available. Restore the original meaning and Save is disabled again.
+- Edit in two windows. A stale save or delete leaves the newer content intact and retains the stale draft until an explicit reload succeeds.
+- Cancel deletion with unsaved edits, then confirm. Only confirmation removes the note. Its review history remains.
 
-
-1. Create a valid note offline after caching: it and its recognition card survive reopening; a failed local write leaves the form intact and creates neither.
-2. List with no notes, with notes, and with an unavailable store: show distinct empty, populated and retryable error states; reopening after deletion excludes the deleted note.
-3. Edit required and optional fields: reject blank required text, normalize saved content, preserve protected fields and card scheduling, and retain a failed draft.
-4. Open the same note in two windows: after one changes or deletes it, a changed save or delete from the stale editor is rejected without discarding its draft; deliberate reload warns before replacement.
-5. Cancel deletion and confirm deletion with a dirty draft, from the Library and from the editor: cancellation changes nothing and returns focus; confirmation removes current note and cards but retains the event and review history, and the Library announces "Note deleted".
-6. Add in a recognition-only deck creates both directions. Edit keeps the deck and both schedules fixed.
-
-### Inherited grammar examples
-
-| Given | Expected |
-| --- | --- |
-| Linked *maison*, no explicit choices | Noun and feminine appear from the linked word. Number stays unspecified. Saving a meaning edit stores no grammar. |
-| Imported plural and linked *maison* | Explicit plural remains. A plural-only linked noun also supplies plural without an override. |
-| Explicit masculine with a feminine noun | Masculine remains selected with a warning. Clearing it restores inherited feminine. |
-| Explicit verb with a linked noun | Show the conflict and omit inherited noun properties. |
-| Link changes or is removed offline | Only defaults change. Existing explicit fields, schedules and history survive. |
+- Adding manually in a recognition-only deck creates both directions. Edit keeps the deck and both schedules fixed.
+- Imported *maison* with a masculine hint shows the conflict with the feminine entry. Choosing that entry makes its feminine forms available. Clearing it preserves the imported hint.
 
 ## Open questions
 
-- Should imported notes inherit deck defaults? Proposed: yes, after the import preview makes the resulting card choices clear and stale defaults are handled atomically; until decided, the import specification retains recognition-only creation.
-- How should visibility conflicts from restored backups be resolved? Proposed: specify a merge policy before promising cross-device restoration of type choices; existing individual-card settings do not guarantee it.
+- How should restored visibility conflicts be resolved? Define a merge policy before promising cross-device restoration of individual card choices.
