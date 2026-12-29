@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, inject, ref, watchEffect } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
+import ListRow from '../shared/ui/ListRow.vue'
 import DueSummary from './DueSummary.vue'
 import StartSession from './StartSession.vue'
-import { pageHeaderKey } from './pageHeader'
+import { pageHeaderKey } from '../shared/ui/pageHeader'
 
 const router = useRouter()
 const dueSummary = ref<InstanceType<typeof DueSummary> | null>(null)
@@ -34,13 +35,15 @@ const pageHeader = inject(pageHeaderKey, null)
     v-show="!pageHeader?.session && !pageHeader?.title"
     ref="dueSummary"
     @resumed="session?.refreshAfterResume()"
+  />
+  <div
+    v-show="!pageHeader?.session && !pageHeader?.title"
+    class="rows"
   >
-    <RouterLink
-      v-show="!pageHeader?.session && !pageHeader?.title"
-      class="button"
+    <ListRow
+      title="View stats"
+      cue="page"
       :to="{ name: 'stats' }"
-    >
-      View stats
-    </RouterLink>
-  </DueSummary>
+    />
+  </div>
 </template>

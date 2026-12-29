@@ -56,8 +56,8 @@ Each step is a reviewable change that leaves the app working. Write the failing 
 
 - Add to `src/shared/ui`: a list row that renders as a link or a button with its cue and accessible name, a general dialog, and toggle pills.
 - Extract the dialog from `ConfirmDialog.vue` so focus, Escape, busy state and return to the opener are handled once. Move the hand-written dialogs in `SessionFilters.vue` and `WordChoices.vue` onto it as their steps arrive.
-- Let a page supply its header controls through `pageHeader.ts`: a primary action, or Cancel and Save tied to a form. Use × and ✓ with accessible names, as in the prototype.
-- Add route metadata for hiding tabs and resolve the return route from the starting deck, falling back to the fixed parent.
+- Let a page supply its header controls through `src/shared/ui/pageHeader.ts`: a primary action, or Cancel and Save tied to a form. Use × and ✓ with accessible names, as in the prototype.
+- Add route metadata for hiding tabs.
 - Turn View stats into a › row as the first use.
 
 Main files: `App.vue`, `AppHeader.vue`, `router.ts`, `pageHeader.ts`, `base.css`.
@@ -76,6 +76,7 @@ Main files: `App.vue`, `AppHeader.vue`, `router.ts`, `pageHeader.ts`, `base.css`
 - Rename currently rejects an unchanged name. Accept a description-only change.
 - Replace the list with rows and add the deck page: language pair, description, Rename, Delete and notes. Reuse the Library note rows.
 - Create and rename in dialogs. Open the new deck after creation. Explain why a populated deck cannot be deleted.
+- Resolve the return route from the starting deck, falling back to the fixed parent. It needs the deck page’s address, so it belongs here rather than in step 1.
 
 ### 4. Adding and importing notes
 

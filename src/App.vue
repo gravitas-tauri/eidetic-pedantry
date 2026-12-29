@@ -3,8 +3,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref,
 import { useRoute, useRouter } from 'vue-router'
 import { validPreferences } from './core/preferences'
 import AppHeader from './app/AppHeader.vue'
-import { pageHeaderKey } from './app/pageHeader'
-import type { PageHeader } from './app/pageHeader'
+import { pageHeaderKey } from './shared/ui/pageHeader'
+import type { PageHeader } from './shared/ui/pageHeader'
 import { pwaState, reloadForUpdate } from './app/pwa'
 import { createServices, servicesKey, IncompatibleData } from './app/providers'
 import type { Services } from './app/providers'
@@ -26,16 +26,17 @@ const purgeState = ref<'confirm' | 'pending' | 'blocked' | 'failed' | 'complete'
 const backupUnavailable = ref(false)
 const message = ref<HTMLElement | null>(null)
 const header = ref<InstanceType<typeof AppHeader> | null>(null)
-const pageHeader = reactive<PageHeader>({ title: null, session: null })
+const pageHeader = reactive<PageHeader>({ title: null, session: null, form: false })
 provide(servicesKey, services)
 provide(pageHeaderKey, pageHeader)
 
 const purging = computed(() => purgeState.value === 'pending' || purgeState.value === 'blocked')
-const showTabs = computed(() => !storageError.value && !invalidated.value && !purging.value)
+const showTabs = computed(() => !storageError.value && !invalidated.value && !purging.value && !route.meta.hideTabs)
 const title = computed(() => {
   if (storageError.value && route.name !== 'purge') return 'Storage unavailable'
+  if (pageHeader.title) return pageHeader.title
   if (pageHeader.session) return `Card ${pageHeader.session.position} of ${pageHeader.session.total}`
-  return pageHeader.title ?? route.meta.title ?? ''
+  return route.meta.title ?? ''
 })
 
 function invalidate() {
@@ -147,6 +148,7 @@ async function retry() {
     :back="route.meta.back"
     :action="services ? route.meta.action : undefined"
     :session="pageHeader.session"
+    :form="pageHeader.form"
     :show-tabs="showTabs"
   />
   <div

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, useId, watch } from 'vue'
 import { languages, languageName, validPair, type LanguagePair } from '../../core/model'
 import { parseNoteTags } from '../../core/model/noteTags'
+import FormHeaderActions from '../../shared/ui/FormHeaderActions.vue'
 import LanguageChoices from '../../shared/LanguageChoices.vue'
 import { languagePack, type NoteGrammar } from '../../core/grammar'
 import type { Lexicon } from '../../core/ports/Lexicon'
@@ -17,7 +18,8 @@ const props = defineProps<{
   lexicon?: Lexicon
 }>()
 
-const emit = defineEmits<{ submit: [payload: CaptureInput] }>()
+const emit = defineEmits<{ submit: [payload: CaptureInput], cancel: [] }>()
+const formId = useId()
 const choices = ref({ targetLanguageCode: '', baseLanguageCode: '' })
 const selected = computed(() => props.pair ?? choices.value)
 const target = ref<HTMLTextAreaElement>()
@@ -81,6 +83,7 @@ function submit(event: Event) {
 
 <template>
   <form
+    :id="formId"
     novalidate
     @submit.prevent="submit"
   >
@@ -159,12 +162,11 @@ function submit(event: Event) {
       />
 
       <div class="form-actions">
-        <button
-          type="submit"
-          class="button-primary"
-        >
-          {{ busy ? 'Saving…' : 'Save' }}
-        </button>
+        <FormHeaderActions
+          :form="formId"
+          :saving="busy"
+          @cancel="emit('cancel')"
+        />
       </div>
     </fieldset>
     <p

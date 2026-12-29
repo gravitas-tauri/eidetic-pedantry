@@ -5,6 +5,7 @@ import { classes, defaultPractice, objective, objectives, type Objective, type P
 import { presentQuestion } from '../core/selection/presentation'
 import { loadPractice, previewPractice } from '../modules/study'
 import { reportError } from '../shared/reportError'
+import TogglePills from '../shared/ui/TogglePills.vue'
 import { servicesKey } from './providers'
 
 defineProps<{ disabled: boolean, configuring: boolean }>()
@@ -234,18 +235,14 @@ defineExpose({ summary, describe, reload: load, preview: () => open() })
               <b>{{ group.label }}</b>
               <small>{{ group.label === 'Note form' ? (scope.length ? 'Linked ' + join(scope) : 'All notes') : group.count + ' linked' }}</small>
             </div>
-            <div class="chips">
-              <button
-                v-for="key in group.keys"
-                :key="key"
-                type="button"
-                :aria-pressed="chosen(key)"
-                :disabled="disabled"
-                @click="toggle(key)"
-              >
-                {{ objectives[key] }}
-              </button>
-            </div>
+            <TogglePills
+              class="chips"
+              :label="group.label"
+              :items="group.keys.map(key => ({ value: key, label: objectives[key] }))"
+              :selected="group.keys.filter(chosen)"
+              :disabled="disabled"
+              @toggle="toggle"
+            />
             <button
               v-for="key in refinements(group.label)"
               :key="key"
@@ -343,10 +340,7 @@ defineExpose({ summary, describe, reload: load, preview: () => open() })
 .box > *, .practice > * { margin:0; }
 .group { padding-block:8px; }
 .group + .group, .pick + .pick, article + article { border-top:1px solid var(--color-line); }
-.chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
-.chips button { min-height:44px; border-radius:24px; font-size:var(--text-sm); padding:0 12px; }
-.chips button[aria-pressed=true] { background:var(--color-brand); color:var(--color-on-brand); }
-.chips button[aria-pressed=true]::before { content:'✓'; color:var(--color-accent); }
+.chips { margin-top:6px; }
 small,p,.line { font-size:var(--text-sm); }
 small,p { color:var(--color-ink-muted); }
 .box > p { padding-block:6px; }

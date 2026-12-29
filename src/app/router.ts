@@ -25,6 +25,8 @@ declare module 'vue-router' {
     back?: string
     /** The page's one header action, such as + Add. */
     action?: { label: string, to: string, icon: 'plus' }
+    /** Leaves the tabs out, so a form is left through Cancel or Save. */
+    hideTabs?: boolean
   }
 }
 
@@ -40,8 +42,8 @@ export const routes: RouteRecordRaw[] = [
   { path: '/library', name: 'library', component: NoteListRoute, meta: { area: 'library', title: 'Library', action: { label: 'Add', to: 'note-add', icon: 'plus' } } },
   { path: '/library/decks', name: 'decks', component: DeckRoute, meta: { area: 'library', title: 'Manage decks', back: 'library' } },
   { path: '/library/link-words', name: 'link-words', component: LinkWordsRoute, meta: { area: 'library', title: 'Link words', back: 'library' } },
-  { path: '/library/add', name: 'note-add', component: NoteAddPage, meta: { area: 'library', title: 'Add note', back: 'library' } },
-  { path: '/library/:noteId/edit', name: 'note-edit', component: NoteEditRoute, meta: { area: 'library', title: 'Edit note', back: 'library' } },
+  { path: '/library/add', name: 'note-add', component: NoteAddPage, meta: { area: 'library', title: 'Add note', back: 'library', hideTabs: true } },
+  { path: '/library/:noteId/edit', name: 'note-edit', component: NoteEditRoute, meta: { area: 'library', title: 'Edit note', back: 'library', hideTabs: true } },
   { path: '/data', name: 'data', component: DataPage, meta: { area: 'data', title: 'Data' } },
   { path: '/data/settings', name: 'settings', component: SettingsPage, meta: { area: 'data', title: 'Settings', back: 'data' } },
   { path: '/data/import', name: 'note-import', component: NoteImportRoute, meta: { area: 'data', title: 'Import notes', back: 'data' } },

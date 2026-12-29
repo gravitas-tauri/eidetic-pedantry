@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import AppIcon from '../shared/ui/AppIcon.vue'
 import { areas } from './router'
 import type { Area } from './router'
-import type { PageHeader } from './pageHeader'
+import type { PageHeader } from '../shared/ui/pageHeader'
 
 const props = defineProps<{
   title: string
@@ -11,6 +11,7 @@ const props = defineProps<{
   back?: string
   action?: { label: string, to: string, icon: 'plus' }
   session: PageHeader['session']
+  form: PageHeader['form']
   showTabs: boolean
 }>()
 
@@ -23,10 +24,14 @@ defineExpose({ focusTitle: () => heading.value?.focus() })
 <template>
   <header
     class="app-header"
-    :class="{ 'in-session': session }"
+    :class="{ 'in-session': session, 'in-form': form }"
   >
+    <div
+      id="page-header-start"
+      class="header-start"
+    />
     <RouterLink
-      v-if="back && !session"
+      v-if="back && !session && !form"
       class="header-back"
       :to="{ name: back }"
       :aria-label="backLabel"
@@ -34,7 +39,7 @@ defineExpose({ focusTitle: () => heading.value?.focus() })
       <AppIcon name="back" />
     </RouterLink>
     <span
-      v-else
+      v-else-if="!form"
       class="header-icon"
     ><AppIcon name="book" /></span>
     <h1
@@ -112,9 +117,10 @@ defineExpose({ focusTitle: () => heading.value?.focus() })
   font-size: var(--text-lg); font-weight: 600; letter-spacing: -0.01em;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+.in-form .header-title { text-align: center; }
 .header-title:focus { outline: none; }
 .header-action { display: flex; gap: var(--space-2); }
-.header-action:empty { display: none; }
+.header-start:empty, .header-action:empty { display: none; }
 .progress { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--color-line); }
 .progress > span { display: block; height: 100%; background: var(--color-brand); }
 .tabs {

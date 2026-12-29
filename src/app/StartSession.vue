@@ -15,7 +15,7 @@ import NoteEditPage from '../modules/note-edit/NoteEditPage.vue'
 import type { NoteSnapshot } from '../modules/note-edit'
 import { generateForStart, changeCardVisibility, gradeCard, ReviewClockError, loadSessionSettings, loadStudySnapshot, saveSessionSettings } from '../modules/study'
 import { servicesKey } from './providers'
-import { headerActionTarget, pageHeaderKey } from './pageHeader'
+import { headerActionTarget, pageHeaderKey } from '../shared/ui/pageHeader'
 import { reportError } from '../shared/reportError'
 
 defineProps<{ resuming?: boolean }>()
@@ -232,7 +232,7 @@ watchEffect(() => {
   pageHeader.session = current.value && note.value && !ended.value && queue.value
     ? { position: index.value + 1, total: queue.value.length }
     : null
-  pageHeader.title = showingSummary.value ? (ended.value ? 'Session ended' : 'Session complete') : null
+  pageHeader.title = editing.value ? 'Edit note' : showingSummary.value ? (ended.value ? 'Session ended' : 'Session complete') : null
 })
 onUnmounted(() => {
   if (!pageHeader) return

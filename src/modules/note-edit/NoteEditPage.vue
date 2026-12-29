@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, useId, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { languagePack, sameGrammar } from '../../core/grammar'
 import type { Lexeme } from '../../core/lexicon'
@@ -7,6 +7,8 @@ import NoteDetails from './NoteDetails.vue'
 import GrammarFields from './GrammarFields.vue'
 import { languageName, type Deck } from '../../core/model'
 import { reportError } from '../../shared/reportError'
+import FormHeaderActions from '../../shared/ui/FormHeaderActions.vue'
+import { pageHeaderKey } from '../../shared/ui/pageHeader'
 import { StaleDeckError, StaleNoteError } from '../../core/storage'
 import type { ImportCheck } from '../capture'
 import { DraftWord, WordSection } from '../lexicon'
@@ -17,6 +19,8 @@ import type { NoteEditInput, NoteEditServices, NoteSnapshot } from './index'
 const props = defineProps<{ services: NoteEditServices | null, sessionNoteId?: string }>()
 const emit = defineEmits<{ finish: [saved?: { note: NoteSnapshot, deck: Deck }] }>()
 const heading = ref<HTMLElement>()
+const formId = useId()
+const pageHeader = inject(pageHeaderKey, null)
 const route = useRoute()
 const router = useRouter()
 const deck = ref<Deck>()
@@ -140,6 +144,8 @@ async function save() {
     }
   } finally {
     busy.value = false
+    // A conflict disables Save, so focus moves to the way forward.
+    if (conflict.value) void nextTick(() => reloadButton.value?.focus())
   }
 }
 
@@ -210,6 +216,7 @@ watch(() => props.sessionNoteId ?? route.params.noteId, () => {
     <h3
       v-if="sessionNoteId"
       ref="heading"
+      :class="{ 'visually-hidden': pageHeader }"
       tabindex="-1"
     >
       Edit note
@@ -242,6 +249,7 @@ watch(() => props.sessionNoteId ?? route.params.noteId, () => {
     </button>
     <form
       v-if="baseline"
+      :id="formId"
       novalidate
       @submit.prevent="save"
     >
@@ -325,13 +333,13 @@ watch(() => props.sessionNoteId ?? route.params.noteId, () => {
           @saving="linking = $event"
         />
         <div class="form-actions">
-          <button
-            type="submit"
-            class="button-primary"
-            :disabled="conflict"
-          >
-            {{ busy && !deleting ? 'Saving…' : 'Save' }}
-          </button>
+          <FormHeaderActions
+            :form="formId"
+            :saving="busy && !deleting"
+            :busy="deleting || loading || linking"
+            :save-disabled="conflict"
+            @cancel="cancel"
+          />
           <button
             v-if="conflict"
             ref="reloadButton"
@@ -339,12 +347,6 @@ watch(() => props.sessionNoteId ?? route.params.noteId, () => {
             @click="load(true)"
           >
             Reload note
-          </button>
-          <button
-            type="button"
-            @click="cancel"
-          >
-            Cancel
           </button>
         </div>
         <button
