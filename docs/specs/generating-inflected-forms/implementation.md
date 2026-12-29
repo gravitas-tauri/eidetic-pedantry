@@ -74,7 +74,7 @@ Run `npm test -- tests/inflectedForms.test.ts` for the [generator tests](../../.
 | 5, 10 | Compare structured identities across equal spellings, a **lexicon** refresh and a removed **lexeme**. Verify an empty selection and no input mutation. |
 | 6 | Exercise missing **link**, changed ID, wrong language and absent saved copy. |
 | 7–8 | Exercise missing pack, unsupported combination, missing or empty forms, absent and conflicting **auxiliary** tags, and mixed results. |
-| 11 | Check the **article** and noun independently against *Haus*. Compare compact *gut* with explicit adjective data. |
+| 11 | Verify the full German noun table retains both nominatives. Select only accusative, dative and genitive for noun Declension cards, including when the spelling matches the nominative. Check the **article** and noun independently against *Haus*. Compare compact *gut* with explicit adjective data. |
 | 12 | Check the shipped *gehen* entry and refreshed *machen* data and a synthetic conflicting **auxiliary** choice. |
 | 13–14 | Check the recorded *sputen* paradigm and every **person** and [**tense**](../../glossary.md#tense--mood) of *erholen*, ambiguous reflexive use and the existing plain *machen* questions. |
 | 15 | Check both auxiliaries, all persons, reflexive placement, missing participles and unclear auxiliaries for pluperfect and future I. |

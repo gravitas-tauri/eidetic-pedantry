@@ -156,7 +156,6 @@ defineExpose({ refresh: refreshAfterCard, saving })
     >
       {{ feedback }}
     </p>
-    <slot />
   </section>
 </template>
 

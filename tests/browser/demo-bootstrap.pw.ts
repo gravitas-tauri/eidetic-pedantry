@@ -85,7 +85,7 @@ test('demo bootstrap isolates learner data and resets edits and selections on re
   await page.getByLabel(/Target text/).fill('Unique demo edit sentinel')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible()
-  await page.getByRole('link', { name: 'Library', exact: true }).click()
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
   await expect(page.getByText('Unique demo edit sentinel', { exact: true })).toBeVisible()
 
   await page.reload()

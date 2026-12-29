@@ -73,9 +73,9 @@ function modal(content) {
   dialog.showModal()
 }
 function candidates(note) {
-  const key = note.target.trim().toLowerCase().replace(/^(la|le|der|die|das) /,'')
+  const key = withoutArticle(formKey(note.target))
   return [...vocabulary.keys()].filter(word => vocabulary.get(word).language === decks[note.deck].target &&
-    word.toLowerCase().replace(/^(la|le|der|die|das) /,'') === key)
+    [word,vocabulary.get(word).plural].some(form => form && withoutArticle(formKey(form)) === key))
 }
 function grammarLine(word, ...features) {
   return `<span class="grammar-line"><b>${escapeText(word)}</b> · ${features.map(escapeText).join(' · ')}</span>`
@@ -87,10 +87,13 @@ function importedHint(n) {
   return n.hint ? `<div><small>Imported hint</small>${grammarLine(n.importTarget,n.hint)}</div>` : ''
 }
 function lookup(note) {
-  const text = note.target.trim().toLowerCase()
-  const matches = candidates(note).filter(word =>
-    (!/^(la|le|der|die|das) /.test(text) || word.toLowerCase() === text) &&
-    (!note.hint || vocabulary.get(word).details.includes(note.hint)))
+  const matches = candidates(note).filter(word => {
+    const item = vocabulary.get(word)
+    const numberHint = ['singular','plural'].includes(note.hint)
+    if (note.hint && !numberHint && !item.details.includes(note.hint)) return false
+    if (item.group === 'Nouns') return Boolean(nounExpression(note,word))
+    return !numberHint && formKey(note.target) === formKey(word)
+  })
   note.link = matches.length === 1 ? matches[0] : ''
   note.removed = note.unlinked = false
 }

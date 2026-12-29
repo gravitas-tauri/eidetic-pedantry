@@ -12,7 +12,7 @@ On Edit [**note**](../../glossary.md#note), a linked word offers **View inflecte
 
 | Word | Layout |
 | --- | --- |
-| German noun | Rows are nominative, accusative, dative and genitive; columns are singular and plural. Each cell distinguishes the definite [**article**](../../glossary.md#article) and noun **inflected form**. |
+| German noun | Rows are nominative, accusative, dative and genitive. Columns are singular and plural. Keep both nominative cells regardless of which cases are available for practice. Each cell distinguishes the definite [**article**](../../glossary.md#article) and noun **inflected form**. |
 | German verb | Rows are the subjects *ich, du, er / es, wir, ihr, sie*; columns are present, preterite, perfect, pluperfect and future I indicative. |
 | German adjective | Separate tables for strong, weak and mixed [**declension**](../../glossary.md#declension), each with nominative, accusative, dative and genitive rows and masculine singular, feminine singular, neuter singular and plural columns. |
 | French noun | Show the singular definite **article** and plural as separate labelled selections. |

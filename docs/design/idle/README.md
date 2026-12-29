@@ -18,3 +18,7 @@ Edit [examples.js](examples.js) for sample words and forms, [objectives.js](obje
 - Tap the prompt to reveal the answer. Try editing before or after reveal. Bury and Suspend skip a single card without grading it. Bury lasts until local midnight and Suspend lasts until the mockup resets. Reload to restore all sample cards.
 
 This is a design sketch. The eight decks use sample French and German nouns, verbs and adjectives. The preview and sessions use representative forms, including one subject per tense and masculine singular German adjective examples. Counts describe the sample questions only. File operations, settings beyond theme, scheduling, persistence, history and navigation guards are simulated or omitted. The screen picker can bypass normal journeys.
+
+- In New learning objective, filter by the **Noun examples** tag. Compare recognition for *Lehrer*, *die Lehrer* and *die Häuser*. Gender uses the singular for all three. Plural pairs *der Lehrer* with *die Lehrer*.
+- Preview Declension for *die Eltern*. Only accusative, dative and genitive plural appear. This noun has no Gender or Plural card.
+- Reveal Gender for *école*. The answer shows *l’école* and *Féminin* because the article conceals gender.

@@ -51,7 +51,7 @@ Preserve untagged payloads unchanged. For `format: setting-v1`, [**restore**](gl
 
 ### Compatibility and replay
 
-Version 1 readers reject version 2 **backups**. Older readers also reject unfamiliar fields or **events**, even within a supported file version.
+Version 1 readers reject version 2 **backups**. Older readers also reject unfamiliar fields or **events**, even within a supported file version. This includes a **deck** with a `description` and a **saved filter** with `wordTypes`. A **backup** using either cannot be restored in an app version that predates them. Current readers accept **backups** without these fields.
 
 After structural validation, [restore checks](specs/restore-backup/implementation.md) apply the [replay rules](specs/event-log/implementation.md#replay-and-restore) to the combined history before writing any changes.
 

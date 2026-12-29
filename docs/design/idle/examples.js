@@ -8,6 +8,7 @@ const extraDecks = [
   ['German descriptions','German','Describing rooms and places.']
 ]
 const cases = ['Nominative','Accusative','Dative','Genitive']
+const nounCases = cases.slice(1)
 const germanCases = ['Nominativ','Akkusativ','Dativ','Genitiv']
 const strengths = ['Strong','Weak','Mixed']
 const tenses = {
@@ -16,21 +17,41 @@ const tenses = {
 }
 const vocabulary = new Map()
 const examples = []
-function addExample(deck,word,meaning,tags) {
-  examples.push({deck,link:word,target:word.replace(/^(la|le|der|das|die) /,''),meaning,tags})
+function withoutArticle(text) {
+  return text.replace(/^(?:(?:la|le|les|der|das|die) |l[’'])/i,'')
 }
-function noun(deck,word,meaning,tags,plural,forms) {
+function formKey(text) {
+  return text.trim().normalize('NFC').toLowerCase().replaceAll("'", "’")
+}
+// Match the supplied article when present. Bare shared spellings prefer singular.
+function nounExpression(note,word) {
+  const {plural,pluralOnly} = vocabulary.get(word)
+  const key = formKey(note.target)
+  const bare = key === withoutArticle(key)
+  const matches = form => formKey(bare ? withoutArticle(form) : form) === key
+  if (!pluralOnly && note.hint !== 'plural' && matches(word)) return word
+  if (note.hint !== 'singular' && matches(plural)) return plural
+}
+function addExample(deck,word,meaning,tags) {
+  examples.push({deck,link:word,target:withoutArticle(word),meaning,tags})
+}
+function noun(deck,word,meaning,tags,plural,forms,{pluralOnly=false,gender:explicitGender}={}) {
   const article = word.split(' ')[0]
-  const gender = {la:'feminine',le:'masculine',der:'masculine',die:'feminine',das:'neuter'}[article]
-  const language = ['la','le'].includes(article) ? 'French' : 'German'
-  const formsList = [
-    {type:'Gender',prompt:'___ '+word.slice(article.length+1),answer:word},
+  const gender = explicitGender ?? {la:'feminine',le:'masculine',der:'masculine',die:'feminine',das:'neuter'}[article]
+  const language = ['der','die','das'].includes(article) ? 'German' : 'French'
+  const details = ['noun',pluralOnly ? 'plural only' : gender]
+  const genderLabel = word.startsWith('l’') ? {feminine:'Féminin',masculine:'Masculin'}[gender] : undefined
+  const formsList = pluralOnly ? [] : [
+    {type:'Gender',prompt:'___ '+withoutArticle(word),answer:word,genderLabel},
     {type:'Plural',prompt:word,answer:plural}
   ]
-  if (forms) cases.forEach((value,i) => formsList.push({
-    type:'Declension',cases:value,prompt:word,cues:[germanCases[i],'Singular'],answer:forms[i]
-  }))
-  vocabulary.set(word,{language,group:'Nouns',details:['noun',gender],forms:formsList})
+  if (forms) nounCases.forEach((value,i) => {
+    const base = {type:'Declension',cases:value,prompt:word}
+    forms[i].forEach((answer,index) => {
+      if (answer) formsList.push({...base,cues:[germanCases[i+1],index ? 'Plural' : 'Singular'],answer})
+    })
+  })
+  vocabulary.set(word,{language,group:'Nouns',details,forms:formsList,plural,pluralOnly})
   if (deck !== null) addExample(deck,word,meaning,tags)
 }
 noun(1,'la tour','tower','Double meanings','les tours')
@@ -42,10 +63,21 @@ noun(null,'la rue','','','les rues')
 noun(1,'la maison','house','Home, Places','les maisons')
 noun(2,'le café','coffee','Food, Paris','les cafés')
 noun(2,'la pomme','apple','Food','les pommes')
-noun(4,'der Zug','train','Travel, Berlin','die Züge',['der Zug','den Zug','dem Zug','des Zuges'])
-noun(4,'die Stadt','city','Travel, Places, Berlin','die Städte',['die Stadt','die Stadt','der Stadt','der Stadt'])
-noun(5,'das Haus','house','Home, Places','die Häuser',['das Haus','das Haus','dem Haus','des Hauses'])
-noun(5,'der Tisch','table','Home','die Tische',['der Tisch','den Tisch','dem Tisch','des Tisches'])
+noun(4,'der Zug','train','Travel, Berlin','die Züge',[['den Zug','die Züge'],['dem Zug','den Zügen'],['des Zuges','der Züge']])
+noun(4,'die Stadt','city','Travel, Places, Berlin','die Städte',[['die Stadt','die Städte'],['der Stadt','den Städten'],['der Stadt','der Städte']])
+noun(5,'das Haus','house','Home, Places','die Häuser',[['das Haus','die Häuser'],['dem Haus','den Häusern'],['des Hauses','der Häuser']])
+noun(5,'der Tisch','table','Home','die Tische',[['den Tisch','die Tische'],['dem Tisch','den Tischen'],['des Tisches','der Tische']])
+noun(1,'l’école','school','Noun examples','les écoles',null,{gender:'feminine'})
+noun(5,'der Lehrer','teacher','Noun examples','die Lehrer',[
+  ['den Lehrer','die Lehrer'],['dem Lehrer','den Lehrern'],['des Lehrers','der Lehrer']
+])
+noun(5,'die Eltern','parents','Noun examples','die Eltern',[
+  [null,'die Eltern'],[null,'den Eltern'],[null,'der Eltern']
+],{pluralOnly:true})
+examples.push(
+  {deck:5,link:'der Lehrer',target:'die Lehrer',meaning:'teachers',tags:'Noun examples'},
+  {deck:5,link:'das Haus',target:'die Häuser',meaning:'houses',tags:'Noun examples'}
+)
 function verb(deck,word,meaning,tags,answers) {
   const language = deck < 4 ? 'French' : 'German'
   const forms = answers.map((answer,i) => ({

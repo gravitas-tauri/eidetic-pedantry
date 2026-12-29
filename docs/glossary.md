@@ -54,7 +54,7 @@ _n_ One thing to test, created from a note. A card references its note and has a
 
 ### Card type
 
-_n_ The kind of question a card asks. Recognition (target language to base language), Production (base language to target language), Cloze (blank in a sentence), Article, Plural, Conjugation, Declension, Agreement, Listening.
+_n_ The kind of question a card asks. Recognition (target language to base language), Production (base language to target language), Cloze (blank in a sentence), Gender, Plural, Conjugation, Declension, Agreement, Listening.
 
 ### Catch-up mode
 
@@ -142,7 +142,7 @@ _n_ Practice using the note’s target text and meaning. Recognition asks for th
 
 ### Note grammar
 
-_n_ Structured grammatical properties of a particular use of a word, such as part of speech, gender and grammatical number. **Explicit grammar** is set on the note. **Inherited grammar** comes from its linked lexeme. Note tags categorise notes independently.
+_n_ Structured grammatical properties of a particular use of a word, such as part of speech, gender and grammatical number. **Explicit grammar** comes from an import column or a label in the target text. It is saved as a hint that can be deleted but not edited. **Implied grammar** comes from wording such as an article and is never saved. Both help match the note to a lexeme. An explicit number hint also guides vocabulary display. **Inherited grammar** comes from the linked lexeme. Note tags categorise notes independently.
 
 ### Note tag
 
@@ -365,7 +365,7 @@ _n_ A short label for one grammatical choice, such as `pl` for plural. Several t
 
 ### Gender
 
-_n_ A grammatical property of a noun. The Gender learning objective asks the learner to supply the definite article as part of the noun expression, for example *der Zug*. German distinguishes masculine (`m`), feminine (`f`) and neuter (`n`). French uses masculine and feminine, with `mf` for a noun used as both. In the code, `Lexeme.gender` records noun gender. On an adjective, `f.sg` describes the form that agrees with a feminine singular noun.
+_n_ A grammatical property of a noun. The Gender learning objective asks the learner to supply the definite article as part of the singular noun expression, for example *der Zug*. German distinguishes masculine (`m`), feminine (`f`) and neuter (`n`). French uses masculine and feminine, with `mf` for a noun used as both. In the code, `Lexeme.gender` records noun gender. On an adjective, `f.sg` describes the form that agrees with a feminine singular noun.
 
 ### Grammatical case
 
@@ -429,7 +429,7 @@ _n_ A word as an abstract unit: a lemma plus its part of speech, and gender for 
 
 ### Lexeme link
 
-_n_ A note’s connection to one lexeme, chosen by the person or by opt-in import. In the context of a note, this is usually called a *link*. Linked, unlinked and declined are events.
+_n_ A note’s connection to one lexeme, chosen by the person or made automatically when exactly one lexeme matches without a grammar conflict. In the context of a note, this is usually called a *link*. Linking and unlinking are events.
 
 ### Lexeme lookup
 
@@ -477,7 +477,7 @@ A lexeme's part of speech decides which features apply, what its lemma is, and w
 
 | Part of speech | Lemma is | Features that apply | Drill |
 |---|---|---|---|
-| Noun | singular (German: nominative singular) | gender, number, case (German), plural formation | gender/article, declension |
+| Noun | singular or plural for plural-only nouns (nominative in German) | gender, number, case (German), plural formation | Gender, Plural, Declension (German accusative, dative and genitive) |
 | Verb | infinitive | tense, mood, person, number, auxiliary, reflexive, separable | conjugation |
 | Adjective | masculine singular | agreement (gender, number), case endings (German) | declension, agreement |
 

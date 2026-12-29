@@ -6,9 +6,9 @@ Status: planned. [Behaviour and scenarios](behaviour.md) · [Layer boundaries](.
 
 | Layer | Design |
 | --- | --- |
-| Core model and events | Reuse Deck, DEFAULT_DECK_ID and the language catalogue. Share name validation across commands. Compare trimmed names with locale-independent lowercase. Create with a fresh ID and rename by copying the existing deck into deckChanged. |
+| Core model and events | Reuse Deck, DEFAULT_DECK_ID and the language catalogue. Share name validation across commands. Compare trimmed names with locale-independent lowercase. Create with a fresh ID and rename by copying the existing deck into deckChanged. Store an optional trimmed `description` on the deck and omit it when blank. A rename can change either field. |
 | Core replay | Introduce deckDeleted carrying the deck ID. Remove the deck from current state and track retired IDs during replay. Reject unknown, default or populated deletion targets, reuse of retired IDs and later note references to missing decks. Preserve historical language locks. Leave scheduler inputs unchanged. |
-| Core storage and infrastructure | Expose a deck command through the storage interface. Replay, compare expected ID and name, validate against current names and note ownership, and append one event in a single IndexedDB transaction. Return conflicts separately from storage errors. Notify library subscribers after commit, including deletion. |
+| Core storage and infrastructure | Expose a deck command through the storage interface. Replay, compare the expected deck, validate against current names and note ownership, and append one event in a single IndexedDB transaction. Return conflicts separately from storage errors. Notify library subscribers after commit, including deletion. |
 | Decks module | Own the list, forms and confirmation. Count notes by deck ID in one pass. Keep drafts local, guard pending submissions and report unexpected failures through reportError. Expose the page through the module entry point. |
 | App | Wire the Library entry, route and services. Pass the selected deck to capture and import. Use DEFAULT_DECK_ID only for Default. |
 
@@ -22,7 +22,7 @@ Status: planned. [Behaviour and scenarios](behaviour.md) · [Layer boundaries](.
 
 ## Compatibility and cost
 
-The JSON reader accepts deckDeleted in the version 1 event log. Older readers reject this unknown event. Restore labels it “deck deleted” and replay validates references. The [note design](../note-editing/implementation.md) covers vocabulary card creation.
+The JSON reader accepts deckDeleted in the version 1 event log. Older readers reject this unknown event. They also reject a deck with a `description`. Decks without one stay valid. Restore labels a deletion “deck deleted” and replay validates references. The [note design](../note-editing/implementation.md) covers vocabulary card creation.
 
 Each read or command replays the event log once. Replay scans current notes for each deck deletion. For N current notes and D current decks, the list and command checks need O(N + D) extra work, O(D) space for counts and one entry per historically used deck and one retired ID per deletion. Avoid a second persistent index for two local users. Transaction checks cover local windows only.
 
@@ -34,7 +34,7 @@ See [navigation](../app-navigation/behaviour.md), [deck languages](behaviour.md#
 
 Use shared fixtures and deterministic IDs and times. Cover the [acceptance examples](behaviour.md#acceptance-examples).
 
-- **Core.** Exercise name and pair validation, protected targets, replay after rename and deletion, deleted notes, fresh IDs and unchanged scheduling. Round-trip a backup containing a deleted deck and reject conflicting restore input atomically.
+- **Core.** Exercise name and pair validation, protected targets, replay after rename and deletion, deleted notes, fresh IDs and unchanged scheduling. Round-trip decks with, without and after clearing a description. Round-trip a backup containing a deleted deck and reject conflicting restore input atomically.
 - **Storage.** Test first capture and import after creating another deck, read failure, concurrent transactions, rollback, retry and event counts.
 - **Components.** Cover each journey and branch, including keyboard focus, announced errors, repeated clicks and navigation before submission.
 - **Browser.** Check desktop and mobile layouts, offline reload, two windows, and capture and study after deck operations.

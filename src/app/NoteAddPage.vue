@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, onMounted, ref } from 'vue'
-import { onBeforeRouteLeave } from 'vue-router'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { servicesKey } from './providers'
 import { addNote, captureDecks } from '../modules/capture'
 import type { CaptureInput } from '../modules/capture'
@@ -10,6 +10,7 @@ import { DEFAULT_DECK_ID, languageName, type Deck, type LanguagePair } from '../
 import { reportError } from '../shared/reportError'
 
 const services = inject(servicesKey)
+const router = useRouter()
 const decks = ref<readonly Deck[]>([])
 const deckId = ref<string>(DEFAULT_DECK_ID)
 const selected = computed(() => decks.value.find(deck => deck.id === deckId.value))
@@ -146,6 +147,7 @@ onMounted(load)
       :error="error"
       :saved="saved"
       @submit="save"
+      @cancel="router.push({ name: 'library' })"
     />
   </template>
 </template>

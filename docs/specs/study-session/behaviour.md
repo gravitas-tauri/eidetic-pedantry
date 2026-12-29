@@ -18,6 +18,8 @@ On Study I can
 
 My [settings](../changing-settings/behaviour.md) supply the session size and minimum new count.
 
+Deck, filter, objective and suspended card lists each have their own page. Back returns to Study.
+
 ## New learning objective
 
 - I open the deck picker, search for decks and choose any combination. With none selected I use all decks. I can narrow the results by requiring every selected tag.
@@ -42,6 +44,7 @@ My [settings](../changing-settings/behaviour.md) supply the session size and min
 - I see my position and the [prompt](../../idle-design-musings.md#prompt-and-answer-formats). I can flip to the answer and back by tap or keyboard. Focus follows the visible side.
 - On the answer I choose Again, Hard, Good or Easy. Each grade saves once before I advance. [Session controls](../../idle-design-musings.md#session-cards) keep flipping separate from grading.
 - If saving fails, the answer stays visible with focus on my grade. I can retry or end. A [clock problem](../scheduling/behaviour.md#when-the-clock-moves-back) explains what to check. Failed attempts never count.
+- If the note has context, I see it as the last line of the answer.
 - I can bury this card until local midnight or suspend it until I resume it. A successful skip advances without replacement or grading. Failure keeps the same side for retry.
 - Hidden cards are excluded from Study counts and later sessions. Empty results explain exclusions. Stats retains their schedules. In Suspended cards, Resume refreshes counts and preview without changing criteria. A failed resume can be retried.
 - I can save the filter during study, on the summary or after ending without grading.
@@ -72,6 +75,7 @@ My [settings](../changing-settings/behaviour.md) supply the session size and min
 - The suggested name lists material, exercises and refinements in stable order. Saving never grades a card or changes the queue.
 - A [**saved filter**](../../glossary.md#saved-filter) remembers criteria only. You can save without starting, or when a
   session starts successfully.
+- The … button beside a filter offers Edit, Rename, Duplicate and Delete. Tapping the filter itself starts a session.
 - Edit opens the saved criteria and derives a fresh name when you save.
 - Rename changes only the label. Duplicate opens an unsaved copy.
 - Back discards the draft and leaves the original intact. Delete removes only the **saved filter**.
@@ -96,8 +100,9 @@ My [settings](../changing-settings/behaviour.md) supply the session size and min
 - A missing [grammar form](#grammar-practice) never excludes an otherwise matching vocabulary question.
 - For an older note with recognition only, recognition practice leaves it alone. Selecting production creates that direction once and preserves the recognition schedule, suspension and burial.
 - A failed batch leaves no partial cards. If a later step fails, retry reuses committed cards. The preview shows the questions without separating new and existing records.
-- Case-specific article questions hide the requested article and retain case and number. Keep stored cues if reconstructing a full expression is unsafe.
-- A bare noun defaults to singular for display unless plural-only or reliably plural. Preserve uncertain wording and all accepted alternatives. Display choices never rewrite saved text.
+- German noun Declension offers accusative, dative and genitive in each available number. Gender tests the nominative singular article and Plural asks for the nominative plural.
+- Declension shows the starting noun with its article, case and number. Reveal the complete inflected phrase, such as *dem Haus* for *das Haus* with *Dativ* and *Singular*. The article has no separate case exercise.
+- A bare noun defaults to singular for display unless plural-only or reliably plural. Respect a supplied article or explicit number hint. When both numbers share a spelling, default to the singular article unless the note specifies plural. Never infer number from the translation. Preserve uncertain wording and all accepted alternatives. Display choices never rewrite saved text.
 
 ## Grammar practice
 
@@ -105,7 +110,8 @@ My [settings](../changing-settings/behaviour.md) supply the session size and min
 - A new [**grammar card**](../../glossary.md#grammar-card) needs a matching dictionary entry and a [reliably generated form](../generating-inflected-forms/behaviour.md#r6--what-happens-when-evidence-is-incomplete). An unresolved conflict blocks creation.
 - Study reuses the [same question](../generating-inflected-forms/behaviour.md#r2--what-identifies-a-question) for the active entry, including after restore. A different entry cannot inherit progress. Choosing the original entry again restores its schedules and suspensions.
 - Preview and each start refresh the prompt and all accepted answers together using current evidence. Only supported questions for the note’s active dictionary entry qualify. If a spelling or dictionary copy is missing, I can still practise a restored question offline using its stored wording while the same link remains active.
-- A Gender question also requires a reliable definite article for the noun. Without one, preview and study omit that question and use the saved text for vocabulary. With one, I see the meaning on both faces and a blank in place of the article in the prompt and reminder.
+- Gender always asks for the singular, even for plural vocabulary. Preview and study omit Gender if the linked noun lacks a reliable singular form or definite article. Vocabulary remains available. The Gender label implies singular. There is no number cue. I see the meaning on both faces and a blank in place of the article in the prompt and reminder. If the article hides the gender, the answer names it.
+- Plural shows the singular noun in the prompt and each accepted plural on reveal. Include the appropriate definite article on each side wherever applicable and reliably known. Show the meaning on both faces. The Plural label supplies the instruction even when only the article changes.
 - Refreshing wording preserves the stored card, schedule, suspension and review history.
 
 ## Reference
@@ -178,5 +184,9 @@ My [settings](../changing-settings/behaviour.md) supply the session size and min
 - Choose *la tour* for “tower”. Preview and study show `___ tour` with “tower”. The answer shows *la tour*, the same blank reminder and “tower”.
 - Tap the card twice in the same place, including a long gender prompt. The answer appears, then the prompt returns, and no grade or review is recorded. Keyboard activation also reveals the answer.
 - Change a meaning on the answer. No question is skipped. Clear the word on its gender question and skip that question and its queued plural only. Earlier grades survive.
+- For *l’école*, the prompt shows `___ école` and “school”. The answer adds *Féminin*, which never appears on the prompt.
+- Linked *Lehrer* displays as *der Lehrer* in vocabulary. Saved *die Lehrer* or *Lehrer* marked plural displays as *die Lehrer*. In each case Gender shows `___ Lehrer`, with the saved meaning and no number cue and reveals *der Lehrer*.
+- With all forms of *Haus* available, Declension offers six questions. Accusative plural still asks for *die Häuser*. The table shows *das Haus* and *die Häuser* in its nominative row.
+- Plural shows *der Lehrer* and reveals *die Lehrer*. For *Haus*, Gender shows `___ Haus` and reveals *das Haus*. Plural shows *das Haus* and reveals *die Häuser*. A plural-only noun has no Gender question.
 - For the prompt `___ tour`, both faces show *tower* or *turn*. The answer distinguishes *la tour* from *le tour*.
 - Choosing Nouns alone excludes unresolved *tour*. Unrestricted vocabulary still includes it. Selecting a matching word makes it eligible next time.

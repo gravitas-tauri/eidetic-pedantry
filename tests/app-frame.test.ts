@@ -5,8 +5,8 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import App from '../src/App.vue'
 import { createServices } from '../src/app/providers'
 import type { Services } from '../src/app/providers'
-import { pageHeaderKey } from '../src/app/pageHeader'
-import type { PageHeader } from '../src/app/pageHeader'
+import { pageHeaderKey } from '../src/shared/ui/pageHeader'
+import type { PageHeader } from '../src/shared/ui/pageHeader'
 import { stubRoutes } from './app-routes'
 
 vi.mock('../src/app/providers', async (original) => ({
@@ -63,13 +63,19 @@ describe('page frame', () => {
   })
 
   it('gives sub-pages a back button to their area and keeps the area tab marked (J1.5)', async () => {
-    const { element, router } = await mount('/library/n/edit')
-    expect(title(element)).toBe('Edit note')
+    const { element, router } = await mount('/library/link-words')
+    expect(title(element)).toBe('Link words')
     expect(currentTab(element)).toBe('Library')
     expect(back(element)?.getAttribute('aria-label')).toBe('Back to Library')
     expect(element.querySelector('.header-icon')).toBeNull()
     back(element)!.click()
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'))
+  })
+
+  it.each(['/library/add', '/library/n/edit'])('leaves the tabs out of the note form at %s and keeps a way back until the form loads', async (path) => {
+    const { element } = await mount(path)
+    expect(tabs(element)).toBeNull()
+    expect(back(element)?.getAttribute('aria-label')).toBe('Back to Library')
   })
 
   it('opens a sub-page directly with a fixed back target (E7, scenario 13)', async () => {
