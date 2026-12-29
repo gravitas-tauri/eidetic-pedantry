@@ -329,3 +329,10 @@ saving.
 **Follow-up on #145.** Bare past bans persist across records and repeated merges while preserving other grammatical numbers and tenses. Predicative comparative and superlative spellings require independent evidence; a predicative entry cannot establish itself. The GitHub threads have not been resolved.
 
 **Pre-PR check.** Run `npm test -- tests/german.test.ts tests/lexicon-update.test.ts tests/inflectedForms.test.ts`. Merge banned forms in every order and through a third record, reject conflicting and whitespace-containing summaries, verify bare past bans, exact impersonal answers and warning-visible adjective variants.
+## 2026-12-29 · Gender questions for ambiguous noun forms · CodeRabbit Minor
+
+**Verdict — Valid wording concern.** In 3e20658, “This includes” in docs/idle-design-musings.md can imply that bare *Lehrer* loses its Gender question. The Study example explicitly retains it.
+
+**Outstanding action.** Clarify the design note on the branch containing it. It is absent from this checkout.
+
+**Pre-PR check.** Confirm both documents retain *Lehrer* for vocabulary and *der Lehrer* for Gender when linked to the known noun.

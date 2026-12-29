@@ -7,7 +7,7 @@ Status: planned. [Implementation](implementation.md).
 A person studies offline on an iPhone and a laptop and wants both devices to keep the work done on each.
 [**Sync**](../../glossary.md#sync) is optional.
 These rules cover automatic and manual exchanges with Google Drive.
-The controls for connecting and displaying the last successful exchange are a separate design.
+The controls for first connecting and displaying the last successful exchange are a separate design.
 
 ## Inputs and scope
 
@@ -23,6 +23,9 @@ The laptop receives B on its next **sync**.
 - The person authorises one Google account and access only to the app’s hidden [**appDataFolder**](../../glossary.md#appdatafolder) in Drive.
 - Sign-in alone transfers no learning data.
 - Cancellation, refusal, expired permission or a different account stops the exchange before further transfers.
+- If access expires, is revoked or is missing after relaunch, show “Sync paused” with **Reconnect**. Keep pending changes locally and leave the last successful exchange unchanged.
+- Only selecting **Reconnect** opens Google again. Google may ask for sign-in or fresh consent. Cancelling leaves **sync** paused.
+- Once the same account grants access again, automatically resume the exchange under R2–R4, including changes saved during the pause.
 - A different account requires a separate decision to connect. The app never retries against it automatically.
 
 ### R2 — What travels
@@ -45,7 +48,7 @@ The laptop receives B on its next **sync**.
 
 ### R4 — Timing, completion and interruption
 
-- With **sync** enabled, exchange on opening the app, returning to the foreground, regaining connectivity or selecting **Sync now**. Check for remote changes even with no local edits.
+- With **sync** enabled, online and authorised, exchange on opening the app, returning to the foreground, regaining connectivity or selecting **Sync now**. Check for remote changes even with no local edits.
 - Save every **review** locally immediately. Batch **reviews** until [**session**](../../glossary.md#session) completion or **End session**. Start an exchange as soon as the last local write finishes, without delaying the summary.
 - Outside a **session**, exchange 30 seconds after the last local change. During continuous editing, exchange at most 5 minutes after the first pending change.
 - A trigger during a **session** includes committed work so far. Keep the active [**queue**](../../glossary.md#queue) stable and never interrupt study for sign-in or conflict resolution.
@@ -67,7 +70,7 @@ The laptop receives B on its next **sync**.
 ## Decisions
 
 - Keep [**backup**](../../glossary.md#backup) independent. An exchange propagates edits and deletions and offers no point-in-time recovery.
-- Verify Google authorisation from an installed iPhone [**PWA**](../../glossary.md#pwa) before choosing a sign-in design. A successful browser tab alone leaves the return to the installed app unproven.
+- The installed iPhone [**PWA**](../../glossary.md#pwa) can block automatic Google windows. A deliberate tap to reconnect keeps study uninterrupted and allows the app to run without an authorisation server.
 
 ## Acceptance examples
 
@@ -93,8 +96,9 @@ The laptop receives B on its next **sync**.
 | 18 | R4 | Close offline after 3 **reviews** | All 3 transfer on next online opening |
 | 19 | R4 | Edit at 0 and 20 seconds, then stop | Exchange at 50 seconds. Continuous edits trigger by minute 5. No idle polling |
 | 20 | R4 | Select **Sync now** mid-**session**, finish during transfer | Preserve the **queue**, send remaining work in one follow-up |
+| 21 | R1, R4 | Access expires during study with 12 pending changes | No popup. Study continues. Ending study leaves all changes pending and **Reconnect** available |
+| 22 | R1, R4 | Reopen overnight without access, cancel **Reconnect**, then reconnect to the same account | Cancellation preserves pending work. Reconnection starts one exchange without **Sync now** |
 
 ## Open questions
 
 - Should reconnection after purge offer a fresh collection? Offer only confirmed rejoining or staying offline until separate collections have clear ownership.
-- What if installed iPhone sign-in cannot complete reliably? Pause Drive integration and retain manual **backup** and **restore** while evaluating alternatives.

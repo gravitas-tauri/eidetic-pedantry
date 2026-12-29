@@ -2,7 +2,18 @@
 
 Status: planned. [Behaviour](behaviour.md).
 
-## Feasibility before design
+## Google authorisation and reconnection
+
+For R1 and R4, use the Google Identity Services browser token model with in-memory access tokens and no backend.
+Start authorisation directly from a user gesture. Automatic triggers never request a popup.
+Treat absent, expired or rejected credentials as paused access. Distinguish network errors from loss of authorisation.
+Verify the connected account before resuming pending transfers. Test examples 21–22 including cancellation and account mismatch.
+
+In the installed iPhone prototype, switching apps retained access. Automatic authorisation encountered popup blocking.
+Manual reconnection worked after simulated expiry, relaunch and an overnight break.
+These observations support a manual fallback. They do not establish unattended renewal or guarantee that Google skips consent.
+
+## Device verification
 
 For R1, use the [standalone prototype](../../../modules/eidetic-pedantry-drive-prototype/README.md) with a test account and synthetic data only, after agreement on Google configuration and network access.
 Use an HTTPS test origin registered with Google. Test Safari as a baseline, then launch separately from the iPhone and iPad Home Screens, authorise only `drive.appdata`, return to the installed app and verify access there by writing and reading a disposable sample.
