@@ -1,6 +1,6 @@
 # Event log
 
-Status: current. [Behaviour](behaviour.md).
+Status: planned. [Behaviour](behaviour.md).
 
 ## Where the records live
 
@@ -22,7 +22,7 @@ Each row lists **all fields specific to that action**. They sit alongside the [c
 | `noteEdited` | `note` | Replace an existing **note**. A move requires the same languages in the same direction. |
 | `noteDeleted` | `noteId` | Remove the existing **note**, its current link and its [**cards**](../../glossary.md#card). Keep past **events**. |
 
-A **deck** record (schema 2) contains `id`, `schemaVersion`, `name`, `targetLanguageCode` and `baseLanguageCode`. The two codes must differ. Optional `cardTypes` lists one or both of `recognition` and `production` without duplicates. Omission means recognition only.
+A **deck** record (schema 2) contains `id`, `schemaVersion`, `name`, `targetLanguageCode` and `baseLanguageCode`. The two codes must differ. Optional `cardTypes` lists one or both of `recognition` and `production` without duplicates. Omission means recognition only. Study and capture ignore it. Optional `description` is a nonblank trimmed string. Omit it when blank.
 
 A **note** record (schema 2) contains `id`, `schemaVersion`, `deckId`, nonblank `targetText` and `meaning`, and a string array `tags`. Optional fields are `context`, `source` and `grammar`.
 
@@ -35,12 +35,14 @@ The **note** must exist. Its latest decision in replay order determines the curr
 | Type | Payload | Replay |
 | --- | --- | --- |
 | `noteLinked` | `noteId`, `lexemeId`, `side`, `via` | Link a [**lexeme**](../../glossary.md#lexeme) in the [**target language**](../../glossary.md#target-language). Require `side` equal to `target` and `via` equal to `person` or `import`. |
-| `noteUnlinked` | `noteId` | Record removal of the link. |
-| `noteLinkDeclined` | `noteId` | Record a declined suggestion. |
+| `noteUnlinked` | `noteId` | Remove the link and record that it was unlinked. Used by Clear choice and Undo. |
+| `noteLinkDeclined` | `noteId` | Historical. Same effect as `noteUnlinked`. Current versions do not write it. |
+
+`via` is historical detail and affects no behaviour. The [linking design](../linking-notes-to-lexemes/implementation.md#boundaries-and-design) defines when notes link automatically.
 
 ### Saved filters
 
-Version 2 `filterSaved` and `filterDeleted` **events** carry a `filter` with a nonblank name and normalised practice criteria. Use empty parents and replay in log order. Upsert or remove by criteria. Replace changed criteria with a deletion and save in one transaction. Keep the target on collision. The JSON **backup** carries both operations. Test replay after restore and histories without filters.
+Version 2 `filterSaved` and `filterDeleted` **events** carry a `filter` with a nonblank name and normalised practice criteria. Optional `wordTypes` lists one or more of `noun`, `verb` and `adj` without duplicates. Omit it when unrestricted. Use empty parents and replay in log order. Upsert or remove by criteria. Replace changed criteria with a deletion and save in one transaction. Keep the target on collision. The JSON **backup** carries both operations. Test replay after restore and histories without filters.
 
 ### Cards and generated questions (R2)
 

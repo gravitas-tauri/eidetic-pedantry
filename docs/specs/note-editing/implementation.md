@@ -10,11 +10,11 @@ The append-only event log is the source of truth. `reduceEvents` replays it to d
 
 ## Writes and ordering
 
-The target language pack separates recognised grammar before capture. The editor renders the pack’s field definitions. Among grammar fields, only explicit values participate in dirty checks and the [**note**](../../glossary.md#note) event.
+Import, capture and editing separate recognised labels from the text through the same function. A contradiction returned by it is a validation error on the target text, checked in the save command as well as the page. The editor uses the pack’s field definitions to label read-only hints and offers deletion for each. Deleted hints participate in dirty checks and the [**note**](../../glossary.md#note) event.
 
-For [Edit note](behaviour.md#edit-a-note), compare the normalized draft and dictionary decision with their loaded values. Use the same comparison for Save and the submit guard. Disable Save while both match, including after undoing all changes. A changed dictionary decision alone enables Save subject to validation and pending writes. Suggestions and inherited defaults do not count as edits.
+For [Edit note](behaviour.md#edit-a-note), compare the normalized draft, remaining hints and dictionary decision with their loaded values. Use the same comparison for Save and the submit guard. Disable Save while both match, including after undoing all changes. A changed dictionary decision alone enables Save subject to validation and pending writes. Suggestions and dictionary details do not count as edits.
 
-For [inherited grammar](behaviour.md#inherited-grammar), resolve defaults and conflicts in core from the current explicit draft and matching [**saved lexeme**](../../glossary.md#saved-lexeme). Reuse the language pack’s compatibility rules. Bind the empty select option to the default and preserve a separate explicit choice for each value. Use the same [dictionary choices](../linking-notes-to-lexemes/implementation.md#boundaries-and-design) in Library and Study. Share the offline read and invalidate stale suggestions when the draft word changes. Recompute on draft or linked word changes without a second library scan. Resolution costs one pass over the fields and word flags. Test compatibility, overrides, clearing, missing evidence, relinking and persistence in core and editor tests. No storage or file format migration is required.
+For [inherited grammar](behaviour.md#inherited-grammar), show dictionary details and find conflicts in core from the draft’s remaining hints and matching [**saved lexeme**](../../glossary.md#saved-lexeme). Reuse the language pack’s compatibility rules. Hold a choice, the hints it would remove and any deleted hints in the draft until Save. Use the same [dictionary choices](../linking-notes-to-lexemes/implementation.md#boundaries-and-design) in Library and Study. Share the offline read and invalidate stale suggestions when the draft word changes. Recompute on draft or linked word changes without a second library scan. Resolution costs one pass over the fields and word flags. Test compatibility, hint deletion, removal by a contradicting choice, clearing, missing evidence, relinking and persistence in core and editor tests. No storage or file format migration is required.
 
 Derive grammar warnings from the linked saved copy and explicit fields in memory. Reuse the Library link snapshot and the Study session snapshot. Never persist warnings.
 
@@ -32,7 +32,7 @@ Test competing connections with identical and different pairs, delayed or repeat
 
 On replay, `noteEdited` replaces note content without changing cards. `noteDeleted` removes the note and its cards from derived state, but leaves prior events and active review records in history. This does not erase content from IndexedDB or backups. Local transactions do not resolve cross-device conflicts, causal ordering or merged-log conflicts. The [deck language design](../managing-decks/implementation.md#deck-languages) defines record versions.
 
-Both forms share grammar fields and a debounced draft lookup. Capture stores an explicit selection with the note and cards. Edit saves content first, then checks the saved input and prior decision before writing a link. Report partial success separately.
+Both forms share grammar fields and a debounced draft lookup. Capture stores an explicit selection with the note and cards. Edit saves content first, then checks the saved input and prior decision before writing a link. Report partial success separately. A choice that contradicts hints [commits their removal with the link](../linking-notes-to-lexemes/implementation.md#boundaries-and-design), so a failed link leaves those hints in place.
 
 ## Offline and retry mechanics
 

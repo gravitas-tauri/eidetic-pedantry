@@ -142,7 +142,7 @@ _n_ Practice using the note’s target text and meaning. Recognition asks for th
 
 ### Note grammar
 
-_n_ Structured grammatical properties of a particular use of a word, such as part of speech, gender and grammatical number. **Explicit grammar** is set on the note. **Inherited grammar** comes from its linked lexeme. Note tags categorise notes independently.
+_n_ Structured grammatical properties of a particular use of a word, such as part of speech, gender and grammatical number. **Explicit grammar** comes from an import column or a label in the target text. It is saved as a hint that can be deleted but not edited. **Implied grammar** comes from wording such as an article and is never saved. Both only help match the note to a lexeme. **Inherited grammar** comes from the linked lexeme. Note tags categorise notes independently.
 
 ### Note tag
 
@@ -429,7 +429,7 @@ _n_ A word as an abstract unit: a lemma plus its part of speech, and gender for 
 
 ### Lexeme link
 
-_n_ A note’s connection to one lexeme, chosen by the person or by opt-in import. In the context of a note, this is usually called a *link*. Linked, unlinked and declined are events.
+_n_ A note’s connection to one lexeme, chosen by the person or made automatically when exactly one lexeme matches without a grammar conflict. In the context of a note, this is usually called a *link*. Linking and unlinking are events.
 
 ### Lexeme lookup
 

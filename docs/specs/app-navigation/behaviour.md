@@ -55,18 +55,23 @@ Existing addresses still open the corresponding destination. Data operations ope
 | --- | --- | --- |
 | Study | `#/` | – |
 | Stats | `#/study/stats` | – |
+| Select a deck | `#/study/decks` | – |
+| Saved filters | `#/study/filters` | – |
+| New learning objective | `#/study/objective` | – |
+| Suspended cards | `#/study/suspended` | – |
 | Library | `#/library` | `#/notes` |
 | [Decks](../managing-decks/behaviour.md) | `#/library/decks` | – |
+| A deck | `#/library/decks/<deck>` | – |
 | Add note | `#/library/add` | – |
 | Review grammar | `#/library/link-words` | – |
 | Edit note | `#/library/<note>/edit` | `#/notes/<note>/edit` |
-| Settings | `#/data` | – |
+| Settings | `#/data` | `#/data/settings` |
 | Import notes | `#/data/import` | `#/notes/import` |
 | Back up data | `#/data/backup` | `#/backup` |
 | Restore backup | `#/data/restore` | `#/restore` |
 | Purge local data | `#/data/purge` | `#/purge` |
 
-An unrecognised address opens Study.
+An unrecognised address opens Study. An address for a missing deck says so and offers a return to Decks.
 
 ## Decisions
 
@@ -76,5 +81,6 @@ Predictable parents let me return even after a reload. Keeping old addresses pro
 
 - Open a deck, choose Add a note and cancel. The same deck is still open.
 - Open Restore backup from a bookmark and close it. Settings is current.
+- Open the Study deck list and use browser Back. Study is current.
 - Navigate by keyboard. Focus moves to the destination heading or the current study card. Back names its destination.
 - At 390 and 1024 pixels wide I can reach each tab and action without scrolling sideways.

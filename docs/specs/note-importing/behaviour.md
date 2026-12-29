@@ -19,7 +19,7 @@ I can add [**notes**](../../glossary.md#note) from a local file without changing
 
 - A failed local read lets me retry with the same file or choose another. An invalid row blocks the whole batch. I see the location and reason so I can correct the file.
 - Changing the file, deck or delimiter rereads the input. Changing languages recalculates from loaded rows. Both discard superseded checks and ignore late replies.
-- I can request online verification where a dictionary is available. I see the revised results before committing. Cancelling verification or losing the connection restores the local preview.
+- When I am online and a dictionary is available, the preview checks words and shows which will link. Cancelling the check or losing the connection restores the local preview. I can still import, and the notes [link later](../linking-notes-to-lexemes/behaviour.md#link-later).
 - If another window chooses different languages, I see the saved pair and must confirm a fresh preview.
 - Leaving before confirmation discards the preview and saves nothing. A failed save keeps the preview for retry.
 
@@ -59,24 +59,24 @@ The app layout is the notes export format, described in [file formats](../../fil
 
 ### Interpreting textbook entries
 
-After selecting direction, interpret the [**target text**](../../glossary.md#target-text) and [**meaning**](../../glossary.md#meaning) before checking duplicates. Preserve valid app exports as structured data without reinterpreting their text or imposing compact column restrictions on saved fields. Conflicting explicit values across duplicates still block the file. A populated compact column belongs to the original target. Reversing language headers requires explicit exclusion with “Ignore grammar column”. Simple files have two explicit sources of [**note grammar**](../../glossary.md#note-grammar).
+After selecting direction, interpret the [**target text**](../../glossary.md#target-text) and [**meaning**](../../glossary.md#meaning) before checking duplicates. Preserve valid app exports as structured data without reinterpreting their text or imposing compact column restrictions on saved fields. A populated compact column belongs to the original target. Reversing language headers requires explicit exclusion with “Ignore grammar column”. Simple files have two explicit sources of [**note grammar**](../../glossary.md#note-grammar).
 
 - One optional `grammar` column, also called `pos` or `part of speech`. Reject multiple aliases together. Trim and ignore case around dot-separated tokens. A blank cell supplies no hints. Start with a supported [**part of speech**](../../glossary.md#part-of-speech), then independent qualifiers in either order. Examples include `noun.f`, `noun.m.pl`, `adj`, `verb`, `verb.reflexive`, `verb.separable` and `verb.separable.reflexive`. An omitted qualifier is unknown. Unknown, empty internal, unsupported or incompatible tokens block the whole file. Separate qualifier columns have no special meaning.
-- Recognised grammatical labels in the target, such as French `(f.)`, `(m./f. pl.)`, German `(n.)`, `(Subst.)` and either language’s `(adj.)` or `(v.)`. Remove recognised labels from card wording when the expression is resolved. Keep mixed prose intact.
+- Recognised grammatical labels in the target, such as French `(f.)`, `(m./f. pl.)`, German `(n.)`, `(Subst.)` and either language’s `(adj.)` or `(v.)`. Remove recognised labels from card wording when the expression is resolved. French recognises gender (`m.`, `f.`, `m./f.`), number (`sg.`, `pl.`) and part of speech (`n.`, `adj.`, `v.`). Gender without an explicit part of speech indicates a noun. Keep unfamiliar or mixed prose, a label with no target text and labels specific to separate alternatives intact.
 
 #### Explicit and inferred grammar
 
-Both languages use the same precedence, property by property. The column and recognised labels have equal authority. Articles, reflexive pronouns (`se`, `s’`, `sich`) and French textbook complements (`qn`, `qc`, `qn/qc`, `qc/qn`, including parenthesised forms) are linguistic clues. Parentheses alone do not make a complement an explicit label. Preserve these words in the note.
+Both languages use the same precedence, property by property. The column and recognised labels have equal authority. Articles, reflexive pronouns (`se`, `s’`, `sich`) and French textbook complements (`qn`, `qc`, `qn/qc`, `qc/qn`, including parenthesised forms) and their German equivalents (`jmd`, `etw` and their case forms) are linguistic clues that imply hints. Parentheses alone do not make a complement an explicit label. Preserve these words in the note.
 
 | Evidence | Outcome | Examples |
 | --- | --- | --- |
 | Compatible explicit values | Combine and save them. Narrow a shared gender to a compatible specific one. | `les Touaregs (m./f. pl.)` + `noun.m` gives `noun.m.pl`. `Haus (n.)` + `noun.sg` gives `noun.n.sg`. |
-| Contradictory explicit values | Block the batch, including contradictions within a label, between duplicates or on literal alternatives. | `la tour (f.)` + `noun.m`, `Haus (n.)` + `noun.f`, `livre (m. f.)`. |
-| Compatible explicit and inferred values | Supplement the explicit hints for lookup only. | `se perdre` or `sich erinnern` + `verb` suggests reflexive use. |
+| Contradictory explicit values | Block the batch like an invalid hint, showing the row and both values. This covers contradictions within a label, between the label and column, between duplicates and on literal alternatives. | `la tour (f.)` + `noun.m`, `Haus (n.)` + `noun.f`, `livre (m. f.)`. |
+| Compatible explicit and inferred values | Use both to match. Save only the explicit hints. | `se perdre` or `sich erinnern` + `verb` suggests reflexive use. |
 | Contradictory explicit and inferred values | Keep the explicit value. Discard inconsistent clues and their dependent qualifiers. | `la tour` + `noun.m`, `der See` + `noun.f`, `former (qn)` + `noun`, `sich freuen` + `noun`. |
 | Conflicting inferences | Leave the disputed property unknown. Never resolve it by clue order. | In `le père de qn` the article and placeholder disagree about part of speech. With `noun.m` the noun choice is explicit. |
 
-Only explicit values participate in duplicate conflicts and automatic exclusion. Recompute inferred hints from the wording so exporting and reimporting cannot promote them to explicit choices. Linked lexemes remain the sole source of exercise forms. A dictionary disagreement can require confirmation but cannot invalidate the file.
+With no explicit value, an implied hint applies on its own. Only explicit values are saved as hints. Every accepted hint can [exclude a match](../linking-notes-to-lexemes/behaviour.md#import-counts), even the only one. Recompute implied hints from the wording so exporting and reimporting cannot promote them to explicit choices. Linked lexemes remain the sole source of exercise forms. A dictionary disagreement can require confirmation but cannot invalidate the file.
 
 Apply annotations to the alternative they describe. Use these outcomes in the [**import preview**](../../glossary.md#import-preview).
 
@@ -85,7 +85,7 @@ Apply annotations to the alternative they describe. Use these outcomes in the [*
 3. **Shared spelling.** Keep one **note** with both alternatives when either language shares a spelling. Preserve context unchanged for editing, flag shared context on expansion and never fabricate a sentence. Displaying context on the **prompt** is a separate Study issue.
 4. **Literal.** Preserve both complete expressions when correspondence or inflection cannot be established, including unavailable dictionary evidence. Flag uncertain interpretations as “Kept original text”. Never strip part of an uncertain expression or automatically link its first alternative. Ordinary [**phrases**](../../glossary.md#phrase) remain valid. Explicit column errors still block the file.
 
-Ordinary preview uses local evidence only. Optional online verification can change the planned outputs. Show the complete recalculated preview before confirmation. Cancelling or losing verification restores the local plan. No dictionary is required to save.
+The first preview uses local evidence only. The online check then runs by itself where possible and can change the planned outputs. Show the complete recalculated preview before confirmation. Cancelling or losing verification restores the local plan. No dictionary is required to save.
 
 ### German and French word mapping
 
@@ -96,11 +96,11 @@ The following examples use the [import fixtures](../../../tests/fixtures/note-im
 | Language and class | Input and optional column | Saved note and lookup |
 | --- | --- | --- |
 | German noun | `das Haus`, `noun.n.sg` | Keep the article. Look up `Haus` as a neuter noun. |
-| German noun | `die Häuser`, `noun.pl` | Keep the plural. Match recorded `Häuser` to `Haus`. The article alone does not establish feminine gender. `Haus` labelled plural requires confirmation. |
+| German noun | `die Häuser`, `noun.pl` | Keep the plural. Match recorded `Häuser` to `Haus`. *Die* fits a feminine noun or a plural. `Haus` labelled plural requires confirmation. |
 | German verb | `essen`, `verb` | Choose the verb over `Essen` the noun. Without the hint show both. |
 | German verb | `anfangen`, `verb.separable` or `sich erinnern`, `verb.reflexive` | Keep the pronoun where present. Link to the ordinary verb paradigm. A mixed-use verb such as `übersetzen` supports either use. |
 | German adjective | `schnell`, `adj` | Keep the spelling and select the adjective. A missing adjective stays unlinked. Source-list abbreviations such as `adv.adj` belong to list preparation and are invalid in the import column. |
-| French noun | `le tour`, `noun.m` and `la tour`, `noun.f` | Preserve each article and select the corresponding noun. Bare `tour` without hints remains ambiguous. |
+| French noun | `le tour`, `noun.m` and `la tour`, `noun.f` | Preserve each article and select the corresponding noun. Without the column, the article selects the same noun. Bare `tour` without hints remains ambiguous. |
 | French noun | `les Touaregs (m./f. pl.)` | Save `les Touaregs` with noun, both genders and plural. Match the recorded plural to the noun even when an adjective also matches. |
 | French paired nouns | `l'artisan (m.) / l'artisane (f.)` with `der/die Handwerker/in` | Save two notes. Match by gender and look up the two headwords independently. Keep shared spellings or unresolved alternatives together and unlinked. |
 | French verb | `se perdre (dans qc)`, `former qn/qc` | Keep the complements. Look up `perdre` with reflexive evidence and `former` as a verb. A multiword phrase such as `faire partie de qc` keeps verb evidence without a link. |
@@ -149,7 +149,7 @@ After reading the file, and before anything is saved, show:
 - Show source **rows**, resulting **notes**, ignored columns and lists of transformations, literal warnings and removed duplicates. Count each output separately.
 
 - [Tags](../../idle-design-musings.md#notes) combine with file tags once per new note. Keep internal spaces and clear the field for the next file.
-- Show [dictionary results](../linking-notes-to-lexemes/behaviour.md#import-counts) for retained notes only. Offer online verification only for a complete pair and supported target language.
+- Show [dictionary results](../linking-notes-to-lexemes/behaviour.md#import-counts) for retained notes only. Check online only for a complete pair and supported target language.
 
 The actions are:
 
@@ -184,7 +184,7 @@ A file error stops everything and saves nothing. It states the reason and, where
 
 ## Decisions
 
-Automatic matching uses the evidence available at confirmation. Keeping online verification optional lets me import offline. Ambiguous words and conflicting matches wait for [Review grammar](../linking-notes-to-lexemes/behaviour.md#review-grammar).
+Allowing import without the online check lets me work offline. The same matching runs later when the dictionary is available. Contradictory explicit hints block the file because only I can tell which is right. Ambiguous words and conflicting matches wait for [Review grammar](../linking-notes-to-lexemes/behaviour.md#review-grammar).
 
 ## Acceptance examples
 
@@ -205,6 +205,7 @@ Automatic matching uses the evidence available at confirmation. Keeping online v
 - Replace the file, change delimiter or either language, leave or reload during lookup. Ignore late successes and failures. Repeat after lookup completes.
 - Offline or unsupported previews fetch nothing. A cancelled or failed lookup permits local import. Retry checks the current preview only.
 - A failed final write leaves no new deck, notes, cards, links, saved lexemes or checks. Retry commits once even on repeated presses.
+- Import `la tour` online with no grammar column. It links to the feminine noun and saves no hint.
 - A conflicting single match counts as needing confirmation and remains available in the Library without a link.
 - For a French target and German base, both role orders and both language orders give *le livre* with meaning *das Buch*. Preserve context and source across comma, tab and semicolon files.
 - With no deck, `German,FR` starts with German as target. Swap to French, recheck duplicates and repeat the dictionary checks. Cancel creates nothing. Confirm saves the displayed pair and mapped values.

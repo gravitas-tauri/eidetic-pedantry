@@ -19,7 +19,8 @@ secondary information, such as card counts or grammar, underneath. Make the whol
 | Open a dialog for another step | … | Restore backup |
 
 Give each row an accessible name that explains its purpose, visible keyboard focus and a generous
-tap target. Keep destructive warnings explicit and use the danger colour for Purge local data.
+tap target. Put secondary actions on a list item, such as Rename on a saved filter, behind a
+separate … button beside the row. Keep destructive warnings explicit and use the danger colour for Purge local data.
 Use standalone primary buttons for actions outside lists, such as Repeat previous and Start session.
 Use toggle pills for short sets of choices and searchable checkbox lists for longer ones.
 
@@ -38,7 +39,8 @@ Place each link where its purpose is clear. Give the main content visual priorit
 secondary information visible and legible.
 
 Keep navigation context in the header. On Add note and Edit note, use Cancel on the left and
-Save on the right. Hide the footer during a session and on these two screens.
+Save on the right. Hide the footer during a session and on these two screens. Offer Delete note only
+on Edit note, away from Save.
 
 ### Creating and managing decks
 
@@ -81,7 +83,7 @@ Cancel returns to the answer. Resolving the issue updates the answer and removes
 
 ### Correcting a note during study
 
-Use the same Edit note screen in Library and Study, including imported hints, dictionary choices
+Use the same Edit note screen in Library and Study, including saved hints, dictionary choices
 and Clear choice. Cancel preserves the note, queue, position and side. Save updates the note and
 returns to the same side of the current card whenever the question still applies.
 
@@ -104,13 +106,17 @@ base language for the meaning. Keep interface instructions in the interface lang
 | Largest text | **Prompt** | **Answer** |
 | Reminder | | *Original prompt* |
 | Supporting text | *Meaning or grammar cues* | *Same meaning or grammar cues* |
+| Gender, if the article hides it | | *Gender* |
+| Context, if recorded | | *Context* |
 | Quiet instruction | Tap to reveal the answer | Tap to see the prompt again |
 
 Omit empty lines. Never reveal the translation on the prompt side of a recognition card.
 Use the full noun with its definite article wherever the app presents a known noun. Match
 the article to the language, number and case. On a Gender card, replace the article with
 `___` in the prompt and its reminder. **Always show the meaning on both faces of a Gender
-card.** The blank alone cannot distinguish a tower from a turn.
+card.** The blank alone cannot distinguish a tower from a turn. When the article hides the gender,
+as in *l’école*, name the gender on the answer. Show a note’s context as a quiet last line on the
+answer only.
 
 | Card type | Prompt (also the reminder) | Supporting lines on both faces | Answer |
 | --- | --- | --- | --- |
@@ -121,6 +127,7 @@ card.** The blank alone cannot distinguish a tower from a turn.
 | Genus | `___ Haus` | house | das Haus |
 | Genre | `___ tour` | tower | la tour |
 | Genre | `___ tour` | turn | le tour |
+| Genre | `___ école` | school | l’école, then *Féminin* on the answer only |
 | Plural | das Haus | house | die Häuser |
 | Pluriel | la tour | tower | les tours |
 | Deklination | die Stadt | Akkusativ<br>Singular | die Stadt |
@@ -132,7 +139,8 @@ card.** The blank alone cannot distinguish a tower from a turn.
 
 Use the same prompt layout in preview and study. Preserve what the learner typed in the editor.
 Never duplicate an article, infer one from a translation alone or rewrite a phrase. If no reliable
-article is known, use the saved text for vocabulary and omit unsupported gender questions.
+article is known, use the saved text for vocabulary and omit unsupported gender questions. This
+includes a bare noun spelled the same in singular and plural, such as *Lehrer*.
 
 ## Model
 
@@ -153,7 +161,7 @@ dictionary match and card creation process out of the selection summary.
    Require every selected tag. Keep selected tags visible so a learner can undo an empty result.
 2. **Word types.** Show Nouns, Verbs and Adjectives with counts of positively identified notes.
    Selecting Nouns alone can narrow recognition and production without asking for a grammar exercise.
-   A tag, article or imported hint alone does not establish a word type.
+   A tag, article or grammar hint alone does not establish a word type.
 3. **Exercises.** Start with recognition and production selected. Offer grammar by word type and
    language. Show a refinement only when its exercise is active. Where the language supports an
    exercise but no selected word has a reliable example, show it disabled with zero questions.
@@ -180,8 +188,8 @@ for ordinary vocabulary practice. Do not label it as a different word type or di
 A Note consists of a target (the thing to learn) and base (what it means). It has a language pair: a target language
 and base language.
 
-A Note can have grammar hints (part of speech, gender, number, tense, etc). These are used **only** to match to a
-lexeme and serve no other purpose. LOs are based on the lexeme attached to the Note, where it exists. A Note with no
+A Note can have grammar hints (part of speech, gender, number, tense, etc). They are used **only**
+to match to a lexeme. Show saved hints read-only on the Note. The user can delete a hint but cannot edit it. LOs are based on the lexeme attached to the Note, where it exists. A Note with no
 attached lexeme can not participate in a grammar LO.
 
 Notes may have tags to allow grouping into LOs. Use the same tag field on Add note, Edit note and Import notes.
@@ -197,27 +205,46 @@ Notes do not have attributes related to LOs, card types, etc.
 
 A bulk import of Notes should allow tags to be set on all entries.
 
-Imported Notes should extract explicit grammar hints from the target text and/or a grammar/pos field in the import.
+Grammar hints come from three sources:
 
-If no explicit hints are found, hints may be implicitly assumed from the target text itself (eg. article, 'qc', 'jmd',
-'sich', etc)
+1. an explicit grammar or part-of-speech field in the import file
+2. an explicit label in the target text, such as *(m. pl.)* or *(adj.)*
+3. wording in the target text that implies grammar, such as *die Schule*, *qc*, *jmd* or *sich*
+
+Resolve them in this order:
+
+* If explicit hints contradict each other, treat it as an error to correct. Reject the import file or block Save, as for
+  an invalid hint, and show both values.
+* If an explicit hint contradicts an implied one, the explicit hint wins.
+* Otherwise accept all of them.
+
+The same rules apply to labels and wording in Add note and Edit note. Save explicit hints on the Note. Work out
+implied hints from the text and never store them.
 
 #### Lexemes
 
-A lexeme is automatically linked if there is exactly one lexeme that matches the Note's target text plus any grammar
-hints provided.
+A lexeme is automatically linked if exactly one lexeme matches the Note's target text plus any explicit or implied
+grammar hints. Check when importing and when saving a Note. If the lexicon is unavailable, check again when the app
+starts or the connection returns, so that being offline only delays the link.
+
+Never relink a Note the user has explicitly unlinked until its target text or hints change. Keep existing links.
+
+If the target text matches but the grammar conflicts, do not link, even if there is only one possible lexeme. For
+example, *le maison* stays unlinked. The Note itself can still be saved or imported.
 
 If multiple lexemes match, show a short list of choices under Grammar.
 
-If a lexeme matches the target text, but conflicts with the grammar hints, the user may choose to link to the lexeme.
+If a lexeme matches the target text, but conflicts with the grammar hints, the user may correct the text, delete the wrong hint
+or choose the lexeme. Choosing it also deletes the saved hints it contradicts. Show which hints will go before saving.
+A linked Note never keeps a conflicting saved hint.
 
 If a linked lexeme is removed from the lexeme source, the Note should be flagged and the user given the choice to unlink
 
 Use the same word choices and grammar labels in two places:
 
 * from the Note itself
-* A review screen exists in the library section listing all reviewable lexemes (multiple
-  matches, conflicting grammar hints, removed lexemes).
+* A review screen exists in the library section listing all reviewable lexemes (unlinked
+  Notes with any match, conflicting grammar hints, removed lexemes).
 
 ### Decks
 
