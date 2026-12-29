@@ -271,7 +271,12 @@ async function copyDetails() {
       <p v-if="message">
         {{ message }}
       </p>
-      <p><RouterLink :to="{ name: 'library' }">Library</RouterLink></p>
+      <p>
+        <RouterLink
+          replace
+          :to="{ name: 'library' }"
+        >Library</RouterLink>
+      </p>
     </div>
     <p
       v-if="state === 'nothing'"

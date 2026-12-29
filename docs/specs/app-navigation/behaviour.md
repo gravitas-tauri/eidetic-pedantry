@@ -83,6 +83,9 @@ Predictable parents let me return even after a reload. Keeping old addresses pro
 
 - Open a deck, choose Add a note and cancel. The same deck is still open.
 - From Library, open Settings and use several dialogs. After closing them, one browser Back returns to Library.
+- From Settings, finish purging and open Study or Import notes. Browser Back returns to Settings without asking me to purge again.
+- From Settings, finish restoring and open Library. Browser Back returns to Settings without reopening the file picker.
+- If a preference dialog cannot load or reload, I return to Settings with focus on **Try again**. I can still use the data tools.
 - Open Restore backup from a bookmark and close it. Settings is current.
 - Open the Study deck list and use browser Back. Study is current.
 - Navigate by keyboard. Focus moves to the destination heading or the current study card. Back names its destination.

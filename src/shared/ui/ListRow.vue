@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 
 /**
@@ -16,6 +16,9 @@ const props = defineProps<{
 // Text presentation keeps the start symbol from becoming an emoji.
 const symbols = { page: '›', start: '▶\uFE0E', choose: 'Choose', dialog: '…' }
 const actions = { page: '', start: 'Start session', choose: 'Choose word', dialog: '' }
+const id = useId()
+const titleId = computed(() => props.cue === 'dialog' ? id + '-title' : undefined)
+const detailId = computed(() => props.cue === 'dialog' && props.detail ? id + '-detail' : undefined)
 const label = computed(() => actions[props.cue]
   ? [actions[props.cue], props.title, props.detail].filter(Boolean).join(' · ')
   : undefined)
@@ -25,14 +28,20 @@ const label = computed(() => actions[props.cue]
   <component
     :is="cue === 'page' ? 'RouterLink' : 'button'"
     class="list-row"
-    :class="[`list-row-${cue}`, { 'list-row-danger': danger }]"
+    :class="{ [`list-row-${cue}`]: true, 'list-row-danger': danger }"
     v-bind="cue === 'page' ? { to } : { type: 'button', disabled }"
     :aria-label="label"
+    :aria-labelledby="titleId"
+    :aria-describedby="detailId"
     :aria-haspopup="cue === 'dialog' ? 'dialog' : undefined"
   >
     <span class="list-row-text">
-      <span class="list-row-title">{{ title }}</span>{{ ' ' }}<span
+      <span
+        :id="titleId"
+        class="list-row-title"
+      >{{ title }}</span>{{ ' ' }}<span
         v-if="detail"
+        :id="detailId"
         class="list-row-detail"
       >{{ detail }}</span>
     </span>

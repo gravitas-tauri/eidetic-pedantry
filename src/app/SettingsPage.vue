@@ -72,6 +72,10 @@ function savedPreference(snapshot: Settings) {
 watch(() => route.meta.dialog, dialog => {
   if (dialog) saved.value = false
 })
+// A failed read leaves no preference editor to display, including on browser Forward.
+watch([() => route.meta.dialog, loading], ([dialog, pending]) => {
+  if (!pending && !settings.value && (dialog === 'theme' || dialog === 'session-defaults')) close()
+})
 onMounted(load)
 onBeforeUnmount(() => { loadRequest++ })
 </script>
@@ -91,6 +95,7 @@ onBeforeUnmount(() => { loadRequest++ })
     <p>Could not load settings.</p>
     <button
       ref="retryButton"
+      data-dialog="theme session-defaults"
       type="button"
       @click="retry"
     >

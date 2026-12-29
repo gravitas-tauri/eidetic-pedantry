@@ -104,7 +104,7 @@ watch(() => route.fullPath, async (_, previous) => {
   const opener = router.resolve(previous).meta.dialog
   await nextTick()
   if (opener && (route.name === 'data' || storageError.value)) {
-    const row = document.querySelector<HTMLElement>(`[data-dialog="${opener}"]`)
+    const row = document.querySelector<HTMLElement>(`[data-dialog~="${opener}"]`)
     if (row) return row.focus()
   }
   header.value?.focusTitle()
@@ -332,10 +332,12 @@ const closePurge = useCloseSettingsDialog()
         >
           <RouterLink
             class="button"
+            replace
             :to="{ name: 'study' }"
           >Study</RouterLink>
           <RouterLink
             class="button"
+            replace
             :to="{ name: 'note-import' }"
           >Import notes</RouterLink>
           <RouterLink
