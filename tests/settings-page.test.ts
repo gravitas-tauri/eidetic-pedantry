@@ -2,6 +2,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, shallowRef } from 'vue'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
+import { defaultPreferences } from '../src/core/preferences'
 import { routes } from '../src/app/router'
 import { servicesKey } from '../src/app/providers'
 import { createMemoryStorage } from '../src/infra/storage/memory'
@@ -169,5 +170,42 @@ it.each([true, false])('protects concurrent Study changes when editing limits is
   const settings = await storage.readSettings()
   expect(settings.studySession).toEqual(studySession)
   if (edited) expect(settings.preferences).toBeUndefined()
-  else expect(settings.preferences).toMatchObject({ theme: 'dark' })
+  else {
+    expect(settings.preferences).toMatchObject({ theme: 'dark' })
+    expect(root.querySelector('[data-dialog=session-defaults]')?.textContent).toContain('20 cards · Minimum new 1')
+    const limits = await open('session-defaults')
+    expect(limits.querySelector<HTMLInputElement>('#session-size')?.value).toBe('20')
+    expect(limits.querySelector<HTMLInputElement>('#minimum-new')?.value).toBe('1')
+  }
+})
+
+it('applies a concurrent theme change after saving session limits', async () => {
+  const { root, storage, open } = await mount()
+  const form = await open('session-defaults')
+  await storage.writeSettings({ preferences: { ...defaultPreferences(), theme: 'dark' } })
+  const size = form.querySelector('input')!
+  size.value = '12'
+  size.dispatchEvent(new Event('input'))
+  submit(form).click()
+  await vi.waitFor(() => expect(root.textContent).toContain('Settings saved.'))
+  expect(document.documentElement.dataset.theme).toBe('dark')
+  expect(root.querySelector('[data-dialog=theme]')?.textContent).toContain('Dark')
+  expect((await open('theme')).querySelector('select')?.value).toBe('dark')
+})
+
+it('retries only the read when refreshing a committed preference fails', async () => {
+  const { root, storage, open } = await mount()
+  const form = await open('theme')
+  choose(form, 'dark')
+  const write = vi.spyOn(storage, 'updateSetting')
+  vi.spyOn(storage, 'readSettings').mockRejectedValueOnce(new Error('Read failed'))
+  submit(form).click()
+  await vi.waitFor(() => expect(root.textContent).toContain('Settings saved.'))
+  expect(root.textContent).toContain('Could not refresh settings')
+  expect(root.textContent).not.toContain('Could not save')
+  expect(root.querySelector('[data-dialog=theme]')).toBeNull()
+  expect(await storage.readSettings()).toMatchObject({ preferences: { theme: 'dark' } })
+  root.querySelector<HTMLButtonElement>('[role=alert] button')!.click()
+  await vi.waitFor(() => expect(root.querySelector('[data-dialog=theme]')?.textContent).toContain('Dark'))
+  expect(write).toHaveBeenCalledOnce()
 })

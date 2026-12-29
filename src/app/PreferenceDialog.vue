@@ -9,7 +9,7 @@ import { servicesKey } from './providers'
 import { useCloseSettingsDialog } from './useCloseSettingsDialog'
 
 const props = defineProps<{ kind: 'theme' | 'session-defaults', settings: Settings }>()
-const emit = defineEmits<{ saved: [Settings], reload: [] }>()
+const emit = defineEmits<{ saved: [Settings | undefined], reload: [] }>()
 const storage = inject(servicesKey)!.value!.storage
 const close = useCloseSettingsDialog()
 const editingTheme = props.kind === 'theme'
@@ -58,6 +58,16 @@ function update(): SettingUpdate | undefined {
   return { key: 'studySession', value, expected: studySession }
 }
 
+// The write has committed. A failed read must never invite a second write.
+async function refreshSettings() {
+  try {
+    return await storage.readSettings()
+  } catch (cause) {
+    reportError('Refresh saved settings', cause)
+    return undefined
+  }
+}
+
 async function save() {
   if (!dirty.value || saving.value || conflict.value || committed) return
   error.value = ''
@@ -72,7 +82,7 @@ async function save() {
       return
     }
     committed = true
-    emit('saved', { ...props.settings, [change.key]: change.value })
+    emit('saved', await refreshSettings())
   } catch (cause) {
     reportError('Save settings', cause)
     error.value = 'Could not save settings. Try again.'

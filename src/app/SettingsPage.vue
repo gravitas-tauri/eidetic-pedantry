@@ -63,7 +63,7 @@ async function retry() {
   else if (!route.meta.dialog) rows.value?.querySelector('button')?.focus()
 }
 
-function savedPreference(snapshot: Settings) {
+function savedPreference(snapshot: Settings | undefined) {
   applySettings(snapshot)
   saved.value = true
   close()
@@ -92,7 +92,7 @@ onBeforeUnmount(() => { loadRequest++ })
     v-else-if="!settings"
     role="alert"
   >
-    <p>Could not load settings.</p>
+    <p>{{ saved ? 'Could not refresh settings.' : 'Could not load settings.' }}</p>
     <button
       ref="retryButton"
       data-dialog="theme session-defaults"

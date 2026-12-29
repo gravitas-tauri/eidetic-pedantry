@@ -13,7 +13,8 @@ A learner chooses session limits and how the app looks on this device. Settings 
 - In **Session defaults** I edit Session size and Minimum new together, for example 12 and 2.
 - I can work in only one dialog at a time. I finish or cancel before using another preference or data tool.
 - **Save** is unavailable until I change a value or need to replace an invalid stored choice.
-- Save writes only the open dialog’s settings, closes it, updates its row and announces “Settings saved.”
+- Save writes only the open dialog’s settings, closes it, refreshes both rows and announces “Settings saved.”
+- If the refresh fails, I still see that the save succeeded. **Try again** reloads the settings without repeating the write.
 - Cancel, Escape, tapping outside or leaving without saving discards the draft and restores my saved theme.
 - If settings cannot load I can retry. Data tools remain available. Invalid choices show defaults with a warning before replacement.
 - Invalid input focuses the first error and explains the range. A failed save keeps the dialog, draft and preview open for retry.
@@ -46,7 +47,7 @@ Learning objectives narrow languages and card types for a session. Global and pe
 
 - Preview Dark, cancel, then open a data tool. Light remains active and nothing was written.
 - Save Dark and limits 12 and 2. If purge fails and storage reopens, both rows still show those values.
-- Change the limits in Study while editing Theme. Saving Dark preserves the limits from Study.
+- Change the limits in Study while editing Theme. Saving Dark preserves the limits from Study. The row and the next Session defaults dialog both show the new limits.
 - Reopen offline with Dark and limits 12 and 2 retained. All four cards qualify despite saved filters.
 - After saving Dark, selecting Light once previews Light and one save persists it.
 - Failed read offers retry without an editable blank form.
