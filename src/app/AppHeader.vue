@@ -41,7 +41,12 @@ defineExpose({ focusTitle: () => heading.value?.focus() })
     <span
       v-else-if="!form"
       class="header-icon"
-    ><AppIcon name="book" /></span>
+    >
+      <AppIcon
+        class="header-book"
+        name="book"
+      />
+    </span>
     <h1
       ref="heading"
       class="header-title"
@@ -72,7 +77,7 @@ defineExpose({ focusTitle: () => heading.value?.focus() })
         :to="{ name: item.to }"
         :aria-current="item.area === area ? 'page' : undefined"
       >
-        <AppIcon :name="item.area" />
+        <AppIcon :name="item.area === 'data' ? 'settings' : item.area" />
         <span>{{ item.label }}</span>
       </RouterLink>
     </nav>
@@ -105,7 +110,7 @@ defineExpose({ focusTitle: () => heading.value?.focus() })
   width: 36px; height: 36px; border-radius: var(--radius-sm);
   background: var(--color-brand); color: var(--color-accent);
 }
-.header-icon .icon { width: 18px; height: 18px; }
+.header-book { width: 18px; height: 18px; }
 .header-back {
   display: grid; place-items: center; flex: none;
   width: 44px; height: 44px; margin-left: calc(-1 * var(--space-2));

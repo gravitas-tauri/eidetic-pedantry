@@ -2,7 +2,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { createApp, nextTick, shallowRef } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import DataPage from '../src/app/DataPage.vue'
+import SettingsTools from '../src/app/SettingsTools.vue'
 import { servicesKey, type Services } from '../src/app/providers'
 import { fetchLexicon } from '../src/infra/lexicon/fetchLexicon'
 import { backgroundChecks } from '../src/modules/lexicon'
@@ -26,11 +26,11 @@ async function mount(targetLanguageCode: string) {
     checks: async () => new Map(), savedLexemes: async () => [], saveCheck: vi.fn(), discardCheck: vi.fn(), saveLexeme: vi.fn(),
   }
   const lexicons = backgroundChecks(storage, store, lexicon)
-  const router = createRouter({ history: createMemoryHistory(), routes: stubRoutes(DataPage) })
+  const router = createRouter({ history: createMemoryHistory(), routes: stubRoutes(SettingsTools) })
   await router.push('/data')
   const root = document.createElement('div')
   document.body.append(root)
-  const app = createApp(DataPage).use(router).provide(servicesKey, shallowRef({ lexicons } as Services))
+  const app = createApp(SettingsTools).use(router).provide(servicesKey, shallowRef({ lexicons } as Services))
   app.mount(root)
   cleanup = () => { app.unmount(); root.remove() }
   await lexicons.check()

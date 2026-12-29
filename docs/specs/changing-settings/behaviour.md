@@ -1,6 +1,6 @@
 # Changing settings
 
-Status: planned. [Implementation](implementation.md).
+Status: current. [Implementation](implementation.md).
 
 ## Purpose
 
@@ -10,6 +10,8 @@ A learner chooses session limits and how the app looks on this device. Settings 
 
 - I open the Settings tab and see my saved theme and study limits, or their defaults on first use.
 - I choose Dark and see it immediately. I set Session size to 12 and Minimum new to 2.
+- Save settings is unavailable until I change a value or need to replace invalid stored choices.
+- Closing a data dialog without making changes keeps my draft. A successful restore replaces the draft with the resulting saved settings.
 - **Save settings** saves all three together and announces “Settings saved.” On Study I can start with all four available new cards if nothing else is due.
 - Leaving before saving restores my saved theme and discards the draft.
 - If settings cannot load I can retry. Invalid stored choices show defaults with a warning that saving will replace them.

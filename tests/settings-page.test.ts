@@ -14,6 +14,7 @@ afterEach(() => { cleanup(); delete document.documentElement.dataset.theme })
 async function mount(storage = createMemoryStorage(createFsrsScheduler())) {
   const router = createRouter({ history: createMemoryHistory(), routes: [
     { path: '/', component: SettingsPage },
+    { path: '/import', name: 'note-import', component: { render: () => null } },
     { path: '/away', component: { render: () => null } },
   ] })
   await router.push('/')
@@ -72,8 +73,9 @@ it('accepts one selection immediately after saving and rolls back an unsaved pre
   const { root, storage, router } = await mount()
   const theme = root.querySelector('select')!
   const save = root.querySelector('button')!
+  expect(save.getAttribute('aria-disabled')).toBe('true')
   save.click()
-  await vi.waitFor(() => expect(root.textContent).toContain('Settings saved.'))
+  expect(await storage.readSettings()).toEqual({})
   for (const choice of ['dark', 'light']) {
     theme.value = choice
     theme.dispatchEvent(new Event('input', { bubbles: true }))
@@ -104,7 +106,9 @@ it.each(['success', 'failure', 'conflict'])('guards navigation and unload only d
     if (outcome === 'failure') throw new Error('Write failed')
     return outcome === 'success'
   })
-  root.querySelector<HTMLInputElement>('input')!.click()
+  const size = root.querySelector('input')!
+  size.value = '12'
+  size.dispatchEvent(new Event('input'))
   expect(unloadAllowed()).toBe(true)
   root.querySelector('button')!.click()
   expect(unloadAllowed()).toBe(false)

@@ -31,7 +31,7 @@ async function setup(empty = false, fail = false, pending?: Promise<[]>) {
   const read = vi.spyOn(storage, 'readEvents')
   if (fail) read.mockRejectedValueOnce(new Error('private'))
   if (pending) read.mockReturnValueOnce(pending)
-  const readSettings = vi.spyOn(storage, 'readSettings')
+  const readSettings = vi.spyOn(storage, 'readSettingsSnapshot')
   const write = vi.spyOn(storage, 'writeSettings')
   const append = vi.spyOn(storage, 'appendEvents')
   const services = { scheduler, storage, clock: { now: () => '2026-01-02T12:00:00.000Z' }, ids: { generate: () => 'id' } }
@@ -47,8 +47,9 @@ async function setup(empty = false, fail = false, pending?: Promise<[]>) {
     expect(write).not.toHaveBeenCalled()
     expect(append).not.toHaveBeenCalled()
   }
-  const button = container.querySelector('button')!
-  const status = container.querySelector('[role=status]')!
+  const dialog = container.querySelector('dialog')!
+  const button = dialog.querySelector('button')!
+  const status = dialog.querySelector('[role=status]')!
   if (!pending) await vi.waitFor(() => expect(status.textContent).not.toContain('Preparing'))
   return { button, status, read, readSettings }
 }

@@ -42,7 +42,7 @@ function select(container: HTMLElement, contents: string | (() => Promise<ArrayB
 }
 
 const button = (container: HTMLElement, label: string) =>
-  [...container.querySelectorAll('button')].find(element => element.textContent!.trim().startsWith(label))
+  [...container.querySelectorAll<HTMLButtonElement>('dialog button')].find(element => element.textContent!.trim().startsWith(label))
 const text = (container: HTMLElement) => container.textContent!.replace(/\s+/g, ' ')
 const localNotes = [deck('d-deck', 0), ...noteWithCard('d0', 10), ...noteWithCard('d1', 11), ...noteWithCard('d2', 12)]
 const backupFile = writeJsonBackup(backupEvents(5), { theme: 'light', goal: 20, language: 'fr' })
@@ -50,7 +50,7 @@ const backupFile = writeJsonBackup(backupEvents(5), { theme: 'light', goal: 20, 
 it('previews, restores once and reports the result (J1, E10)', async () => {
   const { container, storage } = await setup(localNotes, { theme: 'dark' })
   expect(text(container)).toContain('It preserves your history and asks you to resolve conflicting settings.')
-  expect(container.querySelector('label')!.textContent).toContain('Choose backup file')
+  expect(container.querySelector('dialog label')!.textContent).toContain('Choose backup file')
   select(container, backupFile)
   await vi.waitFor(() => expect(text(container)).toContain('eidetic-pedantry-backup-2026-12-01.json · 16 events · 16 to add · 0 already on this device'))
   expect(text(container)).toContain('Notes on this device: 3 now, 8 after restoring')
@@ -276,6 +276,8 @@ it('blocks in-app navigation only while writing', async () => {
   button(container, 'Restore')!.click()
   await vi.waitFor(() => expect(text(container)).toContain('Restoring…'))
   expect(button(container, 'Choose another file')!.disabled).toBe(true)
+  expect(button(container, 'Close')!.disabled).toBe(true)
+  container.querySelector('dialog')!.dispatchEvent(new Event('cancel'))
   await router.push('/')
   expect(router.currentRoute.value.name).toBe('restore')
   finish()
@@ -341,10 +343,53 @@ it('applies the restored theme immediately', async () => {
     button(container, 'Restore 1 setting')!.click()
     await vi.waitFor(() => expect(text(container)).toContain('Backup restored'))
     expect(document.documentElement.dataset.theme).toBe('dark')
+    await router.push('/')
+    expect(document.documentElement.dataset.theme).toBe('dark')
   } finally {
     if (previous === undefined) delete document.documentElement.dataset.theme
     else document.documentElement.dataset.theme = previous
   }
+})
+
+it('replaces an unsaved preview and limits with the committed restore, including after leaving Settings', async () => {
+  const { container } = await setup()
+  await router.push('/data')
+  const theme = container.querySelector('select')!
+  theme.value = 'dark'
+  theme.dispatchEvent(new Event('change'))
+  const size = container.querySelector<HTMLInputElement>('#session-size')!
+  size.value = '15'
+  size.dispatchEvent(new Event('input'))
+  await router.push('/data/restore')
+  expect(document.documentElement.dataset.theme).toBe('dark')
+  select(container, writeJsonBackup([], { preferences: defaultPreferences(), studySession: { size: 12, minimumNew: 2 } }))
+  await vi.waitFor(() => expect(button(container, 'Restore 2 settings')).toBeDefined())
+  button(container, 'Restore 2 settings')!.click()
+  await vi.waitFor(() => expect(text(container)).toContain('Backup restored'))
+  button(container, 'Close')!.click()
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('data'))
+  expect(theme.value).toBe('light')
+  expect(size.value).toBe('12')
+  expect(container.querySelector('form button')?.getAttribute('aria-disabled')).toBe('true')
+  await router.push('/')
+  expect(document.documentElement.dataset.theme).toBe('light')
+})
+
+it('keeps a successful restore distinct from a failed settings refresh and allows retry', async () => {
+  const { container, storage } = await setup()
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+  select(container, writeJsonBackup([], { studySession: { size: 12, minimumNew: 2 } }))
+  await vi.waitFor(() => expect(button(container, 'Restore 1 setting')).toBeDefined())
+  vi.spyOn(storage, 'readSettings').mockRejectedValueOnce(new Error('private'))
+  button(container, 'Restore 1 setting')!.click()
+  await vi.waitFor(() => expect(text(container)).toContain('Backup restored'))
+  expect(text(container)).toContain('Could not refresh settings')
+  expect(JSON.stringify(error.mock.calls)).not.toContain('private')
+  button(container, 'Close')!.click()
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('data'))
+  expect(container.querySelector('form')).toBeNull()
+  container.querySelector<HTMLButtonElement>('[role=alert] button')!.click()
+  await vi.waitFor(() => expect(container.querySelector<HTMLInputElement>('#session-size')?.value).toBe('12'))
 })
 
 it('shows setting additions alongside history when the restore button counts events', async () => {

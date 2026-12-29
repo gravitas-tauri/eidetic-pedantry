@@ -1,12 +1,28 @@
 <script setup lang="ts">
-import { inject, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, toRaw, watch } from 'vue'
-import { onBeforeRouteLeave } from 'vue-router'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, toRaw, watch } from 'vue'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import type { JsonValue } from '../core/model'
 import { defaultPreferences, defaultSession, readSessionDefaults, validPreferences } from '../core/preferences'
 import { reportError } from '../shared/reportError'
 import { servicesKey } from './providers'
+import type { Settings } from '../core/storage'
+import AppDialog from '../shared/ui/AppDialog.vue'
+import SettingsTools from './SettingsTools.vue'
+import BackupPage from '../modules/backup/BackupPage.vue'
+import { deliverFile } from '../infra/platform/fileSink'
+import RestorePage from '../modules/restore/RestorePage.vue'
+import { readJsonBackup, writeJsonBackup } from '../infra/importExport/json'
 
-const storage = inject(servicesKey)!.value!.storage
+const route = useRoute()
+const router = useRouter()
+const services = inject(servicesKey)!.value!
+const storage = services.storage
+const restoring = ref(false)
+
+function closeDialog() {
+  if (!restoring.value) void router.replace({ name: 'data' })
+}
+
 const original = shallowRef<JsonValue>()
 let originalSession: JsonValue | undefined
 const size = ref('')
@@ -20,32 +36,54 @@ const conflict = ref(false)
 const error = ref('')
 const saved = ref(false)
 let active = true
-let savedTheme: string | undefined
+const savedTheme = ref<string>()
+const savedSession = shallowRef(defaultSession)
+const dirty = computed(() => invalid.value || draft.value.theme !== savedTheme.value
+  || !/^\d+$/.test(size.value) || Number(size.value) !== savedSession.value.size
+  || !/^\d+$/.test(minimum.value) || Number(minimum.value) !== savedSession.value.minimumNew)
 watch(() => draft.value.theme, theme => { document.documentElement.dataset.theme = theme })
 onBeforeUnmount(() => {
   active = false
-  if (savedTheme) document.documentElement.dataset.theme = savedTheme
+  if (savedTheme.value) document.documentElement.dataset.theme = savedTheme.value
 })
 const retryButton = ref<HTMLButtonElement>()
 const form = ref<HTMLFormElement>()
 
+let loadRequest = 0
+
+function applySettings(settings?: Settings) {
+  // A restore can finish while the initial Settings read is still pending.
+  loadRequest++
+  loading.value = saved.value = conflict.value = false
+  error.value = ''
+  failed.value = !settings
+  if (!settings) {
+    if (savedTheme.value) document.documentElement.dataset.theme = savedTheme.value
+    return
+  }
+  const { preferences, studySession } = settings
+  original.value = preferences
+  originalSession = studySession
+  const session = readSessionDefaults(studySession)
+  savedSession.value = session ?? defaultSession
+  size.value = String(session?.size ?? defaultSession.size)
+  minimum.value = String(session?.minimumNew ?? defaultSession.minimumNew)
+  invalid.value = !session || (preferences !== undefined && !validPreferences(preferences))
+  draft.value = validPreferences(preferences) ? structuredClone(preferences) : defaultPreferences()
+  savedTheme.value = draft.value.theme
+  document.documentElement.dataset.theme = savedTheme.value
+}
+
 async function load() {
+  const request = ++loadRequest
   loading.value = true
   failed.value = conflict.value = false
   error.value = ''
   try {
-    const { preferences, studySession } = await storage.readSettings()
-    if (!active) return
-    original.value = preferences
-    originalSession = studySession
-    const session = readSessionDefaults(studySession)
-    size.value = String(session?.size ?? defaultSession.size)
-    minimum.value = String(session?.minimumNew ?? defaultSession.minimumNew)
-    invalid.value = !session || (preferences !== undefined && !validPreferences(preferences))
-    draft.value = validPreferences(preferences) ? structuredClone(preferences) : defaultPreferences()
-    savedTheme = draft.value.theme
-    document.documentElement.dataset.theme = savedTheme
+    const settings = await storage.readSettings()
+    if (active && request === loadRequest) applySettings(settings)
   } catch (cause) {
+    if (!active || request !== loadRequest) return
     reportError('Load settings', cause)
     failed.value = true
   } finally {
@@ -61,7 +99,7 @@ async function retry() {
 }
 
 async function save() {
-  if (saving.value || conflict.value) return
+  if (!dirty.value || saving.value || conflict.value) return
   saved.value = false
   error.value = ''
   const limits = { size: Number(size.value), minimumNew: Number(minimum.value) }
@@ -90,7 +128,8 @@ async function save() {
     if (!active) return
     if (changed) originalSession = limits
     original.value = value
-    savedTheme = value.theme
+    savedSession.value = limits
+    savedTheme.value = value.theme
     invalid.value = false
     saved.value = true
   } catch (cause) {
@@ -179,7 +218,7 @@ onBeforeRouteLeave(() => !saving.value)
     </div>
     <button
       class="button-primary"
-      :aria-disabled="saving || conflict"
+      :aria-disabled="!dirty || saving || conflict"
       type="submit"
     >
       Save settings
@@ -206,6 +245,35 @@ onBeforeRouteLeave(() => !saving.value)
       </button>
     </div>
   </form>
+  <SettingsTools />
+  <AppDialog
+    v-if="route.meta.dialog === 'backup' || route.meta.dialog === 'restore'"
+    open
+    :title="route.meta.dialog === 'backup' ? 'Back up data' : 'Restore backup'"
+    :busy="restoring"
+    @cancel="closeDialog"
+  >
+    <BackupPage
+      v-if="route.meta.dialog === 'backup'"
+      :services="services"
+      :codec="{ read: readJsonBackup, write: writeJsonBackup }"
+      :deliver="deliverFile"
+    />
+    <RestorePage
+      v-else
+      :services="services"
+      :read="readJsonBackup"
+      @writing="restoring = $event"
+      @restored="applySettings"
+    />
+    <button
+      type="button"
+      :disabled="restoring"
+      @click="closeDialog"
+    >
+      Close
+    </button>
+  </AppDialog>
 </template>
 
 <style scoped>

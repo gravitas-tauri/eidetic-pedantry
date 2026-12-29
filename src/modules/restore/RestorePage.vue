@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { nextTick, onUnmounted, ref, shallowRef } from 'vue'
+import { nextTick, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { checkBackup, count, decodeBackup, describeFormatProblem, describeProblem, diagnoseBackupProblem } from './index'
 import type { BackupReader, ProblemText, RestoreServices } from './index'
 import { expectationOf, StaleRestoreError } from '../../core/restore'
 import type { RestorePlan, RestoreProblem, RestoreSource } from '../../core/restore'
-import { validPreferences } from '../../core/preferences'
 import { reportError } from '../../shared/reportError'
+import type { Settings } from '../../core/storage'
 
+const emit = defineEmits<{ writing: [boolean], restored: [Settings | undefined] }>()
 const props = defineProps<{ services: RestoreServices; read: BackupReader }>()
 
 type State = 'idle' | 'checking' | 'preview' | 'nothing' | 'problem' | 'failed' | 'writing' | 'restored'
@@ -42,6 +43,7 @@ const fileInput = ref<HTMLInputElement>()
 const lifetime = new AbortController()
 const failedText = 'Could not restore the backup. Nothing was changed. Please try again.'
 
+watch(() => state.value === 'writing', writing => emit('writing', writing), { flush: 'sync' })
 onBeforeRouteLeave(() => state.value !== 'writing')
 onUnmounted(() => {
   lifetime.abort()
@@ -124,13 +126,14 @@ async function choose(event: Event) {
 }
 
 // A failed refresh must never report a committed restore as a failed write.
-async function refreshTheme() {
+async function refreshSettings() {
   try {
-    const { preferences } = await props.services.storage.readSettings()
-    if (!lifetime.signal.aborted && validPreferences(preferences)) document.documentElement.dataset.theme = preferences.theme
+    const settings = await props.services.storage.readSettings()
+    if (!lifetime.signal.aborted) emit('restored', settings)
   } catch (error) {
-    reportError('Refresh restored theme', error instanceof Error ? error.name : 'Unknown failure')
-    message.value = 'Could not apply the theme. Reload to try again.'
+    reportError('Refresh restored settings', error instanceof Error ? error.name : 'Unknown failure')
+    emit('restored', undefined)
+    return 'Could not refresh settings. Close this dialog and try loading settings again.'
   }
 }
 
@@ -141,8 +144,7 @@ async function restore() {
   try {
     await props.services.storage.restoreBackup(backup.value, expectationOf(plan.value, [...choices.value]))
     backup.value = null
-    show('restored')
-    await refreshTheme()
+    show('restored', await refreshSettings())
   } catch (error) {
     if (error instanceof StaleRestoreError) {
       await check('Data on this device changed while you were deciding. Check the new numbers and restore again.')

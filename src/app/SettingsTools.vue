@@ -1,50 +1,41 @@
 <script setup lang="ts">
 import { inject } from 'vue'
 import { servicesKey } from './providers'
-/* global __BUILD_TIMESTAMP__ */
-import AppIcon from '../shared/ui/AppIcon.vue'
-import type { IconName } from '../shared/ui/AppIcon.vue'
+import ListRow from '../shared/ui/ListRow.vue'
 
-const lexicons = inject(servicesKey)?.value?.lexicons
+/* global __BUILD_TIMESTAMP__, __APP_VERSION__ */
+const version = __APP_VERSION__
 const buildTimestamp = __BUILD_TIMESTAMP__
-
-const tools: readonly { to: string, icon: IconName, title: string, description: string, danger?: true }[] = [
-  { to: 'settings', icon: 'settings', title: 'Settings', description: 'Choose a theme and set session defaults.' },
-  { to: 'note-import', icon: 'upload', title: 'Import notes', description: 'Add notes from a CSV, TSV or app note file.' },
-  { to: 'backup', icon: 'download', title: 'Back up data', description: 'Save your notes, history and settings to a file.' },
-  { to: 'restore', icon: 'restore', title: 'Restore backup', description: 'Merge a backup with your existing data.' },
-  { to: 'purge', icon: 'trash', title: 'Purge local data', description: 'Delete all study data and settings on this device.', danger: true },
+const lexicons = inject(servicesKey)?.value?.lexicons
+const tools = [
+  { to: 'backup', title: 'Back up data', detail: 'Save your notes, history and settings to a file.' },
+  { to: 'restore', title: 'Restore backup', detail: 'Merge a backup with your existing data.' },
+  { to: 'purge', title: 'Purge local data', detail: 'Delete all study data and settings on this device.' },
 ]
 </script>
 
 <template>
+  <h2>Data</h2>
   <p class="muted">
     Your notes and review history stay on this device.
   </p>
-  <ul
-    class="tools"
-    role="list"
-  >
-    <li
+  <div class="rows">
+    <ListRow
+      title="Import notes"
+      cue="page"
+      :to="{ name: 'note-import' }"
+    />
+    <ListRow
       v-for="tool in tools"
       :key="tool.to"
-    >
-      <RouterLink
-        :class="{ danger: tool.danger }"
-        :to="{ name: tool.to }"
-        :aria-labelledby="tool.to + '-label'"
-        :aria-describedby="tool.to + '-description'"
-      >
-        <AppIcon :name="tool.icon" />
-        <span :id="tool.to + '-label'">{{ tool.title }}</span>
-        <AppIcon name="arrow" />
-        <span
-          :id="tool.to + '-description'"
-          class="muted"
-        >{{ tool.description }}</span>
-      </RouterLink>
-    </li>
-  </ul>
+      :data-dialog="tool.to"
+      :title="tool.title"
+      :detail="tool.detail"
+      :danger="tool.to === 'purge'"
+      cue="dialog"
+      @click="$router.push({ name: tool.to })"
+    />
+  </div>
   <section
     v-if="lexicons && (lexicons.statuses.length || lexicons.failed)"
     class="lexicons"
@@ -90,22 +81,14 @@ const tools: readonly { to: string, icon: IconName, title: string, description: 
       </ul>
     </div>
   </section>
-  <p class="muted build">
+  <h2>About</h2>
+  <p class="muted">
+    Version {{ version }} ·
     Build: <time :datetime="buildTimestamp">{{ buildTimestamp }}</time>
   </p>
 </template>
 
 <style scoped>
-.tools { list-style: none; padding: 0; }
-.tools li { border-bottom: 1px solid var(--color-line); }
-.tools a {
-  display: grid; grid-template-columns: auto 1fr auto; align-items: center;
-  gap: var(--space-1) var(--space-3); padding: var(--space-3) var(--space-1);
-  text-decoration: none; overflow-wrap: anywhere;
-}
-.tools a:hover { background: var(--color-surface-muted); }
-.tools .muted { grid-column: 2 / -1; font-weight: 400; }
-.tools .danger { color: var(--color-danger); }
 .lexicons-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
 .lexicons-header button { font-size: var(--text-sm); padding-inline: var(--space-3); }
 .lexicons [role="status"], .lexicons ul { margin: 0; }
@@ -113,5 +96,4 @@ const tools: readonly { to: string, icon: IconName, title: string, description: 
 .lexicons li { padding-block: var(--space-2); border-bottom: 1px solid var(--color-line); overflow-wrap: anywhere; }
 .lexicons h3 { font-size: var(--text-lg); line-height: 1.25; }
 .lexicons li p { font-size: var(--text-sm); }
-.build { text-align: center; }
 </style>

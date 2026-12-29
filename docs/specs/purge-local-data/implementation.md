@@ -1,6 +1,6 @@
 # Purge local data: implementation notes
 
-Status: planned. [Behaviour](behaviour.md).
+Status: current. [Behaviour](behaviour.md).
 
 ## Boundaries
 
@@ -10,7 +10,7 @@ Follow the [layer boundaries](../../development/layer-boundaries.md). The purge 
 | --- | --- | --- |
 | `src/core/storage` | Define a purge capability and outcomes independently of event replay, including blocked, failure and successful removal. | Event and scheduling rules |
 | `src/infra/storage` | Implement atomic whole-database removal for IndexedDB and equivalent all-or-nothing semantics for memory storage. | Backup format and existing event ordering |
-| `src/modules` | Provide the confirmation, progress, failure and completion UI, accessible without reading the data. | Capture, review, import and restore behaviour |
+| `src/App.vue` | Render one dialog for confirmation, progress, failure and completion, accessible without reading the data. | Capture, review, import and restore behaviour |
 | `src/app` | Expose the journey from Settings and eligible storage errors without depending on `Services`; invalidate old services and reopen fresh storage after removal. | Offline app assets and unrelated browser storage |
 
 ## Design
