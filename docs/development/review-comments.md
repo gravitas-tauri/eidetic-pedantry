@@ -302,7 +302,7 @@ saving.
 
 **Pre-PR check.** Run a mixed fixture through the updater. Include supported forms, unsupported forms with reordered tags and deliberate omissions. Assert the warning total and grouped counts as well as the published output. See the [updater regression test](../../tests/lexicon-update.test.ts).
 
-## 2026-12-22 · [UC-35 Change settings](../specs/changing-settings/behaviour.md#e8-leave-during-a-save) · Greptile P2
+## 2026-12-22 · [UC-35 Change settings](../specs/changing-settings/behaviour.md#set-my-preferences) · Greptile P2
 
 **Unfinished saves have no warning**
 
@@ -329,3 +329,10 @@ saving.
 **Follow-up on #145.** Bare past bans persist across records and repeated merges while preserving other grammatical numbers and tenses. Predicative comparative and superlative spellings require independent evidence; a predicative entry cannot establish itself. The GitHub threads have not been resolved.
 
 **Pre-PR check.** Run `npm test -- tests/german.test.ts tests/lexicon-update.test.ts tests/inflectedForms.test.ts`. Merge banned forms in every order and through a third record, reject conflicting and whitespace-containing summaries, verify bare past bans, exact impersonal answers and warning-visible adjective variants.
+## 2026-12-29 · Singular Gender questions · CodeRabbit Minor
+
+**Verdict — Valid.** The IDLE wording could suppress the Gender question required by the Study example for *Lehrer*.
+
+**Resolution.** Separate vocabulary number from singular Gender practice. The agreed vocabulary default is singular even for shared spellings.
+
+**Pre-PR check.** Compare *Lehrer*, *die Lehrer* and *Haus* in preview and study. Gender always tests the singular without a number cue. Check that Plural shows *der Lehrer* and reveals *die Lehrer*.

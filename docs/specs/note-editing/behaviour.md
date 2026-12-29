@@ -57,7 +57,7 @@ On Add note, Edit note and [import](../note-importing/behaviour.md#explicit-and-
 
 For example, saving *les Touaregs (m./f. pl.)* keeps **les Touaregs** as target text. Edit note shows noun, masculine or feminine, and plural as read-only hints under **Grammar**. I can delete each hint but cannot edit it. Articles and other clues in the text also help matching but are not shown as saved hints.
 
-Under Grammar I see saved hints separately from the dictionary entry. Hints only help [match a word](../linking-notes-to-lexemes/behaviour.md). They never affect card wording. Only the chosen entry supplies grammar exercises. Tags never supply grammar.
+Under Grammar I see saved hints separately from the dictionary entry. Hints help [match a word](../linking-notes-to-lexemes/behaviour.md). An explicit number hint also guides vocabulary display. Only the chosen entry supplies grammar exercises. Tags never supply grammar.
 
 #### Inherited grammar
 

@@ -124,10 +124,12 @@ answer only.
 | Produktion | house | | das Haus |
 | Reconnaissance | la tour | | tower |
 | Production | tower | | la tour |
+| Genus | `___ Lehrer` | teacher | der Lehrer |
 | Genus | `___ Haus` | house | das Haus |
 | Genre | `___ tour` | tower | la tour |
 | Genre | `___ tour` | turn | le tour |
 | Genre | `___ école` | school | l’école, then *Féminin* on the answer only |
+| Plural | der Lehrer | teacher | die Lehrer |
 | Plural | das Haus | house | die Häuser |
 | Pluriel | la tour | tower | les tours |
 | Deklination | die Stadt | Akkusativ<br>Singular | die Stadt |
@@ -138,9 +140,18 @@ answer only.
 | Adjektivdeklination | klein | Schwach<br>Dativ<br>Maskulinum<br>Singular | dem kleinen |
 
 Use the same prompt layout in preview and study. Preserve what the learner typed in the editor.
-Never duplicate an article, infer one from a translation alone or rewrite a phrase. If no reliable
-article is known, use the saved text for vocabulary and omit unsupported gender questions. This
-includes a bare noun spelled the same in singular and plural, such as *Lehrer*.
+Never duplicate an article, infer one from a translation alone or rewrite a phrase. For vocabulary,
+respect the supplied article, explicit number hint and reliably plural forms. Otherwise assume
+singular, even for *Lehrer*. Keep the saved wording when the article is uncertain.
+
+Gender always tests the linked noun’s singular, even when vocabulary shows *die Lehrer*.
+Omit Gender if the singular or its article is unknown. Keep gender hidden until reveal.
+
+Plural shows the singular noun and reveals its accepted plural forms. Include the appropriate
+definite article on both sides wherever applicable and reliably known. The article may be the
+only difference. The Gender and Plural labels establish number, so omit separate number cues.
+
+German noun Declension cards cover accusative, dative and genitive in each available number. Gender tests the nominative singular article and Plural asks for the nominative plural. Practise the case-specific article as part of the complete Declension answer. Keep both nominative cells in the reference table.
 
 ## Model
 
@@ -188,8 +199,7 @@ for ordinary vocabulary practice. Do not label it as a different word type or di
 A Note consists of a target (the thing to learn) and base (what it means). It has a language pair: a target language
 and base language.
 
-A Note can have grammar hints (part of speech, gender, number, tense, etc). They are used **only**
-to match to a lexeme. Show saved hints read-only on the Note. The user can delete a hint but cannot edit it. LOs are based on the lexeme attached to the Note, where it exists. A Note with no
+A Note can have grammar hints (part of speech, gender, number, tense, etc). They help match a lexeme. Only an explicit number hint also guides vocabulary display. Show saved hints read-only on the Note. The user can delete a hint but cannot edit it. LOs are based on the lexeme attached to the Note, where it exists. A Note with no
 attached lexeme can not participate in a grammar LO.
 
 Notes may have tags to allow grouping into LOs. Use the same tag field on Add note, Edit note and Import notes.

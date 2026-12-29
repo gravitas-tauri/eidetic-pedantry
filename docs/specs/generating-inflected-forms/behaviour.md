@@ -32,7 +32,7 @@ A missing or mismatched **link** or copy makes the whole request unavailable. Th
 
 A **note**, **lexeme**, [**card type**](../../glossary.md#card-type) and **feature key** together identify one question. Alternative answers share a schedule in [Study](../study-session/behaviour.md#grammar-practice). Two **notes** linked to the same **lexeme** have separate schedules. The language and [**part of speech**](../../glossary.md#part-of-speech) determine the available choices.
 
-For *Haus* in the dative singular, the [**article**](../../glossary.md#article) **drill** generates *dem*. The noun [**declension**](../../glossary.md#declension) **drill** accepts *Haus* and *Hause*. In [preview and study](../../idle-design-musings.md#prompt-and-answer-formats), the **declension** prompt shows *das Haus* with *Dativ* and *Singular* on separate lines. The full answers are *dem Haus* and *dem Hause*.
+For *Haus* in the dative singular, the [**article**](../../glossary.md#article) selection supplies *dem* for the table and the Declension answer without creating a separate card. The noun [**declension**](../../glossary.md#declension) **drill** accepts *Haus* and *Hause*. In [preview and study](../../idle-design-musings.md#prompt-and-answer-formats), the **declension** prompt shows *das Haus* with *Dativ* and *Singular* on separate lines. The full answers are *dem Haus* and *dem Hause*.
 
 | Relationship | Example | Consequence |
 | --- | --- | --- |
@@ -75,7 +75,7 @@ Compounds with *être* and reflexive compounds are unsupported because **agreeme
 
 ## R5 — German selections
 
-For nouns, **article** questions precede **declension** questions. Both use the following **case** order, singular before plural. The **article** depends on **gender** only in the singular.
+For nouns, **article** selections precede **declension** selections. Both use the following **case** order, singular before plural. The **article** depends on **gender** only in the singular.
 
 | **Case** | Masculine | Feminine | Neuter | Plural |
 | --- | --- | --- | --- | --- |
@@ -86,10 +86,12 @@ For nouns, **article** questions precede **declension** questions. Both use the 
 
 | Selection | Rule | Question → accepted answers |
 | --- | --- | --- |
-| Noun, definite **article** | Select the **article** alone from the table. | Haus · Dativ Singular · Artikel → dem |
-| Noun, **declension** | Accept the recorded noun alone, including the nominative plural. Omit the starting nominative singular. Plural-only nouns omit all singular questions and the starting nominative plural. | Haus · Dativ Plural → Häusern |
+| Noun, definite **article** | Look up the **article** independently for formatting and reference. Only nominative singular supplies a Gender card. | Dative singular of *Haus* supplies *dem* in *dem Haus* |
+| Noun, **declension** | Generate the recorded noun alone for each available non-nominative case and number. Retain the nominative plural for Plural and the reference table. Plural-only nouns omit all singular forms and use their plural lemma as the starting form. | Haus · Dativ Plural → Häusern |
 | Adjective, **agreement** | Use the positive degree, strong, weak then mixed. Within each pattern use the **case** order above, then masculine, feminine, neuter singular and plural for each **case**. Accept complete phrases including determiners. | gut · schwach · Dativ Plural → den guten |
 | Verb, indicative | Offer present, preterite, perfect, pluperfect then future I. Use recorded simple forms. Combine the sole **auxiliary** (*haben* or *sein*) in the present for perfect or preterite for pluperfect with each recorded past participle. Combine the present of *werden* with the infinitive for future I. | gehen · Perfekt · ich ___ → bin gegangen; gehen · Plusquamperfekt · ich ___ → war gegangen; gehen · Futur I · ich ___ → werde gehen |
+
+German noun Declension cards exclude both nominatives. Gender tests the nominative singular article and Plural asks for the nominative plural. Keep both nominatives in the reference table. A plural-only noun has no Gender or Plural card.
 
 Verb order is *ich, du, er, wir, ihr, sie*. A verb can have both plain and reflexive uses. Use the plain form where a plain use is documented, as for *machen*. For a reflexive-only verb with a known **case**, name the infinitive with *sich*. Keep exactly one pronoun immediately after the finite verb, before any separated particle or past participle. Exclude subordinate word order. In the perfect, replace the infinitive pronoun *sich* with the pronoun for the subject.
 

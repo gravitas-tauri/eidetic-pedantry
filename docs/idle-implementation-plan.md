@@ -38,7 +38,7 @@ Settled and written into the guidelines and specs.
 | D1 | Automatic and deliberate links are stored alike. No new `via` value. | 5 |
 | D2 | Being offline only delays linking. Checks at start, on reconnection, after a note change and on **Check now** link any note with one compatible match that was not explicitly unlinked. This covers existing notes and restored backups without a migration. The count appears under Lexicons. | 5 |
 | D3 | A wrong hint is removed, never overridden. Choosing a word deletes the hints it contradicts, shown before saving. Undo restores them. | 5, 6 |
-| D4 | Hints come from an import column, labels such as `(f.)` in the text, or implied wording. They only help matching. Contradictory explicit hints are an error that rejects the file or blocks Save. Explicit beats implied, and otherwise all apply. Saved hints are read-only and can be deleted. | 4, 5, 6 |
+| D4 | Hints come from an import column, labels such as `(f.)` in the text, or implied wording. They guide matching. Explicit number hints also guide vocabulary display. Contradictory explicit hints are an error that rejects the file or blocks Save. Explicit beats implied, and otherwise all apply. Saved hints are read-only and can be deleted. | 4, 5, 6 |
 | D5 | Delete note lives in the editor only. | 3, 6 |
 | D6 | A … button beside each saved filter holds Edit, Rename, Duplicate and Delete. | 8 |
 | D7 | Deck pages and the Study lists get their own addresses. `#/data/settings` redirects to `#/data`. | 1, 3, 8 |
@@ -114,7 +114,9 @@ This is the foundation for steps 6 to 9. Everything that asks “does this note 
 
 - Extend the start transaction to create missing recognition and production cards together with grammar cards. Recheck inside the transaction so two windows cannot create duplicates. Leave suspended and buried cards alone.
 - Add word types to the criteria. Omit the field when empty, so existing filters keep their identity and stay readable by older versions. Existing filters without it must still load.
-- Stop using hints for card wording. `presentation.ts` currently uses the plural hint to pick an article. Use the text and dictionary entry, and add no article when singular and plural look the same.
+- In `presentation.ts`, respect supplied articles, explicit number hints and reliably plural forms for vocabulary. Default shared spellings to singular unless plural is specified.
+- Label Gender and Plural clearly without separate number cues. Test the singular article on Gender. On Plural, show the singular prompt and each plural answer with the appropriate definite article where available. Test *der Lehrer* → *die Lehrer* alongside *das Haus* → *die Häuser*. Preserve case and number cues on case exercises.
+- Combine the case-specific article and noun in one Declension answer and count it once. Exclude both nominatives from German noun Declension choices, counts, preview and study. Retain the full reference table. Verify six Declension questions for a fully documented noun, plus Gender and Plural. Check plural-only nouns and leave adjective cases unchanged.
 - Return counts for every exercise and refinement from one pass over the generated forms, including zero for supported exercises without examples.
 - Move cues into the language packs, built from the stored feature keys instead of splitting prompt text. Fall back to the stored text when a key is not recognised.
 - Use one formatter and one card face component for preview and study. Test it against every row of the [format table](idle-design-musings.md#prompt-and-answer-formats).

@@ -46,7 +46,7 @@ The [Study mockup](design/idle/index.html?screen=study) offers four starts. Repe
 
 **Explain omissions in ordinary language.** A learner who recorded *tour* as “tower” may know it is a noun. The app still needs to know which word to practise. “Grammar needs review” lists the affected words and explains ambiguous matches and conflicting hints individually. Choosing *la tour* in Edit note makes it eligible for noun practice. An identified verb with no supported compound tense still counts as a verb.
 
-**Use relevant language coverage.** For example, combining French verbs and German nouns should offer German cases for declension and French tenses for conjugation. The mockup uses sample questions to illustrate availability. The production version would need to count actual eligible forms from the language packs and saved words.
+**Use relevant language coverage.** For example, combining French verbs and German nouns should offer accusative, dative and genitive for German noun declension and French tenses for conjugation. The mockup uses sample questions to illustrate availability. The production version would need to count actual eligible forms from the language packs and saved words.
 
 [Manual capture](specs/note-editing/behaviour.md) already creates both directions. [Import](../src/modules/note-import/NoteImportPage.vue) still asks for card types when creating a deck. Recognition and production are the two default note cards everywhere. Remove the import choice and ignore legacy deck defaults. There is no override on a deck, note, import or settings screen. Objectives select what to practise. They never configure the default cards.
 

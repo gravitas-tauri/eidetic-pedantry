@@ -14,8 +14,8 @@ function activeClasses(plan) {
   return Object.keys(groups).filter(group => groups[group].some(type => plan.types.includes(type)))
 }
 function studyTarget(note) {
-  // The chosen entry already contains the article. Keep raw note text untouched.
-  return entry(note)?.group === 'Nouns' ? note.link : note.target
+  if (entry(note)?.group !== 'Nouns') return note.target
+  return nounExpression(note,note.link) ?? note.target
 }
 function question(card) {
   const n = notes[card.noteId]
@@ -141,7 +141,7 @@ function practiceGroups(material) {
       for (const key of refine[value] || []) {
         const options = !enabled ? [] : key === 'tenses'
           ? [...new Set(words.flatMap(w=>tenses[w.language]))]
-          : !german ? [] : key === 'strengths' ? strengths : cases
+          : !german ? [] : key === 'strengths' ? strengths : key === 'cases' ? nounCases : cases
         selection[key] = selection[key].filter(v=>options.includes(v))
         controls += pillGroup(key,refinementNames[key],options.map(v=>({
           value:v,count:forms.filter(f=>f.type===value && f[key]===v).length
@@ -219,7 +219,7 @@ const typeNames = {
   Spanish:{Recognition:'Reconocimiento', Production:'Producción'}
 }
 function cardContent(card,showAnswer = false) {
-  const {type,prompt,answer,cues = []} = question(card)
+  const {type,prompt,answer,genderLabel,cues = []} = question(card)
   const note = notes[card.noteId]
   const {target,base} = decks[note.deck]
   const lang = languageCodes[target]
@@ -232,7 +232,8 @@ function cardContent(card,showAnswer = false) {
     <b lang="${showAnswer ? answerLang : promptLang}">${escapeText(showAnswer ? answer : prompt)}</b>
     ${showAnswer ? `<strong lang="${promptLang}">${escapeText(prompt)}</strong>` : ''}
     ${cues.map(cue=>`<em lang="${lang}">${escapeText(cue)}</em>`).join('')}
-    ${meaning ? `<em lang="${baseLang}">${escapeText(note.meaning)}</em>` : ''}`
+    ${meaning ? `<em lang="${baseLang}">${escapeText(note.meaning)}</em>` : ''}
+    ${showAnswer && genderLabel ? `<em lang="${lang}">${escapeText(genderLabel)}</em>` : ''}`
 }
 function previewQuestions() {
   const {cards} = preview(selection)
