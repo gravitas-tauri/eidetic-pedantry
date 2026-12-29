@@ -275,6 +275,7 @@ Decks do not have attributes related to LOs, card types, etc.
 
 ### Settings
 
-* view and update all global settings
+* show saved values in Theme and Session defaults rows
+* edit each row in a dialog with Cancel and Save, keeping both session limits together
 * backup/restore/purge
 * App info, version, Lexicon info, etc.

@@ -351,26 +351,17 @@ it('applies the restored theme immediately', async () => {
   }
 })
 
-it('replaces an unsaved preview and limits with the committed restore, including after leaving Settings', async () => {
+it('refreshes both preference rows after restoring', async () => {
   const { container } = await setup()
-  await router.push('/data')
-  const theme = container.querySelector('select')!
-  theme.value = 'dark'
-  theme.dispatchEvent(new Event('change'))
-  const size = container.querySelector<HTMLInputElement>('#session-size')!
-  size.value = '15'
-  size.dispatchEvent(new Event('input'))
-  await router.push('/data/restore')
-  expect(document.documentElement.dataset.theme).toBe('dark')
   select(container, writeJsonBackup([], { preferences: defaultPreferences(), studySession: { size: 12, minimumNew: 2 } }))
   await vi.waitFor(() => expect(button(container, 'Restore 2 settings')).toBeDefined())
   button(container, 'Restore 2 settings')!.click()
   await vi.waitFor(() => expect(text(container)).toContain('Backup restored'))
   button(container, 'Close')!.click()
   await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('data'))
-  expect(theme.value).toBe('light')
-  expect(size.value).toBe('12')
-  expect(container.querySelector('form button')?.getAttribute('aria-disabled')).toBe('true')
+  expect(container.querySelector('[data-dialog=theme]')?.textContent).toContain('Light')
+  expect(container.querySelector('[data-dialog=session-defaults]')?.textContent).toContain('12')
+  expect(container.querySelector('form')).toBeNull()
   await router.push('/')
   expect(document.documentElement.dataset.theme).toBe('light')
 })
@@ -389,7 +380,7 @@ it('keeps a successful restore distinct from a failed settings refresh and allow
   await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('data'))
   expect(container.querySelector('form')).toBeNull()
   container.querySelector<HTMLButtonElement>('[role=alert] button')!.click()
-  await vi.waitFor(() => expect(container.querySelector<HTMLInputElement>('#session-size')?.value).toBe('12'))
+  await vi.waitFor(() => expect(container.querySelector('[data-dialog=session-defaults]')?.textContent).toContain('12'))
 })
 
 it('shows setting additions alongside history when the restore button counts events', async () => {

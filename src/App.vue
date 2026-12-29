@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { validPreferences } from './core/preferences'
+import { useCloseSettingsDialog } from './app/useCloseSettingsDialog'
 import AppDialog from './shared/ui/AppDialog.vue'
 import AppHeader from './app/AppHeader.vue'
 import { pageHeaderKey } from './shared/ui/pageHeader'
@@ -147,9 +148,7 @@ async function retry() {
   warning.value?.focus()
 }
 
-function closePurge() {
-  if (!purging.value) void router.replace({ name: 'data' })
-}
+const closePurge = useCloseSettingsDialog()
 </script>
 
 <template>
@@ -341,6 +340,7 @@ function closePurge() {
           >Import notes</RouterLink>
           <RouterLink
             class="button"
+            replace
             :to="{ name: 'restore' }"
           >Restore backup</RouterLink>
         </nav>

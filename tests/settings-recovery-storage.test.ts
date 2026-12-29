@@ -35,6 +35,18 @@ describe.each(adapters)('%s settings recovery', (_name, create) => {
     expect(await storage.readSettings()).toEqual({ other: 1, preferences: 'first', studySession: { size: 4 } })
   })
 
+  it('checks the original limits even when the editor opened without saved limits', async () => {
+    const storage = await create()
+    const value = { size: 12, minimumNew: 2 }
+    await storage.updateSetting({ key: 'studySession', value })
+    const before = await storage.readSettingsHistory()
+    const next = { size: 14, minimumNew: 3 }
+    expect(await storage.updateSetting({ key: 'studySession', expected: undefined, value: next })).toBe(false)
+    expect(await storage.readSettingsHistory()).toEqual(before)
+    expect(await storage.readSettings()).toEqual({ studySession: value })
+    expect(await storage.updateSetting({ key: 'studySession', expected: value, value: next })).toBe(true)
+  })
+
   it('records independent snapshots and preserves other settings and events', async () => {
     const storage = await create()
     const original = { nested: [1, { invalid: true }], extra: 'x' }
