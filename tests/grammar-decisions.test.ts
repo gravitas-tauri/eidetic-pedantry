@@ -116,3 +116,10 @@ it.each([['fr', 'livre (m. f.)', 'livre', 'm'], ['de', 'Haus (m. n.)', 'Haus', '
     })).toMatchObject({ kind: 'choice', review: true })
   },
 )
+
+it('uses legacy number and verb labels as automatic selection constraints', () => {
+  const holidays = makeLexeme({ lemma: 'Ferien', tags: ['plural-only'] })
+  expect(automaticMatch(languagePack('de')!, 'Ferien (sg.)', undefined, [holidays]).kind).toBe('conflict')
+  const noun = makeLexeme({ lemma: 'tour' })
+  expect(automaticMatch(languagePack('fr')!, 'tour (v.)', undefined, [noun]).kind).toBe('conflict')
+})

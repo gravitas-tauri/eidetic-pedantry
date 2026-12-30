@@ -2,6 +2,14 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-30 · Legacy label evidence · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/175#discussion_r5102323112)
+
+**Verdict — Valid.** A saved Ferien (sg.) without structured hints could link to a plural-only entry.
+
+**Resolution.** Use extracted hints and wording for automatic compatibility checks.
+
+**Pre-PR check.** Check a legacy singular label against plural-only Ferien and a French verb label against a noun.
+
 ## 2026-12-30 · Study editor during refresh · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/175#discussion_r5102323105)
 
 **Verdict — Valid.** A slow grammar read let someone type into the saved editor before it closed, losing those edits.

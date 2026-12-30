@@ -37,20 +37,20 @@ export function rerankCheck<T extends LexiconCheck>(pack: LanguagePack, note: Co
 }
 
 export function automaticMatch(pack: LanguagePack, text: string, grammar: NoteGrammar | undefined, words: readonly Lexeme[]) {
-  const input = pack.clean(text, grammar)
-  if (input.kind !== 'word' || pack.hasAlternatives(pack.extract(text).targetText) || !words.length) return { kind: 'none' } as const
-  // Older notes can contain labels that current capture rejects.
-  if (targetContent(pack.code, text, grammar).error) return { kind: 'conflict' } as const
+  const content = targetContent(pack.code, text, grammar)
+  if (content.error) return { kind: 'conflict' } as const
+  const input = pack.clean(content.targetText, content.grammar)
+  if (input.kind !== 'word' || pack.hasAlternatives(content.targetText) || !words.length) return { kind: 'none' } as const
   const { hints, lemma } = input
-  const evidence: NoteGrammar = { ...grammar, pos: hints.pos, gender: hints.gender }
+  const evidence: NoteGrammar = { ...content.grammar, pos: hints.pos, gender: hints.gender }
   if (hints.reflexive !== undefined) evidence.reflexive = hints.reflexive ? 'yes' : 'no'
   if (hints.plural && !hints.alternatives) evidence.number = 'pl'
   const compatible = compatibleCandidates(pack, words, evidence).filter(word => {
     if (hints.alternatives === 'masculine-or-neuter' && word.gender === 'f') return false
-    if (hints.alternatives === 'feminine-or-plural' && !grammar?.gender && word.gender && word.gender !== 'f' &&
+    if (hints.alternatives === 'feminine-or-plural' && !content.grammar?.gender && word.gender && word.gender !== 'f' &&
       !word.tags.includes('plural-only') && !pack.plurals(word).some(form => normaliseLemma(form) === normaliseLemma(lemma))) return false
-    if (contradictedHints(pack, { targetText: text, grammar }, word).size) return false
-    return !grammarWarnings(pack, text, evidence, word).has('number')
+    if (contradictedHints(pack, content, word).size) return false
+    return !grammarWarnings(pack, content.targetText, evidence, word).has('number')
   })
   if (compatible.length === 1) return { kind: 'single', word: compatible[0]! } as const
   return { kind: compatible.length ? 'several' : 'conflict' } as const
