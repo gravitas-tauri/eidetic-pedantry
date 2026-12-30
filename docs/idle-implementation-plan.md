@@ -170,4 +170,4 @@ This is the foundation for steps 6 to 9. Everything that asks “does this note 
 
 - Run the affected tests first, then the full suite, lint and build. Add the browser tests for layout or tap changes.
 - Try the change in the built app at 390 and 1024 pixels, by keyboard, offline and in both themes.
-- Compare the result with the [coding checklist](development/coding-checklist.md) and past [review comments](development/review-comments.md).
+- Compare the result with the [change checklist](development/change-checklist.md) and past [review comments](development/review-comments.md).

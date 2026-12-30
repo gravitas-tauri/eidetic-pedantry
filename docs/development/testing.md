@@ -38,9 +38,9 @@ Use fixed times and IDs for reproducible event sequences. Keep tests independent
 
 ## IDE inspections
 
-Before each commit, inspect every new or modified source file in the proposed commit, including tests, scripts and untracked source files. At PR readiness, repeat this for the full branch diff and intended local changes. Use the current path for renamed files.
+Before each commit, inspect the source files it changes, including tests, scripts and new files. Send all the calls in one turn. There is no need to repeat this for the whole branch before pushing.
 
-In JetBrains, run `get_file_problems --filePath <project-relative-path> --errorsOnly false` for each file through the IDE tool. Include warnings even when lint and type checking pass. Check that the returned path matches and the inspection completed. Investigate each diagnostic and report its location, impact and disposition. Explain false positives and identify unrelated pre-existing findings.
+In JetBrains, run `get_file_problems --filePath <project-relative-path> --errorsOnly false` for each file through the IDE tool. Check that the returned path matches. Fix errors, and warnings that show a real fault in the change. Ignore weak warnings, style suggestions and findings that were already there.
 
 If inspections are unavailable or incomplete, list the uninspected files and reason as a skipped check. Never claim a clean IDE result from compiler or lint output.
 
@@ -50,4 +50,4 @@ See [setup and commands](../../README.md#development) and [package scripts](../.
 
 For browser layout regressions, install Chromium with `npx playwright install chromium` and run `npm run test:browser`.
 
-For individual commits, run focused checks and expand them where the change warrants it. At PR readiness for UI changes, run `npm run build` followed by `npm run preview`. Open the printed URL at `/eidetic-pedantry/` and exercise the changed behaviour in the built PWA. Share the URL and leave the preview running for manual testing.
+For individual commits, run focused checks and expand them where the change warrants it. Before pushing UI changes, run `npm run build` followed by `npm run preview`. Open the printed URL at `/eidetic-pedantry/` and exercise the changed behaviour in the built PWA. Share the URL and leave the preview running for manual testing.
