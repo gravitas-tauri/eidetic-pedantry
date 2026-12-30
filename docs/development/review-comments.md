@@ -2,6 +2,14 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-30 · Push CI corrections · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/170#discussion_r5098277815)
+
+**Verdict — Valid.** With no automated review, step 7 could skip the only push and leave CI fixes local.
+
+**Resolution.** Require a push and fresh readiness and CI checks for every corrected revision.
+
+**Pre-PR check.** Trace a failed CI job without an automated reviewer through to a passing remote check.
+
 ## 2026-12-30 · Repeat readiness after corrections · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/170#discussion_r5098277806)
 
 **Verdict — Valid.** A second blocked pass supplies no PR wording for step 6.
