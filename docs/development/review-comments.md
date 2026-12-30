@@ -2,6 +2,14 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-30 · Partial automatic linking · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/175#discussion_r5102323148)
+
+**Verdict — Valid.** An unavailable second file discarded the completed first lookup and its offline choices.
+
+**Resolution.** Write the staged batch before returning an incomplete pass and carry its count through a retry.
+
+**Pre-PR check.** Fail the second download. Verify the first check and link before retry, then confirm two links in total.
+
 ## 2026-12-30 · Removed words and inherited grammar · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/175#discussion_r5102323137)
 
 **Verdict — Valid.** The removal warning masked a spelling mismatch and let avoir inherit noun defaults from oasis.

@@ -60,7 +60,7 @@ export function backgroundChecks(storage: Pick<Storage, 'readLibrary'>, store: L
       const index = lexicon.currentManifest(language)
       if (!index || (status.version && index.version < status.version)) return defer(status)
       const result = await refreshLexicon(language, index.version, notes, lexicon, store, sources && { ...sources, links })
-      const counts = updating || pass > 0
+      const counts = updating || pass > 0 || !result.complete
         ? await store.recordRefresh(language, index.version, result)
         : result
       if (!result.complete) {
@@ -78,9 +78,9 @@ export function backgroundChecks(storage: Pick<Storage, 'readLibrary'>, store: L
         status.credit = index.licence
         verified.add(language)
       }
-      if (result.linked) {
+      if (counts.linked) {
         const summary = status.message === 'Up to date.' || !updating ? '' : status.message + ' '
-        status.message = summary + result.linked + (result.linked === 1 ? ' note linked.' : ' notes linked.')
+        status.message = summary + counts.linked + (counts.linked === 1 ? ' note linked.' : ' notes linked.')
       }
       return
     }

@@ -138,7 +138,7 @@ export function createLexiconStore(db: IDBDatabase, events: string, settings: st
       return !!written
     },
     linkBatch: async (items, now) => items.length ? commit({ items, now }) : 0,
-    recordRefresh(language, version, { changed, newlyMatched, complete }) {
+    recordRefresh(language, version, { changed, newlyMatched, linked = 0, complete }) {
       // Only incomplete updates need a record. Use a separate key so pending
       // counts survive reopening without entering settings exports.
       const key = ['lexiconRefresh', language]
@@ -146,15 +146,17 @@ export function createLexiconStore(db: IDBDatabase, events: string, settings: st
         const transaction = db.transaction(settings, 'readwrite')
         const store = transaction.objectStore(settings)
         const read = store.get(key)
-        const totals = { changed, newlyMatched }
+        const totals: RefreshCounts = { changed, newlyMatched }
         read.onsuccess = () => {
           const pending: (RefreshCounts & { version: string }) | undefined = read.result
           if (pending && pending.version > version) return
           if (pending?.version === version) {
             totals.changed += pending.changed
             totals.newlyMatched += pending.newlyMatched
+            linked += pending.linked ?? 0
           }
-          if (!complete && (totals.changed || totals.newlyMatched)) {
+          if (linked) totals.linked = linked
+          if (!complete && (totals.changed || totals.newlyMatched || linked)) {
             store.put({ version, ...totals }, key)
           } else if (pending) {
             store.delete(key)

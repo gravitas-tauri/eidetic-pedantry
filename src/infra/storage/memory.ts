@@ -71,17 +71,18 @@ export function createMemoryStorage(scheduler: Scheduler): PurgeableStorage & { 
     async discardCheck(id, expected) {
       if (input(id)?.kind === 'not-a-word' && JSON.stringify(data.checks.get(id)) === JSON.stringify(expected)) data.checks.delete(id)
     },
-    async recordRefresh(language, version, { changed, newlyMatched, complete }) {
+    async recordRefresh(language, version, { changed, newlyMatched, linked = 0, complete }) {
       const prior = pending.get(language)
       if (prior?.version === version) {
         changed += prior.changed
         newlyMatched += prior.newlyMatched
+        linked += prior.linked ?? 0
       }
       if (!prior || prior.version <= version) {
         if (complete) pending.delete(language)
-        else pending.set(language, { version, changed, newlyMatched })
+        else pending.set(language, { version, changed, newlyMatched, linked })
       }
-      return { changed, newlyMatched }
+      return { changed, newlyMatched, ...(linked && { linked }) }
     },
   }
 

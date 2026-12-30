@@ -190,8 +190,11 @@ it('combines newly matched notes from both sides of a failed download', async ()
       .mockResolvedValueOnce(Response.json([oasis]))
     await background.check()
     expect(background.statuses[0]?.message).toBe('Could not check for updates.')
+    expect((await store.checks()).get('n')?.candidates).toEqual([book])
+    expect((await storage.readLibrary()).links.get('n')).toMatchObject({ lexemeId: book.id })
     await background.check()
     expect(background.statuses[0]?.message).toContain('2 notes linked.')
+    expect((await storage.readEvents()).filter(event => event.type === 'noteLinked')).toHaveLength(2)
   } finally {
     services.closeStorage?.()
   }

@@ -17,6 +17,7 @@ export interface LexiconCheck {
 }
 
 export interface RefreshCounts {
+  linked?: number
   changed: number
   newlyMatched: number
 }

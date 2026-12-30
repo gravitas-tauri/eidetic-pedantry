@@ -7,7 +7,6 @@ import type { Lexicon } from '../../core/ports/Lexicon'
 import type { LexiconStore, RefreshCounts } from '../../core/ports/LexiconStore'
 
 export interface RefreshResult extends RefreshCounts {
-  linked?: number
   complete: boolean
 }
 
@@ -40,10 +39,15 @@ export async function refreshLexicon(
     batch.push({ note, check, id: auto.generate() })
     return true
   }
+  async function finish(complete: boolean) {
+    if (auto && batch.length) progress.linked = await store.linkBatch(batch, auto.now())
+    progress.complete = complete
+    return progress
+  }
   for (const note of notes) {
     const cleanedText = pack.clean(note.targetText, note.grammar)
     const previous = checks.get(note.id)
-    if (previous && previous.version > version) return progress
+    if (previous && previous.version > version) return finish(false)
     if (cleanedText.kind !== 'word') {
       if (previous) await store.discardCheck(note.id, previous)
       continue
@@ -55,14 +59,12 @@ export async function refreshLexicon(
     }
 
     const result = await lexicon.candidates(language, cleanedText)
-    if (result.kind !== 'ok' || result.version !== version) return progress
+    if (result.kind !== 'ok' || result.version !== version) return finish(false)
     const candidateIds = result.value.map(entry => entry.id)
     const check = { version, cleanedText, candidateIds, candidates: result.value }
     if (stage(note, check)) continue
     if (!await store.saveCheck(note.id, check)) continue
     if (unchanged && previous?.candidateIds.length === 0 && candidateIds.length) progress.newlyMatched++
   }
-  if (auto && batch.length) progress.linked = await store.linkBatch(batch, auto.now())
-  progress.complete = true
-  return progress
+  return finish(true)
 }
