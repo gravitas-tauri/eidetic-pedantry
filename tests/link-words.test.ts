@@ -3,7 +3,7 @@ import { cleanFrench } from '../src/core/grammar/fr/clean'
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, expect, it, vi } from 'vitest'
-import { createApp, h, shallowRef } from 'vue'
+import { createApp, h, nextTick, shallowRef } from 'vue'
 import { RouterView } from 'vue-router'
 import { router } from '../src/app/router'
 import { createServices, servicesKey } from '../src/app/providers'
@@ -481,6 +481,9 @@ it.each(['add', 'edit'])('looks up a draft online and saves the chosen word on %
   await see('Link to a word?')
   click('Link')
   await see('Masculine (from linked word)')
+  enter(target!, 'livre ')
+  await nextTick()
+  expect(root.textContent).toContain('Change word')
   expect((await storage.readLibrary()).links.size).toBe(0)
   click('Save')
   if (mode === 'add') await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'))
@@ -560,4 +563,25 @@ it.each(['noteUnlinked', 'noteLinkDeclined'] as const)('preserves %s across a tr
   click('Save')
   await see('Saved.')
   expect((await storage.readLibrary()).links.get('m')?.id).toBe('keep')
+})
+
+it('keeps Clear choice when a trailing space leaves the target unchanged', async () => {
+  const { services, root, storage, see, click } = await setup('empty')
+  const lookup = vi.spyOn(services.lexicon!, 'candidates').mockResolvedValue({ kind: 'ok', value: [book, pound], version })
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
+  await router.push('/library/n/edit')
+  await vi.waitFor(() => expect(root.querySelector('textarea')).toBeTruthy())
+  const target = root.querySelector('textarea')!
+  target.value = 'la livre'
+  target.dispatchEvent(new Event('input'))
+  await see('Change word')
+  click('Clear choice')
+  await nextTick()
+  target.value += ' '
+  target.dispatchEvent(new Event('input'))
+  await new Promise(resolve => setTimeout(resolve, 450))
+  expect(lookup).toHaveBeenCalledOnce()
+  click('Save')
+  await see('Saved.')
+  expect((await storage.readLibrary()).links.get('n')?.type).toBe('noteUnlinked')
 })

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
-import { languagePack, targetContent, type NoteGrammar } from '../../core/grammar'
+import { languagePack, sameGrammar, targetContent, type NoteGrammar } from '../../core/grammar'
 import { automaticMatch, contradictedHints } from '../../core/lexicon/decision'
 import type { Lexicon } from '../../core/ports/Lexicon'
 import type { ImportCheck } from '../capture'
@@ -24,10 +24,14 @@ onUnmounted(() => {
   window.removeEventListener('offline', update)
 })
 
-const content = computed(() => targetContent(props.language, props.text, props.grammar))
+const content = computed<ReturnType<typeof targetContent>>(previous => {
+  const next = targetContent(props.language, props.text, props.grammar)
+  return previous && previous.targetText === next.targetText && previous.error === next.error &&
+    sameGrammar(previous.grammar, next.grammar) ? previous : next
+})
 const input = computed(() => {
   const pack = languagePack(props.language)
-  if (!pack || !props.text.trim()) return undefined
+  if (!pack || !content.value.targetText) return undefined
   if (content.value.error) return
   const cleaned = pack.clean(content.value.targetText, content.value.grammar)
   if (cleaned.kind === 'word' && !pack.hasAlternatives(content.value.targetText)) return cleaned
