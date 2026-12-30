@@ -311,7 +311,7 @@ watch(() => props.sessionNoteId ?? route.params.noteId, () => {
           {{ hintError || 'Enter target text.' }}
         </p>
         <DraftWord
-          v-if="wordChanged && pack && services?.lexicon && services.linking"
+          v-if="wordChanged && pack && services?.lexicon && services.linking && !sessionNoteId"
           v-model="check"
           :linked="hasLink"
           :language="pack.code"
