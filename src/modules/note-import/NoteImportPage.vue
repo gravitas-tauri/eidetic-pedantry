@@ -49,7 +49,7 @@ onBeforeRouteLeave(() => state.value !== 'saving')
 const online = ref(navigator.onLine)
 const preview = shallowRef<LinkPreview>()
 const checking = ref(false)
-const failed = ref(false)
+const checkNotice = ref('')
 const retryButton = ref<HTMLButtonElement>()
 const confirmButton = ref<HTMLButtonElement>()
 const resultPanel = ref<HTMLElement>()
@@ -62,7 +62,7 @@ function cancelCheck() {
   request?.abort()
   request = undefined
   checking.value = false
-  failed.value = false
+  checkNotice.value = ''
   preview.value = undefined
 }
 
@@ -107,12 +107,12 @@ async function checkWords() {
     const checked = await checkImport(plan.value, language.value.targetLanguageCode, props.services.lexicon, signal)
     if (signal.aborted) return
     if (checked === 'offline') disconnect()
-    else if (checked === 'unavailable') failed.value = true
+    else if (checked === 'unavailable') checkNotice.value = 'Could not check words.'
     else preview.value = checked
   } catch (error) {
     if (signal.aborted) return
     reportError('Check words for import', error)
-    failed.value = true
+    checkNotice.value = 'Could not check words.'
   } finally {
     if (!signal.aborted) checking.value = false
   }
@@ -120,6 +120,7 @@ async function checkWords() {
 
 async function skipCheck() {
   cancelCheck()
+  checkNotice.value = 'Check cancelled.'
   await nextTick()
   if (invalidName.value) nameInput.value?.focus()
   else confirmButton.value?.focus()
@@ -439,8 +440,8 @@ function reset() {
             Cancel check
           </button>
         </p>
-        <p v-else-if="failed">
-          Could not check words. Import without linking, or <button
+        <p v-else-if="checkNotice">
+          {{ checkNotice }} Import without linking, or <button
             ref="retryButton"
             type="button"
             @click="retryCheck"

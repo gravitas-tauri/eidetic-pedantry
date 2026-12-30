@@ -325,7 +325,7 @@ it('checks again after changing languages or rereading the file', async () => {
   await vi.waitFor(() => expect(candidates).toHaveBeenCalledTimes(4))
 })
 
-it.each(['disconnect', 'cancel'])('discards an unfinished check on %s and ignores its eventual success', async action => {
+it.each(['disconnect', 'cancel', 'cancel and retry'])('discards an unfinished check on %s and ignores its eventual success', async action => {
   const { candidates, save, container, storage } = await linkingPage('oasis,water\nlivre,book')
   window.dispatchEvent(new Event('offline'))
   await nextTick()
@@ -350,6 +350,15 @@ it.each(['disconnect', 'cancel'])('discards an unfinished check on %s and ignore
   await nextTick()
   expect(candidates).toHaveBeenCalledTimes(1)
   expect(container.textContent).not.toContain('will be linked')
+  if (action === 'cancel and retry') {
+    expect(container.textContent).toContain('Check cancelled.')
+    const retry = [...container.querySelectorAll('button')].find(item => item.textContent?.trim() === 'try again')!
+    retry.focus()
+    retry.click()
+    await vi.waitFor(() => expect(container.textContent).toContain('2 will be linked'))
+    expect(document.activeElement).toBe(save)
+    return
+  }
   save.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Added 2 notes'))
   expect((await storage.readLibrary()).links.size).toBe(0)
