@@ -4,7 +4,7 @@ import AppDialog from './AppDialog.vue'
 import AppIcon from './AppIcon.vue'
 import ListRow from './ListRow.vue'
 
-defineProps<{ fromDeck?: string }>()
+defineProps<{ deck?: { id: string, name: string } }>()
 const open = ref(false)
 </script>
 
@@ -23,16 +23,19 @@ const open = ref(false)
     @cancel="open = false"
   >
     <template v-if="open">
+      <p v-if="deck">
+        {{ deck.name }}
+      </p>
       <div class="rows">
         <ListRow
           title="Add a note"
           cue="page"
-          :to="{ name: 'note-add', query: { fromDeck } }"
+          :to="{ name: 'note-add', query: { fromDeck: deck?.id } }"
         />
         <ListRow
           title="Import notes"
           cue="page"
-          :to="{ name: 'note-import', query: { fromDeck } }"
+          :to="{ name: 'note-import', query: { fromDeck: deck?.id } }"
         />
       </div>
       <button

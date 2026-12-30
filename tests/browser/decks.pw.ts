@@ -27,6 +27,7 @@ for (const width of [390, 1024]) {
     await page.keyboard.press('Escape')
     await expect(button('Rename deck')).toBeFocused()
     await page.getByRole('button', { name: 'Add notes' }).click()
+    await expect(dialog.getByText('Travel', { exact: true })).toBeVisible()
     await page.getByRole('link', { name: 'Add a note' }).click()
     await button('Cancel').click()
     await expect(page).toHaveURL(url)

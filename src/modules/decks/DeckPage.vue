@@ -219,7 +219,7 @@ async function submit() {
       </button>
       <AddNotes
         v-else-if="deck"
-        :from-deck="deck.id"
+        :deck="deck"
       />
     </Teleport>
     <template v-if="!deckId">
