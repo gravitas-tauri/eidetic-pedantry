@@ -2,6 +2,14 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-30 · German article alternatives · [CodeRabbit Trivial](https://github.com/gravitas-tauri/eidetic-pedantry/pull/175)
+
+**Verdict — Valid.** The shared matcher recognises two alternatives specific to German articles. Another language with different alternatives might need a core change.
+
+**Resolution.** Accept without change. This maintainability suggestion has no current effect on matching and moving the rules would change the pack interface.
+
+**Pre-PR check.** When adding another language, check whether its constraints can remain entirely within its pack.
+
 ## 2026-12-30 · Import during a slow lookup · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/175#discussion_r5102323152)
 
 **Verdict — Valid.** An unresolved dictionary request disabled Import indefinitely.
