@@ -56,10 +56,15 @@ export interface Card extends CardRecord {
   schedulingState: SchedulingState
 }
 
+export function validDeckDescription(value: unknown): boolean {
+  return typeof value === 'string' && value.length > 0 && value === value.trim()
+}
+
 export interface Deck extends LanguagePair {
   id: string
   schemaVersion: number
   name: string
+  description?: string
   cardTypes?: DefaultCardType[]
 }
 

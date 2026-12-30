@@ -2,6 +2,62 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-30 · Overlapping browser addresses · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/170#discussion_r5098277842)
+
+**Verdict — Valid.** Resolving the editor URL for note ID decks by path returns deck ID edit. Named navigation still opens the editor.
+
+**Resolution.** Defer the browser bookmark and reload case to BUG-11. The installed Library link uses the named destination.
+
+**Pre-PR check.** Round-trip both named destinations through their URL strings and assert distinct records.
+
+## 2026-12-30 · Add note bookmark changes · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/170#discussion_r5098277838)
+
+**Verdict — Valid.** Add note reads fromDeck once. Switching between Add bookmarks in the same tab can retain the first destination.
+
+**Resolution.** Defer this browser-only navigation case to BUG-12. In-app entry from a deck mounts a fresh form.
+
+**Pre-PR check.** Open Travel then Default bookmarks in one tab. Check selection, Cancel, dirty drafts and pending saves.
+
+## 2026-12-30 · Deck cost terminology · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/170#discussion_r5098277834)
+
+**Verdict — Valid.** The revised cost paragraph left cards and related glossary terms unmarked.
+
+**Resolution.** Link the first prose uses and emphasise those terms in the cost paragraph.
+
+**Pre-PR check.** Resolve the glossary anchors and check the counts still refer to notes, cards and decks.
+
+## 2026-12-30 · Review log without corrections · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/170#discussion_r5098277827)
+
+**Verdict — Valid.** Rejected or deferred feedback could leave a tracked log entry uncommitted.
+
+**Resolution.** Include remaining review log entries in a separate commit before the batch push.
+
+**Pre-PR check.** Trace a review containing only deferred findings and keep issue drafts outside the log commit.
+
+## 2026-12-30 · Push CI corrections · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/170#discussion_r5098277815)
+
+**Verdict — Valid.** With no automated review, step 7 could skip the only push and leave CI fixes local.
+
+**Resolution.** Require a push and fresh readiness and CI checks for every corrected revision.
+
+**Pre-PR check.** Trace a failed CI job without an automated reviewer through to a passing remote check.
+
+## 2026-12-30 · Repeat readiness after corrections · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/170#discussion_r5098277806)
+
+**Verdict — Valid.** A second blocked pass supplies no PR wording for step 6.
+
+**Resolution.** Repeat step 5 after each batch, outside the read-only skill.
+
+**Pre-PR check.** Trace two blocked passes followed by a successful pass and check that only the last supplies wording.
+
+## 2026-12-30 · Issue branch prefixes · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/170#discussion_r5098277802)
+
+**Verdict — Valid.** The issue table used feature/ and bugfix/ while the branching guide requires feat/ and fix/.
+
+**Resolution.** Match the use case, foundation and bug rows to the guide.
+
+**Pre-PR check.** Compare every issue prefix with the allowed list in the branching guide.
+
 ## 2026-12-30 · Stale preference after saving · CodeRabbit Minor
 
 **Verdict — Valid.** Saving Dark preserved a concurrent change to 20 cards and 1 minimum new in storage, but the row and next dialog still showed 10 and 5. Saving limits could likewise leave an old theme active.

@@ -1,6 +1,6 @@
 # Managing decks
 
-Status: planned. [Implementation](implementation.md).
+Status: current. [Implementation](implementation.md).
 
 ## Purpose
 
@@ -11,7 +11,7 @@ I can organise [**notes**](../../glossary.md#note) by topic and language pair.
 - From Library I open Decks. I see each [**deck**](../../glossary.md#deck) with its languages and note count.
 - I open a deck to see its description and notes, or choose **+ New deck** even when the list is empty.
 - I enter Travel, an optional description and German → French in the dialog. Creating it opens Travel, ready for **+ Add notes**.
-- Back takes me to Decks. If the list or counts fail to load, I can retry before making changes.
+- Back takes me to Decks. If the deck disappears before Add note opens, I see that it is unavailable and can return to Library. If the list or counts fail to load, I can retry before making changes.
 
 ## Deck languages
 

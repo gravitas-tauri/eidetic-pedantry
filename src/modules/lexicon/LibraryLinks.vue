@@ -3,7 +3,7 @@ import { watch } from 'vue'
 import { grammarWarnings, languagePack } from '../../core/grammar'
 import { libraryDetails, useWords, type Linking } from './linking'
 
-const props = defineProps<{ service: Linking, count: number }>()
+const props = defineProps<{ service: Linking, count: number, summaryOnly?: boolean }>()
 const emit = defineEmits<{ conflicts: [ids: Set<string>], linked: [words: Map<string, { lemma: string, details: string }>] }>()
 const { words, failed, load, suggestions, flagged, unchecked } = useWords(props.service)
 watch([words, failed], () => {
@@ -32,7 +32,7 @@ watch(() => props.count, load, { immediate: true })
       Retry
     </button>
   </p>
-  <p v-else-if="suggestions.length || flagged.length || unchecked">
+  <p v-else-if="!summaryOnly && (suggestions.length || flagged.length || unchecked)">
     <template v-if="suggestions.length">
       {{ suggestions.length }} {{ suggestions.length === 1 ? 'note' : 'notes' }} can be linked ·
       <RouterLink :to="{ name: 'link-words' }">Link words</RouterLink>

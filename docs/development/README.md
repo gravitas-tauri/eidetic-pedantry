@@ -15,7 +15,7 @@ Use the [spec index](../specs/README.md) to find the behaviour, implementation a
 
 ## Browser navigation
 
-The app is intended for use as an installed PWA. For bugs confined to browser navigation, such as Back, Forward or history entries, [prepare a low-priority GitHub issue](../issues/AGENTS.md) in Markdown. Include the steps to reproduce and the expected and actual destinations. Leave the fix for separate work. These findings do not block a PR, even in `$ready-for-pr fix` mode.
+The app is intended for use as an installed PWA. For bugs confined to browser navigation, such as Back, Forward or history entries, [prepare a low-priority GitHub issue](../issues/AGENTS.md) in Markdown. Include the steps to reproduce and the expected and actual destinations. Leave the fix for separate work. These findings do not block commit or PR readiness. During a read-only check, report them for separate issue drafting.
 
 If the same problem affects navigation in the installed PWA or puts saved data at risk, assess that impact under the usual [coding checklist](coding-checklist.md).
 
@@ -28,6 +28,8 @@ If the same problem affects navigation in the installed PWA or puts saved data a
 - [Adding a language pack](adding-a-language-pack.md) covers registration, lexicon generation and verification.
 
 ## Reviewing a change
+
+Follow the [development cycle](dev-cycle.md) for a complete change. Run [ready-for-commit](../../.agents/skills/ready-for-commit/SKILL.md) before each commit and [ready-for-pr](../../.agents/skills/ready-for-pr/SKILL.md) for the whole branch. Handle corrections outside these checks.
 
 - [Coding checklist](coding-checklist.md) covers accessibility, failure handling, data integrity and verification before a pull request.
 - [Review comment log](review-comments.md) records findings, decisions and checks to prevent repeat problems.

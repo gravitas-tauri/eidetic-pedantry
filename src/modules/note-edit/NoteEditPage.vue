@@ -24,6 +24,9 @@ const pageHeader = inject(pageHeaderKey, null)
 const route = useRoute()
 const router = useRouter()
 const deck = ref<Deck>()
+const destination = computed(() => deck.value && route.query.fromDeck === deck.value.id
+  ? { name: 'deck', params: { deckId: deck.value.id } }
+  : { name: 'library' })
 const baseline = ref<NoteSnapshot | null>(null)
 const check = shallowRef<ImportCheck>()
 const chosen = computed(() => check.value?.candidates.find(item => item.id === check.value?.selectedId))
@@ -131,6 +134,7 @@ async function save() {
     }
     saved.value = true
     if (props.sessionNoteId && deck.value) emit('finish', { note, deck: deck.value })
+    else if (destination.value.name === 'deck') void router.push(destination.value)
   } catch (cause) {
     if (cause instanceof StaleDeckError) {
       draft.deckId = baseline.value.deckId
@@ -163,7 +167,7 @@ function onDeleting(pending: boolean) {
 async function onDeleted() {
   deleted.value = true
   confirmingDelete.value = false
-  await router.push({ name: 'library', state: { notice: 'Note deleted' } })
+  await router.push({ ...destination.value, state: { notice: 'Note deleted' } })
 }
 
 async function closeDeleteDialog() {
@@ -186,7 +190,7 @@ function canLeave() {
   return !dirty.value || window.confirm('Discard your unsaved changes?')
 }
 function cancel() {
-  if (!props.sessionNoteId) return router.push({ name: 'library' })
+  if (!props.sessionNoteId) return router.push(destination.value)
   if (canLeave()) emit('finish')
 }
 

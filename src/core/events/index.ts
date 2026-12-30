@@ -2,7 +2,7 @@ import { validFilter, type Selection } from '../selection/saved'
 import { validFormCard } from '../model/formCard'
 import { orderedHistoryHeads, orderingTime, LogError, normalizeLog, validTime } from '../log'
 import { validGrammar, validLexemeId } from '../lexicon'
-import { DEFAULT_DECK_ID, validPair, samePair, validDefaultCardTypes } from '../model'
+import { DEFAULT_DECK_ID, validPair, samePair, validDeckDescription, validDefaultCardTypes } from '../model'
 import type { Card, CardRecord, Deck, Note, Review } from '../model'
 import type { Scheduler } from '../scheduler'
 
@@ -310,6 +310,9 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler, option
       }
       case 'deckChanged': {
         const deck = event.deck
+        if ('description' in deck && !validDeckDescription(deck.description)) {
+          throw new ReplayError('Invalid deck description', 'invalidDeck', event.id)
+        }
         if (retired.has(deck.id)) throw new ReplayError('Deleted deck', 'deletedDeck', event.id)
         if (!deck.id || deck.schemaVersion !== 2 || !validPair(deck) || 'languageCode' in deck || ('cardTypes' in deck && !validDefaultCardTypes(deck.cardTypes))) {
           throw new ReplayError('Invalid deck languages', 'invalidDeck', event.id)

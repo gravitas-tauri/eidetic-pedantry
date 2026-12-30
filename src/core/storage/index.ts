@@ -100,7 +100,7 @@ export function nextTimestamp(log: readonly Event[], eventId: string, now: strin
 
 export type DeckCommand =
   | { kind: 'create', deck: Deck }
-  | { kind: 'rename', expected: Deck, name: string }
+  | { kind: 'rename', expected: Deck, name: string, description?: string }
   | { kind: 'delete', expected: Deck }
   | { kind: 'defaults', expected: Deck, cardTypes: DefaultCardType[] }
 
@@ -136,8 +136,12 @@ export function prepareDeckChange(log: readonly Event[], command: DeckCommand, i
     return { ...base, type: 'deckDeleted', deckId: original.id }
   }
   const name = (command.kind === 'create' ? original.name : command.name).trim()
-  if (!name || name === current?.name || deckNameTaken(decks, name, current?.id)) throw new StaleDeckError()
-  return { ...base, type: 'deckChanged', deck: { ...original, name } }
+  const description = (command.kind === 'rename' ? command.description ?? original.description : original.description)?.trim() || undefined
+  if (!name || (name === current?.name && description === current.description) || deckNameTaken(decks, name, current?.id)) throw new StaleDeckError()
+  const deck = { ...original, name }
+  if (description) deck.description = description
+  else delete deck.description
+  return { ...base, type: 'deckChanged', deck }
 }
 
 /** Prepare and validate an edit against a log held exclusively by the adapter. */

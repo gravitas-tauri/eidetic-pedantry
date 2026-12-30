@@ -89,9 +89,9 @@ Write each value on one line. The only other keys are `update` and `base`, writt
 
 | Prefix | For | Label | Branch prefix |
 | --- | --- | --- | --- |
-| `UC-` | Something a person can do with the app | `usecase` | `feature/` |
-| `FD-` | New technical groundwork that use cases depend on | `foundation` | `feature/` |
-| `BUG-` | Behaviour that is wrong | `bug` | `bugfix/` |
+| `UC-` | Something a person can do with the app | `usecase` | `feat/` |
+| `FD-` | New technical groundwork that use cases depend on | `foundation` | `feat/` |
+| `BUG-` | Behaviour that is wrong | `bug` | `fix/` |
 | `CHORE-` | Upkeep with no change in behaviour: refactoring, dependency updates, CI | `chore` | `chore/` |
 | `DOC-` | Documentation only | `documentation` | `doc/` |
 

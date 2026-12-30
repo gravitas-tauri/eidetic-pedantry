@@ -27,8 +27,12 @@ Read and follow the relevant [development guides](docs/development/README.md).
 | Working on language-specific rules | [Language pack guide](docs/development/adding-a-language-pack.md) |
 | Writing tests or verifying changes | [Testing guide](docs/development/testing.md) |
 | Before completing an implementation or bug fix | Verify all applicable items in the [coding checklist](docs/development/coding-checklist.md) |
-| Checking readiness for a pull request | Use [ready-for-pr](.agents/skills/ready-for-pr/SKILL.md) with a separate, fresh-context reviewer. Use `$ready-for-pr fix` only when corrections are requested. |
+| Before every commit | Use [ready-for-commit](.agents/skills/ready-for-commit/SKILL.md) for the intended changes, including individual corrections. |
+| Drafting a commit message only | Use [write-commit-message](.agents/skills/write-commit-message/SKILL.md) directly. |
+| Checking readiness for a pull request | Use [ready-for-pr](.agents/skills/ready-for-pr/SKILL.md) with a separate, fresh-context reviewer. |
 | Drafting a PR title and body only | Use [write-pr-message](.agents/skills/write-pr-message/SKILL.md) directly. |
+
+Both readiness checks are read-only. Handle authorised corrections separately after the check returns, following the [development cycle](docs/development/dev-cycle.md). Never nest readiness checks.
 
 ## Agent responsibilities
 
