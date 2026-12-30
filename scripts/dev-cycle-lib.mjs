@@ -96,7 +96,33 @@ export function classifyChecks(checkRuns, reviewer, hasReview) {
   return { ciState, failed, reviewState, reviewNote: review?.output?.title ?? null }
 }
 
-/** Unresolved review conversations, with decorative markup removed. */
+/** Removes decoration, and the reviewer's fix prompts, which repeat each finding as instructions. */
+function cleanComment(body) {
+  return body
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<picture>[\s\S]*?<\/picture>/g, '')
+    .replace(/<details>\s*<summary>[^<]*Prompt to fix[^<]*<\/summary>[\s\S]*?```[\s\S]*?```[\s\S]*?<\/details>/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
+/**
+ * Findings in a review summary that have no conversation of their own, as plain text.
+ * Drops only what is known to be repeated or decorative, so an unfamiliar layout is still reported.
+ */
+export function summaryFindings(body) {
+  return cleanComment(body)
+    .replace(/<li>\s*<a [\s\S]*?<\/li>/g, '') // linked items repeat a conversation
+    .replace(/<summary>[^<]*Review info[^<]*<\/summary>[\s\S]*$/, '') // closing run details and file list
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .split('\n')
+    .map(line => line.trim())
+    .filter(line => line && !/^(#+ .*|-{3,}|[·•]?\s*\d+|- \[ \].*)$/.test(line))
+    .join('\n')
+}
+
+/** Unresolved review conversations. */
 export function openConversations(pr) {
   const query = `query($owner:String!,$name:String!,$number:Int!,$after:String){
     repository(owner:$owner,name:$name){pullRequest(number:$number){reviewThreads(first:100,after:$after){
@@ -118,7 +144,7 @@ export function openConversations(pr) {
     comments: thread.comments.nodes.map(comment => ({
       author: comment.author?.login ?? 'unknown',
       url: comment.url,
-      body: comment.body.replace(/<!--[\s\S]*?-->/g, '').replace(/<picture>[\s\S]*?<\/picture>/g, '').replace(/\n{3,}/g, '\n\n').trim(),
+      body: cleanComment(comment.body),
     })),
   }))
 }

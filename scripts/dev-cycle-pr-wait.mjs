@@ -3,7 +3,7 @@
 // Safe to run again after a timeout.
 import { setTimeout as delay } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
-import { classifyChecks, ghJson, git, main, openConversations, parsePr, run, tail, UsageError } from './dev-cycle-lib.mjs'
+import { classifyChecks, ghJson, git, main, openConversations, parsePr, run, summaryFindings, tail, UsageError } from './dev-cycle-lib.mjs'
 
 const REVIEWER = 'coderabbitai'
 const POLL_MS = 15_000
@@ -45,10 +45,14 @@ await main(async args => {
 
     if (closed || timedOut || (ciSettled && reviewSettled)) {
       const conversations = openConversations(pr)
+      // Only the first wait reports these. They cannot be resolved, so later waits would repeat them.
+      const reviewSummaries = ciOnly ? [] : view.reviews
+        .map(review => ({ author: review.author?.login ?? 'unknown', findings: summaryFindings(review.body) }))
+        .filter(review => review.findings)
       const conflicts = view.mergeable === 'CONFLICTING'
       let outcome = 'clear'
       if (closed) outcome = 'closed'
-      else if (state.ciState === 'fail' || conversations.length || conflicts) outcome = 'attention'
+      else if (state.ciState === 'fail' || conversations.length || reviewSummaries.length || conflicts) outcome = 'attention'
       else if (!ciSettled || !reviewSettled) outcome = 'timeout'
       return {
         outcome, pr, url: view.url, head,
@@ -58,6 +62,7 @@ await main(async args => {
         review: ciOnly ? 'not checked' : state.reviewState,
         reviewNote: state.reviewNote,
         conversations,
+        reviewSummaries,
         exitCode: outcome === 'clear' ? 0 : 1,
       }
     }

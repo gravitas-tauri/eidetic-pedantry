@@ -5,7 +5,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { classifyChecks, isIssueDraft } from '../scripts/dev-cycle-lib.mjs'
+import { classifyChecks, isIssueDraft, summaryFindings } from '../scripts/dev-cycle-lib.mjs'
 
 const scripts = resolve('scripts')
 const reviewer = 'coderabbitai'
@@ -49,6 +49,25 @@ describe('classifyChecks', () => {
 
   it('does not wait for a repeat review once one has been posted', () => {
     expect(reviewState([review({ status: 'in_progress', conclusion: null })], true)).toBe('completed')
+  })
+})
+
+describe('summaryFindings', () => {
+  const linked = '<li><a href="https://example.test/1"><strong>Has a conversation</strong></a> <div>Repeated</div></li>'
+  const prompt = '<details>\n<summary> Prompt to fix issue</summary>\n\n```\nChange a.ts\n```\n\n</details>'
+  const summary = items => `<!-- generated -->\n## Review comments\n\n#### Inline Comments\n\n<details>\n<summary>&nbsp;<sub><picture><img></picture></sub> · 2</summary>\n<ol>\n${items}\n</ol>\n</details>\n\n---\n\n- [ ] Ask for a fix\n\n${prompt}\n\n<details>\n<summary>ℹ️ Review info</summary>\n\n* a.ts\n</details>`
+
+  it('finds nothing when every item has its own conversation', () => {
+    expect(summaryFindings(summary(linked))).toBe('')
+    expect(summaryFindings('')).toBe('')
+  })
+
+  it('keeps items without a conversation and leaves out their fix prompts', () => {
+    expect(summaryFindings(summary(`${linked}\n<li><div><strong>Only here</strong></div>\n${prompt}</li>`))).toBe('Only here')
+  })
+
+  it('keeps text in an unfamiliar layout', () => {
+    expect(summaryFindings('#### Something new\n\nPlease check the import.')).toBe('Please check the import.')
   })
 })
 
