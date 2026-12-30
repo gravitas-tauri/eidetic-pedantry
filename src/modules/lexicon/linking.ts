@@ -129,6 +129,9 @@ export function useWords(service: Linking, followChecks = true) {
         } else editOnly = true
       }
       const prior = restore?.decision
+      // Editing hints expires an explicit unlink. Restore it after the hints so
+      // the background check cannot immediately link the restored note.
+      if (prior && prior.type !== 'noteLinked') editOnly = false
       const event: LinkEvent = prior?.type === 'noteLinked'
         ? { ...base, type: 'noteLinked', lexemeId: prior.lexemeId, side: 'target', via: prior.via }
         : action === 'link'

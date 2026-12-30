@@ -523,3 +523,23 @@ it('undoes the last flagged correction with its hints and leaves the preceding s
   expect(current.links.get('m')).toMatchObject({ lexemeId: book.id, via: 'import' })
   expect(current.notes.find(item => item.id === 'm')?.grammar).toEqual(grammar)
 })
+
+it('restores an explicit unlink when undoing a hint deletion that left several candidates', async () => {
+  const { storage, store, see, background, click, root } = await setup('empty')
+  const original = (await storage.readNotes()).find(item => item.id === 'm')!
+  const note = { ...original, targetText: 'livre', grammar: { gender: 'm' } }
+  await storage.appendNoteEdit(original, note, 'hint', '2026-02-01T00:00:00.000Z')
+  await storage.appendEvent({ type: 'noteUnlinked', schemaVersion: 1, id: 'clear', noteId: 'm', timestamp: '2026-02-03T00:00:00.000Z' })
+  const cleanedText = cleanFrench(note.targetText, note.grammar)
+  if (cleanedText.kind !== 'word') throw new Error('Expected word')
+  await store.saveCheck('m', { version, cleanedText, candidates: [book, pound], candidateIds: [book.id, pound.id] })
+  background.busy = false
+  await see('Previously unlinked')
+  click('Delete')
+  await see('Several lexemes match')
+  click('Undo')
+  await see('Undone')
+  expect((await storage.readLibrary()).links.get('m')?.type).toBe('noteUnlinked')
+  expect(root.querySelector('.hint')?.textContent).toContain('Masculine')
+  expect(root.querySelectorAll('.list-row-choose')).toHaveLength(2)
+})
