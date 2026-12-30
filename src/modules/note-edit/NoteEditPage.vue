@@ -170,7 +170,8 @@ async function save() {
       error.value = 'Could not save your note. Your draft is still here; please try again.'
     }
   } finally {
-    busy.value = false
+    // The session keeps this editor mounted until its grammar refresh finishes.
+    if (!props.sessionNoteId || !saved.value) busy.value = false
     // A conflict disables Save, so focus moves to the way forward.
     if (conflict.value) void nextTick(() => reloadButton.value?.focus())
   }

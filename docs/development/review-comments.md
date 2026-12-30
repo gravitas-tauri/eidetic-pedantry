@@ -2,6 +2,14 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-30 · Study editor during refresh · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/175#discussion_r5102323105)
+
+**Verdict — Valid.** A slow grammar read let someone type into the saved editor before it closed, losing those edits.
+
+**Resolution.** Keep the editor busy after a successful session save until the parent closes it.
+
+**Pre-PR check.** Delay the grammar read, verify the fields are disabled and check answer focus after completion.
+
 ## 2026-12-30 · Review findings without a conversation · [CodeRabbit Major](https://github.com/gravitas-tauri/eidetic-pedantry/pull/174#discussion_r5101772481)
 
 **Verdict — Valid.** The PR wait read only open conversations. Summaries on two of five earlier reviews contained findings with no conversation.
