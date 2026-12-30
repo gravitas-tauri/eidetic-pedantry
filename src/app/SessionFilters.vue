@@ -20,7 +20,9 @@ const dialog = ref<HTMLDialogElement>()
 const result = computed(() => data.value && services.value &&
   previewPractice(data.value, practice.value, services.value.clock.now()))
 
+let generation = 0
 async function load() {
+  const request = ++generation
   const retrying = failed.value
   failed.value = false
   emit('ready', false)
@@ -29,9 +31,12 @@ async function load() {
       // noinspection ExceptionCaughtLocallyJS
       throw new Error('Services unavailable')
     }
-    data.value = await loadPractice(services.value)
+    const updated = await loadPractice(services.value)
+    if (request !== generation) return
+    data.value = updated
     emit('ready', true)
   } catch (cause) {
+    if (request !== generation) return
     reportError('Load session choices', cause)
     failed.value = true
   }
@@ -42,6 +47,9 @@ async function load() {
   }
 }
 onMounted(load)
+watch(() => services.value?.linking?.background.busy, busy => {
+  if (busy === false) void load()
+})
 watch(practice, () => emit('change'), { deep: true })
 
 const labels = { noun: 'Nouns', verb: 'Verbs', adj: 'Adjectives' }

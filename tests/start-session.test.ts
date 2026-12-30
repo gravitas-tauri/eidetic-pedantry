@@ -1336,3 +1336,32 @@ it.each(['Could not start your session', 'Add a note to start studying'])('clear
   expect(container.textContent).not.toContain(feedback)
   expect(document.activeElement).toBe(container.querySelector('.routes h2'))
 })
+
+it('refreshes Study objectives after linking without resetting the chosen directions', async () => {
+  vi.stubGlobal('indexedDB', new IDBFactory())
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  const services = await createServices()
+  const { storage } = services
+  const { store, background } = services.linking!
+  await storage.appendEvents([makeDeckEvent(), ...makeNoteEvents({ note: { targetText: 'oasis' } }),
+    ...makeNoteEvents({ note: { id: 'm', targetText: 'tour' }, card: { id: 'b' }, noteEventId: '3', cardEventId: '4' })])
+  await vi.waitFor(() => expect(background.busy).toBe(false))
+  background.busy = true
+  const { container } = mountSession(services)
+  const { click, see } = sessionControls(container)
+  await see('2 notes · 2 questions')
+  click('Recognition')
+  expect(container.textContent).not.toContain('Gender')
+  const version = '2026-01-01'
+  const candidates = ['m', 'f'].map(gender => makeLexeme({ lemma: 'tour', gender }))
+  await store.saveCheck('m', { version, cleanedText: { kind: 'word', lemma: 'tour', hints: {} }, candidates,
+    candidateIds: candidates.map(word => word.id) })
+  const note = (await storage.readNotes()).find(item => item.id === 'n')!
+  const word = makeLexeme()
+  await store.linkBatch([{ note, id: 'link', check: { version, cleanedText: { kind: 'word', lemma: 'oasis', hints: {} },
+    candidates: [word], candidateIds: [word.id] } }], '2026-01-02T00:00:00.000Z')
+  background.busy = false
+  await see('Grammar to review · 1')
+  await see('Gender')
+  expect(container.querySelector('button[aria-pressed=false]')?.textContent).toContain('Recognition')
+})
