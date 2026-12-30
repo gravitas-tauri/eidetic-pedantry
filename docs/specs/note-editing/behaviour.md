@@ -35,7 +35,7 @@ I can capture a [**note**](../../glossary.md#note) offline, find it again and co
 
 - I open a note from a list or [during study](../study-session/behaviour.md#correct-a-note). The deck and language pair stay fixed.
 - I can edit the same fields as on Add note, delete saved hints, choose a dictionary entry under Grammar and inspect its [forms](../viewing-inflected-forms/behaviour.md).
-- Saving applies my changes and returns to Library or my study question. Cancel follows the [draft safeguards](../app-navigation/behaviour.md#going-back).
+- Saving applies my changes and returns to the starting deck, Library or my study question. Cancel follows the [draft safeguards](../app-navigation/behaviour.md#going-back).
 - Saving only content keeps the same cards, visibility, schedules and history. Unedited tags survive unchanged. An unchanged draft writes nothing.
 - [Save](../../idle-design-musings.md#forms-and-page-layout) is disabled until I make a change. Undoing every change disables it again. Changing only the dictionary choice or deleting a hint counts as a change.
 - I see distinct loading, missing-note and retryable read errors. Loading or saving blocks competing actions and navigation. Closing or reloading a busy or unsaved editor requests a browser warning.

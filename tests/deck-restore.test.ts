@@ -26,7 +26,7 @@ it('delivers empty and renamed decks with their ownership, languages, schedules 
   const events: Event[] = [
     travel, empty, ...makeNoteEvents({ note: { deckId: 'travel' }, timestamp: at(3) }),
     { type: 'cardReviewed', id: 'review', timestamp: at(4), schemaVersion: 1, review: makeReview({ timestamp: at(4) }) },
-    { ...travel, deck: { ...travel.deck, name: 'Holiday' }, id: 'rename', timestamp: at(5), schemaVersion: 2, parentIds: ['create'], reportedAt: at(5) },
+    { ...travel, deck: { ...travel.deck, name: 'Holiday', description: 'Guide' }, id: 'rename', timestamp: at(5), schemaVersion: 2, parentIds: ['create'], reportedAt: at(5) },
   ]
   await storage.appendEvents(events)
   const prepared = await prepareBackup({ storage, scheduler, clock: { now: () => at(6) } }, { read: readJsonBackup, write: writeJsonBackup })

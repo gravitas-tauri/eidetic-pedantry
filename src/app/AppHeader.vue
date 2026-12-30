@@ -16,7 +16,7 @@ const props = defineProps<{
 }>()
 
 const heading = ref<HTMLElement | null>(null)
-const backLabel = computed(() => `Back to ${areas.find(item => item.to === props.back)?.label ?? 'previous page'}`)
+const backLabel = computed(() => `Back to ${props.back === 'decks' ? 'Decks' : areas.find(item => item.to === props.back)?.label ?? 'previous page'}`)
 
 defineExpose({ focusTitle: () => heading.value?.focus() })
 </script>

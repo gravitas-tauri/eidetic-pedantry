@@ -41,7 +41,7 @@ On Settings I can
 
 - Study, Library and Settings are tabs. The current one stays marked on its sub-pages. The [editor and session guidelines](../../idle-design-musings.md#forms-and-page-layout) cover when tabs are hidden. Tabs return on the summary.
 - Back from a deck goes to Decks. Back from Decks or Review grammar goes to Library. Study lists, objectives and Stats return to Study.
-- Add note and Import notes return to the page I started from. Edit note returns to Library or my current study question.
+- Add note and Import notes return to the page I started from. Edit note returns to the starting deck, Library or my current study question.
 - A direct link uses the same parent. Without a starting deck or study question, adding, importing and editing return to Library.
 - Dialogs keep focus inside. While a write is pending I cannot dismiss the dialog. Otherwise Cancel or Escape returns focus to the opener without committing a change.
 - Leaving an unsaved note draft asks “Discard your unsaved note?” or “Discard your unsaved changes?”. Staying preserves my entries.

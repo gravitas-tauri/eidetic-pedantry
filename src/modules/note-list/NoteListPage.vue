@@ -3,6 +3,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { languageName, type Deck, type Note } from '../../core/model'
 import { reportError } from '../../shared/reportError'
+import NoteSummary from './NoteSummary.vue'
+import ListRow from '../../shared/ui/ListRow.vue'
 import AppIcon from '../../shared/ui/AppIcon.vue'
 import { LibraryLinks } from '../lexicon'
 import { DeleteNoteDialog } from '../note-edit'
@@ -89,11 +91,6 @@ async function retry() {
   countLine.value?.focus()
 }
 
-function cardsFor(note: Note) {
-  const count = cardCounts.value.get(note.id) ?? 0
-  return count === 1 ? '1 card' : `${count} cards`
-}
-
 /** Focus the control nearest to where a row was: its own Delete, the Edit at its position, or the count. */
 async function focusNear(noteId: string, index: number) {
   await nextTick()
@@ -133,8 +130,15 @@ onMounted(async () => {
 </script>
 
 <template>
+  <div class="rows">
+    <ListRow
+      title="Decks"
+      cue="page"
+      :detail="loading || error ? undefined : decks.size + (decks.size === 1 ? ' deck' : ' decks')"
+      :to="{ name: 'decks' }"
+    />
+  </div>
   <div class="library-actions">
-    <RouterLink :to="{ name: 'decks' }">Manage decks</RouterLink>
     <LibraryLinks
       v-if="services?.linking && notes.length"
       :service="services.linking"
@@ -253,35 +257,13 @@ onMounted(async () => {
         :key="note.id"
         class="note-row"
       >
-        <div class="note-text">
-          <p
-            class="note-target-text"
-            :lang="decks.get(note.deckId)?.targetLanguageCode"
-          >
-            {{ note.targetText }}
-          </p>
-          <p class="muted note-meta">
-            <span :lang="decks.get(note.deckId)?.baseLanguageCode">{{ note.meaning }}</span>
-          </p>
-          <p
-            class="muted note-lexeme"
-          >
-            <template v-if="linkedWords.has(note.id)">
-              <span
-                role="img"
-                aria-label="Linked word"
-              ><AppIcon name="link" /></span>
-              <span :lang="decks.get(note.deckId)?.targetLanguageCode">{{ linkedWords.get(note.id)?.lemma }}</span>{{ linkedWords.get(note.id)?.details }} ·
-            </template>
-            {{ cardsFor(note) }}
-          </p>
-          <p
-            v-if="grammarConflicts.has(note.id)"
-            class="grammar-warning"
-          >
-            Check grammar
-          </p>
-        </div>
+        <NoteSummary
+          :note="note"
+          :deck="decks.get(note.deckId)"
+          :count="cardCounts.get(note.id) ?? 0"
+          :linked="linkedWords.get(note.id)"
+          :conflict="grammarConflicts.has(note.id)"
+        />
         <RouterLink
           class="row-action"
           data-edit
@@ -330,12 +312,6 @@ onMounted(async () => {
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--color-line);
 }
-.note-text { flex: 1; min-width: 0; }
-.note-text > p + p { margin: 0; }
-.note-target-text { font-size: var(--text-lg); line-height: 1.25; overflow-wrap: anywhere; }
-.note-meta, .note-lexeme { overflow-wrap: anywhere; }
-.note-lexeme .icon { vertical-align: middle; }
-.grammar-warning { font-size: var(--text-sm); color: var(--color-caution); }
 .row-action {
   display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0;
   border: 0; background: none; color: var(--color-ink); font-size: var(--text-sm); font-weight: 600; text-decoration: none;

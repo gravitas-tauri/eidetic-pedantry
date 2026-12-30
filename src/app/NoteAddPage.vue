@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, onMounted, ref } from 'vue'
-import { onBeforeRouteLeave, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { servicesKey } from './providers'
 import { addNote, captureDecks } from '../modules/capture'
 import type { CaptureInput } from '../modules/capture'
@@ -12,7 +12,13 @@ import { reportError } from '../shared/reportError'
 const services = inject(servicesKey)
 const router = useRouter()
 const decks = ref<readonly Deck[]>([])
-const deckId = ref<string>(DEFAULT_DECK_ID)
+const fromDeck = useRoute().query.fromDeck
+const origin = typeof fromDeck === 'string' && fromDeck ? fromDeck : undefined
+const missingOrigin = ref(false)
+const deckId = ref<string>(origin ?? DEFAULT_DECK_ID)
+const destination = computed(() => origin && decks.value.some(deck => deck.id === origin)
+  ? { name: 'deck', params: { deckId: origin } }
+  : { name: 'library' })
 const selected = computed(() => decks.value.find(deck => deck.id === deckId.value))
 const defaultPair = ref<LanguagePair | null>(null)
 const pair = computed(() => selected.value ?? defaultPair.value)
@@ -37,7 +43,8 @@ async function load() {
       throw new Error('Services unavailable')
     }
     decks.value = await captureDecks(services.value)
-    if (!selected.value && decks.value.length) deckId.value = decks.value[0]!.id
+    if (origin && !selected.value) missingOrigin.value = true
+    else if (!selected.value && decks.value.length) deckId.value = decks.value[0]!.id
   } catch (cause) {
     reportError('Load default deck', cause)
     loadError.value = true
@@ -66,6 +73,7 @@ async function save(input: CaptureInput) {
       }
     }
     saved.value = true
+    if (destination.value.name === 'deck') void router.push(destination.value)
   } catch (cause) {
     if (cause instanceof StaleDeckError) {
       try {
@@ -114,6 +122,9 @@ onMounted(load)
       Retry
     </button>
   </div>
+  <p v-else-if="missingOrigin">
+    This deck is unavailable. <RouterLink :to="{ name: 'library' }">Return to Library</RouterLink>
+  </p>
   <template v-else>
     <label
       v-if="decks.length > 1"
@@ -147,7 +158,7 @@ onMounted(load)
       :error="error"
       :saved="saved"
       @submit="save"
-      @cancel="router.push({ name: 'library' })"
+      @cancel="router.push(destination)"
     />
   </template>
 </template>

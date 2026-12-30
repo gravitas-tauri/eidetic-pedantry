@@ -1,16 +1,16 @@
 # Managing decks — implementation
 
-Status: planned. [Behaviour and scenarios](behaviour.md) · [Layer boundaries](../../development/layer-boundaries.md)
+Status: current. [Behaviour and scenarios](behaviour.md) · [Layer boundaries](../../development/layer-boundaries.md)
 
 ## Boundaries and design
 
 | Layer | Design |
 | --- | --- |
 | Core model and events | Reuse Deck, DEFAULT_DECK_ID and the language catalogue. Share name validation across commands. Compare trimmed names with locale-independent lowercase. Create with a fresh ID and rename by copying the existing deck into deckChanged. Store an optional trimmed `description` on the deck and omit it when blank. A rename can change either field. |
-| Core replay | Introduce deckDeleted carrying the deck ID. Remove the deck from current state and track retired IDs during replay. Reject unknown, default or populated deletion targets, reuse of retired IDs and later note references to missing decks. Preserve historical language locks. Leave scheduler inputs unchanged. |
+| Core replay | Use deckDeleted carrying the deck ID. Remove the deck from current state and track retired IDs during replay. Reject unknown, default or populated deletion targets, reuse of retired IDs and later note references to missing decks. Preserve historical language locks. Leave scheduler inputs unchanged. |
 | Core storage and infrastructure | Expose a deck command through the storage interface. Replay, compare the expected deck, validate against current names and note ownership, and append one event in a single IndexedDB transaction. Return conflicts separately from storage errors. Notify library subscribers after commit, including deletion. |
 | Decks module | Own the list, forms and confirmation. Count notes by deck ID in one pass. Keep drafts local, guard pending submissions and report unexpected failures through reportError. Expose the page through the module entry point. |
-| App | Wire the Library entry, route and services. Pass the selected deck to capture and import. Use DEFAULT_DECK_ID only for Default. |
+| App | Wire the Library entry, route and services. Pass the selected deck to capture and preserve it as the return destination from Add and Edit. Use DEFAULT_DECK_ID only for Default. |
 
 ## Deck languages
 
@@ -24,7 +24,7 @@ Status: planned. [Behaviour and scenarios](behaviour.md) · [Layer boundaries](.
 
 The JSON reader accepts deckDeleted in the version 1 event log. Older readers reject this unknown event. They also reject a deck with a `description`. Decks without one stay valid. Restore labels a deletion “deck deleted” and replay validates references. The [note design](../note-editing/implementation.md) covers vocabulary card creation.
 
-Each read or command replays the event log once. Replay scans current notes for each deck deletion. For N current notes and D current decks, the list and command checks need O(N + D) extra work, O(D) space for counts and one entry per historically used deck and one retired ID per deletion. Avoid a second persistent index for two local users. Transaction checks cover local windows only.
+Each read or command replays the event log once. Replay scans current notes for each deck deletion. For N current notes, C cards and D current decks, the list needs O(N + C + D) extra work, O(N + D) space for counts and one entry per historically used deck and one retired ID per deletion. Avoid a second persistent index for two local users. Transaction checks cover local windows only.
 
 ## Related documents
 
