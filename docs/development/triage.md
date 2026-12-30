@@ -19,7 +19,7 @@ Rate a missing test by the fault it would let through. Rate documentation by wha
 | Consequence | Likely | Plausible | Contrived |
 | --- | --- | --- | --- |
 | **Serious** | Fix | Fix | Fix if small, otherwise prepare an issue |
-| **Moderate** | Fix if small, otherwise prepare an issue | Prepare an issue | Ignore |
+| **Moderate** | Fix if small, otherwise prepare an issue | Fix if it takes less work than writing the issue, otherwise prepare an issue | Ignore |
 | **Minor** | Ignore | Ignore | Ignore |
 
 - **Fix** blocks the push until corrected.
