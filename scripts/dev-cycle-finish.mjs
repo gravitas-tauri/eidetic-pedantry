@@ -14,6 +14,14 @@ const read = pr => ghJson('pr', 'view', String(pr), '--json', FIELDS)
 const localTip = branch => run('git', ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`]).stdout.trim()
 const remoteTip = branch => git('ls-remote', 'origin', `refs/heads/${branch}`).split(/\s/)[0]
 
+/** Another worktree that has main checked out, which would stop this one switching to it. */
+function mainElsewhere() {
+  const here = git('rev-parse', '--show-toplevel')
+  const entry = git('worktree', 'list', '--porcelain').split('\n\n').find(text => /^branch refs\/heads\/main$/m.test(text))
+  const path = entry?.match(/^worktree (.*)$/m)[1]
+  return path === here ? undefined : path
+}
+
 function blockers(view) {
   const branch = view.headRefName
   const changes = localChanges()
@@ -23,6 +31,8 @@ function blockers(view) {
   if (branch === 'main') found.push('The PR branch is main.')
   if (view.isCrossRepository) found.push('The PR comes from a fork.')
   if (dirty.length) found.push(`Uncommitted changes: ${dirty.join(', ')}`)
+  const worktree = mainElsewhere()
+  if (worktree) found.push(`main is checked out in another worktree: ${worktree}`)
   if (view.state === 'CLOSED') found.push('The PR is closed without merging.')
   if (view.state === 'OPEN') {
     if (view.isDraft) found.push('The PR is a draft.')
