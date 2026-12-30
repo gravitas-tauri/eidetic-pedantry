@@ -1,5 +1,5 @@
 import type { LinkEvent } from '../events'
-import { grammarWarnings, type LanguagePack, type NoteGrammar } from '../grammar'
+import { grammarWarnings, targetContent, type LanguagePack, type NoteGrammar } from '../grammar'
 import type { Note } from '../model'
 import type { LexiconCheck, SavedLexeme } from '../ports/LexiconStore'
 import type { Lexeme } from './lexeme'
@@ -39,6 +39,8 @@ export function rerankCheck<T extends LexiconCheck>(pack: LanguagePack, note: Co
 export function automaticMatch(pack: LanguagePack, text: string, grammar: NoteGrammar | undefined, words: readonly Lexeme[]) {
   const input = pack.clean(text, grammar)
   if (input.kind !== 'word' || pack.hasAlternatives(pack.extract(text).targetText) || !words.length) return { kind: 'none' } as const
+  // Older notes can contain labels that current capture rejects.
+  if (targetContent(pack.code, text, grammar).error) return { kind: 'conflict' } as const
   const { hints, lemma } = input
   const evidence: NoteGrammar = { ...grammar, pos: hints.pos, gender: hints.gender }
   if (hints.reflexive !== undefined) evidence.reflexive = hints.reflexive ? 'yes' : 'no'

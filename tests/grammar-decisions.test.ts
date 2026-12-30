@@ -102,3 +102,17 @@ it('accepts independent verb hints unless an explicit property contradicts them'
   expect(targetContent('de', 'anfangen', { separable: 'yes' }).error).toBeUndefined()
   expect(targetContent('de', 'Haus (n.)', { separable: 'yes' }).error).toBe('Expected a verb')
 })
+
+it.each([['fr', 'livre (m. f.)', 'livre', 'm'], ['de', 'Haus (m. n.)', 'Haus', 'n']])(
+  'keeps contradictory legacy labels for review in %s', (language, targetText, lemma, gender) => {
+    const pack = languagePack(language)!
+    const note = makeNote({ targetText })
+    const word = makeLexeme({ lemma, gender })
+    const cleanedText = pack.clean(targetText)
+    if (cleanedText.kind !== 'word') throw new Error('Expected a word')
+    expect(automaticMatch(pack, targetText, undefined, [word]).kind).toBe('conflict')
+    expect(grammarDecision(pack, note, undefined, undefined, {
+      version: '2026-01-01', cleanedText, candidateIds: [word.id], candidates: [word],
+    })).toMatchObject({ kind: 'choice', review: true })
+  },
+)
