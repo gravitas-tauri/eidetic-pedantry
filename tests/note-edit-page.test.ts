@@ -231,8 +231,10 @@ it('separates annotations on save and allows offline grammar corrections without
   expect(container.querySelector('textarea')?.value).toBe('les Touaregs')
   expect(container.querySelector('.grammar select')).toBeNull()
   for (const field of container.querySelectorAll<HTMLButtonElement>('.hint button')) {
+    field.focus()
     field.click()
     await nextTick()
+    expect(container.querySelector('.grammar')?.contains(document.activeElement)).toBe(true)
   }
   submit(container)
   await vi.waitFor(async () => expect((await storage.readNotes())[0]).not.toHaveProperty('grammar'))

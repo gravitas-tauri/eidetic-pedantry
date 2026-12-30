@@ -112,7 +112,9 @@ const section = ref<HTMLElement>()
 function focusChoice() {
   void nextTick(() => {
     const target = section.value?.querySelector<HTMLElement>('.list-row-choose, .form-actions button')
-    target?.focus()
+    const fallback = section.value?.querySelector<HTMLElement>('.hint button, h2[tabindex]')
+    const next = target ?? fallback
+    next?.focus()
   })
 }
 
@@ -134,7 +136,7 @@ function clear() {
     ref="section"
     class="grammar"
   >
-    <h2>Grammar</h2>
+    <h2 tabindex="-1">Grammar</h2>
     <WordChoices
       :language="language"
       :text="content.targetText"
@@ -142,7 +144,7 @@ function clear() {
       :hints="grammar"
       :choices="open || (!current && !chosen) ? result?.candidates ?? [] : []"
       :selected="chosen"
-      @remove="emit('remove', $event)"
+      @remove="emit('remove', $event); focusChoice()"
       @choose="choose($event); focusChoice()"
     />
     <p v-if="current && word">
