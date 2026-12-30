@@ -53,8 +53,10 @@ describe('page frame', () => {
     await flush()
     expect(title(element)).toBe('Library')
     expect(currentTab(element)).toBe('Library')
-    const add = [...element.querySelectorAll('header a')].find(link => link.textContent?.trim() === 'Add')
-    expect(add?.getAttribute('href')).toBe('/library/add')
+    await router.push('/data/import')
+    await flush()
+    expect(currentTab(element)).toBe('Library')
+    expect(back(element)?.getAttribute('href')).toBe('/library')
 
     await router.push('/data')
     await flush()

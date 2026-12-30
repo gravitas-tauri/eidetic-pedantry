@@ -12,12 +12,12 @@ import { createMemoryStorage } from '../src/infra/storage/memory'
 let cleanup: (() => void) | undefined
 afterEach(() => { cleanup?.(); cleanup = undefined; vi.restoreAllMocks() })
 
-async function setup(lexicon?: Lexicon) {
+async function setup(lexicon?: Lexicon, fromDeck?: string) {
   const scheduler = createFsrsScheduler()
   const storage = createMemoryStorage(scheduler)
   let id = 0
   const services = { scheduler, storage, lexicon, clock: { now: () => '2026-01-01T12:00:00.000Z' }, ids: { generate: () => `id-${String(++id).padStart(4, '0')}` } }
-  await router.push('/data/import')
+  await router.push({ name: 'note-import', query: { fromDeck } })
   const container = document.createElement('div')
   document.body.append(container)
   const app = createApp({ render: () => h(RouterView) }).use(router)
@@ -57,8 +57,8 @@ it('previews valid and problem rows before saving', async () => {
 it('adds unique import tags and saves only the most complete grammar', async () => {
   const { container, storage } = await setup()
   await selectFile(container, 'de,en,pos\nanfangen,to begin,verb\nanfangen,to begin,verb.separable')
-  const tags = container.querySelector('textarea')!
-  tags.value = 'Course Y, Module X\nCourse Y'
+  const tags = container.querySelector<HTMLInputElement>('[name=import-tags]')!
+  tags.value = 'Course Y, Module X,Course Y'
   tags.dispatchEvent(new Event('input'))
   await nextTick()
   expect(container.textContent).toContain('Removed row 2')
@@ -68,8 +68,9 @@ it('adds unique import tags and saves only the most complete grammar', async () 
   }]))
 })
 
-it('chooses card types for a new named deck and retains them after a failed save', async () => {
-  const { container, storage } = await setup()
+it('creates both directions in a new named deck after a failed save', async () => {
+  const { container, storage } = await setup(undefined, 'default')
+  await storage.appendEvent(makeDeckEvent())
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.spyOn(storage, 'appendEvents').mockRejectedValueOnce(new Error('failed'))
   await selectFile(container, 'fr,en\nbonjour,hello')
@@ -78,58 +79,45 @@ it('chooses card types for a new named deck and retains them after a failed save
   destination.dispatchEvent(new Event('change', { bubbles: true }))
   await nextTick()
   await vi.waitFor(() => expect(destination.disabled).toBe(false))
-  await vi.waitFor(() => expect(container.querySelector('input[value="recognition"]')).not.toBeNull())
   const name = container.querySelector<HTMLInputElement>('input[aria-describedby="deck-name-help"]')!
   name.value = 'Travel'
   name.dispatchEvent(new Event('input', { bubbles: true }))
-  const recognition = container.querySelector<HTMLInputElement>('input[value="recognition"]')!
-  const production = container.querySelector<HTMLInputElement>('input[value="production"]')!
-  expect(recognition.checked && production.checked).toBe(true)
-  recognition.click()
-  await nextTick()
-  production.click()
-  await nextTick()
   const button = [...container.querySelectorAll('button')].find(item => item.textContent?.includes('Import 1 notes'))!
-  expect(button.disabled).toBe(true)
-  production.click()
   await nextTick()
   button.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Could not import notes'))
   expect(await storage.readNotes()).toHaveLength(0)
-  expect(container.querySelector<HTMLInputElement>('input[value="production"]')!.checked).toBe(true)
   container.querySelector<HTMLButtonElement>('.button-primary')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Added 1 notes'))
-  expect((await storage.readCards()).map(card => card.type)).toEqual(['production'])
-  expect((await storage.readLibrary()).decks.find(deck => deck.name === 'Travel')?.cardTypes).toEqual(['production'])
+  expect((await storage.readCards()).map(card => card.type)).toEqual(['recognition', 'production'])
+  const travel = (await storage.readLibrary()).decks.find(deck => deck.name === 'Travel')!
+  expect(travel.cardTypes).toEqual(['recognition', 'production'])
+  expect(container.querySelector('a')?.getAttribute('href')).toBe(router.resolve({ name: 'deck', params: { deckId: travel.id } }).href)
 })
 
-it('keeps existing deck imports recognition-only', async () => {
+it('ignores older deck defaults', async () => {
   const { container, storage } = await setup()
   await storage.appendEvents([makeDeckEvent({ cardTypes: ['production'] })])
   await selectFile(container, 'fr,en\nbonjour,hello')
   expect(container.querySelector('input[value="production"]')).toBeNull()
   container.querySelector<HTMLButtonElement>('.button-primary')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Added 1 notes'))
-  expect((await storage.readCards()).map(card => card.type)).toEqual(['recognition'])
+  expect((await storage.readCards()).map(card => card.type)).toEqual(['recognition', 'production'])
 })
 
-it('persists selected card types when creating Default through import', async () => {
+it('creates both directions when creating Default through import', async () => {
   const { container, storage } = await setup()
   await selectFile(container, 'fr,en\nbonjour,hello')
-  const recognition = container.querySelector<HTMLInputElement>('input[value="recognition"]')!
-  expect(recognition.closest('label')?.classList.contains('check-choice')).toBe(true)
-  recognition.click()
   await nextTick()
   container.querySelector<HTMLButtonElement>('.button-primary')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Added 1 notes'))
-  expect((await storage.readCards()).map(card => card.type)).toEqual(['production'])
-  expect((await storage.readLibrary()).decks[0]?.cardTypes).toEqual(['production'])
+  expect((await storage.readCards()).map(card => card.type)).toEqual(['recognition', 'production'])
+  expect((await storage.readLibrary()).decks[0]?.cardTypes).toEqual(['recognition', 'production'])
 })
 
 it('refreshes the preview if Default is created in another window', async () => {
   const { container, storage } = await setup()
   await selectFile(container, 'fr,en\nbonjour,hello')
-  container.querySelector<HTMLInputElement>('input[value="recognition"]')!.click()
   await nextTick()
   await storage.appendEvent(makeDeckEvent({ cardTypes: ['production'] }))
   container.querySelector<HTMLButtonElement>('.button-primary')!.click()
@@ -138,7 +126,7 @@ it('refreshes the preview if Default is created in another window', async () => 
   expect(container.querySelector('input[value="production"]')).toBeNull()
   container.querySelector<HTMLButtonElement>('.button-primary')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Added 1 notes'))
-  expect((await storage.readCards()).map(card => card.type)).toEqual(['recognition'])
+  expect((await storage.readCards()).map(card => card.type)).toEqual(['recognition', 'production'])
   expect((await storage.readLibrary()).decks[0]?.cardTypes).toEqual(['production'])
 })
 
@@ -268,7 +256,7 @@ it('only checks eligible words and keeps conflicting hints for confirmation', as
   await vi.waitFor(() => expect(container.textContent).toContain('5 notes added, 2 linked'))
   expect(document.activeElement?.textContent).toContain('View notes')
   const { notes, links, cards } = await storage.readLibrary()
-  expect(cards).toHaveLength(5)
+  expect(cards).toHaveLength(10)
   expect(links.size).toBe(2)
   for (const note of notes.slice(0, 2)) {
     expect(links.get(note.id)).toMatchObject({ type: 'noteLinked', via: 'import', side: 'target' })

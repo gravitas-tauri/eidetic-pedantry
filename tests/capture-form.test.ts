@@ -10,7 +10,7 @@ afterEach(() => {
 })
 
 function mount(languageCode: string | null = null) {
-  const props = reactive({ pair: languageCode ? { targetLanguageCode: languageCode, baseLanguageCode: 'en' } : null, busy: false, error: null as string | null, saved: false })
+  const props = reactive({ pair: languageCode ? { targetLanguageCode: languageCode, baseLanguageCode: 'en' } : null, busy: false, error: null as string | null })
   const onSubmit = vi.fn()
   const container = document.createElement('div')
   document.body.append(container)
@@ -89,7 +89,7 @@ describe('capture form', () => {
     expect(view.onSubmit).toHaveBeenCalledWith({ targetText: ' Bonjour ', meaning: ' Hello ', baseLanguageCode: 'en', targetLanguageCode: 'fr', context: 'Keep me', source: '', cardTypes: ['recognition', 'production'] })
   })
 
-  it('preserves input on error, disables controls while busy, and clears text on a save transition', async () => {
+  it('preserves input on error and disables controls while busy', async () => {
     const view = mount()
     await view.fill('Target language', 'es')
     await view.fill('Base language', 'en')
@@ -109,15 +109,6 @@ describe('capture form', () => {
     expect(view.container.querySelector('[role="alert"]')?.textContent).toBe('Could not save')
     expect(view.field('Target text').value).toBe('Hola')
     expect(view.field('Meaning').value).toBe('Hello')
-    view.props.error = null
-    view.props.saved = true
-    await nextTick()
-    expect(view.container.querySelector('[role="status"]')?.textContent).toContain('Saved')
-    for (const name of ['Target text', 'Meaning', 'Context', 'Source']) expect(view.field(name).value).toBe('')
-    expect(view.field('Target language').value).toBe('es')
-    await view.fill('Target text', 'New entry')
-    await nextTick()
-    expect(view.field('Target text').value).toBe('New entry')
   })
 })
 it('focuses the missing or duplicate choice without clearing the draft', async () => {

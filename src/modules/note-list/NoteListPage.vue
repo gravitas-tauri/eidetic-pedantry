@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { languageName, type Deck, type Note } from '../../core/model'
 import { reportError } from '../../shared/reportError'
 import NoteSummary from './NoteSummary.vue'
 import ListRow from '../../shared/ui/ListRow.vue'
+import AddNotes from '../../shared/ui/AddNotes.vue'
+import { headerActionTarget, pageHeaderKey } from '../../shared/ui/pageHeader'
 import AppIcon from '../../shared/ui/AppIcon.vue'
 import { LibraryLinks } from '../lexicon'
 import { DeleteNoteDialog } from '../note-edit'
 import type { NoteEditServices } from '../note-edit'
 import { filterNotes } from './filterNotes'
 
+const header = inject(pageHeaderKey, null)
 const props = defineProps<{ services: NoteEditServices | null }>()
 const router = useRouter()
 const decks = shallowRef(new Map<string, Deck>())
@@ -130,6 +133,13 @@ onMounted(async () => {
 </script>
 
 <template>
+  <Teleport
+    v-if="header && services"
+    defer
+    :to="headerActionTarget"
+  >
+    <AddNotes />
+  </Teleport>
   <div class="rows">
     <ListRow
       title="Decks"
