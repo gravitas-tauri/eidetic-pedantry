@@ -325,7 +325,7 @@ it('checks again after changing languages or rereading the file', async () => {
   await vi.waitFor(() => expect(candidates).toHaveBeenCalledTimes(4))
 })
 
-it('discards an unfinished check on disconnect and ignores its eventual success', async () => {
+it.each(['disconnect', 'cancel'])('discards an unfinished check on %s and ignores its eventual success', async action => {
   const { candidates, save, container, storage } = await linkingPage('oasis,water\nlivre,book')
   window.dispatchEvent(new Event('offline'))
   await nextTick()
@@ -337,7 +337,15 @@ it('discards an unfinished check on disconnect and ignores its eventual success'
   window.dispatchEvent(new Event('online'))
   await nextTick()
   expect(save.disabled).toBe(true)
-  window.dispatchEvent(new Event('offline'))
+  if (action === 'disconnect') window.dispatchEvent(new Event('offline'))
+  else {
+    const cancel = [...container.querySelectorAll('button')].find(item => item.textContent?.trim() === 'Cancel check')!
+    cancel.focus()
+    cancel.click()
+    await nextTick()
+    expect(document.activeElement).toBe(save)
+    expect(save.disabled).toBe(false)
+  }
   finish()
   await nextTick()
   expect(candidates).toHaveBeenCalledTimes(1)

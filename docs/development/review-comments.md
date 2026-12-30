@@ -2,6 +2,14 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-30 · Import during a slow lookup · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/175#discussion_r5102323152)
+
+**Verdict — Valid.** An unresolved dictionary request disabled Import indefinitely.
+
+**Resolution.** Offer Cancel check during lookup and return focus to the local preview action.
+
+**Pre-PR check.** Cancel a pending check, complete the stale request and verify the original notes import without links.
+
 ## 2026-12-30 · Partial automatic linking · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/175#discussion_r5102323148)
 
 **Verdict — Valid.** An unavailable second file discarded the completed first lookup and its offline choices.

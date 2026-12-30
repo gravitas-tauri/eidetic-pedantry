@@ -118,6 +118,13 @@ async function checkWords() {
   }
 }
 
+async function skipCheck() {
+  cancelCheck()
+  await nextTick()
+  if (invalidName.value) nameInput.value?.focus()
+  else confirmButton.value?.focus()
+}
+
 async function retryCheck() {
   await checkWords()
   await nextTick()
@@ -425,6 +432,12 @@ function reset() {
         </p>
         <p v-else-if="checking">
           Checking {{ plan.notes.length }} {{ plan.notes.length === 1 ? 'note' : 'notes' }}…
+          <button
+            type="button"
+            @click="skipCheck"
+          >
+            Cancel check
+          </button>
         </p>
         <p v-else-if="failed">
           Could not check words. Import without linking, or <button
