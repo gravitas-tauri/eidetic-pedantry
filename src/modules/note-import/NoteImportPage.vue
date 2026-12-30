@@ -50,6 +50,7 @@ const online = ref(navigator.onLine)
 const preview = shallowRef<LinkPreview>()
 const checking = ref(false)
 const failed = ref(false)
+const retryButton = ref<HTMLButtonElement>()
 const confirmButton = ref<HTMLButtonElement>()
 const resultPanel = ref<HTMLElement>()
 const picker = ref<HTMLInputElement>()
@@ -114,6 +115,14 @@ async function checkWords() {
     failed.value = true
   } finally {
     if (!signal.aborted) checking.value = false
+  }
+}
+
+async function retryCheck() {
+  await checkWords()
+  await nextTick()
+  if (state.value === 'preview' && document.activeElement === document.body) {
+    (retryButton.value ?? confirmButton.value)?.focus()
   }
 }
 
@@ -419,8 +428,9 @@ function reset() {
         </p>
         <p v-else-if="failed">
           Could not check words. Import without linking, or <button
+            ref="retryButton"
             type="button"
-            @click="checkWords"
+            @click="retryCheck"
           >
             try again
           </button>.

@@ -275,8 +275,18 @@ it('retries failed checks and automatically checks after reconnecting', async ()
   window.dispatchEvent(new Event('online'))
   await vi.waitFor(() => expect(container.textContent).toContain('Could not check words'))
   expect(save.disabled).toBe(false)
-  ;[...container.querySelectorAll('button')].find(item => item.textContent?.trim() === 'try again')!.click()
+  const retry = () => [...container.querySelectorAll('button')].find(item => item.textContent?.trim() === 'try again')!
+  candidates.mockResolvedValueOnce({ kind: 'unavailable' })
+  const first = retry()
+  first.focus()
+  first.click()
+  await vi.waitFor(() => {
+    expect(retry()).not.toBe(first)
+    expect(document.activeElement).toBe(retry())
+  })
+  retry().click()
   await vi.waitFor(() => expect(container.textContent).toContain('1 will be linked'))
+  expect(document.activeElement).toBe(save)
 })
 
 it('hides linking for an unsupported language', async () => {
