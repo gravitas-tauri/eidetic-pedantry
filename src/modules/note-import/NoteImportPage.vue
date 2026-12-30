@@ -49,8 +49,8 @@ onBeforeRouteLeave(() => state.value !== 'saving')
 const online = ref(navigator.onLine)
 const preview = shallowRef<LinkPreview>()
 const checking = ref(false)
-const failed = ref(false)
-const checkbox = ref<HTMLInputElement>()
+const checkNotice = ref('')
+const retryButton = ref<HTMLButtonElement>()
 const confirmButton = ref<HTMLButtonElement>()
 const resultPanel = ref<HTMLElement>()
 const picker = ref<HTMLInputElement>()
@@ -62,15 +62,13 @@ function cancelCheck() {
   request?.abort()
   request = undefined
   checking.value = false
-  failed.value = false
+  checkNotice.value = ''
   preview.value = undefined
 }
 
 function disconnect() {
-  const focused = document.activeElement === checkbox.value
   online.value = false
   cancelCheck()
-  if (focused) void nextTick(() => confirmButton.value?.focus())
 }
 
 function reconnect() {
@@ -94,9 +92,14 @@ onUnmounted(() => {
   window.removeEventListener('online', reconnect)
 })
 
-async function toggleLinks() {
+watch([language, online, ignoreGrammar, file, existing, state], () => {
+  if (state.value === 'preview' && !preview.value) void checkWords()
+})
+
+async function checkWords() {
   cancelCheck()
-  if (!checkbox.value?.checked || !online.value || !props.services?.lexicon || !plan.value) return
+  if (!validPair(language.value) || !cleaningRules(language.value.targetLanguageCode) ||
+    !plan.value?.notes.length || plan.value.problems.length || !online.value || !props.services?.lexicon) return
   request = new AbortController()
   const { signal } = request
   checking.value = true
@@ -104,14 +107,30 @@ async function toggleLinks() {
     const checked = await checkImport(plan.value, language.value.targetLanguageCode, props.services.lexicon, signal)
     if (signal.aborted) return
     if (checked === 'offline') disconnect()
-    else if (checked === 'unavailable') failed.value = true
+    else if (checked === 'unavailable') checkNotice.value = 'Could not check words.'
     else preview.value = checked
   } catch (error) {
     if (signal.aborted) return
     reportError('Check words for import', error)
-    failed.value = true
+    checkNotice.value = 'Could not check words.'
   } finally {
     if (!signal.aborted) checking.value = false
+  }
+}
+
+async function skipCheck() {
+  cancelCheck()
+  checkNotice.value = 'Check cancelled.'
+  await nextTick()
+  if (invalidName.value) nameInput.value?.focus()
+  else confirmButton.value?.focus()
+}
+
+async function retryCheck() {
+  await checkWords()
+  await nextTick()
+  if (state.value === 'preview' && document.activeElement === document.body) {
+    (retryButton.value ?? confirmButton.value)?.focus()
   }
 }
 
@@ -409,24 +428,26 @@ function reset() {
         All notes are duplicates.
       </p>
       <template v-if="(preview || (plan.notes.length && !plan.problems.length)) && services?.lexicon && validPair(language) && cleaningRules(language.targetLanguageCode)">
-        <label class="link-option">
-          <input
-            ref="checkbox"
-            type="checkbox"
-            :disabled="!online"
-            :checked="checking || !!preview"
-            @change="toggleLinks"
-          >
-          Link words that have exactly one compatible match in the {{ languageName(language.targetLanguageCode) }} lexicon
-        </label>
         <p v-if="!online">
-          Linking needs a connection. You can link words later from the Library.
+          Words will be checked when you reconnect.
         </p>
         <p v-else-if="checking">
           Checking {{ plan.notes.length }} {{ plan.notes.length === 1 ? 'note' : 'notes' }}…
+          <button
+            type="button"
+            @click="skipCheck"
+          >
+            Cancel check
+          </button>
         </p>
-        <p v-else-if="failed">
-          Could not check words. Import without linking, or try again.
+        <p v-else-if="checkNotice">
+          {{ checkNotice }} Import without linking, or <button
+            ref="retryButton"
+            type="button"
+            @click="retryCheck"
+          >
+            try again
+          </button>.
         </p>
         <p v-else-if="preview">
           {{ preview.linked }} will be linked. {{ preview.several }} {{ preview.several === 1 ? 'has' : 'have' }} several matches and {{ preview.none }} {{ preview.none === 1 ? 'has' : 'have' }} none.

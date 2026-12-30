@@ -602,7 +602,14 @@ it('clears a grammar override offline during Study and returns to the same revie
   await nextTick()
   expect(gender!.selectedOptions[0]?.textContent).toContain('Feminine (from linked word)')
   expect(container.textContent).not.toContain('Check the link')
+  const checks = await services.linking!.store.checks()
+  let release!: () => void
+  const delayed = new Promise<typeof checks>(resolve => { release = () => resolve(checks) })
+  vi.spyOn(services.linking!.store, 'checks').mockReturnValue(delayed)
   button('Save').click()
+  await vi.waitFor(() => expect(container.textContent).toContain('Saved.'))
+  expect(container.querySelector('textarea')?.matches(':disabled')).toBe(true)
+  release()
   await vi.waitFor(() => expect(container.querySelector('.answer')?.textContent?.trim()).toBe('house'))
   expect(container.textContent).not.toContain('Check grammar')
   expect(document.activeElement).toBe(container.querySelector('.answer'))
@@ -1335,4 +1342,33 @@ it.each(['Could not start your session', 'Add a note to start studying'])('clear
   await see('Duplicate')
   expect(container.textContent).not.toContain(feedback)
   expect(document.activeElement).toBe(container.querySelector('.routes h2'))
+})
+
+it('refreshes Study objectives after linking without resetting the chosen directions', async () => {
+  vi.stubGlobal('indexedDB', new IDBFactory())
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  const services = await createServices()
+  const { storage } = services
+  const { store, background } = services.linking!
+  await storage.appendEvents([makeDeckEvent(), ...makeNoteEvents({ note: { targetText: 'oasis' } }),
+    ...makeNoteEvents({ note: { id: 'm', targetText: 'tour' }, card: { id: 'b' }, noteEventId: '3', cardEventId: '4' })])
+  await vi.waitFor(() => expect(background.busy).toBe(false))
+  background.busy = true
+  const { container } = mountSession(services)
+  const { click, see } = sessionControls(container)
+  await see('2 notes · 2 questions')
+  click('Recognition')
+  expect(container.textContent).not.toContain('Gender')
+  const version = '2026-01-01'
+  const candidates = ['m', 'f'].map(gender => makeLexeme({ lemma: 'tour', gender }))
+  await store.saveCheck('m', { version, cleanedText: { kind: 'word', lemma: 'tour', hints: {} }, candidates,
+    candidateIds: candidates.map(word => word.id) })
+  const note = (await storage.readNotes()).find(item => item.id === 'n')!
+  const word = makeLexeme()
+  await store.linkBatch([{ note, id: 'link', check: { version, cleanedText: { kind: 'word', lemma: 'oasis', hints: {} },
+    candidates: [word], candidateIds: [word.id] } }], '2026-01-02T00:00:00.000Z')
+  background.busy = false
+  await see('Grammar to review · 1')
+  await see('Gender')
+  expect(container.querySelector('button[aria-pressed=false]')?.textContent).toContain('Recognition')
 })

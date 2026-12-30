@@ -2,6 +2,62 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-30 · German article alternatives · [CodeRabbit Trivial](https://github.com/gravitas-tauri/eidetic-pedantry/pull/175)
+
+**Verdict — Valid.** The shared matcher recognises two alternatives specific to German articles. Another language with different alternatives might need a core change.
+
+**Resolution.** Accept without change. This maintainability suggestion has no current effect on matching and moving the rules would change the pack interface.
+
+**Pre-PR check.** When adding another language, check whether its constraints can remain entirely within its pack.
+
+## 2026-12-30 · Import during a slow lookup · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/175#discussion_r5102323152)
+
+**Verdict — Valid.** An unresolved dictionary request disabled Import indefinitely.
+
+**Resolution.** Offer Cancel check during lookup and return focus to the local preview action.
+
+**Pre-PR check.** Cancel a pending check, complete the stale request and verify the original notes import without links.
+
+## 2026-12-30 · Partial automatic linking · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/175#discussion_r5102323148)
+
+**Verdict — Valid.** An unavailable second file discarded the completed first lookup and its offline choices.
+
+**Resolution.** Write the staged batch before returning an incomplete pass and carry its count through a retry.
+
+**Pre-PR check.** Fail the second download. Verify the first check and link before retry, then confirm two links in total.
+
+## 2026-12-30 · Removed words and inherited grammar · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/175#discussion_r5102323137)
+
+**Verdict — Valid.** The removal warning masked a spelling mismatch and let avoir inherit noun defaults from oasis.
+
+**Resolution.** Check compatibility separately from the displayed warning.
+
+**Pre-PR check.** Change the target with the saved entry present and removed. Verify that neither mismatch supplies defaults.
+
+## 2026-12-30 · Concurrent hint correction · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/175#discussion_r5102323122)
+
+**Verdict — Valid.** A meaning-only edit in another window made a later hint correction fail repeatedly with generic retry feedback.
+
+**Resolution.** Return the normal link conflict result for a stale baseline so the caller can reload.
+
+**Pre-PR check.** Change just the meaning between lookup and linking in both adapters. Verify the conflict and preserved meaning.
+
+## 2026-12-30 · Legacy label evidence · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/175#discussion_r5102323112)
+
+**Verdict — Valid.** A saved Ferien (sg.) without structured hints could link to a plural-only entry.
+
+**Resolution.** Use extracted hints and wording for automatic compatibility checks.
+
+**Pre-PR check.** Check a legacy singular label against plural-only Ferien and a French verb label against a noun.
+
+## 2026-12-30 · Study editor during refresh · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/175#discussion_r5102323105)
+
+**Verdict — Valid.** A slow grammar read let someone type into the saved editor before it closed, losing those edits.
+
+**Resolution.** Keep the editor busy after a successful session save until the parent closes it.
+
+**Pre-PR check.** Delay the grammar read, verify the fields are disabled and check answer focus after completion.
+
 ## 2026-12-30 · Review findings without a conversation · [CodeRabbit Major](https://github.com/gravitas-tauri/eidetic-pedantry/pull/174#discussion_r5101772481)
 
 **Verdict — Valid.** The PR wait read only open conversations. Summaries on two of five earlier reviews contained findings with no conversation.

@@ -1,4 +1,5 @@
-import { grammarWarnings, languagePack } from '../grammar'
+import { linkedWarning } from '../lexicon/decision'
+import { languagePack } from '../grammar'
 import type { Lexeme } from '../lexicon'
 import { cardSides, type Card, type Deck, type Note } from '../model'
 import { objective } from './practice'
@@ -18,7 +19,7 @@ export function presentQuestion(card: Pick<Card, 'type' | 'form' | 'noteId'>, no
   const form = card.form
   const gender = objective(card) === 'gender'
   const noun = word?.pos === 'noun' ? word : undefined
-  const conflict = grammarWarnings(pack, note.targetText, note.grammar, word).size > 0
+  const conflict = !!(pack && word && linkedWarning(pack, note, word))
   let detail: string | undefined
   if (form && (card.type === 'article' || card.type === 'plural' || card.type === 'declension')) {
     // Keep the cue and answers from the same selection snapshot.

@@ -1,4 +1,5 @@
-import { compatibleCandidates, grammarWarnings, languagePack } from '../../core/lexicon'
+import { automaticMatch } from '../../core/lexicon/decision'
+import { languagePack } from '../../core/lexicon'
 import type { Lexicon } from '../../core/ports/Lexicon'
 import type { ImportCheck } from '../capture'
 import type { ImportPlan } from './index'
@@ -51,16 +52,14 @@ export async function checkImport(
     if (version && result.version !== version) return 'unavailable'
     version = result.version
     const candidates = result.value
-    const compatible = compatibleCandidates(pack, candidates, row.grammar).filter(word =>
-      !row.grammar?.number || !grammarWarnings(pack, row.targetText, row.grammar, word).has('number'),
-    )
-    const link = compatible.length === 1
+    const match = automaticMatch(pack, row.targetText, row.grammar, candidates)
+    const link = match.kind === 'single'
     if (link) preview.linked++
-    else if (compatible.length > 1) preview.several++
-    else if (!candidates.length) preview.none++
+    else if (match.kind === 'several') preview.several++
+    else if (match.kind === 'none') preview.none++
     else preview.confirmation++
     preview.checks.set(row.outputId ?? row.number, {
-      selectedId: link ? compatible[0]!.id : undefined,
+      selectedId: link ? match.word.id : undefined,
       link, version, cleanedText, candidates, candidateIds: candidates.map(word => word.id),
     })
   }

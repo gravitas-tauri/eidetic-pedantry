@@ -1,4 +1,5 @@
 import { reactive, ref } from 'vue'
+import type { LinkEvent } from '../../core/events'
 import { cleaningRules } from '../../core/lexicon'
 import { languageName, type Note } from '../../core/model'
 import type { Lexicon } from '../../core/ports/Lexicon'
@@ -17,7 +18,7 @@ interface Status {
   message: string
 }
 
-export function backgroundChecks(storage: Pick<Storage, 'readLibrary'>, store: LexiconStore, lexicon: Lexicon) {
+export function backgroundChecks(storage: Pick<Storage, 'readLibrary'>, store: LexiconStore, lexicon: Lexicon, sources?: { generate(): string, now(): string }) {
   const statuses = reactive<Status[]>([])
   const busy = ref(false)
   const failed = ref(false)
@@ -42,7 +43,7 @@ export function backgroundChecks(storage: Pick<Storage, 'readLibrary'>, store: L
     status.message = 'Could not check for updates.'
   }
 
-  async function checkLanguage(status: Status, notes: readonly Note[], force: boolean) {
+  async function checkLanguage(status: Status, notes: readonly Note[], force: boolean, links: ReadonlyMap<string, LinkEvent>) {
     const { language } = status
     const updating = force || !verified.has(language)
     if (!status.version) status.version = await localVersion(language, notes)
@@ -58,8 +59,8 @@ export function backgroundChecks(storage: Pick<Storage, 'readLibrary'>, store: L
     for (let pass = 0; pass < 2 && !stopped; pass++) {
       const index = lexicon.currentManifest(language)
       if (!index || (status.version && index.version < status.version)) return defer(status)
-      const result = await refreshLexicon(language, index.version, notes, lexicon, store)
-      const counts = updating || pass > 0
+      const result = await refreshLexicon(language, index.version, notes, lexicon, store, sources && { ...sources, links })
+      const counts = updating || pass > 0 || !result.complete
         ? await store.recordRefresh(language, index.version, result)
         : result
       if (!result.complete) {
@@ -77,6 +78,10 @@ export function backgroundChecks(storage: Pick<Storage, 'readLibrary'>, store: L
         status.credit = index.licence
         verified.add(language)
       }
+      if (counts.linked) {
+        const summary = status.message === 'Up to date.' || !updating ? '' : status.message + ' '
+        status.message = summary + counts.linked + (counts.linked === 1 ? ' note linked.' : ' notes linked.')
+      }
       return
     }
     defer(status)
@@ -91,7 +96,7 @@ export function backgroundChecks(storage: Pick<Storage, 'readLibrary'>, store: L
     busy.value = true
     failed.value = false
     try {
-      const { decks, notes } = await storage.readLibrary()
+      const { decks, notes, links } = await storage.readLibrary()
       const languages = new Set(decks.map(deck => deck.targetLanguageCode).filter(code => cleaningRules(code)))
       const previous = [...statuses]
       statuses.splice(0, statuses.length, ...Array.from(languages, language =>
@@ -103,7 +108,7 @@ export function backgroundChecks(storage: Pick<Storage, 'readLibrary'>, store: L
         const { language } = status
         const ids = new Set(decks.filter(deck => deck.targetLanguageCode === language).map(deck => deck.id))
         const selected = notes.filter(note => ids.has(note.deckId))
-        await checkLanguage(status, selected, force)
+        await checkLanguage(status, selected, force, links)
       }
     } catch (error) {
       if (!stopped) {

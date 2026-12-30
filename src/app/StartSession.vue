@@ -2,7 +2,7 @@
 import { computed, inject, nextTick, onMounted, onUnmounted, ref, shallowRef, watch, watchEffect } from 'vue'
 import { cardTypeName, languageName, type Deck, type Card, type Grade, type Note } from '../core/model'
 import { ReplayError } from '../core/events'
-import { defaultPractice, objective } from '../core/selection/practice'
+import { defaultPractice, objective, selectPractice } from '../core/selection/practice'
 import { presentQuestion } from '../core/selection/presentation'
 import type { Lexeme } from '../core/lexicon'
 import { normalise, same, type Selection } from '../core/selection/saved'
@@ -13,7 +13,7 @@ import SessionFilters from './SessionFilters.vue'
 import { selectSession } from '../core/selection'
 import NoteEditPage from '../modules/note-edit/NoteEditPage.vue'
 import type { NoteSnapshot } from '../modules/note-edit'
-import { generateForStart, changeCardVisibility, gradeCard, ReviewClockError, loadSessionSettings, loadStudySnapshot, saveSessionSettings } from '../modules/study'
+import { loadPractice, generateForStart, changeCardVisibility, gradeCard, ReviewClockError, loadSessionSettings, loadStudySnapshot, saveSessionSettings } from '../modules/study'
 import { servicesKey } from './providers'
 import { headerActionTarget, pageHeaderKey } from '../shared/ui/pageHeader'
 import { reportError } from '../shared/reportError'
@@ -189,6 +189,7 @@ function goHome() {
   error.value = null
   void nextTick(() => menu.value?.querySelector('button')?.focus())
 }
+const reviewGrammar = shallowRef(new Set<string>())
 const words = shallowRef<ReadonlyMap<string, Lexeme>>(new Map())
 const restricted = computed(() => {
   const { decks, tags, objectives } = practice.value
@@ -346,6 +347,7 @@ async function start() {
     generated = await generateForStart(services.value, practice.value)
     const snapshot = await loadStudySnapshot(services.value, practice.value)
     words.value = snapshot.words
+    reviewGrammar.value = new Set([...snapshot.decisions].filter(([, decision]) => decision.review).map(([id]) => id))
     const cards = selectSession(snapshot.cards, services.value.scheduler, snapshot.now, settings, Math.random)
     notes.value = new Map(snapshot.notes.map(item => [item.id, item]))
     decks.value = new Map(snapshot.decks.map(item => [item.id, item]))
@@ -424,6 +426,24 @@ async function finishEdit(saved?: { note: NoteSnapshot, deck: Deck }) {
     decks.value = new Map(decks.value).set(deck.id, deck)
     notes.value = new Map(notes.value).set(updated.id, { ...updated, tags: [...updated.tags] })
     notice.value = 'Note saved.'
+    if (services?.value?.linking) {
+      try {
+        const { library, copies, checks } = await loadPractice(services.value)
+        const result = selectPractice(library, defaultPractice(), copies, checks)
+        const word = result.words.get(updated.id)
+        const next = new Map(words.value)
+        if (word) next.set(updated.id, word)
+        else next.delete(updated.id)
+        words.value = next
+        const review = new Set(reviewGrammar.value)
+        if (result.decisions.get(updated.id)?.review) review.add(updated.id)
+        else review.delete(updated.id)
+        reviewGrammar.value = review
+      } catch (cause) {
+        reportError('Refresh edited grammar', cause)
+        notice.value = 'Note saved. Could not refresh grammar. Reopen Study to try again.'
+      }
+    }
   }
   editing.value = false
   await nextTick()
@@ -1023,10 +1043,10 @@ async function end() {
           </button>
         </article>
         <p
-          v-if="sides.conflict"
+          v-if="sides.conflict || (current && reviewGrammar.has(current.noteId))"
           class="muted"
         >
-          Check grammar · Edit note to review the conflict.
+          Check grammar · Edit note to review the word.
         </p>
         <div
           v-if="revealed"

@@ -205,7 +205,7 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
 
   return {
     onLibraryChange(listener) { libraryChanged = listener },
-    lexiconStore: createLexiconStore(db, EVENTS, SETTINGS, scheduler),
+    lexiconStore: createLexiconStore(db, EVENTS, SETTINGS, scheduler, () => libraryChanged?.()),
     async appendEvent(event) {
       return appendEvents([event])
     },

@@ -31,6 +31,7 @@ export type GrammarField = NounClassField | {
 export interface Hints extends NounFeatures {
   pos?: PartOfSpeech
   plural?: boolean
+  alternatives?: 'feminine-or-plural' | 'masculine-or-neuter'
   reflexive?: boolean
 }
 
@@ -39,6 +40,7 @@ export type CleanedText =
   | { kind: 'not-a-word' }
 
 export interface TargetContent {
+  error?: string
   targetText: string
   grammar?: NoteGrammar
 }

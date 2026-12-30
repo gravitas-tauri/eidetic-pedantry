@@ -1,18 +1,18 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, useId, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
-import { languagePack, sameGrammar } from '../../core/grammar'
+import { languagePack, sameGrammar, targetContent } from '../../core/grammar'
 import type { Lexeme } from '../../core/lexicon'
 import NoteDetails from './NoteDetails.vue'
 import GrammarFields from './GrammarFields.vue'
-import { languageName, type Deck } from '../../core/model'
+import { languageName, type Note, type Deck } from '../../core/model'
 import { reportError } from '../../shared/reportError'
 import FormHeaderActions from '../../shared/ui/FormHeaderActions.vue'
 import { pageHeaderKey } from '../../shared/ui/pageHeader'
 import { StaleDeckError, StaleNoteError } from '../../core/storage'
 import type { ImportCheck } from '../capture'
 import { DraftWord, WordSection } from '../lexicon'
-import { loadNote, saveNote, saveDraftLink } from './index'
+import { loadNote, saveNote } from './index'
 import DeleteNoteDialog from './DeleteNoteDialog.vue'
 import type { NoteEditInput, NoteEditServices, NoteSnapshot } from './index'
 
@@ -27,9 +27,10 @@ const deck = ref<Deck>()
 const destination = computed(() => deck.value && route.query.fromDeck === deck.value.id
   ? { name: 'deck', params: { deckId: deck.value.id } }
   : { name: 'library' })
-const baseline = ref<NoteSnapshot | null>(null)
+const baseline = shallowRef<NoteSnapshot | null>(null)
 const check = shallowRef<ImportCheck>()
 const chosen = computed(() => check.value?.candidates.find(item => item.id === check.value?.selectedId))
+const hasLink = ref(false)
 let decisionId: string | undefined
 const draft = reactive<NoteEditInput>({ targetText: '', meaning: '', context: '', source: '' })
 const loading = ref(false)
@@ -55,20 +56,35 @@ const conflict = ref(false)
 const attempted = ref(false)
 const saved = ref(false)
 const pack = computed(() => languagePack(deck.value?.targetLanguageCode ?? ''))
-const wordChanged = computed(() => draft.targetText !== baseline.value?.targetText || !sameGrammar(draft.grammar, baseline.value?.grammar))
-watch(wordChanged, changed => { if (!changed) check.value = undefined }, { flush: 'sync' })
 const draftGrammar = computed(() => {
   if (!draft.grammar?.literal || draft.targetText.trim() === baseline.value?.targetText) return draft.grammar
   const grammar = { ...draft.grammar }
   delete grammar.literal
   return grammar
 })
+const content = computed(() => targetContent(pack.value?.code ?? '', draft.targetText, draftGrammar.value))
+const wordChanged = computed(() => {
+  const original = baseline.value
+  if (!original || (draft.targetText.trim() === original.targetText && sameGrammar(draft.grammar, original.grammar))) return false
+  return content.value.targetText !== original.targetText || !sameGrammar(content.value.grammar, original.grammar)
+})
+watch(wordChanged, changed => { if (!changed) check.value = undefined }, { flush: 'sync' })
 const dirty = computed(() => baseline.value !== null && (
   draft.deckId !== baseline.value.deckId || draft.tagText !== baseline.value.tags.join('\n') ||
   wordChanged.value || draft.meaning !== baseline.value.meaning || draft.context !== (baseline.value.context ?? '') || draft.source !== (baseline.value.source ?? '') ||
   !!check.value))
-const targetInvalid = computed(() => attempted.value && !draft.targetText.trim())
+const hintError = computed(() => content.value.error)
+const targetInvalid = computed(() => attempted.value && (!draft.targetText.trim() || hintError.value))
 const meaningInvalid = computed(() => attempted.value && !draft.meaning.trim())
+
+function applyDecision(id: string, linked: boolean, note: Note) {
+  decisionId = id
+  hasLink.value = linked
+  if (!sameGrammar(baseline.value?.grammar, note.grammar)) {
+    if (baseline.value) baseline.value = { ...baseline.value, grammar: note.grammar }
+    draft.grammar = note.grammar
+  }
+}
 
 function setBaseline(note: NoteSnapshot) {
   baseline.value = note
@@ -94,6 +110,7 @@ async function load(reload = false) {
     }
     check.value = undefined
     decisionId = result.decision?.id
+    hasLink.value = result.decision?.type === 'noteLinked'
     deck.value = result.deck
     cardCount.value = result.cardCount
     setBaseline(result.note)
@@ -117,20 +134,26 @@ async function save() {
   error.value = null
   saved.value = false
   try {
-    const selected = check.value
-    const note = await saveNote(baseline.value, { ...draft }, props.services, deck.value?.targetLanguageCode)
+    const completed = check.value
+    const decision = completed && (completed.link || completed.cleared) && props.services.linking
+      ? { check: completed, expectedId: decisionId, id: props.services.ids.generate() } : undefined
+    const note = await saveNote(baseline.value, { ...draft }, props.services, deck.value?.targetLanguageCode, undefined, decision)
+    if (decision) {
+      decisionId = decision.id
+      hasLink.value = !decision.check.cleared
+      linkVersion.value++
+    } else if (wordChanged.value && !hasLink.value) decisionId = undefined
     setBaseline(note)
-    if (selected && props.services.linking) {
+    if (completed && !decision && props.services.linking) {
+      const { version, cleanedText, candidateIds, candidates } = completed
       try {
-        decisionId = await saveDraftLink(note, selected, decisionId, props.services.linking)
+        await props.services.linking.store.saveCheck(note.id, { version, cleanedText, candidateIds, candidates })
       } catch (cause) {
-        reportError('Save selected word', cause)
-        error.value = 'Note saved. The link could not be saved. Check the lexeme link before trying again.'
+        reportError('Save offline word choices', cause)
+        error.value = 'Note saved. Could not save offline choices. Check the lexicon again when online.'
         return
-      } finally {
-        check.value = undefined
-        linkVersion.value++
       }
+      linkVersion.value++
     }
     saved.value = true
     if (props.sessionNoteId && deck.value) emit('finish', { note, deck: deck.value })
@@ -147,7 +170,8 @@ async function save() {
       error.value = 'Could not save your note. Your draft is still here; please try again.'
     }
   } finally {
-    busy.value = false
+    // The session keeps this editor mounted until its grammar refresh finishes.
+    if (!props.sessionNoteId || !saved.value) busy.value = false
     // A conflict disables Save, so focus moves to the way forward.
     if (conflict.value) void nextTick(() => reloadButton.value?.focus())
   }
@@ -285,11 +309,12 @@ watch(() => props.sessionNoteId ?? route.params.noteId, () => {
           role="alert"
           class="field-error"
         >
-          Enter target text.
+          {{ hintError || 'Enter target text.' }}
         </p>
         <DraftWord
           v-if="wordChanged && pack && services?.lexicon && services.linking && !sessionNoteId"
           v-model="check"
+          :linked="hasLink"
           :language="pack.code"
           :text="draft.targetText"
           :meaning="draft.meaning"
@@ -333,7 +358,7 @@ watch(() => props.sessionNoteId ?? route.params.noteId, () => {
           :note="baseline"
           :service="services.linking"
           @linked-word="updateWord"
-          @decision="decisionId = $event"
+          @decision="applyDecision"
           @saving="linking = $event"
         />
         <div class="form-actions">

@@ -18,6 +18,10 @@ const verb = makeLexeme({ id: 'fr:testerxyz:verb', lemma: 'testerxyz', pos: 'ver
 await storage.appendEvents([
   makeDeckEvent({ targetLanguageCode: conjugation ? 'fr' : 'de' }),
   ...makeNoteEvents({ note: { targetText: gender ? lemma : conjugation ? 'testerxyz' : 'Zug', meaning: 'train' }, card: { type: recognition ? 'recognition' : 'production' } }),
+  // Keep the vocabulary layout fixture unlinked even when the published lexicon contains Zug.
+  ...(!gender && !conjugation ? [
+    { id: 'keep-unlinked', type: 'noteUnlinked' as const, schemaVersion: 1 as const, noteId: 'n', timestamp },
+  ] : []),
   ...(gender ? [
     { id: '5', type: 'noteLinked' as const, schemaVersion: 1 as const, noteId: 'n', lexemeId: lexeme.id, timestamp, side: 'target' as const, via: 'import' as const },
     { id: '6', type: 'cardAdded' as const, schemaVersion: 2 as const, timestamp, reportedAt: timestamp, parentIds: [],

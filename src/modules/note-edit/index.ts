@@ -1,4 +1,6 @@
-import { sameGrammar, targetContent, type NoteGrammar } from '../../core/grammar'
+import { remainingHints } from '../../core/lexicon/decision'
+import { StaleNoteError } from '../../core/storage'
+import { languagePack, sameGrammar, targetContent, type NoteGrammar } from '../../core/grammar'
 import type { ImportCheck } from '../capture'
 import type { Linking } from '../lexicon'
 import { parseNoteTags } from '../../core/model/noteTags'
@@ -57,10 +59,15 @@ export async function loadNote(noteId: string, services: NoteEditServices) {
 }
 
 /** Save supported fields against the baseline and return the new baseline. */
-export async function saveNote(original: NoteSnapshot, input: NoteEditInput, services: NoteEditServices, language = '', choices?: NoteCardChoice[]): Promise<NoteSnapshot> {
+export async function saveNote(original: NoteSnapshot, input: NoteEditInput, services: NoteEditServices, language = '', choices?: NoteCardChoice[], decision?: { check: ImportCheck, expectedId?: string, id: string }): Promise<NoteSnapshot> {
   const hints = { ...('grammar' in input ? input.grammar : original.grammar) }
   if (input.targetText.trim() !== original.targetText) delete hints.literal
-  const { targetText, grammar } = targetContent(language, input.targetText, Object.keys(hints).length ? hints : undefined)
+  const content = targetContent(language, input.targetText, Object.keys(hints).length ? hints : undefined)
+  if (content.error) throw new Error(content.error)
+  const { targetText } = content
+  const pack = languagePack(language)
+  const word = decision?.check.candidates.find(item => item.id === decision.check.selectedId)
+  const grammar = word && pack ? remainingHints(pack, content, word) : content.grammar
   const meaning = input.meaning.trim()
   if (!targetText || !meaning) throw new Error('Target text and meaning are required')
   const context = input.context.trim()
@@ -82,9 +89,23 @@ export async function saveNote(original: NoteSnapshot, input: NoteEditInput, ser
       edited.tags.every((tag, index) => tag === original.tags[index]) &&
       sameGrammar(grammar, original.grammar) && targetText === original.targetText && meaning === original.meaning &&
       (context ? context === original.context : !Object.prototype.hasOwnProperty.call(original, 'context')) &&
-      (source ? source === original.source : !Object.prototype.hasOwnProperty.call(original, 'source')) && !choices) return original
+      (source ? source === original.source : !Object.prototype.hasOwnProperty.call(original, 'source')) && !choices && !decision) return original
 
-  if (choices) {
+  if (decision && services.linking) {
+    const { id, expectedId, check } = decision
+    const timestamp = services.clock.now()
+    const base = { id, timestamp, reportedAt: timestamp, schemaVersion: 2, parentIds: [], noteId: expected.id } as const
+    const cleanedText = pack?.clean(content.targetText, content.grammar)
+    if (cleanedText?.kind !== 'word' || JSON.stringify(cleanedText) !== JSON.stringify(check.cleanedText)) throw new StaleNoteError()
+    const written = await services.linking.store.writeLink({
+      event: check.cleared ? { ...base, type: 'noteUnlinked' }
+        : { ...base, type: 'noteLinked', lexemeId: check.selectedId!, side: 'target', via: 'person' },
+      expectedId, targetText: expected.targetText, grammar: expected.grammar, version: check.version,
+      check: { cleanedText, version: check.version, candidates: check.candidates, candidateIds: check.candidateIds },
+      edit: { expected, note: edited, id: services.ids.generate(), lookupGrammar: content.grammar },
+    })
+    if (!written) throw new StaleNoteError()
+  } else if (choices) {
     for (const choice of choices) if (choice.enabled && !choice.cards.length) {
       choice.newCardId = services.ids.generate()
       choice.eventId = services.ids.generate()
@@ -92,22 +113,6 @@ export async function saveNote(original: NoteSnapshot, input: NoteEditInput, ser
     await services.storage.appendNoteCardEdit(expected, edited, services.ids.generate(), services.clock.now(), choices)
   } else await services.storage.appendNoteEdit(expected, edited, services.ids.generate(), services.clock.now())
   return snapshot(edited)
-}
-
-export async function saveDraftLink(note: NoteSnapshot, selection: ImportCheck, expectedId: string | undefined, service: Linking) {
-  const { selectedId, version, cleanedText, candidates, candidateIds } = selection
-  if (!selectedId || !await service.store.saveCheck(note.id, { version, cleanedText, candidates, candidateIds })) {
-    throw new Error('The selected word is stale')
-  }
-  const timestamp = service.clock.now()
-  const id = service.ids.generate()
-  const written = await service.store.writeLink({
-    event: { id, timestamp, reportedAt: timestamp, schemaVersion: 2, parentIds: expectedId ? [expectedId] : [],
-      type: 'noteLinked', noteId: note.id, lexemeId: selectedId, side: 'target', via: 'person' },
-    expectedId, targetText: note.targetText, grammar: note.grammar, version,
-  })
-  if (!written) throw new Error('The note or link changed')
-  return id
 }
 
 /** Delete the note only if its complete baseline still matches. */

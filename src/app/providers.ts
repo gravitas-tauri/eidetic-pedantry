@@ -60,11 +60,17 @@ export async function createServices(onInvalidated?: () => void): Promise<Servic
     fetch: (...args) => globalThis.fetch(...args),
     online: () => navigator.onLine, reportError,
   })
-  const lexicons = backgroundChecks(storage, storage.lexiconStore, lexicon)
+  const lexicons = backgroundChecks(storage, storage.lexiconStore, lexicon, { generate: cryptoIdGenerator.generate, now: systemClock.now })
+  const reconnect = () => { void lexicons.check(false) }
+  globalThis.window?.addEventListener('online', reconnect)
   storage.onLibraryChange(() => { void lexicons.check(false) })
   return {
     clock: systemClock, ids: cryptoIdGenerator, scheduler, storage, lexicon, lexicons,
     linking: { storage, store: storage.lexiconStore, clock: systemClock, ids: cryptoIdGenerator, background: lexicons },
-    closeStorage() { lexicons.stop(); storage.close() },
+    closeStorage() {
+      globalThis.window?.removeEventListener('online', reconnect)
+      lexicons.stop()
+      storage.close()
+    },
   }
 }
