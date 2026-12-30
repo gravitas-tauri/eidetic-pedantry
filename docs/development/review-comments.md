@@ -2,6 +2,14 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-30 · Review log without corrections · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/170#discussion_r5098277827)
+
+**Verdict — Valid.** Rejected or deferred feedback could leave a tracked log entry uncommitted.
+
+**Resolution.** Include remaining review log entries in a separate commit before the batch push.
+
+**Pre-PR check.** Trace a review containing only deferred findings and keep issue drafts outside the log commit.
+
 ## 2026-12-30 · Push CI corrections · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/170#discussion_r5098277815)
 
 **Verdict — Valid.** With no automated review, step 7 could skip the only push and leave CI fixes local.

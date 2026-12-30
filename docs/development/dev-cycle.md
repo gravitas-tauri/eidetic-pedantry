@@ -25,7 +25,7 @@
         scope for this PR.  Leave the prepared markdown out of any commits.
       * Follow [commit guidelines](#commit-guidelines) to commit each change as it is corrected.
       * Mark the relevant conversations in GitHub PR as resolved.
-      * Push all commits when every conversation has been resolved.
+      * When every conversation has been resolved, [commit any remaining review log entries](#commit-guidelines) and push all commits, even if only the log changed.
       * **DO NOT** retrigger or wait for any automated PR review on these changes
    3. After each push
       * rerun the `/ready-for-pr` skill and fix any new or remaining issues **one by one** (see step 5. above)
