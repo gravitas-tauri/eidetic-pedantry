@@ -1,4 +1,4 @@
-import { remainingHints } from '../../core/lexicon/decision'
+import { remainingHints, rerankCheck } from '../../core/lexicon/decision'
 import { languagePack, targetContent, type NoteGrammar } from '../../core/grammar'
 import { reduceEvents } from '../../core/events'
 import type { Event } from '../../core/events'
@@ -44,7 +44,8 @@ export async function addNote(input: CaptureInput, services: CaptureServices, de
   const word = input.check?.candidates.find(item => item.id === input.check?.selectedId)
   const pack = languagePack(input.targetLanguageCode)
   if (word && pack) content.grammar = remainingHints(pack, content, word)
-  await addNotes([{ ...input, ...content }], services, deck && { kind: 'existing', deck }, true, undefined, 'person')
+  const check = input.check && pack && word ? rerankCheck(pack, content, input.check) : input.check
+  await addNotes([{ ...input, ...content, check }], services, deck && { kind: 'existing', deck }, true, undefined, 'person')
 }
 
 export interface ImportCheck extends LexiconCheck {

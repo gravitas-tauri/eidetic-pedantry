@@ -57,13 +57,15 @@ it.each(['indexed', 'memory'])('guards automatic links, removes hints and restor
     expect(await store.savedLexemes()).toEqual([])
     expect(await store.writeLink(change)).toBe(true)
     expect(await storage.readNotes()).toEqual([clean])
+    expect((await store.checks()).get(note.id)).toEqual({ ...entry, cleanedText: { ...entry.cleanedText, hints: {} } })
     expect(await store.writeLink(change)).toBe(false)
     expect(await store.writeLink({
       event: { ...base, id: 'undo', type: 'noteUnlinked' }, targetText: note.targetText, expectedId: 'link',
-      edit: { expected: clean, note, id: 'restore' },
+      check: entry, edit: { expected: clean, note, id: 'restore' },
     })).toBe(true)
     expect(await storage.readNotes()).toEqual([note])
     expect((await storage.readLibrary()).links.get(note.id)?.type).toBe('noteUnlinked')
+    expect((await store.checks()).get(note.id)).toEqual(entry)
     await storage.appendNoteEdit(note, clean, 'remove-again', now)
     const item = { note: clean, check: { ...entry, cleanedText: { ...entry.cleanedText, hints: {} } }, id: 'automatic' }
     expect((await storage.readLibrary()).links.size).toBe(0)

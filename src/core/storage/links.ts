@@ -1,6 +1,6 @@
 import { reduceEvents, visibleParent, type Event } from '../events'
 import { languagePack, sameGrammar } from '../grammar'
-import { grammarDecision } from '../lexicon/decision'
+import { grammarDecision, rerankCheck } from '../lexicon/decision'
 import type { AutomaticLink, LinkWrite } from '../ports/LexiconStore'
 import type { Scheduler } from '../scheduler'
 import { nextTimestamp, prepareNoteEdit, type ImportLexiconData } from './index'
@@ -52,13 +52,14 @@ export function prepareLinks(history: Event[], data: ImportLexiconData, command:
       const check = command.check ?? current
       const word = check?.candidates?.find(item => item.id === event.lexemeId)
       const pack = packs.get(note.deckId)
-      const source = command.check && edit ? edit.note : note
+      const source = command.check && edit ? { ...edit.note, grammar: edit.lookupGrammar } : note
       const input = pack?.clean(source.targetText, source.grammar)
       if (!word || !check || check.version !== command.version || (current?.version ?? '') > check.version ||
         (data.saved.get(word.id)?.version ?? '') > check.version || input?.kind !== 'word' ||
         JSON.stringify(input) !== JSON.stringify(check.cleanedText)) return
       writes.saved.set(word.id, { lexeme: word, version: check.version, inLexicon: true })
-      if (command.check) writes.checks.set(note.id, check)
+      if (edit && pack) writes.checks.set(note.id, rerankCheck(pack, edit.note, check))
+      else if (command.check) writes.checks.set(note.id, check)
     }
     if (event.type === 'noteUnlinked' && edit && command.check) {
       const input = packs.get(note.deckId)?.clean(edit.note.targetText, edit.note.grammar)

@@ -95,14 +95,14 @@ export async function saveNote(original: NoteSnapshot, input: NoteEditInput, ser
     const { id, expectedId, check } = decision
     const timestamp = services.clock.now()
     const base = { id, timestamp, reportedAt: timestamp, schemaVersion: 2, parentIds: [], noteId: expected.id } as const
-    const cleanedText = pack?.clean(edited.targetText, edited.grammar)
-    if (cleanedText?.kind !== 'word') throw new StaleNoteError()
+    const cleanedText = pack?.clean(content.targetText, content.grammar)
+    if (cleanedText?.kind !== 'word' || JSON.stringify(cleanedText) !== JSON.stringify(check.cleanedText)) throw new StaleNoteError()
     const written = await services.linking.store.writeLink({
       event: check.cleared ? { ...base, type: 'noteUnlinked' }
         : { ...base, type: 'noteLinked', lexemeId: check.selectedId!, side: 'target', via: 'person' },
       expectedId, targetText: expected.targetText, grammar: expected.grammar, version: check.version,
       check: { cleanedText, version: check.version, candidates: check.candidates, candidateIds: check.candidateIds },
-      edit: { expected, note: edited, id: services.ids.generate() },
+      edit: { expected, note: edited, id: services.ids.generate(), lookupGrammar: content.grammar },
     })
     if (!written) throw new StaleNoteError()
   } else if (choices) {

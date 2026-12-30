@@ -29,7 +29,7 @@ export function upgradeLexiconStores(db: IDBDatabase) {
   db.createObjectStore(checks)
 }
 
-export function createLexiconStore(db: IDBDatabase, events: string, settings: string, scheduler: Scheduler): LexiconStore {
+export function createLexiconStore(db: IDBDatabase, events: string, settings: string, scheduler: Scheduler, edited?: () => void): LexiconStore {
   // The log is append-only. Check its length under the write lock so a batch
   // of lookups can reuse one projection until any window commits an event.
   let snapshot: { count: number, inputs: Map<string, CleanedText> } | undefined
@@ -132,7 +132,11 @@ export function createLexiconStore(db: IDBDatabase, events: string, settings: st
   }
 
   return {
-    writeLink: async change => !!await commit(change),
+    async writeLink(change) {
+      const written = await commit(change)
+      if (written && change.edit) edited?.()
+      return !!written
+    },
     linkBatch: async (items, now) => items.length ? commit({ items, now }) : 0,
     recordRefresh(language, version, { changed, newlyMatched, complete }) {
       // Only incomplete updates need a record. Use a separate key so pending

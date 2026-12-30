@@ -3,7 +3,7 @@ import { grammarWarnings, type LanguagePack, type NoteGrammar } from '../grammar
 import type { Note } from '../model'
 import type { LexiconCheck, SavedLexeme } from '../ports/LexiconStore'
 import type { Lexeme } from './lexeme'
-import { compatibleCandidates, matchesWord } from './match'
+import { compatibleCandidates, matchesWord, rankCandidates } from './match'
 import { normaliseLemma } from './normalise'
 
 type Content = Pick<Note, 'targetText' | 'grammar'>
@@ -24,6 +24,16 @@ export function remainingHints(pack: LanguagePack, note: Content, word: Lexeme) 
   const grammar = { ...note.grammar }
   for (const key of contradictedHints(pack, note, word)) delete grammar[key]
   return Object.keys(grammar).length ? grammar : undefined
+}
+
+// A removed hint can change ranking without changing which files and forms were searched.
+export function rerankCheck<T extends LexiconCheck>(pack: LanguagePack, note: Content, check: T): T {
+  const cleanedText = pack.clean(note.targetText, note.grammar)
+  const before = check.cleanedText
+  if (!check.candidates || cleanedText.kind !== 'word' || before.lemma !== cleanedText.lemma ||
+    !!before.hints.plural !== !!cleanedText.hints.plural) return check
+  const candidates = rankCandidates(check.candidates, cleanedText.hints, { pack, text: cleanedText.lemma })
+  return { ...check, cleanedText, candidates, candidateIds: candidates.map(word => word.id) }
 }
 
 export function automaticMatch(pack: LanguagePack, text: string, grammar: NoteGrammar | undefined, words: readonly Lexeme[]) {
