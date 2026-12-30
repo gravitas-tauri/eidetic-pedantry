@@ -1,0 +1,73 @@
+import { reduceEvents, visibleParent, type Event } from '../events'
+import { languagePack, sameGrammar } from '../grammar'
+import { grammarDecision } from '../lexicon/decision'
+import type { AutomaticLink, LinkWrite } from '../ports/LexiconStore'
+import type { Scheduler } from '../scheduler'
+import { nextTimestamp, prepareNoteEdit, type ImportLexiconData } from './index'
+
+export type LinkCommand = LinkWrite | { items: AutomaticLink[], now: string }
+
+/** Run under the adapter's write lock. Stage every change before publishing any of them. */
+export function prepareLinks(history: Event[], data: ImportLexiconData, command: LinkCommand, scheduler: Scheduler) {
+  const state = reduceEvents(history, scheduler)
+  const notes = new Map(state.notes.map(note => [note.id, note]))
+  const packs = new Map(state.decks.map(deck => [deck.id, languagePack(deck.targetLanguageCode)]))
+  const additions: Event[] = []
+  const writes: ImportLexiconData = { checks: new Map(), saved: new Map() }
+  if ('items' in command) {
+    const { items, now } = command
+    const timestamp = nextTimestamp(history, items[0]!.id, now)
+    const parents = new Map<string, Event>()
+    for (const event of history) {
+      if (event.type !== 'noteUnlinked' && event.type !== 'noteLinkDeclined') continue
+      const prior = parents.get(event.noteId)
+      if (!prior || prior.timestamp < event.timestamp || (prior.timestamp === event.timestamp && prior.id < event.id)) parents.set(event.noteId, event)
+    }
+    for (const { id, note: expected, check } of items) {
+      const note = notes.get(expected.id)
+      if (!note || note.targetText !== expected.targetText || !sameGrammar(note.grammar, expected.grammar) ||
+        (data.checks.get(note.id)?.version ?? '') > check.version) continue
+      const pack = packs.get(note.deckId)
+      if (!pack) continue
+      const result = grammarDecision(pack, note, state.links.get(note.id), undefined, check)
+      if (result.kind !== 'automatic' || (data.saved.get(result.word.id)?.version ?? '') > check.version) continue
+      const parent = parents.get(note.id)
+      additions.push({ id, type: 'noteLinked', noteId: note.id, timestamp, reportedAt: now, schemaVersion: 2,
+        parentIds: parent ? [parent.id] : [], lexemeId: result.word.id, side: 'target', via: 'import' })
+      writes.saved.set(result.word.id, { lexeme: result.word, version: check.version, inLexicon: true })
+      writes.checks.set(note.id, check)
+      notes.delete(note.id)
+    }
+  } else {
+    const { event, expectedId, targetText, grammar, edit } = command
+    const note = notes.get(event.noteId)
+    if (!note || note.targetText !== targetText || !sameGrammar(note.grammar, grammar) ||
+      state.links.get(note.id)?.id !== expectedId) return
+    if (edit) {
+      if (edit.expected.id !== note.id) return
+      additions.push(prepareNoteEdit(history, edit.expected, edit.note, edit.id, event.timestamp, scheduler))
+    }
+    if (event.type === 'noteLinked') {
+      const current = data.checks.get(note.id)
+      const check = command.check ?? current
+      const word = check?.candidates?.find(item => item.id === event.lexemeId)
+      const pack = packs.get(note.deckId)
+      const source = command.check && edit ? edit.note : note
+      const input = pack?.clean(source.targetText, source.grammar)
+      if (!word || !check || check.version !== command.version || (current?.version ?? '') > check.version ||
+        (data.saved.get(word.id)?.version ?? '') > check.version || input?.kind !== 'word' ||
+        JSON.stringify(input) !== JSON.stringify(check.cleanedText)) return
+      writes.saved.set(word.id, { lexeme: word, version: check.version, inLexicon: true })
+      if (command.check) writes.checks.set(note.id, check)
+    }
+    if (event.type === 'noteUnlinked' && edit && command.check) {
+      const input = packs.get(note.deckId)?.clean(edit.note.targetText, edit.note.grammar)
+      if (JSON.stringify(input) === JSON.stringify(command.check.cleanedText) &&
+        (data.checks.get(note.id)?.version ?? '') <= command.check.version) writes.checks.set(note.id, command.check)
+    }
+    const timestamp = nextTimestamp([...history, ...additions], event.id, event.timestamp)
+    additions.push({ ...event, timestamp, ...(event.schemaVersion === 2 && { parentIds: visibleParent(history, 'link', note.id) }) })
+  }
+  if (additions.length) reduceEvents([...history, ...additions], scheduler)
+  return { additions, writes }
+}

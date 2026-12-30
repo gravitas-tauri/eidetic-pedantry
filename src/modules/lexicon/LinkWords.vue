@@ -107,7 +107,8 @@ function skip() {
 async function decide(action: 'link' | 'decline' | 'unlink', id?: string) {
   const word = action === 'unlink' ? previous.value : current.value
   if (!word || pending.value) return
-  const result = await save(word, action, id)
+  const restore = action === 'unlink' ? queue.value[index.value - 1]?.note : undefined
+  const result = await save(word, action, id, restore)
   if (!result) {
     await nextTick()
     if (action === 'unlink') undoButton.value?.focus()
@@ -123,11 +124,11 @@ async function decide(action: 'link' | 'decline' | 'unlink', id?: string) {
     if (word.decision?.type === 'noteLinked') linked.value--
     else declined.value--
     index.value--
-    queue.value[index.value] = { ...word, decision: result }
+    queue.value[index.value] = { ...word, note: result.note, decision: result.event }
     previous.value = undefined
     notice.value = 'Undone'
   } else {
-    previous.value = { ...word, decision: result }
+    previous.value = { ...word, note: result.note, decision: result.event }
     index.value++
     if (action === 'link') {
       linked.value++
@@ -135,7 +136,7 @@ async function decide(action: 'link' | 'decline' | 'unlink', id?: string) {
       notice.value = 'Linked ' + word.note.targetText + ' to ' + lemma + '.'
     } else {
       declined.value++
-      notice.value = "Won't suggest a link for " + word.note.targetText + ' again.'
+      notice.value = 'Left unlinked.'
     }
   }
   await focus()
@@ -188,6 +189,8 @@ async function decide(action: 'link' | 'decline' | 'unlink', id?: string) {
     ref="choices"
     :title="current.note.targetText"
     :meaning="current.note.meaning"
+    :language="current.language"
+    :grammar="current.note.grammar"
     :choices="current.check!.candidates!"
     :pending="pending"
     @link="decide('link', $event)"
@@ -243,7 +246,7 @@ async function decide(action: 'link' | 'decline' | 'unlink', id?: string) {
         :disabled="pending"
         @click="decide('decline')"
       >
-        Stop suggesting links for this note
+        Leave unlinked
       </button>
     </template>
   </WordChoices>
@@ -288,6 +291,8 @@ async function decide(action: 'link' | 'decline' | 'unlink', id?: string) {
     :key="review.note.id"
     :title="review.note.targetText"
     :meaning="review.note.meaning"
+    :language="review.language"
+    :grammar="review.note.grammar"
     :choices="alternatives"
     :pending="pending"
     @link="updateReview"

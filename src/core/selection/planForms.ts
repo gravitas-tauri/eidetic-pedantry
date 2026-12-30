@@ -1,15 +1,7 @@
-import { formKey, generateInflectedForms, languagePack, resolveGrammar } from '../grammar'
-import type { Card, FormQuestion, Note } from '../model'
+import { formKey, generateInflectedForms, languagePack } from '../grammar'
+import type { Card, FormQuestion } from '../model'
 import type { SavedLexeme } from '../ports/LexiconStore'
-import { matchesWord, type Lexeme } from '../lexicon'
 import { requested, type Practice, type selectPractice } from './practice'
-
-function canGenerate(language: string, note: Note, word: Lexeme) {
-  const pack = languagePack(language)
-  const input = pack?.clean(note.targetText, note.grammar)
-  return !!pack && input?.kind === 'word' && matchesWord(word, pack, input)
-    && !resolveGrammar(pack.fields, note.grammar, word).conflicts.size
-}
 
 type Candidate = Pick<Card, 'noteId' | 'type'> & { form: FormQuestion }
 
@@ -31,7 +23,7 @@ export function planForms(library: Parameters<typeof selectPractice>[0], selecti
     const lexemeId = link.lexemeId
     const saved = words.get(lexemeId)
     if (!saved) continue
-    const canGenerateWording = canGenerate(language, note, saved.lexeme)
+    const canGenerateWording = selection.decisions.get(note.id)?.kind === 'linked'
     const forms = generateInflectedForms({ language, lexemeId, link, saved })
     if (forms.status !== 'ready') continue
     for (const result of forms.results) {

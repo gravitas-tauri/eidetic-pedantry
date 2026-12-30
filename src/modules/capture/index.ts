@@ -1,4 +1,5 @@
-import { targetContent, type NoteGrammar } from '../../core/grammar'
+import { remainingHints } from '../../core/lexicon/decision'
+import { languagePack, targetContent, type NoteGrammar } from '../../core/grammar'
 import { reduceEvents } from '../../core/events'
 import type { Event } from '../../core/events'
 import type { Deck, DefaultCardType, LanguagePair } from '../../core/model'
@@ -38,10 +39,16 @@ export async function defaultDeck(services: CaptureServices) {
 
 /** Save a note and its initial cards as one atomic operation. */
 export async function addNote(input: CaptureInput, services: CaptureServices, deck?: Deck): Promise<void> {
-  await addNotes([{ ...input, ...targetContent(input.targetLanguageCode, input.targetText, input.grammar) }], services, deck && { kind: 'existing', deck }, true, undefined, 'person')
+  const content = targetContent(input.targetLanguageCode, input.targetText, input.grammar)
+  if (content.error) throw new Error(content.error)
+  const word = input.check?.candidates.find(item => item.id === input.check?.selectedId)
+  const pack = languagePack(input.targetLanguageCode)
+  if (word && pack) content.grammar = remainingHints(pack, content, word)
+  await addNotes([{ ...input, ...content }], services, deck && { kind: 'existing', deck }, true, undefined, 'person')
 }
 
 export interface ImportCheck extends LexiconCheck {
+  cleared?: boolean
   link: boolean
   selectedId?: string
   candidates: NonNullable<LexiconCheck['candidates']>
@@ -63,7 +70,7 @@ export async function addNotes(inputs: readonly CaptureInput[], services: Captur
   const name = destination?.kind === 'new' ? destination.name.trim() : destination?.deck.name ?? 'Default'
   const identities = inputs.map(input => ({ noteId: services.ids.generate(), cards: (input.cardTypes ?? ['recognition']).map(type => ({ id: services.ids.generate(), type })) }))
   const data: ImportLexiconData = { saved: new Map(), checks: new Map() }
-  const linkCount = inputs.filter(input => input.check?.link).length
+  const linkCount = inputs.filter(input => input.check?.link || input.check?.cleared).length
   const eventIds = Array.from({ length: inputs.length + identities.reduce((sum, item) => sum + item.cards.length, 0) + 1 + linkCount }, () => services.ids.generate()).sort()
   const base = (index: number) => ({ id: eventIds[index]!, schemaVersion: 2 as const, timestamp, reportedAt: timestamp, parentIds: [] })
   const events: Event[] = []
@@ -81,8 +88,9 @@ export async function addNotes(inputs: readonly CaptureInput[], services: Captur
       ...card, schemaVersion: 2, noteId,
     } }))
     if (!input.check) return
-    const { link, selectedId, ...check } = input.check
+    const { link, selectedId, cleared, ...check } = input.check
     data.checks.set(noteId, check)
+    if (cleared) events.push({ ...base(events.length), type: 'noteUnlinked', noteId })
     if (!link) return
     const lexeme = check.candidates.find(word => word.id === selectedId)
     if (!lexeme) throw new Error('Missing selected import candidate')

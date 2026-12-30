@@ -2,7 +2,8 @@ import { languagePack, type LanguagePack } from '../grammar'
 import type { LinkEvent } from '../events'
 import type { Lexeme, PartOfSpeech } from '../lexicon'
 import type { Card, Deck, Note } from '../model'
-import type { SavedLexeme } from '../ports/LexiconStore'
+import { grammarDecision } from '../lexicon/decision'
+import type { LexiconCheck, SavedLexeme } from '../ports/LexiconStore'
 
 export const objectives = {
   recognition: 'Recognition', production: 'Production', gender: 'Gender', plural: 'Plural',
@@ -66,17 +67,21 @@ interface Library {
   links: ReadonlyMap<string, LinkEvent>
 }
 
-export function selectPractice(library: Library, practice: Practice, copies: readonly SavedLexeme[]) {
+export function selectPractice(library: Library, practice: Practice, copies: readonly SavedLexeme[], checks?: ReadonlyMap<string, LexiconCheck>) {
   if (practice.review) practice = deckReview(practice.decks)
-  const saved = new Map(copies.map(copy => [copy.lexeme.id, copy.lexeme]))
+  const saved = new Map(copies.map(copy => [copy.lexeme.id, copy]))
   const material = library.notes.filter(note => matches(practice.decks, note.deckId) &&
     practice.tags.every(tag => note.tags.includes(tag)))
+  const packs = new Map(library.decks.map(deck => [deck.id, languagePack(deck.targetLanguageCode)]))
+  const decisions = new Map<string, ReturnType<typeof grammarDecision>>()
   const words = new Map<string, Lexeme>()
   const parts = new Map<string, PartOfSpeech>()
   for (const note of material) {
     const link = library.links.get(note.id)
-    if (link?.type !== 'noteLinked') continue
-    const word = saved.get(link.lexemeId)
+    const copy = link?.type === 'noteLinked' ? saved.get(link.lexemeId) : undefined
+    const pack = packs.get(note.deckId)
+    if (pack) decisions.set(note.id, grammarDecision(pack, note, link, copy, checks?.get(note.id)))
+    const word = copy?.lexeme
     if (word) {
       words.set(note.id, word)
       parts.set(note.id, word.pos)
@@ -94,7 +99,6 @@ export function selectPractice(library: Library, practice: Practice, copies: rea
     const pos = parts.get(note.id)
     return !selected.length || (pos && selected.includes(pos))
   })
-  const packs = new Map(library.decks.map(deck => [deck.id, languagePack(deck.targetLanguageCode)]))
   const notePacks = new Map(notes.map(note => [note.id, packs.get(note.deckId)]))
   const cards = library.cards.filter(card => {
     if (!notePacks.has(card.noteId)) return false
@@ -103,5 +107,5 @@ export function selectPractice(library: Library, practice: Practice, copies: rea
     const link = library.links.get(card.noteId)
     return link?.type === 'noteLinked' && link.lexemeId === card.form.lexemeId
   })
-  return { material, notes, cards, words, parts, selected }
+  return { material, notes, cards, words, parts, selected, decisions }
 }

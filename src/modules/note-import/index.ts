@@ -1,4 +1,4 @@
-import { compactHints, languagePack, mergeHints, type NoteGrammar } from '../../core/grammar'
+import { compactHints, languagePack, mergeHints, targetContent, type NoteGrammar } from '../../core/grammar'
 import { samePair, type Note, type LanguagePair } from '../../core/model'
 
 export interface ImportRow {
@@ -98,10 +98,10 @@ function interpret(row: ImportRow, pair: LanguagePair, plan: ImportPlan, verifie
   }
   // Only labels and columns survive as explicit constraints. Lookup derives
   // linguistic clues from the retained wording after duplicate consolidation.
-  const grammar = mergeHints(content.grammar, explicit)
-  if (typeof grammar === 'string') return fail(grammar)
+  const resolved = targetContent(pair.targetLanguageCode, row.targetText, explicit)
+  if (resolved.error) return fail(resolved.error)
   if (content.targetText !== row.targetText) plan.changes.push(`Row ${row.number}: ${row.targetText} → ${content.targetText}`)
-  return [{ ...row, ...content, grammar: Object.keys(grammar).length ? grammar : undefined }]
+  return [{ ...row, ...resolved, grammar: resolved.grammar }]
 }
 
 function key(row: Pick<ImportRow, 'targetText' | 'meaning'>) {

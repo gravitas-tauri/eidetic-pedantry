@@ -67,6 +67,7 @@ const refinementsByLanguage = computed(() => {
   return choices
 })
 const hasCases = computed(() => Object.keys(refinementsByLanguage.value.cases).length > 0)
+const reviewCount = computed(() => [...result.value?.decisions.values() ?? []].filter(item => item.review).length)
 const linked = computed(() => result.value?.material.filter(note => result.value?.parts.has(note.id)) ?? [])
 const groups = computed(() => {
   const groups = [{ label: 'Note form', count: 0, keys: noteTypes }]
@@ -222,6 +223,9 @@ defineExpose({ summary, describe, reload: load, preview: () => open() })
           {{ titles[key] }} <span>{{ display(key) }}</span>
         </button>
         <p>{{ count(result.material.length, 'note') }} · {{ linked.length }} linked</p>
+        <p v-if="reviewCount">
+          Grammar to review · {{ reviewCount }}
+        </p>
       </section>
       <template v-if="!practice.review">
         <h2>What to practise</h2>

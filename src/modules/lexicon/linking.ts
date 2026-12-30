@@ -1,6 +1,7 @@
 import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import type { LinkEvent } from '../../core/events'
-import { classOf, languagePack, matchesWord, type Lexeme } from '../../core/lexicon'
+import { grammarDecision, remainingHints } from '../../core/lexicon/decision'
+import { classOf, languagePack, sameGrammar, type Lexeme } from '../../core/lexicon'
 import type { Note } from '../../core/model'
 import type { Clock } from '../../core/ports/Clock'
 import type { IdGenerator } from '../../core/ports/IdGenerator'
@@ -24,7 +25,8 @@ export interface Word {
   linked?: Lexeme
   grammarSource?: Lexeme
   saved?: SavedLexeme
-  warning?: 'missing' | 'removed' | 'mismatch'
+  review: boolean
+  warning?: 'conflict' | 'missing' | 'removed' | 'mismatch'
   available: boolean
 }
 
@@ -58,20 +60,14 @@ async function readWords({ storage, store }: Linking) {
     if (!pack || !input || (input.kind !== 'word' && !id)) continue
     const cached = checks.get(note.id)
     const check = cached && JSON.stringify(cached.cleanedText) === JSON.stringify(input) ? cached : undefined
-    const copy = id && copies.get(id)
+    const copy = id ? copies.get(id) : undefined
+    const result = grammarDecision(pack, note, decision, copy, check)
+    if (result.kind === 'not-a-word') continue
+    const warning = 'warning' in result ? result.warning : undefined
     const word: Word = {
-      language: pack.code, note, decision, check,
-      available: !decision || decision.type === 'noteUnlinked',
-    }
-    if (id) {
-      if (!copy) word.warning = 'missing'
-      else {
-        word.linked = copy.lexeme
-        word.saved = copy
-        if (input.kind === 'word' && matchesWord(copy.lexeme, pack, input)) word.grammarSource = copy.lexeme
-        if (!copy.inLexicon) word.warning = 'removed'
-        else if (!word.grammarSource) word.warning = 'mismatch'
-      }
+      language: pack.code, note, decision, check, warning, saved: copy, linked: copy?.lexeme,
+      grammarSource: warning === 'mismatch' ? undefined : copy?.lexeme,
+      available: !id, review: result.review || result.kind === 'automatic',
     }
     words.push(word)
   }
@@ -84,7 +80,7 @@ export function useWords(service: Linking, followChecks = true) {
   const pending = ref(false)
   const error = ref('')
   const failed = ref(false)
-  const suggestions = computed(() => words.value.filter(word => word.available && word.check?.candidates?.length))
+  const suggestions = computed(() => words.value.filter(word => word.available && word.review && word.check?.candidates?.length))
   const flagged = computed(() => words.value.filter(word => word.warning))
   const unchecked = computed(() => words.value.filter(word => word.available &&
     (!word.check || (word.check.candidateIds.length && !word.check.candidates))).length)
@@ -112,7 +108,7 @@ export function useWords(service: Linking, followChecks = true) {
     if (!busy && !pending.value) void load()
   })
 
-  async function save(word: Word, action: 'link' | 'decline' | 'unlink', lexemeId?: string) {
+  async function save(word: Word, action: 'link' | 'decline' | 'unlink', lexemeId?: string, restore?: Note) {
     if (pending.value) return
     pending.value = true
     error.value = ''
@@ -121,11 +117,19 @@ export function useWords(service: Linking, followChecks = true) {
       const base = { id: service.ids.generate(), timestamp, reportedAt: timestamp, schemaVersion: 2, parentIds: word.decision ? [word.decision.id] : [], noteId: word.note.id } as const
       const event: LinkEvent = action === 'link'
         ? { ...base, type: 'noteLinked', lexemeId: lexemeId!, side: 'target', via: 'person' }
-        : { ...base, type: action === 'decline' ? 'noteLinkDeclined' : 'noteUnlinked' }
+        : { ...base, type: 'noteUnlinked' }
+      const candidate = word.check?.candidates?.find(item => item.id === lexemeId)
+      const note = { ...word.note }
+      if (candidate) note.grammar = remainingHints(languagePack(word.language)!, note, candidate)
+      if (restore) note.grammar = restore.grammar
+      if (!note.grammar) delete note.grammar
+      const edit = sameGrammar(note.grammar, word.note.grammar) ? undefined
+        : { expected: word.note, note, id: service.ids.generate() }
       const written = await service.store.writeLink({
+        edit, check: restore ? word.check : undefined,
         event, expectedId: word.decision?.id, targetText: word.note.targetText, grammar: word.note.grammar, version: word.check?.version,
       })
-      if (written) return event
+      if (written) return { event, note }
       await load()
       const current = words.value.find(item => item.note.id === word.note.id)
       error.value = 'This note or its link changed in another window. ' + stateLabel(current)
@@ -142,6 +146,7 @@ export function useWords(service: Linking, followChecks = true) {
 }
 
 const warnings = {
+  conflict: 'A saved hint conflicts with this word.',
   missing: 'Word not found in the lexicon.',
   removed: 'No longer in the lexicon.',
   mismatch: 'This no longer matches the target text.',
@@ -150,8 +155,7 @@ const warnings = {
 export function stateLabel(word?: Word) {
   if (!word) return 'Note no longer available for linking.'
   const event = word.decision
-  if (event?.type === 'noteLinkDeclined') return 'Not linked. Suggestions are off for this note.'
   if (event?.type !== 'noteLinked') return 'Not linked.'
   return 'Linked to ' + (word.linked ? describe(word.linked) : event.lexemeId)
-    + (event.via === 'import' ? ' · linked on import' : '') + (word.warning ? '. ' + warnings[word.warning] : '')
+    + (word.warning ? '. ' + warnings[word.warning] : '')
 }

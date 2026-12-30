@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { watch } from 'vue'
-import { grammarWarnings, languagePack } from '../../core/grammar'
 import { libraryDetails, useWords, type Linking } from './linking'
 
 const props = defineProps<{ service: Linking, count: number, summaryOnly?: boolean }>()
@@ -9,8 +8,8 @@ const { words, failed, load, suggestions, flagged, unchecked } = useWords(props.
 watch([words, failed], () => {
   const ids = new Set<string>()
   if (!failed.value) {
-    for (const { note, language, linked } of words.value) {
-      if (linked && note.grammar && grammarWarnings(languagePack(language), note.targetText, note.grammar, linked).size) ids.add(note.id)
+    for (const { note, warning } of words.value) {
+      if (warning === 'conflict') ids.add(note.id)
     }
   }
   emit('conflicts', ids)

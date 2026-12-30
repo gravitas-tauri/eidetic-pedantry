@@ -64,6 +64,7 @@ function nextMidnight(now: string) {
 }
 
 export interface StudySnapshot {
+  readonly decisions: ReturnType<typeof selectPractice>['decisions']
   readonly words: ReadonlyMap<string, Lexeme>
   readonly matchingCards: readonly SelectionCard[]
   readonly suspended: readonly Card[]
@@ -89,15 +90,16 @@ function eligible(library: Awaited<ReturnType<Storage['readLibrary']>>, settings
 }
 
 export async function loadPractice(services: StudyServices) {
-  const [library, settings, copies] = await Promise.all([
+  const [library, settings, copies, checks] = await Promise.all([
     services.storage.readLibrary(), services.storage.readSettings(),
     (services.linking?.store ?? services.storage.lexiconStore)?.savedLexemes() ?? [],
+    services.linking?.store.checks() ?? new Map(),
   ])
-  return { library, settings, copies }
+  return { library, settings, copies, checks }
 }
 
 export function previewPractice(data: Awaited<ReturnType<typeof loadPractice>>, practice: Practice, now: string) {
-  const result = selectPractice(data.library, practice, data.copies)
+  const result = selectPractice(data.library, practice, data.copies, data.checks)
   const { cards, missing } = planForms(data.library, result, practice, data.copies)
   const { visible } = eligible({ ...data.library, ...result, cards }, data.settings, now)
   return { ...result, cards: visible, missing }
@@ -134,7 +136,7 @@ export async function loadStudySnapshot(services: StudyServices, practice?: Prac
   const settings = await services.storage.readSettings()
   const store = services.linking?.store ?? services.storage.lexiconStore
   const copies = practice && store ? await store.savedLexemes() : []
-  const result = practice && selectPractice(state, practice, copies)
+  const result = practice && selectPractice(state, practice, copies, await services.linking?.store.checks())
   const selection = result && practice
     ? { ...result, cards: planForms(state, result, practice, copies).cards }
     : state
@@ -153,7 +155,7 @@ export async function loadStudySnapshot(services: StudyServices, practice?: Prac
     else if (date <= now) dueNow++
     else if (nextDue === null || date < nextDue) nextDue = date
   }
-  return { words: result?.words ?? new Map(), cards, matchingCards, suspended, reviews: state.reviews, hasStoredCards: state.cards.length > 0, notes: selection.notes, decks: state.decks, now, dueNow, newCards, nextDue }
+  return { decisions: result?.decisions ?? new Map(), words: result?.words ?? new Map(), cards, matchingCards, suspended, reviews: state.reviews, hasStoredCards: state.cards.length > 0, notes: selection.notes, decks: state.decks, now, dueNow, newCards, nextDue }
 }
 
 /** Prepare a fixed queue from a fresh snapshot. */

@@ -8,7 +8,7 @@ import InflectedFormsTable from './InflectedFormsTable.vue'
 import WordChoices from './WordChoices.vue'
 
 const props = defineProps<{ service: Linking, note: Pick<Note, 'id' | 'targetText' | 'grammar'>, hideControls: boolean }>()
-const emit = defineEmits<{ decision: [id: string], saving: [value: boolean], linkedWord: [source?: Lexeme, linked?: Lexeme] }>()
+const emit = defineEmits<{ decision: [id: string, linked: boolean, note: Note], saving: [value: boolean], linkedWord: [source?: Lexeme, linked?: Lexeme] }>()
 const { words, load, save, pending, failed, error } = useWords(props.service)
 const word = computed(() => words.value.find(item => item.note.id === props.note.id && item.note.targetText === props.note.targetText))
 const controlsReady = computed(() => !props.hideControls && sameGrammar(word.value?.note.grammar, props.note.grammar))
@@ -80,7 +80,7 @@ async function decide(action: 'link' | 'unlink', id?: string) {
   if (result) {
     editing.value = false
     if (result !== 'conflict') {
-      emit('decision', result.id)
+      emit('decision', result.event.id, result.event.type === 'noteLinked', result.note)
       notice.value = action === 'unlink' ? 'Unlinked.' : 'Linked.'
       await load()
     }
@@ -169,6 +169,8 @@ async function decide(action: 'link' | 'unlink', id?: string) {
           ref="choices"
           :title="note.targetText"
           :meaning="word.note.meaning"
+          :language="word.language"
+          :grammar="word.note.grammar"
           :choices="matches"
           :current="linked"
           :pending="pending"

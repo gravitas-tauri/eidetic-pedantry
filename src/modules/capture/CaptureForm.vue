@@ -4,7 +4,7 @@ import { languages, languageName, validPair, type LanguagePair } from '../../cor
 import { parseNoteTags } from '../../core/model/noteTags'
 import FormHeaderActions from '../../shared/ui/FormHeaderActions.vue'
 import LanguageChoices from '../../shared/LanguageChoices.vue'
-import { languagePack, type NoteGrammar } from '../../core/grammar'
+import { languagePack, targetContent, type NoteGrammar } from '../../core/grammar'
 import type { Lexicon } from '../../core/ports/Lexicon'
 import { DraftWord } from '../lexicon'
 import { GrammarFields, NoteDetails } from '../note-edit'
@@ -32,7 +32,8 @@ const check = shallowRef<ImportCheck>()
 const word = computed(() => check.value?.candidates.find(item => item.id === check.value?.selectedId))
 const pack = computed(() => languagePack(selected.value.targetLanguageCode))
 const validationAttempted = ref(false)
-const targetInvalid = computed(() => validationAttempted.value && !targetText.value.trim())
+const hintError = computed(() => targetContent(selected.value.targetLanguageCode, targetText.value, grammar.value).error)
+const targetInvalid = computed(() => validationAttempted.value && (!targetText.value.trim() || hintError.value))
 const meaningInvalid = computed(() => validationAttempted.value && !meaning.value.trim())
 const dirty = computed(() => Boolean(targetText.value || meaning.value || context.value || source.value || tags.value ||
   (!props.pair && (choices.value.targetLanguageCode || choices.value.baseLanguageCode)) ||
@@ -58,8 +59,8 @@ function submit(event: Event) {
     form.querySelectorAll('select')[targetLanguageCode ? 1 : 0]?.focus()
     return
   }
-  if (!targetText.value.trim() || !meaning.value.trim()) {
-    form.querySelectorAll('textarea')[targetText.value.trim() ? 1 : 0]?.focus()
+  if (targetInvalid.value || !meaning.value.trim()) {
+    form.querySelectorAll('textarea')[targetInvalid.value ? 0 : 1]?.focus()
     return
   }
   emit('submit', { targetText: targetText.value, meaning: meaning.value, targetLanguageCode, baseLanguageCode, context: context.value, source: source.value, ...(tags.value && { tags: parseNoteTags(tags.value) }), cardTypes: ['recognition', 'production'], ...(grammar.value && { grammar: grammar.value }), ...(check.value && { check: check.value }) })
@@ -106,7 +107,7 @@ function submit(event: Event) {
         role="alert"
         class="field-error"
       >
-        Enter target text.
+        {{ hintError || 'Enter target text.' }}
       </p>
       <DraftWord
         v-if="pack && lexicon"

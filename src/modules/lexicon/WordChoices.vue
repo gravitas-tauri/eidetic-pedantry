@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { languagePack, type NoteGrammar } from '../../core/grammar'
+import { contradictedHints } from '../../core/lexicon/decision'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { describe } from './linking'
 import type { Lexeme } from '../../core/lexicon'
 
-const props = defineProps<{ title: string, meaning?: string, choices: Lexeme[], current?: string, pending: boolean }>()
+const props = defineProps<{ language?: string, grammar?: NoteGrammar, title: string, meaning?: string, choices: Lexeme[], current?: string, pending: boolean }>()
 const emit = defineEmits<{ link: [id: string], cancel: [] }>()
 const dialog = ref<HTMLDialogElement>()
 onMounted(() => {
@@ -19,6 +21,11 @@ const button = ref<HTMLButtonElement>()
 watch(() => props.choices, choices => {
   selected.value = choices.find(item => item.id === props.current)?.id ?? choices[0]?.id ?? ''
 }, { immediate: true })
+function removed(word: Lexeme) {
+  const pack = props.language && languagePack(props.language)
+  if (!pack || !props.grammar) return ''
+  return [...contradictedHints(pack, { targetText: props.title, grammar: props.grammar }, word)].join(', ')
+}
 defineExpose({ focus: () => button.value?.focus() })
 </script>
 
@@ -56,7 +63,10 @@ defineExpose({ focus: () => button.value?.focus() })
           name="word"
           :value="item.id"
         >
-        <span>{{ describe(item) }}</span>
+        <span>
+          {{ describe(item) }}
+          <small v-if="removed(item)">Removes hints · {{ removed(item) }}</small>
+        </span>
       </label>
       <div class="form-actions">
         <button
