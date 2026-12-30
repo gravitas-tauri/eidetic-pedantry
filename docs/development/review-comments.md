@@ -2,6 +2,14 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-30 · Repeat readiness after corrections · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/170#discussion_r5098277806)
+
+**Verdict — Valid.** A second blocked pass supplies no PR wording for step 6.
+
+**Resolution.** Repeat step 5 after each batch, outside the read-only skill.
+
+**Pre-PR check.** Trace two blocked passes followed by a successful pass and check that only the last supplies wording.
+
 ## 2026-12-30 · Issue branch prefixes · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/170#discussion_r5098277802)
 
 **Verdict — Valid.** The issue table used feature/ and bugfix/ while the branching guide requires feat/ and fix/.
