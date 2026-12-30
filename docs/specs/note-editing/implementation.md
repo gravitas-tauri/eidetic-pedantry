@@ -32,7 +32,7 @@ Test competing connections with identical and different pairs, delayed or repeat
 
 On replay, `noteEdited` replaces note content without changing cards. `noteDeleted` removes the note and its cards from derived state, but leaves prior events and active review records in history. This does not erase content from IndexedDB or backups. Local transactions do not resolve cross-device conflicts, causal ordering or merged-log conflicts. The [deck language design](../managing-decks/implementation.md#deck-languages) defines record versions.
 
-Both forms share grammar fields and a debounced draft lookup. Capture stores an explicit selection with the note and cards. Edit saves content first, then checks the saved input and prior decision before writing a link. Report partial success separately. A choice that contradicts hints [commits their removal with the link](../linking-notes-to-lexemes/implementation.md#boundaries-and-design), so a failed link leaves those hints in place.
+Both forms share grammar fields and a debounced draft lookup. Capture stores an explicit selection with the note and cards. Edit checks the saved input and prior decision in the transaction that writes the link. Commit associated note edits atomically. A link-only change writes no content event. Saving a completed lookup without a decision follows the content write. Report partial success and retain that lookup for retry. A choice that contradicts hints [commits their removal with the link](../linking-notes-to-lexemes/implementation.md#boundaries-and-design), so a failed link leaves those hints in place.
 
 ## Offline and retry mechanics
 

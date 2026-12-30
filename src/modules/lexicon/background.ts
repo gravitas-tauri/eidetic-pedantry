@@ -48,10 +48,12 @@ export function backgroundChecks(storage: Pick<Storage, 'readLibrary'>, store: L
     const updating = force || !verified.has(language)
     if (!status.version) status.version = await localVersion(language, notes)
     if (stopped) return
+    let cached = false
     if (updating) {
       verified.delete(language)
       const index = await lexicon.manifest(language)
-      if (index.kind !== 'ok') return defer(status)
+      cached = index.kind === 'offline'
+      if (index.kind === 'unavailable') return defer(status)
     }
 
     // One restart handles a deployment during lookup. Revisit earlier records
@@ -61,9 +63,9 @@ export function backgroundChecks(storage: Pick<Storage, 'readLibrary'>, store: L
       if (!index || (status.version && index.version < status.version)) return defer(status)
       const result = await refreshLexicon(language, index.version, notes, lexicon, store, sources && { ...sources, links })
       const counts = updating || pass > 0 || !result.complete
-        ? await store.recordRefresh(language, index.version, result)
+        ? await store.recordRefresh(language, index.version, cached ? { ...result, complete: false } : result)
         : result
-      if (!result.complete) {
+      if (cached || !result.complete) {
         if (lexicon.currentManifest(language)?.version !== index.version) continue
         return defer(status)
       }

@@ -6,8 +6,8 @@ import FormHeaderActions from '../../shared/ui/FormHeaderActions.vue'
 import LanguageChoices from '../../shared/LanguageChoices.vue'
 import { languagePack, targetContent, type NoteGrammar } from '../../core/grammar'
 import type { Lexicon } from '../../core/ports/Lexicon'
-import { DraftWord } from '../lexicon'
-import { GrammarFields, NoteDetails } from '../note-edit'
+import { GrammarSection } from '../lexicon'
+import { NoteDetails } from '../note-edit'
 import type { ImportCheck, CaptureInput } from './index'
 
 const props = defineProps<{
@@ -29,7 +29,6 @@ const source = ref('')
 const tags = ref('')
 const grammar = shallowRef<NoteGrammar>()
 const check = shallowRef<ImportCheck>()
-const word = computed(() => check.value?.candidates.find(item => item.id === check.value?.selectedId))
 const pack = computed(() => languagePack(selected.value.targetLanguageCode))
 const validationAttempted = ref(false)
 const hintError = computed(() => targetContent(selected.value.targetLanguageCode, targetText.value, grammar.value).error)
@@ -109,15 +108,6 @@ function submit(event: Event) {
       >
         {{ hintError || 'Enter target text.' }}
       </p>
-      <DraftWord
-        v-if="pack && lexicon"
-        v-model="check"
-        :language="pack.code"
-        :text="targetText"
-        :meaning="meaning"
-        :grammar="grammar"
-        :lexicon="lexicon"
-      />
       <label>Meaning{{ selected.baseLanguageCode ? ' (' + languageName(selected.baseLanguageCode) + ')' : '' }} <textarea
         v-model="meaning"
         :lang="selected.baseLanguageCode || undefined"
@@ -133,13 +123,14 @@ function submit(event: Event) {
       >
         Enter a meaning.
       </p>
-      <GrammarFields
+      <GrammarSection
         v-if="pack"
-        v-model="grammar"
-        :pack="pack"
-        :word="word"
-        :evidence="word"
+        v-model="check"
+        :language="pack.code"
         :text="targetText"
+        :grammar="grammar"
+        :lexicon="lexicon"
+        @remove="grammar = $event"
       />
       <NoteDetails
         v-model:context="context"

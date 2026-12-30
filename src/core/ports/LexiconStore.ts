@@ -29,6 +29,8 @@ export interface AutomaticLink {
 }
 
 export interface LinkWrite {
+  /** Apply only the guarded hint edit without recording a link decision. */
+  editOnly?: boolean
   restoreLinkId?: string
   edit?: { expected: Note, note: Note, id: string, lookupGrammar?: NoteGrammar }
   check?: LexiconCheck

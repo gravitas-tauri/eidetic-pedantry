@@ -1,6 +1,6 @@
 import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import type { LinkEvent } from '../../core/events'
-import { grammarDecision, linkedWarning, remainingHints } from '../../core/lexicon/decision'
+import { automaticMatch, grammarDecision, linkedWarning, remainingHints, rerankCheck } from '../../core/lexicon/decision'
 import { classOf, languagePack, sameGrammar, type Lexeme } from '../../core/lexicon'
 import type { Note } from '../../core/model'
 import type { Clock } from '../../core/ports/Clock'
@@ -45,9 +45,9 @@ export function libraryDetails(word: Lexeme) {
   return `: ${pos}${gender ? `, ${gender}` : ''}`
 }
 
-async function readWords({ storage, store }: Linking) {
+export async function readWords({ storage, store }: Linking, library?: Awaited<ReturnType<Storage['readLibrary']>>) {
   const [{ notes, decks, links }, checks, saved] = await Promise.all([
-    storage.readLibrary(), store.checks(), store.savedLexemes(),
+    library ?? storage.readLibrary(), store.checks(), store.savedLexemes(),
   ])
   const rules = new Map(decks.map(deck => [deck.id, languagePack(deck.targetLanguageCode)]))
   const copies = new Map(saved.map(item => [item.lexeme.id, item]))
@@ -80,8 +80,7 @@ export function useWords(service: Linking, followChecks = true) {
   const pending = ref(false)
   const error = ref('')
   const failed = ref(false)
-  const suggestions = computed(() => words.value.filter(word => word.available && word.review))
-  const flagged = computed(() => words.value.filter(word => word.warning))
+  const review = computed(() => words.value.filter(word => word.review))
   const unchecked = computed(() => words.value.filter(word => word.available &&
     (!word.check || (word.check.candidateIds.length && !word.check.candidates))).length)
   let generation = 0
@@ -108,13 +107,27 @@ export function useWords(service: Linking, followChecks = true) {
     if (!busy && !pending.value) void load()
   })
 
-  async function save(word: Word, action: 'link' | 'decline' | 'unlink', lexemeId?: string, restore?: Word) {
+  async function save(word: Word, action: 'link' | 'hint' | 'unlink', lexemeId?: string, restore?: Word, hints?: Note['grammar'], editOnly = false) {
     if (pending.value) return
     pending.value = true
     error.value = ''
     try {
       const timestamp = service.clock.now()
       const base = { id: service.ids.generate(), timestamp, reportedAt: timestamp, schemaVersion: 2, parentIds: word.decision ? [word.decision.id] : [], noteId: word.note.id } as const
+      const pack = languagePack(word.language)!
+      const note = { ...word.note }
+      let check = restore?.check
+      if (action === 'hint') {
+        note.grammar = hints
+        check = word.check && rerankCheck(pack, note, word.check)
+        const match = word.available && check?.candidates &&
+          JSON.stringify(check.cleanedText) === JSON.stringify(pack.clean(note.targetText, hints)) &&
+          automaticMatch(pack, note.targetText, hints, check.candidates)
+        if (match && match.kind === 'single') {
+          action = 'link'
+          lexemeId = match.word.id
+        } else editOnly = true
+      }
       const prior = restore?.decision
       const event: LinkEvent = prior?.type === 'noteLinked'
         ? { ...base, type: 'noteLinked', lexemeId: prior.lexemeId, side: 'target', via: prior.via }
@@ -122,17 +135,16 @@ export function useWords(service: Linking, followChecks = true) {
         ? { ...base, type: 'noteLinked', lexemeId: lexemeId!, side: 'target', via: 'person' }
         : { ...base, type: 'noteUnlinked' }
       const candidate = word.check?.candidates?.find(item => item.id === lexemeId)
-      const note = { ...word.note }
-      if (candidate) note.grammar = remainingHints(languagePack(word.language)!, note, candidate)
+      if (candidate) note.grammar = remainingHints(pack, note, candidate)
       if (restore) note.grammar = restore.note.grammar
       if (!note.grammar) delete note.grammar
       const edit = sameGrammar(note.grammar, word.note.grammar) ? undefined
-        : { expected: word.note, note, id: service.ids.generate() }
+        : { expected: word.note, note, id: service.ids.generate(), lookupGrammar: hints }
       const written = await service.store.writeLink({
-        edit, check: restore?.check, restoreLinkId: prior?.type === 'noteLinked' ? prior.id : undefined,
+        edit, editOnly, check, restoreLinkId: prior?.type === 'noteLinked' ? prior.id : undefined,
         event, expectedId: word.decision?.id, targetText: word.note.targetText, grammar: word.note.grammar, version: word.check?.version,
       })
-      if (written) return { event, note }
+      if (written) return { event: editOnly ? (word.available ? undefined : word.decision) : event, note, editOnly }
       await load()
       const current = words.value.find(item => item.note.id === word.note.id)
       error.value = 'This note or its link changed in another window. ' + stateLabel(current)
@@ -145,7 +157,7 @@ export function useWords(service: Linking, followChecks = true) {
     }
   }
 
-  return { words, suggestions, flagged, unchecked, loading, pending, failed, error, load, save }
+  return { words, review, unchecked, loading, pending, failed, error, load, save }
 }
 
 const warnings = {

@@ -38,7 +38,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/library', name: 'library', component: NoteListRoute, meta: { area: 'library', title: 'Library' } },
   { path: '/library/decks', name: 'decks', component: DeckRoute, meta: { area: 'library', title: 'Decks', back: 'library' } },
   { path: '/library/decks/:deckId', name: 'deck', component: DeckRoute, meta: { area: 'library', title: 'Deck', back: 'decks' } },
-  { path: '/library/link-words', name: 'link-words', component: LinkWordsRoute, meta: { area: 'library', title: 'Link words', back: 'library' } },
+  { path: '/library/link-words', name: 'link-words', component: LinkWordsRoute, meta: { area: 'library', title: 'Review grammar', back: 'library' } },
   { path: '/library/add', name: 'note-add', component: NoteAddPage, meta: { area: 'library', title: 'Add note', back: 'library', hideTabs: true } },
   { path: '/library/:noteId/edit', name: 'note-edit', component: NoteEditRoute, meta: { area: 'library', title: 'Edit note', back: 'library', hideTabs: true } },
   { path: '/data', name: 'data', component: SettingsPage, meta: { area: 'data', title: 'Settings' } },

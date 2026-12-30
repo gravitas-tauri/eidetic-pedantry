@@ -37,7 +37,7 @@ The existing notes come from one `Storage.readLibrary()` call when the file is r
 
 - Keep asynchronous work outside `planImport`. Use the planned notes in file order. Key results by original record and output ordinal in that plan, so equal target text with distinct meanings keeps separate decisions.
 - Use a new request identity for every check. Invalidate it on cancellation, offline transition, preview replacement, conflict or page disposal. Ignore stale completion, errors and cleanup. Publish counts and results together only after the whole check succeeds. Report unexpected current failures through [reportError](../../../src/shared/reportError.ts).
-- Bound concurrent reads and reuse lexicon files across rows. The preview holds one outcome per planned note plus its candidates. No database writes or open write transaction during lookup. Start the check after local planning when online, the pair is complete and the target language is supported. `planImport` itself makes no requests.
+- Bound concurrent reads and reuse lexicon files across rows. Allow a complete cached preview offline. On a cache miss discard partial results and let background lookup check individual notes after import. The preview holds one outcome per planned note plus its candidates. No database writes or open write transaction during lookup. Start the check after local planning when online, the pair is complete and the target language is supported. `planImport` itself makes no requests.
 - Guard confirmation in the page action as well as the button. Snapshot the current plan and completed results together before saving.
 
 ## Saving

@@ -52,6 +52,15 @@ export function prepareLinks(history: Event[], data: ImportLexiconData, command:
         throw error
       }
     }
+    if (command.editOnly) {
+      if (!edit) return
+      const pack = packs.get(note.deckId)
+      const check = command.check ?? data.checks.get(note.id)
+      if (pack && check && (data.checks.get(note.id)?.version ?? '') <= check.version) {
+        writes.checks.set(note.id, rerankCheck(pack, edit.note, check))
+      }
+      return { additions, writes }
+    }
     if (command.restoreLinkId) {
       // Undo may restore a removed entry. Verify the decision being undone
       // actually replaced it, without requiring the entry in today's dictionary.

@@ -93,7 +93,7 @@ it('saves once from the header and keeps focus there when the write fails', asyn
   await vi.waitFor(() => expect(element.textContent).toContain('Could not save your note'))
   expect(document.activeElement).toBe(save)
   save.click()
-  await vi.waitFor(() => expect(element.textContent).toContain('Saved.'))
+  await vi.waitFor(() => expect(element.textContent).toContain('salut'))
   expect((await storage.readNotes())[0]?.targetText).toBe('salut')
 })
 

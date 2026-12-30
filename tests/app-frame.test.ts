@@ -66,7 +66,7 @@ describe('page frame', () => {
 
   it('gives sub-pages a back button to their area and keeps the area tab marked (J1.5)', async () => {
     const { element, router } = await mount('/library/link-words')
-    expect(title(element)).toBe('Link words')
+    expect(title(element)).toBe('Review grammar')
     expect(currentTab(element)).toBe('Library')
     expect(back(element)?.getAttribute('aria-label')).toBe('Back to Library')
     expect(element.querySelector('.header-icon')).toBeNull()

@@ -228,3 +228,23 @@ it('uses current checks from older versions on reconnect and batches links exact
     services.closeStorage?.()
   }
 })
+
+it('links a cached segment offline even after a missing segment in the same pass', async () => {
+  vi.stubGlobal('caches', { open: async () => ({
+    keys: async () => [],
+    match: async (url: string) => url.endsWith('manifest.json') ? manifest(old, { ma: 150, oa: 150 })
+      : url.endsWith('/oa.json') ? Response.json([oasis]) : undefined,
+  }) })
+  const { services, storage, fetch, idle, store } = await setup()
+  vi.stubGlobal('navigator', { onLine: false })
+  try {
+    await addNotes([makeCaptureInput({ targetText: 'maison' }), makeCaptureInput({ targetText: 'oasis' })], services)
+    await idle()
+    const { notes, links } = await storage.readLibrary()
+    expect(links.get(notes.find(item => item.targetText === 'oasis')!.id)).toMatchObject({ lexemeId: oasis.id })
+    expect((await store.checks()).has(notes.find(item => item.targetText === 'maison')!.id)).toBe(false)
+    expect(fetch).not.toHaveBeenCalled()
+  } finally {
+    services.closeStorage?.()
+  }
+})
