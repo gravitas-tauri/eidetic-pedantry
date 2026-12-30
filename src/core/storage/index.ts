@@ -30,17 +30,14 @@ export interface SettingsHistory {
 
 export type SettingUpdate =
   | { key: `cardVisibility:${string}`, value: string }
-  | { key: 'studySession', value: JsonValue }
-  | { key: 'preferences', value: JsonValue, expected: JsonValue | undefined, session?: { value: JsonValue, expected: JsonValue | undefined } }
+  | { key: 'studySession', value: JsonValue, expected?: JsonValue | undefined }
+  | { key: 'preferences', value: JsonValue, expected: JsonValue | undefined }
 
 export function updatedSettings(current: Settings, update: SettingUpdate): Settings | undefined {
   // A stale session burying a card must never shorten a suspension.
   if (current[update.key] === 'suspended' && update.key.startsWith('cardVisibility:') && update.value !== 'active') return undefined
-  if (update.key === 'preferences' && canonical(current.preferences) !== canonical(update.expected)) return undefined
-  if (update.key === 'preferences' && update.session) {
-    if (canonical(current.studySession) !== canonical(update.session.expected)) return undefined
-    return { ...current, preferences: update.value, studySession: update.session.value }
-  }
+  // An explicit undefined expects an absent setting. Study omits the check.
+  if ('expected' in update && canonical(current[update.key]) !== canonical(update.expected)) return undefined
   return { ...current, [update.key]: update.value }
 }
 

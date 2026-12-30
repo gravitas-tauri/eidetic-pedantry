@@ -67,8 +67,8 @@ Main files: `App.vue`, `AppHeader.vue`, `router.ts`, `pageHeader.ts`, `base.css`
 - Merge `DataPage.vue` and `SettingsPage.vue` at `#/data`, titled Settings, with Lexicons and About on the same page.
 - Open backup, restore and purge as dialogs over Settings. Their existing addresses open the matching dialog.
 - Keep purge usable when storage cannot open. It is rendered by `App.vue` for that reason, so share the dialog body between both entry points.
-- Explain an unavailable backup immediately instead of after a tap. Disable Save settings until something changes.
-- Check that an unsaved theme preview and a theme restored from a backup do not overwrite each other.
+- Explain an unavailable backup immediately instead of after a tap. Show saved preferences in Theme and Session defaults rows. Give each dialog Cancel and Save, with Save disabled until a value changes or needs repair.
+- Keep preference drafts inside their dialogs. Check the restored theme, failed purge recovery and browser Back after closing several dialogs.
 
 ### 3. Decks
 

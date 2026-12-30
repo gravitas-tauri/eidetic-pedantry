@@ -7,6 +7,7 @@
 
 ## Working agreements
 
+- Follow the [browser navigation guidance](docs/development/README.md#browser-navigation) during development and PR review. Defer browser-only navigation bugs to low-priority GitHub issue drafts.
 - Stay within the requested scope. Work in small, reviewable increments, avoid unrelated refactors and document non-obvious decisions.
 - Treat GitHub issues as reminders of a need. Establish what the app needs today, then implement and verify against the agreed [specs](docs/specs/README.md). Follow the [planning workflow](docs/development/README.md#planning-a-change). Design changes require no issue update.
 - Prefer static hosting and simple, maintained dependencies. Get agreement before adding services, credentials or network dependencies.

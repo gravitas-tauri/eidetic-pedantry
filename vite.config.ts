@@ -1,10 +1,11 @@
+import pkg from './package.json' with { type: 'json' }
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
   base: '/eidetic-pedantry/',
-  define: { __BUILD_TIMESTAMP__: JSON.stringify(new Date().toISOString()) },
+  define: { __APP_VERSION__: JSON.stringify(pkg.version), __BUILD_TIMESTAMP__: JSON.stringify(new Date().toISOString()) },
   plugins: [vue(), VitePWA({
     registerType: 'prompt',
     injectRegister: null,

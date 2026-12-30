@@ -13,6 +13,12 @@ Use the [spec index](../specs/README.md) to find the behaviour, implementation a
 - [Branching guide](branching.md) covers the starting branch, prefixes and issue numbers.
 - [Writing specs](../specs/AGENTS.md) explains when to update a spec and how to describe journeys, exceptions and design.
 
+## Browser navigation
+
+The app is intended for use as an installed PWA. For bugs confined to browser navigation, such as Back, Forward or history entries, [prepare a low-priority GitHub issue](../issues/AGENTS.md) in Markdown. Include the steps to reproduce and the expected and actual destinations. Leave the fix for separate work. These findings do not block a PR, even in `$ready-for-pr fix` mode.
+
+If the same problem affects navigation in the installed PWA or puts saved data at risk, assess that impact under the usual [coding checklist](coding-checklist.md).
+
 ## Working in the codebase
 
 - [Setup and commands](../../README.md#development) covers local development, tests and the production build.

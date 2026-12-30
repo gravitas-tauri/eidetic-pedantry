@@ -1,6 +1,6 @@
 # Restore a backup: implementation notes
 
-Status: planned. [Behaviour](behaviour.md).
+Status: current. [Behaviour](behaviour.md).
 
 ## Boundaries
 

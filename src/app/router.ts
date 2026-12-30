@@ -2,12 +2,9 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 import LinkWordsRoute from './LinkWordsRoute'
 import DeckRoute from './DeckRoute'
-import BackupRoute from './BackupRoute'
-import DataPage from './DataPage.vue'
 import NoteAddPage from './NoteAddPage.vue'
 import NoteEditRoute from './NoteEditRoute'
 import NoteListRoute from './NoteListRoute'
-import RestoreRoute from './RestoreRoute'
 import SettingsPage from './SettingsPage.vue'
 import StatsRoute from './StatsRoute'
 import StudyPage from './StudyPage.vue'
@@ -27,13 +24,14 @@ declare module 'vue-router' {
     action?: { label: string, to: string, icon: 'plus' }
     /** Leaves the tabs out, so a form is left through Cancel or Save. */
     hideTabs?: boolean
+    dialog?: 'theme' | 'session-defaults' | 'backup' | 'restore' | 'purge'
   }
 }
 
 export const areas: readonly { area: Area, label: string, to: string }[] = [
   { area: 'study', label: 'Study', to: 'study' },
   { area: 'library', label: 'Library', to: 'library' },
-  { area: 'data', label: 'Data', to: 'data' },
+  { area: 'data', label: 'Settings', to: 'data' },
 ]
 
 export const routes: RouteRecordRaw[] = [
@@ -44,13 +42,13 @@ export const routes: RouteRecordRaw[] = [
   { path: '/library/link-words', name: 'link-words', component: LinkWordsRoute, meta: { area: 'library', title: 'Link words', back: 'library' } },
   { path: '/library/add', name: 'note-add', component: NoteAddPage, meta: { area: 'library', title: 'Add note', back: 'library', hideTabs: true } },
   { path: '/library/:noteId/edit', name: 'note-edit', component: NoteEditRoute, meta: { area: 'library', title: 'Edit note', back: 'library', hideTabs: true } },
-  { path: '/data', name: 'data', component: DataPage, meta: { area: 'data', title: 'Data' } },
-  { path: '/data/settings', name: 'settings', component: SettingsPage, meta: { area: 'data', title: 'Settings', back: 'data' } },
+  { path: '/data', name: 'data', component: SettingsPage, meta: { area: 'data', title: 'Settings' } },
+  { path: '/data/settings', redirect: { name: 'data' } },
   { path: '/data/import', name: 'note-import', component: NoteImportRoute, meta: { area: 'data', title: 'Import notes', back: 'data' } },
-  { path: '/data/backup', name: 'backup', component: BackupRoute, meta: { area: 'data', title: 'Back up data', back: 'data' } },
-  { path: '/data/restore', name: 'restore', component: RestoreRoute, meta: { area: 'data', title: 'Restore backup', back: 'data' } },
-  // The purge page is rendered by App.vue, because it must work when storage cannot open.
-  { path: '/data/purge', name: 'purge', component: { render: () => null }, meta: { area: 'data', title: 'Purge local data', back: 'data' } },
+  ...(['theme', 'session-defaults', 'backup', 'restore', 'purge'] as const).map(dialog => ({
+    path: `/data/${dialog}`, name: dialog, component: SettingsPage,
+    meta: { area: 'data', title: 'Settings', dialog } as const,
+  })),
   // Addresses used before the app had areas, kept for bookmarks and installed apps.
   { path: '/notes', redirect: { name: 'library' } },
   { path: '/notes/import', redirect: { name: 'note-import' } },

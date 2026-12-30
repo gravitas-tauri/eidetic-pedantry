@@ -32,7 +32,7 @@ From a **deck** I get the same [Add notes choices](../../idle-design-musings.md#
 
 On Settings I can
 
-- [change appearance and study defaults](../changing-settings/behaviour.md)
+- open separate dialogs to [change appearance and study defaults](../changing-settings/behaviour.md)
 - open a dialog to [back up data](../backup-data/behaviour.md), [restore a backup](../restore-backup/behaviour.md) or [purge local data](../purge-local-data/behaviour.md)
 - check [lexicon updates](../linking-notes-to-lexemes/behaviour.md#dictionary-updates) and see version, source date and attribution for supported languages
 - see the app version and build under About.
@@ -66,6 +66,8 @@ Existing addresses still open the corresponding destination. Data operations ope
 | Review grammar | `#/library/link-words` | – |
 | Edit note | `#/library/<note>/edit` | `#/notes/<note>/edit` |
 | Settings | `#/data` | `#/data/settings` |
+| Theme | `#/data/theme` | |
+| Session defaults | `#/data/session-defaults` | |
 | Import notes | `#/data/import` | `#/notes/import` |
 | Back up data | `#/data/backup` | `#/backup` |
 | Restore backup | `#/data/restore` | `#/restore` |
@@ -80,6 +82,10 @@ Predictable parents let me return even after a reload. Keeping old addresses pro
 ## Acceptance examples
 
 - Open a deck, choose Add a note and cancel. The same deck is still open.
+- From Library, open Settings and use several dialogs. After closing them, one browser Back returns to Library.
+- From Settings, finish purging and open Study or Import notes. Browser Back returns to Settings without asking me to purge again.
+- From Settings, finish restoring and open Library. Browser Back returns to Settings without reopening the file picker.
+- If a preference dialog cannot load or reload, I return to Settings with focus on **Try again**. I can still use the data tools.
 - Open Restore backup from a bookmark and close it. Settings is current.
 - Open the Study deck list and use browser Back. Study is current.
 - Navigate by keyboard. Focus moves to the destination heading or the current study card. Back names its destination.
