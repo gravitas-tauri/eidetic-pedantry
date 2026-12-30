@@ -2,6 +2,14 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-30 · Deck cost terminology · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/170#discussion_r5098277834)
+
+**Verdict — Valid.** The revised cost paragraph left cards and related glossary terms unmarked.
+
+**Resolution.** Link the first prose uses and emphasise those terms in the cost paragraph.
+
+**Pre-PR check.** Resolve the glossary anchors and check the counts still refer to notes, cards and decks.
+
 ## 2026-12-30 · Review log without corrections · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/170#discussion_r5098277827)
 
 **Verdict — Valid.** Rejected or deferred feedback could leave a tracked log entry uncommitted.
