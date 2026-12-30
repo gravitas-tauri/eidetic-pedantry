@@ -129,8 +129,9 @@ async function save() {
   error.value = null
   saved.value = false
   try {
-    const decision = check.value && props.services.linking
-      ? { check: check.value, expectedId: decisionId, id: props.services.ids.generate() } : undefined
+    const completed = check.value
+    const decision = completed && (completed.link || completed.cleared) && props.services.linking
+      ? { check: completed, expectedId: decisionId, id: props.services.ids.generate() } : undefined
     const note = await saveNote(baseline.value, { ...draft }, props.services, deck.value?.targetLanguageCode, undefined, decision)
     if (decision) {
       decisionId = decision.id
@@ -138,6 +139,17 @@ async function save() {
       linkVersion.value++
     } else if (wordChanged.value && !hasLink.value) decisionId = undefined
     setBaseline(note)
+    if (completed && !decision && props.services.linking) {
+      const { version, cleanedText, candidateIds, candidates } = completed
+      try {
+        await props.services.linking.store.saveCheck(note.id, { version, cleanedText, candidateIds, candidates })
+      } catch (cause) {
+        reportError('Save offline word choices', cause)
+        error.value = 'Note saved. Could not save offline choices. Check the lexicon again when online.'
+        return
+      }
+      linkVersion.value++
+    }
     saved.value = true
     if (props.sessionNoteId && deck.value) emit('finish', { note, deck: deck.value })
     else if (destination.value.name === 'deck') void router.push(destination.value)

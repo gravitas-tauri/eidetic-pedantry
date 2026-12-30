@@ -516,3 +516,27 @@ it.each(['add', 'edit'])('blocks conflicting labels then saves the unique compat
     expect(links.get(note.id)).toMatchObject({ type: 'noteLinked', lexemeId: pound.id })
   })
 })
+
+it.each(['add', 'edit'])('retains a completed conflicting lookup when going offline before %s', async mode => {
+  const { services, root, storage, see, click, store } = await setup('empty')
+  const maison = makeLexeme({ lemma: 'maison' })
+  vi.spyOn(services.lexicon!, 'candidates').mockResolvedValue({ kind: 'ok', value: [maison], version })
+  const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
+  await router.push(mode === 'add' ? '/library/add' : '/library/n/edit')
+  await vi.waitFor(() => expect(root.querySelector('textarea')).toBeTruthy())
+  const [target, meaning] = root.querySelectorAll('textarea')
+  meaning!.value = 'house'
+  meaning!.dispatchEvent(new Event('input'))
+  target!.value = 'le maison'
+  target!.dispatchEvent(new Event('input'))
+  await see('No match fits')
+  online.mockReturnValue(false)
+  window.dispatchEvent(new Event('offline'))
+  click('Save')
+  await vi.waitFor(async () => {
+    const { notes, links } = await storage.readLibrary()
+    const note = notes.find(item => item.targetText === 'le maison')!
+    expect((await store.checks()).get(note.id)?.candidates).toEqual([maison])
+    expect(links.has(note.id)).toBe(false)
+  })
+})

@@ -58,6 +58,7 @@ watch([input, online, () => props.language], ([cleanedText, connected, language]
       result.value = { cleanedText, version: response.version, candidates, candidateIds: candidates.map(item => item.id), link: false }
       const match = automaticMatch(languagePack(language)!, content.value.targetText, content.value.grammar, candidates)
       if (!props.linked && match.kind === 'single') choose(match.word.id)
+      else selection.value = result.value
       status.value = match.kind === 'conflict' ? 'No match fits the grammar hints.' : candidates.length ? '' : 'No matching word.'
     } catch (cause) {
       if (!active) return
