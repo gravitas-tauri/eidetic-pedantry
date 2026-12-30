@@ -254,14 +254,16 @@ it('rolls back both stores on failure and refuses a stale decision', async () =>
   expect(await store.savedLexemes()).toEqual([])
 })
 
-it('keeps the original link after editing the target into a phrase and offers no new match', async () => {
-  const { storage, click, see, root } = await setup()
+it.each([true, false])('keeps the original link without inheriting mismatched grammar, entry present: %s', async inLexicon => {
+  const { storage, store, click, see, root } = await setup()
   click('Link')
   await see('2 of 2')
   const note = (await storage.readNotes()).find(item => item.id === 'n')!
-  await storage.appendNoteEdit(note, { ...note, targetText: "je m'en fous" }, 'edit', '2026-01-02T00:00:00.000Z')
+  await store.saveLexeme({ lexeme: oasis, version, inLexicon })
+  await storage.appendNoteEdit(note, { ...note, targetText: inLexicon ? "je m'en fous" : 'avoir' }, 'edit', '2026-01-02T00:00:00.000Z')
   await router.push('/library/n/edit')
-  await see('This no longer matches the target text.')
+  await see(inLexicon ? 'This no longer matches the target text.' : 'No longer in the lexicon.')
+  expect(root.textContent).not.toContain('Noun (from linked word)')
   expect(root.querySelector('input[type=radio]')).toBeNull()
   expect((await storage.readLibrary()).links.get('n')).toMatchObject({ lexemeId: oasis.id })
 })

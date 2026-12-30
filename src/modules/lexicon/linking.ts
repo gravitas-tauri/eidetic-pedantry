@@ -1,6 +1,6 @@
 import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import type { LinkEvent } from '../../core/events'
-import { grammarDecision, remainingHints } from '../../core/lexicon/decision'
+import { grammarDecision, linkedWarning, remainingHints } from '../../core/lexicon/decision'
 import { classOf, languagePack, sameGrammar, type Lexeme } from '../../core/lexicon'
 import type { Note } from '../../core/model'
 import type { Clock } from '../../core/ports/Clock'
@@ -66,7 +66,7 @@ async function readWords({ storage, store }: Linking) {
     const warning = 'warning' in result ? result.warning : undefined
     const word: Word = {
       language: pack.code, note, decision, check, warning, saved: copy, linked: copy?.lexeme,
-      grammarSource: warning === 'mismatch' ? undefined : copy?.lexeme,
+      grammarSource: copy && linkedWarning(pack, note, copy.lexeme) !== 'mismatch' ? copy.lexeme : undefined,
       available: !id, review: result.review,
     }
     words.push(word)

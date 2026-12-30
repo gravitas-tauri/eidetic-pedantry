@@ -2,6 +2,14 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-30 · Removed words and inherited grammar · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/175#discussion_r5102323137)
+
+**Verdict — Valid.** The removal warning masked a spelling mismatch and let avoir inherit noun defaults from oasis.
+
+**Resolution.** Check compatibility separately from the displayed warning.
+
+**Pre-PR check.** Change the target with the saved entry present and removed. Verify that neither mismatch supplies defaults.
+
 ## 2026-12-30 · Concurrent hint correction · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/175#discussion_r5102323122)
 
 **Verdict — Valid.** A meaning-only edit in another window made a later hint correction fail repeatedly with generic retry feedback.
