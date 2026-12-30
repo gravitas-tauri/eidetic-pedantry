@@ -47,7 +47,15 @@ export function prepareLinks(history: Event[], data: ImportLexiconData, command:
       if (edit.expected.id !== note.id) return
       additions.push(prepareNoteEdit(history, edit.expected, edit.note, edit.id, event.timestamp, scheduler))
     }
-    if (event.type === 'noteLinked') {
+    if (command.restoreLinkId) {
+      // Undo may restore a removed entry. Verify the decision being undone
+      // actually replaced it, without requiring the entry in today's dictionary.
+      const current = state.links.get(note.id)
+      const prior = history.find(item => item.id === command.restoreLinkId)
+      if (current?.schemaVersion !== 2 || !current.parentIds.includes(command.restoreLinkId) ||
+        prior?.type !== 'noteLinked' || prior.noteId !== note.id ||
+        event.type !== 'noteLinked' || event.lexemeId !== prior.lexemeId) return
+    } else if (event.type === 'noteLinked') {
       const current = data.checks.get(note.id)
       const check = command.check ?? current
       const word = check?.candidates?.find(item => item.id === event.lexemeId)
@@ -61,7 +69,7 @@ export function prepareLinks(history: Event[], data: ImportLexiconData, command:
       if (edit && pack) writes.checks.set(note.id, rerankCheck(pack, edit.note, check))
       else if (command.check) writes.checks.set(note.id, check)
     }
-    if (event.type === 'noteUnlinked' && edit && command.check) {
+    if ((event.type === 'noteUnlinked' || command.restoreLinkId) && edit && command.check) {
       const input = packs.get(note.deckId)?.clean(edit.note.targetText, edit.note.grammar)
       if (JSON.stringify(input) === JSON.stringify(command.check.cleanedText) &&
         (data.checks.get(note.id)?.version ?? '') <= command.check.version) writes.checks.set(note.id, command.check)

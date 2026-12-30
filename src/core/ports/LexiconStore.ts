@@ -28,6 +28,7 @@ export interface AutomaticLink {
 }
 
 export interface LinkWrite {
+  restoreLinkId?: string
   edit?: { expected: Note, note: Note, id: string, lookupGrammar?: NoteGrammar }
   check?: LexiconCheck
   event: LinkEvent

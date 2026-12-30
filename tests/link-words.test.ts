@@ -585,3 +585,35 @@ it('keeps Clear choice when a trailing space leaves the target unchanged', async
   await see('Saved.')
   expect((await storage.readLibrary()).links.get('n')?.type).toBe('noteUnlinked')
 })
+
+it('undoes the last flagged correction with its hints and leaves the preceding suggestion linked', async () => {
+  const { storage, store, click, see, background } = await setup('empty')
+  const note = (await storage.readNotes()).find(item => item.id === 'm')!
+  const grammar = { gender: 'm' }
+  await storage.appendNoteEdit(note, { ...note, grammar }, 'hint', '2026-02-01T00:00:00.000Z')
+  await storage.appendEvent({ id: 'old', type: 'noteLinked', noteId: 'm', lexemeId: book.id, side: 'target', via: 'import',
+    schemaVersion: 1, timestamp: '2026-02-02T00:00:00.000Z' })
+  await store.saveLexeme({ lexeme: book, version, inLexicon: false })
+  const cleanedText = cleanFrench(note.targetText, grammar)
+  if (cleanedText.kind !== 'word') throw new Error('Expected word')
+  await store.saveCheck('m', { version, cleanedText, candidates: [pound], candidateIds: [pound.id] })
+  await storage.appendEvent({ type: 'noteUnlinked', schemaVersion: 1, id: 'clear-n', noteId: 'n', timestamp: '2026-02-03T00:00:00.000Z' })
+  const first = cleanFrench("l'oasis (f.)")
+  if (first.kind !== 'word') throw new Error('Expected word')
+  await store.saveCheck('n', { version, cleanedText: first, candidates: [oasis], candidateIds: [oasis.id] })
+  background.busy = false
+  await see('1 of 1')
+  click('Link')
+  await see('1 linked')
+  click('la livre · hello')
+  await see('Removes hints')
+  click('Link')
+  await see('Linked.')
+  expect((await storage.readNotes()).find(item => item.id === 'm')?.grammar).toBeUndefined()
+  click('Undo')
+  await see('Undone')
+  const current = await storage.readLibrary()
+  expect(current.links.get('n')).toMatchObject({ lexemeId: oasis.id })
+  expect(current.links.get('m')).toMatchObject({ lexemeId: book.id, via: 'import' })
+  expect(current.notes.find(item => item.id === 'm')?.grammar).toEqual(grammar)
+})

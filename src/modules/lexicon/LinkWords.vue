@@ -21,7 +21,7 @@ const linked = ref(0)
 const skipped = ref(0)
 const skippedIds = new Set<string>()
 const declined = ref(0)
-const previous = shallowRef<Word>()
+const previous = shallowRef<{ before: Word, after: Word, flagged: boolean }>()
 const notice = ref('')
 const choices = ref<InstanceType<typeof WordChoices>>()
 const end = ref<HTMLElement>()
@@ -78,6 +78,7 @@ async function updateReview(id?: string) {
   if (!result) return
   reviewIndex.value = undefined
   if (result !== 'conflict') {
+    previous.value = { before: word, after: { ...word, note: result.note, decision: result.event }, flagged: true }
     notice.value = id ? 'Linked.' : 'Unlinked.'
     await load()
   }
@@ -105,10 +106,10 @@ function skip() {
 }
 
 async function decide(action: 'link' | 'decline' | 'unlink', id?: string) {
-  const word = action === 'unlink' ? previous.value : current.value
+  const undo = action === 'unlink' ? previous.value : undefined
+  const word = undo ? undo.after : current.value
   if (!word || pending.value) return
-  const restore = action === 'unlink' ? queue.value[index.value - 1]?.note : undefined
-  const result = await save(word, action, id, restore)
+  const result = await save(word, action, id, undo?.before)
   if (!result) {
     await nextTick()
     if (action === 'unlink') undoButton.value?.focus()
@@ -120,7 +121,11 @@ async function decide(action: 'link' | 'decline' | 'unlink', id?: string) {
     await start(false)
     return
   }
-  if (action === 'unlink') {
+  if (undo?.flagged) {
+    previous.value = undefined
+    notice.value = 'Undone'
+    await load()
+  } else if (action === 'unlink') {
     if (word.decision?.type === 'noteLinked') linked.value--
     else declined.value--
     index.value--
@@ -128,7 +133,7 @@ async function decide(action: 'link' | 'decline' | 'unlink', id?: string) {
     previous.value = undefined
     notice.value = 'Undone'
   } else {
-    previous.value = { ...word, note: result.note, decision: result.event }
+    previous.value = { before: word, after: { ...word, note: result.note, decision: result.event }, flagged: false }
     index.value++
     if (action === 'link') {
       linked.value++

@@ -108,25 +108,28 @@ export function useWords(service: Linking, followChecks = true) {
     if (!busy && !pending.value) void load()
   })
 
-  async function save(word: Word, action: 'link' | 'decline' | 'unlink', lexemeId?: string, restore?: Note) {
+  async function save(word: Word, action: 'link' | 'decline' | 'unlink', lexemeId?: string, restore?: Word) {
     if (pending.value) return
     pending.value = true
     error.value = ''
     try {
       const timestamp = service.clock.now()
       const base = { id: service.ids.generate(), timestamp, reportedAt: timestamp, schemaVersion: 2, parentIds: word.decision ? [word.decision.id] : [], noteId: word.note.id } as const
-      const event: LinkEvent = action === 'link'
+      const prior = restore?.decision
+      const event: LinkEvent = prior?.type === 'noteLinked'
+        ? { ...base, type: 'noteLinked', lexemeId: prior.lexemeId, side: 'target', via: prior.via }
+        : action === 'link'
         ? { ...base, type: 'noteLinked', lexemeId: lexemeId!, side: 'target', via: 'person' }
         : { ...base, type: 'noteUnlinked' }
       const candidate = word.check?.candidates?.find(item => item.id === lexemeId)
       const note = { ...word.note }
       if (candidate) note.grammar = remainingHints(languagePack(word.language)!, note, candidate)
-      if (restore) note.grammar = restore.grammar
+      if (restore) note.grammar = restore.note.grammar
       if (!note.grammar) delete note.grammar
       const edit = sameGrammar(note.grammar, word.note.grammar) ? undefined
         : { expected: word.note, note, id: service.ids.generate() }
       const written = await service.store.writeLink({
-        edit, check: restore ? word.check : undefined,
+        edit, check: restore?.check, restoreLinkId: prior?.type === 'noteLinked' ? prior.id : undefined,
         event, expectedId: word.decision?.id, targetText: word.note.targetText, grammar: word.note.grammar, version: word.check?.version,
       })
       if (written) return { event, note }
