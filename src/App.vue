@@ -157,7 +157,6 @@ const closePurge = useCloseSettingsDialog()
     :title="title"
     :area="route.meta.area"
     :back="route.meta.back"
-    :action="services ? route.meta.action : undefined"
     :session="pageHeader.session"
     :form="pageHeader.form"
     :show-tabs="showTabs"

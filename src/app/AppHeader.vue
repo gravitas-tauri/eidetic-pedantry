@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import AppIcon from '../shared/ui/AppIcon.vue'
+import { useRoute } from 'vue-router'
 import { areas } from './router'
 import type { Area } from './router'
 import type { PageHeader } from '../shared/ui/pageHeader'
@@ -9,14 +10,15 @@ const props = defineProps<{
   title: string
   area?: Area
   back?: string
-  action?: { label: string, to: string, icon: 'plus' }
   session: PageHeader['session']
   form: PageHeader['form']
   showTabs: boolean
 }>()
 
 const heading = ref<HTMLElement | null>(null)
-const backLabel = computed(() => `Back to ${props.back === 'decks' ? 'Decks' : areas.find(item => item.to === props.back)?.label ?? 'previous page'}`)
+const route = useRoute()
+const importOrigin = computed(() => route.name === 'note-import' && typeof route.query.fromDeck === 'string' && route.query.fromDeck)
+const backLabel = computed(() => importOrigin.value ? 'Back to deck' : `Back to ${props.back === 'decks' ? 'Decks' : areas.find(item => item.to === props.back)?.label ?? 'previous page'}`)
 
 defineExpose({ focusTitle: () => heading.value?.focus() })
 </script>
@@ -33,7 +35,7 @@ defineExpose({ focusTitle: () => heading.value?.focus() })
     <RouterLink
       v-if="back && !session && !form"
       class="header-back"
-      :to="{ name: back }"
+      :to="importOrigin ? { name: 'deck', params: { deckId: importOrigin } } : { name: back }"
       :aria-label="backLabel"
     >
       <AppIcon name="back" />
@@ -57,15 +59,7 @@ defineExpose({ focusTitle: () => heading.value?.focus() })
     <div
       id="page-header-action"
       class="header-action"
-    >
-      <RouterLink
-        v-if="action && !session"
-        class="button button-primary button-small"
-        :to="{ name: action.to }"
-      >
-        <AppIcon :name="action.icon" />{{ action.label }}
-      </RouterLink>
-    </div>
+    />
     <nav
       v-if="showTabs && !session"
       class="tabs"

@@ -21,11 +21,6 @@ const tools = [
   </p>
   <div class="rows">
     <ListRow
-      title="Import notes"
-      cue="page"
-      :to="{ name: 'note-import' }"
-    />
-    <ListRow
       v-for="tool in tools"
       :key="tool.to"
       :data-dialog="tool.to"

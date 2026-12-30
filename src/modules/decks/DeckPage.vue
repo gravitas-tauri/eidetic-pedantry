@@ -6,6 +6,7 @@ import type { Clock } from '../../core/ports/Clock'
 import type { IdGenerator } from '../../core/ports/IdGenerator'
 import { StaleDeckError, deckNameTaken, type DeckCommand, type Storage } from '../../core/storage'
 import LanguageChoices from '../../shared/LanguageChoices.vue'
+import AddNotes from '../../shared/ui/AddNotes.vue'
 import AppIcon from '../../shared/ui/AppIcon.vue'
 import AppDialog from '../../shared/ui/AppDialog.vue'
 import ListRow from '../../shared/ui/ListRow.vue'
@@ -216,13 +217,10 @@ async function submit() {
       >
         <AppIcon name="plus" />New deck
       </button>
-      <RouterLink
+      <AddNotes
         v-else-if="deck"
-        class="button button-primary button-small"
-        :to="{ name: 'note-add', query: { fromDeck: deck.id } }"
-      >
-        <AppIcon name="plus" />Add notes
-      </RouterLink>
+        :from-deck="deck.id"
+      />
     </Teleport>
     <template v-if="!deckId">
       <p v-if="!decks.length">

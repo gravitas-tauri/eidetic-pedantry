@@ -481,7 +481,8 @@ it.each(['add', 'edit'])('looks up a draft online and saves the chosen word on %
   await see('Masculine (from linked word)')
   expect((await storage.readLibrary()).links.size).toBe(0)
   click('Save')
-  await see('Saved.')
+  if (mode === 'add') await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'))
+  else await see('Saved.')
   const library = await storage.readLibrary()
   const note = library.notes.find(item => item.targetText === 'livre')!
   expect(note.grammar).toBeUndefined()

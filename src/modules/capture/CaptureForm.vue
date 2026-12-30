@@ -14,7 +14,6 @@ const props = defineProps<{
   pair: LanguagePair | null
   busy: boolean
   error: string | null
-  saved: boolean
   lexicon?: Lexicon
 }>()
 
@@ -49,20 +48,6 @@ watch(() => props.busy, busy => {
 })
 
 defineExpose({ dirty })
-
-watch(() => props.saved, (saved, wasSaved) => {
-  if (saved && !wasSaved) {
-    void nextTick(() => target.value?.focus())
-    validationAttempted.value = false
-    targetText.value = ''
-    meaning.value = ''
-    context.value = ''
-    source.value = ''
-    tags.value = ''
-    grammar.value = undefined
-    check.value = undefined
-  }
-})
 
 function submit(event: Event) {
   const form = event.currentTarget as HTMLFormElement
@@ -177,13 +162,7 @@ function submit(event: Event) {
       {{ error }}
     </p>
     <p
-      v-if="saved && !error"
-      role="status"
-    >
-      Saved.
-    </p>
-    <p
-      v-else-if="busy"
+      v-if="busy"
       role="status"
     >
       Saving…
