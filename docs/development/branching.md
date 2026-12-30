@@ -6,4 +6,4 @@
 
 Branch names **MUST** be prefixed with `feat/`, `fix/`, `doc/`, or `chore/`.
 
-When a branch is for a GitHub issue, the branch name **MUST** include the issue number, eg. `feature/1234-my-feature`.
+When a branch is for a GitHub issue, the branch name **MUST** include the issue number, eg. `feat/1234-my-feature`.
