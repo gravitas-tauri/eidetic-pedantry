@@ -34,8 +34,6 @@
 9. Run `git switch main && git fetch --prune origin && git pull --ff-only` to update the local main branch.
 10. Delete the local branch.  The remote branch *should* have been deleted by the merge.  If not delete it manually.
     
-
-
 ## Commit guidelines
 * Every commit *must* use the `/ready-for-commit` skill.  When the checks pass, it calls `/write-commit-message` to create the commit message.
   * If blocked, make corrections outside the skill, then rerun `/ready-for-commit` before committing.
@@ -46,3 +44,47 @@
   * After *each* fix applied for the PR review comments (noting that not every PR review comment needs to be addressed)
 * A push is *not* needed for every commit.  Where several fixes are needed (eg multiple PR review comments), it is 
   acceptable to make several commits, but only push once.
+
+## Post cycle summary
+
+Record the start time when the cycle begins. Collect the PR totals and review and verification
+evidence before deleting the branch. After step 10, fill in the [report template](cycle-report-template.md)
+and save one local Markdown file per PR at
+`docs/development/cycle-reports/YYYY-MM-DD-pr-<number>.md` using the UTC merge date.
+Create the directory if needed. Leave these Git-ignored reports out of commits.
+Show the same report in the final response and give the file path separately.
+
+### Format and missing information
+
+* Keep every heading, table, row and label in template order. Replace all `{{...}}` placeholders.
+  Keep table cells on one line and escape literal pipes. Use one bullet per list entry.
+* **Optional** means the content may be absent. Keep the section or field. Use `None` for
+  confirmed absence, including a single `- None` for an empty list. Omit the optional second
+  summary line and the preceding line break if there is no distinct impact to describe.
+* Use `Unknown` for missing or incomplete evidence, including on resumed cycles. Use `- Unknown`
+  for an unverified list. Use `0` only for confirmed zero counts. Never estimate, invent examples,
+  infer success from silence or invent a reason to fill a field. If the PR URL is unknown,
+  use the PR number as plain text.
+
+### Counting and evidence
+
+* **Delivery.** Summarise the change and its impact in up to two lines. Use the full squash-merge
+  SHA, the PR commit count before squash and the final PR diff for files and lines. Measure elapsed
+  time from cycle start through step 10, including waits, in `HH:MM:SS` with total hours.
+* **Readiness.** Count each completed invocation of each readiness skill, including blocked checks.
+  Count each distinct internal finding once across passes and count it as corrected only after
+  verification. Describe findings and their disposition under problems and resolutions.
+* **CI.** Count each failed job execution once, including failed retries. Count a failure as
+  corrected when a later successful run of that job verifies the correction. Explain significant
+  failures and recoveries under problems and resolutions.
+* **External review.** Use `No reviewer configured`, `PR ineligible`, `Completed with no findings`,
+  `Completed with findings`, `Incomplete` or `Unknown` for automated review. List known human and
+  automated reviewers. Count each external conversation once by its final disposition, including
+  duplicate conversations. The five counts must sum to the total when known. Explain rejections
+  and decisions to accept without change. Include these decisions whenever they occur.
+* **Verification.** Use `Pass`, `Fail`, `Skipped`, `Not applicable` or `Unknown` for each check
+  against the final revision. Include recorded commands, test counts and evidence where available.
+  For skipped checks give the reason, or `Unknown` if unrecorded.
+* **Repository state.** Use `Yes`, `No` or `Unknown` after cleanup. Compare local main with
+  origin/main. Include untracked files and issue drafts in outstanding changes. Ignore Git-ignored
+  files, including the report itself.
