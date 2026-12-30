@@ -2,6 +2,62 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-30 · Review findings without a conversation · [CodeRabbit Major](https://github.com/gravitas-tauri/eidetic-pedantry/pull/174#discussion_r5101772481)
+
+**Verdict — Valid.** The PR wait read only open conversations. Summaries on two of five earlier reviews contained findings with no conversation.
+
+**Resolution.** Return findings that appear only in a review summary from the first wait.
+
+**Pre-PR check.** Run the summary parser on recent real reviews. Confirm it returns unlinked findings and nothing for fully linked reviews.
+
+## 2026-12-30 · Fingerprint changes when a new file is staged · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/174#discussion_r5101772506)
+
+**Verdict — Valid.** Staging an unchanged new file in a scratch clone changed the fingerprint and would report a false change.
+
+**Resolution.** Hash file contents instead of a diff.
+
+**Pre-PR check.** Compare fingerprints before and after staging both an edited and a new file.
+
+## 2026-12-30 · Code changing during review · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/174#discussion_r5101772470)
+
+**Verdict — Valid.** The pre-push check did not compare the code again after the review, so a commit made meanwhile could be pushed unreviewed.
+
+**Resolution.** Compare the fingerprint before returning and block if it differs.
+
+**Pre-PR check.** When a check spans a long wait, confirm it still describes the current code.
+
+## 2026-12-30 · Merge conflicts reported by the PR wait · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/174#discussion_r5101772485)
+
+**Verdict — Valid.** The wait can report conflicts with passing CI and no comments, which the cycle did not cover.
+
+**Resolution.** Merge main into the branch and repeat the pre-push check.
+
+**Pre-PR check.** Match every result a script can return to a step in the workflow.
+
+## 2026-12-30 · Partly staged files in the commit check · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/174#discussion_r5101772465)
+
+**Verdict — Valid, accepted without change.** The commit check reads the working tree, so it can pass content that differs from the index. The script lists partly staged files.
+
+**Resolution.** No change. The cycle stages after checking, and the pre-push check tests the committed code.
+
+**Pre-PR check.** Confirm the pre-push check runs with no uncommitted work.
+
+## 2026-12-30 · Deleted scripts in the commit check · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/174#discussion_r5101772498)
+
+**Verdict — Valid, accepted without change.** Deleting only an .mjs file skips the related tests. Type checking still covers deleted Vue and TypeScript files.
+
+**Resolution.** No change. The pre-push check runs the full suite.
+
+**Pre-PR check.** Confirm the pre-push check runs every test.
+
+## 2026-12-30 · Out-of-date main when drafting PR text · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/174#discussion_r5101772477)
+
+**Verdict — Valid, accepted without change.** A stale local origin/main matters only if the branch already contains newer commits from main, which normally arrive with a fetch.
+
+**Resolution.** No change. The pre-push check fetches main before the text is written.
+
+**Pre-PR check.** Compare the drafted text with the files listed in the PR.
+
 ## 2026-12-30 · Overlapping browser addresses · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/170#discussion_r5098277842)
 
 **Verdict — Valid.** Resolving the editor URL for note ID decks by path returns deck ID edit. Named navigation still opens the editor.

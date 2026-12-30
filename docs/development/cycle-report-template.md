@@ -23,9 +23,11 @@
 | Metric | Count |
 |---|---:|
 | Commit readiness checks | {{count}} |
-| PR readiness checks | {{count}} |
+| Pre-push checks | {{count}} |
 | Internal findings | {{count}} |
 | Internal findings corrected | {{count}} |
+| Fix rounds before the PR | {{count}} |
+| Fix rounds after the PR | {{count}} |
 | CI failures | {{count}} |
 | CI failures corrected | {{count}} |
 
@@ -65,6 +67,10 @@
 ## Issues prepared (optional)
 
 - {{Markdown path}} — {{topic}}
+
+## Findings ignored (optional)
+
+- {{finding}} — {{likelihood, consequence and effort}}
 
 ## Problems encountered and resolutions (optional)
 

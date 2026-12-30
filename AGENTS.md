@@ -26,13 +26,19 @@ Read and follow the relevant [development guides](docs/development/README.md).
 | Writing application code | [Coding conventions](docs/development/coding-conventions.md) and [layer boundaries](docs/development/layer-boundaries.md) |
 | Working on language-specific rules | [Language pack guide](docs/development/adding-a-language-pack.md) |
 | Writing tests or verifying changes | [Testing guide](docs/development/testing.md) |
-| Before completing an implementation or bug fix | Verify all applicable items in the [coding checklist](docs/development/coding-checklist.md) |
-| Before every commit | Use [ready-for-commit](.agents/skills/ready-for-commit/SKILL.md) for the intended changes, including individual corrections. |
-| Drafting a commit message only | Use [write-commit-message](.agents/skills/write-commit-message/SKILL.md) directly. |
-| Checking readiness for a pull request | Use [ready-for-pr](.agents/skills/ready-for-pr/SKILL.md) with a separate, fresh-context reviewer. |
-| Drafting a PR title and body only | Use [write-pr-message](.agents/skills/write-pr-message/SKILL.md) directly. |
+| Before pushing a completed change | Verify all applicable items in the [change checklist](docs/development/change-checklist.md) |
+| Deciding whether a finding needs a fix | [Triage guide](docs/development/triage.md) |
 
-Both readiness checks are read-only. Handle authorised corrections separately after the check returns, following the [development cycle](docs/development/dev-cycle.md). Never nest readiness checks.
+## Optional skills
+
+Use these when asked, or when the way of working you were given calls for them. Each does one job and none calls another.
+
+| Skill | Purpose |
+| --- | --- |
+| [ready-for-commit](.agents/skills/ready-for-commit/SKILL.md) | Run the quick automated checks on one commit. |
+| [ready-for-push](.agents/skills/ready-for-push/SKILL.md) | Run every check on the branch, with an independent review, and triage the findings. |
+| [write-commit-message](.agents/skills/write-commit-message/SKILL.md) | Write a commit message. |
+| [write-pr-message](.agents/skills/write-pr-message/SKILL.md) | Write a PR title and body. |
 
 ## Agent responsibilities
 

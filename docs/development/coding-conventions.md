@@ -14,4 +14,4 @@ For unexpected UI failures, call [reportError](../../src/shared/reportError.ts) 
 
 When deliberately throwing an exception caught in the same scope, place `// noinspection ExceptionCaughtLocallyJS` immediately before the throw. See the startup checks in [providers](../../src/app/providers.ts).
 
-Use the [coding checklist](coding-checklist.md) to review accessibility, loading, empty, offline and error states.
+Use the [change checklist](change-checklist.md) to review accessibility, loading, empty, offline and error states.
