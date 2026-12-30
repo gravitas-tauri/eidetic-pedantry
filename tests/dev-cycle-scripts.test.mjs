@@ -82,7 +82,19 @@ const file = process.env.FAKE_PR
 const pr = JSON.parse(readFileSync(file, 'utf8'))
 const args = process.argv.slice(2)
 const git = (...a) => execFileSync('git', ['-C', process.env.FAKE_GITHUB, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
-if (args[1] === 'merge') {
+if (process.env.FAKE_CALLS) {
+  // Fails the calls listed, counting from 1.
+  const n = Number(readFileSync(process.env.FAKE_CALLS, 'utf8')) + 1
+  writeFileSync(process.env.FAKE_CALLS, String(n))
+  if (process.env.FAKE_FAIL.split(',').includes(String(n))) { console.error('HTTP 502'); process.exit(1) }
+}
+if (args[0] === 'api') {
+  const done = !process.env.FAKE_CALLS || Number(readFileSync(process.env.FAKE_CALLS, 'utf8')) > 6
+  const check = (id, name, slug, summary) => ({ id, name, app: { slug }, status: done ? 'completed' : 'in_progress', conclusion: done ? 'success' : null, output: { summary } })
+  console.log(JSON.stringify(args[1] === 'graphql'
+    ? { data: { repository: { pullRequest: { reviewThreads: { nodes: [], pageInfo: { hasNextPage: false } } } } } }
+    : { check_runs: [check(1, 'verify', 'github-actions'), check(2, 'CodeRabbit', 'coderabbitai', 'Review completed')] }))
+} else if (args[1] === 'merge') {
   if (process.env.FAKE_REFUSE) { console.error('Pull request is not mergeable'); process.exit(1) }
   if (args[args.indexOf('--match-head-commit') + 1] !== pr.headRefOid) process.exit(1)
   git('fetch', 'origin'); git('switch', 'main'); git('merge', '--squash', 'origin/' + pr.headRefName)
@@ -123,7 +135,7 @@ if (args[1] === 'merge') {
     git('commit', '-am', 'Change'); git('push', 'origin', 'doc/change')
     pr = {
       number: 7, url: 'https://example.test/7', state: 'OPEN', isDraft: false, isCrossRepository: false, baseRefName: 'main',
-      headRefName: 'doc/change', headRefOid: git('rev-parse', 'HEAD'), mergeCommit: null, mergedAt: null, commits: [{}], changedFiles: 1, additions: 1, deletions: 1,
+      headRefName: 'doc/change', headRefOid: git('rev-parse', 'HEAD'), mergeCommit: null, mergedAt: null, commits: [{}], reviews: [], comments: [], mergeable: 'MERGEABLE', changedFiles: 1, additions: 1, deletions: 1,
     }
     writeFileSync(join(root, 'pr.json'), JSON.stringify(pr))
   })
@@ -170,6 +182,33 @@ if (args[1] === 'merge') {
     git('commit', '-am', 'Later')
     expect(script('finish', ['7'])).toMatchObject({ code: 1, step: 'delete local branch', merged: true })
     expect(branches()).toContain('doc/change')
+  })
+
+  it('stops before merging when another worktree has main', () => {
+    git('worktree', 'add', join(root, 'other'), 'main')
+    const result = script('finish', ['7'])
+    expect(result).toMatchObject({ code: 1, step: 'before merging', merged: false })
+    expect(result.problems[0]).toContain('another worktree')
+    git('worktree', 'remove', join(root, 'other'))
+    expect(script('finish', ['7', '--dry-run']).code).toBe(0)
+  })
+
+  it('reports general comments on the first wait, but not the reviewer walkthrough', () => {
+    const save = comments => writeFileSync(join(root, 'pr.json'), JSON.stringify({ ...pr, comments }))
+    const walkthrough = { author: { login: reviewer }, url: 'u1', body: 'Walkthrough' }
+    save([walkthrough])
+    expect(script('pr-wait', ['7'])).toMatchObject({ code: 0, outcome: 'clear', ci: 'pass', review: 'completed', comments: [] })
+    save([walkthrough, { author: { login: 'someone' }, url: 'u2', body: 'Hold this' }])
+    expect(script('pr-wait', ['7'])).toMatchObject({ code: 1, outcome: 'attention', comments: [{ author: 'someone', url: 'u2', body: 'Hold this' }] })
+    expect(script('pr-wait', ['7', '--ci-only'])).toMatchObject({ code: 0, outcome: 'clear' })
+  })
+
+  it('rides out a brief GitHub failure, but not a failure on the first call', () => {
+    const FAKE_CALLS = join(root, 'calls')
+    writeFileSync(FAKE_CALLS, '0')
+    expect(script('pr-wait', ['7'], { FAKE_CALLS, FAKE_FAIL: '3,4' })).toMatchObject({ code: 0, outcome: 'clear' })
+    writeFileSync(FAKE_CALLS, '0')
+    expect(script('pr-wait', ['7'], { FAKE_CALLS, FAKE_FAIL: '1' })).toMatchObject({ code: 2, outcome: 'error' })
   })
 
   it('checks a prose commit, leaving drafts out and ignoring staging in the fingerprint', () => {

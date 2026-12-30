@@ -122,6 +122,14 @@ export function summaryFindings(body) {
     .join('\n')
 }
 
+/** Comments on the PR itself, which GitHub never requires anyone to resolve. */
+export function generalComments(comments, reviewer) {
+  return comments
+    .filter(comment => comment.author?.login !== reviewer) // it posts only a walkthrough here
+    .map(comment => ({ author: comment.author?.login ?? 'unknown', url: comment.url, body: cleanComment(comment.body) }))
+    .filter(comment => comment.body)
+}
+
 /** Unresolved review conversations. */
 export function openConversations(pr) {
   const query = `query($owner:String!,$name:String!,$number:Int!,$after:String){

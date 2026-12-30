@@ -1,12 +1,16 @@
 // Waits for CI on the pushed commit and the first automated review. Changes nothing.
 //   node scripts/dev-cycle-pr-wait.mjs <pr> [--ci-only] [--timeout <minutes>]
 // Safe to run again after a timeout.
+/* global process */
 import { setTimeout as delay } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
-import { classifyChecks, ghJson, git, main, openConversations, parsePr, run, summaryFindings, tail, UsageError } from './dev-cycle-lib.mjs'
+import { classifyChecks, generalComments, ghJson, git, main, openConversations, parsePr, run, summaryFindings, tail, UsageError } from './dev-cycle-lib.mjs'
 
 const REVIEWER = 'coderabbitai'
-const POLL_MS = 15_000
+/** Tests shorten this. */
+const POLL_MS = Number(process.env.DEV_CYCLE_POLL_MS ?? 15_000)
+/** Failed polls in a row to ride out, so a brief network fault does not end the wait. */
+const MAX_FAILURES = 20
 /** How long the reviewer has to pick up a PR before it counts as not reviewing. */
 const REVIEW_START_MS = 3 * 60_000
 
@@ -30,8 +34,8 @@ await main(async args => {
   const head = git('rev-parse', 'HEAD')
   const started = Date.now()
 
-  for (;;) {
-    const view = ghJson('pr', 'view', String(pr), '--json', 'state,url,headRefOid,mergeable,reviews')
+  function poll() {
+    const view = ghJson('pr', 'view', String(pr), '--json', 'state,url,headRefOid,mergeable,reviews,comments')
     const waited = Date.now() - started
     const timedOut = waited >= minutes * 60_000
     const pushed = view.headRefOid === head
@@ -45,14 +49,15 @@ await main(async args => {
 
     if (closed || timedOut || (ciSettled && reviewSettled)) {
       const conversations = openConversations(pr)
-      // Only the first wait reports these. They cannot be resolved, so later waits would repeat them.
+      // Only the first wait reports summaries and general comments. They cannot be resolved, so later waits would repeat them.
+      const comments = ciOnly ? [] : generalComments(view.comments, REVIEWER)
       const reviewSummaries = ciOnly ? [] : view.reviews
         .map(review => ({ author: review.author?.login ?? 'unknown', findings: summaryFindings(review.body) }))
         .filter(review => review.findings)
       const conflicts = view.mergeable === 'CONFLICTING'
       let outcome = 'clear'
       if (closed) outcome = 'closed'
-      else if (state.ciState === 'fail' || conversations.length || reviewSummaries.length || conflicts) outcome = 'attention'
+      else if (state.ciState === 'fail' || conversations.length || comments.length || reviewSummaries.length || conflicts) outcome = 'attention'
       else if (!ciSettled || !reviewSettled) outcome = 'timeout'
       return {
         outcome, pr, url: view.url, head,
@@ -62,9 +67,24 @@ await main(async args => {
         review: ciOnly ? 'not checked' : state.reviewState,
         reviewNote: state.reviewNote,
         conversations,
+        comments,
         reviewSummaries,
         exitCode: outcome === 'clear' ? 0 : 1,
       }
+    }
+    return null
+  }
+
+  let connected = false
+  for (let failures = 0; ;) {
+    try {
+      const result = poll()
+      if (result) return result
+      connected = true
+      failures = 0
+    } catch (error) {
+      // A first failure usually means a wrong PR number or no sign-in, which waiting will not fix.
+      if (!connected || ++failures >= MAX_FAILURES) throw error
     }
     await delay(POLL_MS)
   }
