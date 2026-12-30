@@ -52,6 +52,11 @@ it.each(['indexed', 'memory'])('guards automatic links, removes hints and restor
       targetText: note.targetText, grammar: note.grammar, version: check.version,
       edit: { expected: note, note: clean, id: 'remove' },
     }
+    const concurrent = { ...note, meaning: 'another meaning' }
+    await storage.appendNoteEdit(note, concurrent, 'other-window', now)
+    expect(await store.writeLink(change)).toBe(false)
+    expect(await storage.readNotes()).toEqual([concurrent])
+    await storage.appendNoteEdit(concurrent, note, 'restore-meaning', now)
     await expect(store.writeLink({ ...change, event: { ...change.event, id: 'remove' } })).rejects.toThrow()
     expect(await storage.readNotes()).toEqual([note])
     expect(await store.savedLexemes()).toEqual([])

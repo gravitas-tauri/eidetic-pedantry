@@ -2,6 +2,14 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-30 · Concurrent hint correction · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/175#discussion_r5102323122)
+
+**Verdict — Valid.** A meaning-only edit in another window made a later hint correction fail repeatedly with generic retry feedback.
+
+**Resolution.** Return the normal link conflict result for a stale baseline so the caller can reload.
+
+**Pre-PR check.** Change just the meaning between lookup and linking in both adapters. Verify the conflict and preserved meaning.
+
 ## 2026-12-30 · Legacy label evidence · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/175#discussion_r5102323112)
 
 **Verdict — Valid.** A saved Ferien (sg.) without structured hints could link to a plural-only entry.

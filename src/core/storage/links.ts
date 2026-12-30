@@ -3,7 +3,7 @@ import { languagePack, sameGrammar } from '../grammar'
 import { grammarDecision, rerankCheck } from '../lexicon/decision'
 import type { AutomaticLink, LinkWrite } from '../ports/LexiconStore'
 import type { Scheduler } from '../scheduler'
-import { nextTimestamp, prepareNoteEdit, type ImportLexiconData } from './index'
+import { nextTimestamp, prepareNoteEdit, StaleNoteError, type ImportLexiconData } from './index'
 
 export type LinkCommand = LinkWrite | { items: AutomaticLink[], now: string }
 
@@ -45,7 +45,12 @@ export function prepareLinks(history: Event[], data: ImportLexiconData, command:
       state.links.get(note.id)?.id !== expectedId) return
     if (edit) {
       if (edit.expected.id !== note.id) return
-      additions.push(prepareNoteEdit(history, edit.expected, edit.note, edit.id, event.timestamp, scheduler))
+      try {
+        additions.push(prepareNoteEdit(history, edit.expected, edit.note, edit.id, event.timestamp, scheduler))
+      } catch (error) {
+        if (error instanceof StaleNoteError) return
+        throw error
+      }
     }
     if (command.restoreLinkId) {
       // Undo may restore a removed entry. Verify the decision being undone
