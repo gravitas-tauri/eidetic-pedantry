@@ -82,7 +82,7 @@ Review the applicable items before completing an implementation or bug fix. When
 - [ ] Do interaction tests assert where focus lands and which controls remain available?
 - [ ] For a bug fix, did the regression test fail before the fix and pass afterwards?
 - [ ] Have the applicable tests, lint, type checks and builds passed?
-- [ ] Before committing UI changes, have you followed the [built PWA verification steps](testing.md#run-checks)?
+- [ ] Before declaring UI changes ready for a PR, have you followed the [built PWA verification steps](testing.md#run-checks)?
 - [ ] Have you reported the commands run and any checks skipped?
 
 ## 8. Before finishing
@@ -90,7 +90,7 @@ Review the applicable items before completing an implementation or bug fix. When
 - [ ] Are the relevant specifications and glossary up to date?
 - [ ] Does each specification's status reflect the implementation?
 - [ ] Do changed links and anchors resolve? Do revised specs follow the [spec rules](../specs/AGENTS.md) for glossary links and issue traceability?
-- [ ] Have you investigated available IDE inspection warnings alongside compiler and lint results?
+- [ ] Have you run [IDE inspections](testing.md#ide-inspections) on every new or modified source file, assessed warnings and reported any gaps before each commit and at PR review?
 - [ ] Have you compared the full branch diff and any local work in scope with the governing specs, including their acceptance examples and exception paths?
 - [ ] Have you reviewed the complete diff as you would someone else's pull request?
 - [ ] Have you checked for unintended files, debugging code and unrelated changes?

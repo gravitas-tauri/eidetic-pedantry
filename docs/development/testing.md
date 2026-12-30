@@ -36,10 +36,18 @@ Use [shared factories](../../tests/fixtures.ts) for domain objects and common ev
 
 Use fixed times and IDs for reproducible event sequences. Keep tests independent of network access where practical. Use synthetic data.
 
+## IDE inspections
+
+Before each commit, inspect every new or modified source file in the proposed commit, including tests, scripts and untracked source files. At PR readiness, repeat this for the full branch diff and intended local changes. Use the current path for renamed files.
+
+In JetBrains, run `get_file_problems --filePath <project-relative-path> --errorsOnly false` for each file through the IDE tool. Include warnings even when lint and type checking pass. Check that the returned path matches and the inspection completed. Investigate each diagnostic and report its location, impact and disposition. Explain false positives and identify unrelated pre-existing findings.
+
+If inspections are unavailable or incomplete, list the uninspected files and reason as a skipped check. Never claim a clean IDE result from compiler or lint output.
+
 ## Run checks
 
 See [setup and commands](../../README.md#development) and [package scripts](../../package.json). For example, run `npm test -- tests/indexeddb.test.ts` for IndexedDB changes. Broader checks include `npm test`, `npm run lint` and `npm run build` (type checking and production build).
 
 For browser layout regressions, install Chromium with `npx playwright install chromium` and run `npm run test:browser`.
 
-Before committing UI changes, run `npm run build` followed by `npm run preview`. Open the printed URL at `/eidetic-pedantry/` and exercise the changed behaviour in the built PWA. Share the URL and leave the preview running for manual testing.
+For individual commits, run focused checks and expand them where the change warrants it. At PR readiness for UI changes, run `npm run build` followed by `npm run preview`. Open the printed URL at `/eidetic-pedantry/` and exercise the changed behaviour in the built PWA. Share the URL and leave the preview running for manual testing.

@@ -6,9 +6,9 @@
 2. Check out the branch locally.
 3. Make changes to the codebase.
    * The changes should already be defined.  If not stop and confirm what needs to be done.
-4. Use the `/write-commit-message` skill to create the commit message, commit and push the changes.
+4. Follow the [commit guidelines](#commit-guidelines) to prepare and commit the changes, then push them.
 5. Run the `/ready-for-pr` skill and fix any issues **one by one**.
-   * **DO NOT** use `/ready-for-pr fix` 
+   * Wait for the read-only check to finish before making corrections outside the skill.
    * Follow [commit guidelines](#commit-guidelines) to commit each change as it is corrected.
    * After fixing **ALL** issues, push the changes.
    * After pushing, rerun the `/ready-for-pr` skill and fix any new or remaining issues **one by one**.
@@ -37,7 +37,8 @@
 
 
 ## Commit guidelines
-* Every commit *must* use the `/write-commit-message` skill to create the commit message.
+* Every commit *must* use the `/ready-for-commit` skill.  When the checks pass, it calls `/write-commit-message` to create the commit message.
+  * If blocked, make corrections outside the skill, then rerun `/ready-for-commit` before committing.
 * Commit for *every* individual change.  This means:
   * After the main body of work.
   * After *each* fix identified by `/ready-for-pr`
