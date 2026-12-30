@@ -59,7 +59,7 @@ export function grammarDecision(pack: LanguagePack, note: Content, decision?: Li
   const input = pack.clean(note.targetText, note.grammar)
   if (input.kind !== 'word' || pack.hasAlternatives(pack.extract(note.targetText).targetText)) return { kind: 'not-a-word', review: false } as const
   const current = check && JSON.stringify(check.cleanedText) === JSON.stringify(input) ? check : undefined
-  if (decision) return { kind: 'unlinked', review: !!current?.candidateIds.length } as const
+  if (decision) return { kind: 'unlinked', review: !!current?.candidates?.length } as const
   if (!current || (current.candidateIds.length && !current.candidates)) return { kind: 'unchecked', review: false } as const
   const match = automaticMatch(pack, note.targetText, note.grammar, current.candidates ?? [])
   if (match.kind === 'single') return { kind: 'automatic', word: match.word, review: false } as const

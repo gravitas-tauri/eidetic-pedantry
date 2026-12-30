@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { languagePack, targetContent } from '../src/core/grammar'
-import { automaticMatch } from '../src/core/lexicon/decision'
+import { automaticMatch, grammarDecision } from '../src/core/lexicon/decision'
 import 'fake-indexeddb/auto'
 import { createIndexedDbStorage } from '../src/infra/storage/indexeddb'
 import { createMemoryStorage } from '../src/infra/storage/memory'
@@ -81,4 +81,16 @@ it.each(['indexed', 'memory'])('guards automatic links, removes hints and restor
   } finally {
     if ('close' in storage) storage.close()
   }
+})
+
+it('reserves a compatible match for automatic linking and waits for full choices before review', () => {
+  const pack = languagePack('fr')!
+  const note = makeNote({ targetText: 'oasis' })
+  const word = makeLexeme()
+  const check = { version: '2026-10-01', candidateIds: [word.id], cleanedText: { kind: 'word' as const, lemma: 'oasis', hints: {} } }
+  const decision = { id: 'clear', noteId: note.id, type: 'noteUnlinked', schemaVersion: 1, timestamp: '2026-01-01T00:00:00.000Z' } as const
+  const full = { ...check, candidates: [word] }
+  expect(grammarDecision(pack, note, undefined, undefined, full)).toMatchObject({ kind: 'automatic', review: false })
+  expect(grammarDecision(pack, note, decision, undefined, check).review).toBe(false)
+  expect(grammarDecision(pack, note, decision, undefined, full).review).toBe(true)
 })

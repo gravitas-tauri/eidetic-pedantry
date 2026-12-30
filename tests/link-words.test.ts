@@ -35,6 +35,8 @@ async function setup(initial: 'both' | 'empty' | 'livre' = 'both') {
     ...makeNoteEvents({ note: { id: 'm', targetText: 'la livre' }, card: { id: 'b' }, noteEventId: '3', cardEventId: '4' }),
     ...makeNoteEvents({ note: { id: 'p', targetText: "je m'en fous" }, card: { id: 'd' }, noteEventId: '5', cardEventId: '6' })])
   async function check(id: string) {
+    // Both words have a unique compatible match. Only a previous unlink keeps them in review.
+    await storage.appendEvent({ type: 'noteUnlinked', schemaVersion: 1, id: 'clear-' + id, noteId: id, timestamp: '2026-01-01T13:00:00.000Z' })
     const note = (await storage.readNotes()).find(item => item.id === id)!
     const cleanedText = cleanFrench(note.targetText)
     if (cleanedText.kind !== 'word') throw new Error('Expected a word')
@@ -89,7 +91,7 @@ it('links checked words offline, undoes either decision and skips without writin
   await see('1 linked, 1 skipped')
   expect(fetch).not.toHaveBeenCalled()
   const history = await storage.readEvents()
-  expect(history.slice(7).map(event => event.type)).toEqual(['noteLinked', 'noteUnlinked', 'noteUnlinked', 'noteUnlinked', 'noteLinked'])
+  expect(history.slice(9).map(event => event.type)).toEqual(['noteLinked', 'noteUnlinked', 'noteUnlinked', 'noteUnlinked', 'noteLinked'])
   expect(readJsonBackup(writeJsonBackup(history, {})).events).toEqual(history)
   expect(await store.savedLexemes()).toHaveLength(2)
   expect(await storage.readLibrary()).toMatchObject({ notes: before.notes, cards: before.cards })
@@ -162,7 +164,7 @@ it('reopens a decline and changes or unlinks without editing the note', async ()
   await see('Masculine (from linked word)')
   click('Unlink')
   await see('Unlinked.')
-  expect((await storage.readEvents()).slice(7).map(item => item.type)).toEqual(['noteUnlinked', 'noteLinked', 'noteLinked', 'noteUnlinked'])
+  expect((await storage.readEvents()).slice(9).map(item => item.type)).toEqual(['noteUnlinked', 'noteLinked', 'noteLinked', 'noteUnlinked'])
 })
 
 it('keeps Check links accessible with no suggestions after removal', async () => {
@@ -248,7 +250,7 @@ it('rolls back both stores on failure and refuses a stale decision', async () =>
   click('Link')
   await see('changed in another window')
   await see('Not linked.')
-  expect(await storage.readEvents()).toHaveLength(8)
+  expect(await storage.readEvents()).toHaveLength(10)
   expect(await store.savedLexemes()).toEqual([])
 })
 
@@ -321,7 +323,7 @@ it('rejects a stale choice when another window changes grammar without changing 
   await storage.appendNoteEdit(note, { ...note, grammar: { gender: 'f' } }, 'other', '2027-01-01T00:00:00.000Z')
   click('Link')
   await see('changed in another window')
-  expect((await storage.readLibrary()).links.size).toBe(0)
+  expect((await storage.readLibrary()).links.has('n')).toBe(false)
 })
 
 it('inherits offline, saves only overrides and restores the linked default when cleared', async () => {
@@ -451,7 +453,7 @@ it('revisits skipped notes without recording a decision', async () => {
   click('Previous')
   await see('1 of 2')
   expect(root.querySelector('dialog h2')?.textContent).toContain('oasis')
-  expect((await storage.readLibrary()).links.size).toBe(0)
+  expect([...(await storage.readLibrary()).links.values()].map(item => item.type)).toEqual(['noteUnlinked', 'noteUnlinked'])
 })
 
 it.each(['add', 'edit'])('looks up a draft online and saves the chosen word on %s', async mode => {

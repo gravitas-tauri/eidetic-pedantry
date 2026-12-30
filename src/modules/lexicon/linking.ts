@@ -67,7 +67,7 @@ async function readWords({ storage, store }: Linking) {
     const word: Word = {
       language: pack.code, note, decision, check, warning, saved: copy, linked: copy?.lexeme,
       grammarSource: warning === 'mismatch' ? undefined : copy?.lexeme,
-      available: !id, review: result.review || result.kind === 'automatic',
+      available: !id, review: result.review,
     }
     words.push(word)
   }
@@ -80,7 +80,7 @@ export function useWords(service: Linking, followChecks = true) {
   const pending = ref(false)
   const error = ref('')
   const failed = ref(false)
-  const suggestions = computed(() => words.value.filter(word => word.available && word.review && word.check?.candidates?.length))
+  const suggestions = computed(() => words.value.filter(word => word.available && word.review))
   const flagged = computed(() => words.value.filter(word => word.warning))
   const unchecked = computed(() => words.value.filter(word => word.available &&
     (!word.check || (word.check.candidateIds.length && !word.check.candidates))).length)
