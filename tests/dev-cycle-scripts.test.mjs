@@ -155,10 +155,15 @@ if (args[1] === 'merge') {
 
   it('checks a prose commit, leaving drafts out and ignoring staging in the fingerprint', () => {
     write('a.md', 'three\n')
+    write('new.md', 'new\n')
     write('docs/issues/BUG-99-later.md', 'draft \n')
     const result = script('check', ['commit'])
-    expect(result).toMatchObject({ code: 0, outcome: 'clear', uncommitted: ['a.md'], issueDrafts: ['docs/issues/BUG-99-later.md'], inspect: [] })
-    git('add', 'a.md')
+    expect(result).toMatchObject({ code: 0, outcome: 'clear', uncommitted: ['a.md', 'new.md'], issueDrafts: ['docs/issues/BUG-99-later.md'], inspect: [] })
+    git('add', 'a.md', 'new.md')
+    expect(script('check', ['fingerprint']).fingerprint).toBe(result.fingerprint)
+    rmSync(join(work, 'new.md'))
+    expect(script('check', ['fingerprint']).fingerprint).not.toBe(result.fingerprint)
+    write('new.md', 'new\n')
     expect(script('check', ['fingerprint']).fingerprint).toBe(result.fingerprint)
     write('a.md', 'four\n')
     expect(script('check', ['fingerprint']).fingerprint).not.toBe(result.fingerprint)

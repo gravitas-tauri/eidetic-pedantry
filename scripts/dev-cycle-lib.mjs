@@ -60,10 +60,13 @@ export function localChanges() {
 export function fingerprint() {
   const hash = createHash('sha256')
   hash.update(git('rev-parse', 'HEAD'))
-  hash.update(must('git', ['diff', '--binary', 'HEAD']))
-  for (const path of localChanges().untracked) {
-    hash.update(`\0${path}\0`)
-    hash.update(lstatSync(path).isSymbolicLink() ? readlinkSync(path) : readFileSync(path))
+  const { tracked, untracked } = localChanges()
+  // Hash contents, not a diff, so a new file looks the same before and after staging.
+  for (const path of [...tracked, ...untracked].sort()) {
+    const stat = lstatSync(path, { throwIfNoEntry: false })
+    hash.update(`\0${path}\0${stat ? stat.mode : 'deleted'}\0`)
+    if (stat?.isSymbolicLink()) hash.update(readlinkSync(path))
+    else if (stat?.isFile()) hash.update(readFileSync(path))
   }
   return hash.digest('hex').slice(0, 16)
 }
