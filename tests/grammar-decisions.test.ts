@@ -96,3 +96,9 @@ it('reserves a compatible match for automatic linking and waits for full choices
   expect(grammarDecision(pack, note, decision, undefined, check).review).toBe(false)
   expect(grammarDecision(pack, note, decision, undefined, full).review).toBe(true)
 })
+
+it('accepts independent verb hints unless an explicit property contradicts them', () => {
+  expect(targetContent('fr', 'se perdre', { reflexive: 'yes' })).toEqual({ targetText: 'se perdre', grammar: { reflexive: 'yes' } })
+  expect(targetContent('de', 'anfangen', { separable: 'yes' }).error).toBeUndefined()
+  expect(targetContent('de', 'Haus (n.)', { separable: 'yes' }).error).toBe('Expected a verb')
+})
