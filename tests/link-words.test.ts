@@ -540,3 +540,24 @@ it.each(['add', 'edit'])('retains a completed conflicting lookup when going offl
     expect(links.has(note.id)).toBe(false)
   })
 })
+
+it.each(['noteUnlinked', 'noteLinkDeclined'] as const)('preserves %s across a trimmed edit', async type => {
+  const { services, root, storage, see, click } = await setup('empty')
+  await storage.appendEvent({ type, id: 'keep', noteId: 'm', timestamp: '2026-02-01T00:00:00.000Z', schemaVersion: 1 })
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
+  vi.spyOn(services.lexicon!, 'candidates').mockResolvedValue({ kind: 'ok', value: [pound], version })
+  await router.push('/library/m/edit')
+  await vi.waitFor(() => expect(root.querySelector('textarea')).toBeTruthy())
+  const [target, meaning] = root.querySelectorAll('textarea')
+  target!.value = 'livre'
+  target!.dispatchEvent(new Event('input'))
+  await see('Change word')
+  target!.value = 'la livre '
+  target!.dispatchEvent(new Event('input'))
+  meaning!.value = 'pound'
+  meaning!.dispatchEvent(new Event('input'))
+  await vi.waitFor(() => expect(root.querySelector('.draft-link')).toBeNull())
+  click('Save')
+  await see('Saved.')
+  expect((await storage.readLibrary()).links.get('m')?.id).toBe('keep')
+})

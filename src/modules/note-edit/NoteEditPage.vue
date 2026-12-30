@@ -56,19 +56,24 @@ const conflict = ref(false)
 const attempted = ref(false)
 const saved = ref(false)
 const pack = computed(() => languagePack(deck.value?.targetLanguageCode ?? ''))
-const wordChanged = computed(() => draft.targetText !== baseline.value?.targetText || !sameGrammar(draft.grammar, baseline.value?.grammar))
-watch(wordChanged, changed => { if (!changed) check.value = undefined }, { flush: 'sync' })
 const draftGrammar = computed(() => {
   if (!draft.grammar?.literal || draft.targetText.trim() === baseline.value?.targetText) return draft.grammar
   const grammar = { ...draft.grammar }
   delete grammar.literal
   return grammar
 })
+const content = computed(() => targetContent(pack.value?.code ?? '', draft.targetText, draftGrammar.value))
+const wordChanged = computed(() => {
+  const original = baseline.value
+  if (!original || (draft.targetText.trim() === original.targetText && sameGrammar(draft.grammar, original.grammar))) return false
+  return content.value.targetText !== original.targetText || !sameGrammar(content.value.grammar, original.grammar)
+})
+watch(wordChanged, changed => { if (!changed) check.value = undefined }, { flush: 'sync' })
 const dirty = computed(() => baseline.value !== null && (
   draft.deckId !== baseline.value.deckId || draft.tagText !== baseline.value.tags.join('\n') ||
   wordChanged.value || draft.meaning !== baseline.value.meaning || draft.context !== (baseline.value.context ?? '') || draft.source !== (baseline.value.source ?? '') ||
   !!check.value))
-const hintError = computed(() => targetContent(pack.value?.code ?? '', draft.targetText, draftGrammar.value).error)
+const hintError = computed(() => content.value.error)
 const targetInvalid = computed(() => attempted.value && (!draft.targetText.trim() || hintError.value))
 const meaningInvalid = computed(() => attempted.value && !draft.meaning.trim())
 
