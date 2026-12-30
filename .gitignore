@@ -15,3 +15,5 @@ playwright-report/
 
 # Local development cycle reports
 /docs/development/cycle-reports/
+
+.DS_Store
