@@ -1,7 +1,9 @@
 import { recordSettings } from '../../core/storage/history'
 import { systemClock, cryptoIdGenerator } from '../platform/sources'
 import { savedLexemeStore, createLexiconStore, upgradeLexiconStores, lexiconStores, writeImportLexicon } from './lexiconStore'
+import { createSyncRecords, upgradeSyncStore } from './syncRecords'
 import type { SavedLexeme, LexiconStore } from '../../core/ports/LexiconStore'
+import type { SyncRecords } from '../../core/ports/SyncRecords'
 import { reduceEvents } from '../../core/events'
 import type { Event } from '../../core/events'
 import { StaleRestoreError, verifyRestore } from '../../core/restore'
@@ -13,7 +15,7 @@ import type { ImportLexiconData, Settings, SettingsHistory, SettingsRecoveryEntr
 
 // The version gate excludes cached writers which write settings without history.
 // No stored events are rewritten during the upgrade.
-const DATABASE_VERSION = 4
+const DATABASE_VERSION = 5
 const SETTINGS_HISTORY = 'history'
 const EVENTS = 'events'
 const SETTINGS = 'settings'
@@ -23,6 +25,7 @@ export interface IndexedDbStorage extends Storage {
   initializeSettings(): Promise<boolean>
   onLibraryChange(listener: () => void): void
   lexiconStore: LexiconStore
+  syncRecords: SyncRecords
   /** Close this connection when it is no longer needed. */
   close(): void
 }
@@ -56,6 +59,7 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
         request.result.createObjectStore(SETTINGS)
       }
       if (event.oldVersion < 2) upgradeLexiconStores(request.result)
+      if (event.oldVersion < 5) upgradeSyncStore(request.result)
     }
     request.onblocked = () => {
       blocked = true
@@ -206,6 +210,7 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
   return {
     onLibraryChange(listener) { libraryChanged = listener },
     lexiconStore: createLexiconStore(db, EVENTS, SETTINGS, scheduler, () => libraryChanged?.()),
+    syncRecords: createSyncRecords(db, cryptoIdGenerator),
     async appendEvent(event) {
       return appendEvents([event])
     },
