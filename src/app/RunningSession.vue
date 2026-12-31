@@ -9,12 +9,17 @@ defineProps<{
   current: Card, sides: NonNullable<ReturnType<typeof presentQuestion>>, index: number, total: number,
   revealed: boolean, revealedHeight: number, saving: boolean, hiding: boolean, saveError: string, needsReview: boolean
 }>()
-const emit = defineEmits<{ end: [], reveal: [], edit: [], grade: [value: Grade], hide: [action: 'bury' | 'suspend', event: Event] }>()
+const emit = defineEmits<{ end: [], flip: [], edit: [], grade: [value: Grade], hide: [action: 'bury' | 'suspend', event: Event] }>()
 const pageHeader = inject(pageHeaderKey, null)
 const answer = ref<HTMLElement>()
 const revealButton = ref<HTMLButtonElement | null>(null)
 const flashcard = ref<HTMLElement | null>(null)
 const grades = ref<HTMLElement | null>(null)
+function flipFromAnswer(event: KeyboardEvent) {
+  if (event.target !== answer.value || !['Enter', ' '].includes(event.key)) return
+  event.preventDefault()
+  if (!event.repeat) revealButton.value?.click()
+}
 defineExpose({ answer, revealButton, flashcard, grades })
 </script>
 
@@ -52,6 +57,7 @@ defineExpose({ answer, revealButton, flashcard, grades })
     </Teleport>
     <article
       ref="flashcard"
+      @keydown="flipFromAnswer"
       class="flashcard"
       :class="{ revealed }"
       :style="revealedHeight ? { minHeight: `${revealedHeight}px` } : undefined"
@@ -64,26 +70,29 @@ defineExpose({ answer, revealButton, flashcard, grades })
         @answer="answer = $event"
       />
       <button
-        v-if="!revealed"
         ref="revealButton"
         type="button"
         class="reveal-card"
-        aria-describedby="study-prompt"
+        :aria-describedby="revealed ? undefined : 'study-prompt'"
         :disabled="saving"
-        @click="emit('reveal')"
+        @click="emit('flip')"
       >
-        Reveal answer
+        {{ revealed ? 'Show prompt' : 'Reveal answer' }}
       </button>
     </article>
-    <p
+    <button
       v-if="sides.conflict || needsReview"
-      class="muted"
+      type="button"
+      class="review-action"
+      :class="{ reserved: !revealed }"
+      :disabled="saving || !revealed"
+      @click="emit('edit')"
     >
-      Check grammar · Edit note to review the word.
-    </p>
+      Grammar needs review
+    </button>
     <div
-      v-if="revealed"
       class="grading"
+      :inert="!revealed"
     >
       <p id="grade-question">
         How well did you remember?
@@ -99,7 +108,7 @@ defineExpose({ answer, revealButton, flashcard, grades })
           :key="value"
           type="button"
           :data-grade="value"
-          :disabled="saving"
+          :disabled="saving || !revealed"
           @click="emit('grade', value)"
         >
           {{ value.charAt(0).toUpperCase() + value.slice(1) }}
@@ -192,10 +201,12 @@ defineExpose({ answer, revealButton, flashcard, grades })
   padding: var(--space-5);
   background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-lg);
 }
-.flashcard:not(.revealed) { padding-bottom: calc(var(--space-5) * 2 + 1.2em); }
+.flashcard { padding-bottom: calc(var(--space-5) * 2 + 1.2em); }
 .flashcard.revealed { background: var(--color-surface-muted); }
 .reveal-card { position: absolute; inset: 0; width: 100%; height: 100%; display: flex; align-items: flex-end; justify-content: center; padding: var(--space-5); border: 0; border-radius: inherit; background: transparent; color: var(--color-ink-muted); }
 .reveal-card:focus-visible { outline: 3px solid var(--color-brand); outline-offset: 3px; }
+.review-action { align-self: center; color: var(--color-ink-muted); background: transparent; border: 0; }
+.reserved { visibility: hidden; }
 .grading { display: flex; flex-direction: column; gap: var(--space-2); }
 .grading > * { margin: 0; }
 .grading > p:first-child { font-weight: 600; }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, nextTick, onMounted, onUnmounted, ref, shallowRef, watch, watchEffect } from 'vue'
+import { computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, watch, watchEffect } from 'vue'
 import { type Deck, type Card, type Grade, type Note } from '../core/model'
 import { ReplayError } from '../core/events'
 import { useRouter } from 'vue-router'
@@ -242,7 +242,8 @@ const startButton = ref<HTMLButtonElement | null>(null)
 const revealedHeight = ref(0)
 const summary = ref<HTMLElement | null>(null)
 const emit = defineEmits<{ reviewed: [], addNote: [] }>()
-const skippedGrammar = new Set<string>()
+const skippedGrammar = reactive(new Set<string>())
+const unreviewed = computed(() => (queue.value?.length ?? 0) - reviewed.value - skippedGrammar.size)
 function skipRetiredQuestions() {
   while (current.value && skippedGrammar.has(current.value.id)) index.value++
 }
@@ -318,6 +319,7 @@ async function start() {
   notice.value = ''
   emptyMessage.value = ''
   noCards.value = false
+  skippedGrammar.clear()
   queue.value = null
   let generated = false
   try {
@@ -361,7 +363,6 @@ async function start() {
     revealed.value = false
     revealedHeight.value = 0
     saveError.value = ''
-    skippedGrammar.clear()
     queue.value = cards
   } catch (cause) {
     if (cause instanceof ReplayError && ['invalidDeck', 'deckLanguageChange', 'invalidCardAddition'].includes(cause.reason)) {
@@ -427,12 +428,9 @@ async function finishEdit(saved?: { note: NoteSnapshot, deck: Deck, retiredLexem
     }
   }
   if (saved?.retiredLexeme && queue.value) {
-    const before = skippedGrammar.size
     for (const card of queue.value.slice(index.value)) {
       if (card.noteId === saved.note.id && card.form?.lexemeId === saved.retiredLexeme) skippedGrammar.add(card.id)
     }
-    const count = skippedGrammar.size - before
-    if (count) notice.value += ' Skipped ' + count + (count === 1 ? ' grammar question.' : ' grammar questions.')
     if (current.value && skippedGrammar.has(current.value.id)) {
       editing.value = false
       return advance()
@@ -487,11 +485,13 @@ async function grade(value: Grade) {
   if (document.activeElement === document.body) running.value?.grades?.querySelector<HTMLElement>(`[data-grade="${value}"]`)?.focus()
 }
 
-async function reveal() {
+async function flip() {
+  if (saving.value) return
   revealedHeight.value = running.value?.flashcard?.getBoundingClientRect().height ?? 0
-  revealed.value = true
+  revealed.value = !revealed.value
   await nextTick()
-  running.value?.answer?.focus({ preventScroll: true })
+  const face = revealed.value ? running.value?.answer : running.value?.revealButton
+  face?.focus({ preventScroll: true })
 }
 
 // Reload the preview snapshot while retaining the criteria and limits owned here.
@@ -509,6 +509,7 @@ function clearEmptyResult() {
 async function reset(navigate = true) {
   editing.value = false
   error.value = null
+  skippedGrammar.clear()
   queue.value = null
   notes.value = new Map()
   decks.value = new Map()
@@ -795,8 +796,8 @@ async function end() {
         <p class="summary-result">
           You reviewed {{ reviewed }} of {{ queue.length }} cards.
         </p>
-        <p v-if="reviewed < queue.length">
-          {{ queue.length - reviewed }} {{ queue.length - reviewed === 1 ? 'card was' : 'cards were' }} not reviewed.
+        <p v-if="unreviewed">
+          {{ unreviewed }} {{ unreviewed === 1 ? 'card was' : 'cards were' }} not reviewed.
         </p>
       </div>
       <p class="visually-hidden">
@@ -847,7 +848,7 @@ async function end() {
       :save-error="saveError"
       :needs-review="reviewGrammar.has(current.noteId)"
       @end="end"
-      @reveal="reveal"
+      @flip="flip"
       @edit="editNote"
       @grade="grade"
       @hide="hideCard"
@@ -861,10 +862,13 @@ async function end() {
       />
     </RunningSession>
     <p
-      v-if="notice && queue"
+      v-if="queue && (notice || skippedGrammar.size)"
       role="status"
     >
       {{ notice }}
+      <span v-if="skippedGrammar.size">
+        Skipped {{ skippedGrammar.size }} grammar {{ skippedGrammar.size === 1 ? 'question' : 'questions' }}.
+      </span>
     </p>
   </section>
 </template>
