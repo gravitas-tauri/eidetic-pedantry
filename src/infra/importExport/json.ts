@@ -24,7 +24,7 @@ function object(value: unknown, path: string): asserts value is Record<string, u
   if (value === null || typeof value !== 'object' || Array.isArray(value) || (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)) fail(path)
 }
 
-function fields(value: unknown, path: string, required: string[], optional: string[] = []): asserts value is Record<string, unknown> {
+export function fields(value: unknown, path: string, required: string[], optional: string[] = []): asserts value is Record<string, unknown> {
   object(value, path)
   for (const key of required) if (!Object.prototype.hasOwnProperty.call(value, key)) fail(`${path}.${key}`)
   for (const key of Object.keys(value)) if (!required.includes(key) && !optional.includes(key)) fail(`${path}.${key}`)
@@ -103,7 +103,7 @@ function record(value: unknown, path: string, kind: 'note' | 'card' | 'deck' | '
   }
 }
 
-function validate(value: unknown): asserts value is JsonBackup {
+export function validateJsonBackup(value: unknown): asserts value is JsonBackup {
   json(value, '$')
   object(value, '$')
   if (value.version !== 1 && value.version !== 2) fail('$.version')
@@ -174,7 +174,7 @@ function validate(value: unknown): asserts value is JsonBackup {
 }
 
 // JSON.parse accepts duplicate keys, losing earlier values. Scan valid JSON first.
-function rejectDuplicateKeys(source: string): void {
+export function rejectDuplicateKeys(source: string): void {
   let pos = 0
   const whitespace = () => { while (/\s/.test(source[pos] ?? '') && pos < source.length) pos++ }
   function string(): string {
@@ -222,7 +222,7 @@ function rejectDuplicateKeys(source: string): void {
  */
 export function writeJsonBackup(events: readonly Event[], settings: Settings, settingsHistory: SettingsHistory = { version: 1, records: [] }, savedLexemes: readonly SavedLexeme[] = []): string {
   const backup: JsonBackup = { version: 2, events, settings, settingsHistory, savedLexemes }
-  validate(backup)
+  validateJsonBackup(backup)
   return JSON.stringify(backup)
 }
 
@@ -239,7 +239,7 @@ export function readJsonBackup(source: string): JsonBackup {
   const value: unknown = JSON.parse(source)
   try {
     rejectDuplicateKeys(source)
-    validate(value)
+    validateJsonBackup(value)
   } catch (error) {
     if (error instanceof BackupFormatError && value !== null && typeof value === 'object') {
       const { events, version } = value as Record<string, unknown>
