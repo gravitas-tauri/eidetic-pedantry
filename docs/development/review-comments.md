@@ -622,3 +622,13 @@ saving.
 **Resolution.** Skip the commit and push when nothing changed.
 
 **Pre-PR check.** Trace a review round that produces neither fixes nor log entries.
+
+## 2026-12-31 · Drive planning · [CodeRabbit review](https://github.com/gravitas-tauri/eidetic-pedantry/pull/184)
+
+- [Experiment history](https://github.com/gravitas-tauri/eidetic-pedantry/pull/184#discussion_r5111612400) — Valid. Keep observed outcomes in the experiment record and describe the constraints in the spec.
+- [Concurrent note edits](https://github.com/gravitas-tauri/eidetic-pedantry/pull/184#discussion_r5111612408) — Valid. Replay replaces a complete note. R3 and example 32 block incompatible snapshots before either write.
+- [Empty exchange](https://github.com/gravitas-tauri/eidetic-pedantry/pull/184#discussion_r5111612417) — Valid. Require readback only for a publication and retain the final checks for empty and unchanged exchanges.
+- Summary on submodule access — Valid. Use the verified public HTTPS URL so recursive checkouts work without GitHub SSH credentials.
+- Summary on deployment — Valid. The main branch push triggers Pages. The cycle does not verify the deployment.
+
+**Pre-PR check.** Trace divergent edits and an empty exchange through confirmation. Compare deployment wording with the workflow and check public submodule access over HTTPS.

@@ -1,0 +1,3 @@
+[submodule "modules/eidetic-pedantry-drive-prototype"]
+	path = modules/eidetic-pedantry-drive-prototype
+	url = https://github.com/gravitas-tauri/eidetic-pedantry-drive-prototype.git

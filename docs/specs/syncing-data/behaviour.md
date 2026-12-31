@@ -1,0 +1,122 @@
+# Syncing data between devices
+
+Status: planned. [Implementation](implementation.md).
+
+## Purpose
+
+A person studies offline on an iPhone and a laptop and wants both devices to keep the work done on each.
+[**Sync**](../../glossary.md#sync) is optional.
+These rules cover automatic and manual exchanges with Google Drive.
+The controls for first connecting and displaying the last successful exchange are a separate design.
+
+## Inputs and scope
+
+The phone has [**events**](../../glossary.md#event) A and B.
+Drive has A and C from the laptop.
+After a successful exchange the phone and Drive have A, B and C.
+The laptop receives B on its next **sync**.
+
+### R1 — Permission and destination
+
+- Before the person enables **sync**, the app makes no Drive contact and shows no sign-in prompt.
+- Capture and study work without Google access, including offline.
+- The person authorises one Google account and access only to the app’s hidden [**appDataFolder**](../../glossary.md#appdatafolder) in Drive.
+- Sign-in alone transfers no learning data.
+- Cancellation, refusal, expired permission or a different account stops the exchange before further transfers.
+- If access expires, is revoked or is missing after relaunch, show “Sync paused” with **Reconnect**. Keep pending changes locally and leave the last successful exchange unchanged.
+- Only selecting **Reconnect** opens Google again. Google may ask for sign-in or fresh consent. Cancelling leaves **sync** paused.
+- Once the same account grants access again, automatically resume the exchange under R2–R4, including changes saved during the pause.
+- A different account requires a separate decision to connect. The app never retries against it automatically.
+
+### R2 — What travels
+
+- Exchange the complete [**event log**](../../glossary.md#event-log), including changes to [**saved filters**](../../glossary.md#saved-filter) and their [**learning objectives**](../../glossary.md#learning-objective), deletions, [**reviews**](../../glossary.md#review) and [link decisions](../linking-notes-to-lexemes/behaviour.md).
+- Rebuild [**cards**](../../glossary.md#card) and their schedules from history.
+- Include all settings and their full history. Apply the [settings conflict rules](../restore-backup/behaviour.md#combining-rules) before writing either side.
+- Combine independent changes to different settings. For incompatible concurrent choices on one setting, ask the person to choose. Preserve both histories and record the resolution so the next exchange does not ask again. Cancelling leaves both sides untouched.
+- Include [**saved lexemes**](../../glossary.md#saved-lexeme) so linked entries work offline. Fill missing copies and keep the newer version on both devices.
+- Exclude the published [**lexicon**](../../glossary.md#lexicon), caches, unsaved drafts and device credentials. These are outside the person's saved history.
+- For a confirmed first connection, an empty side contributes nothing. Two empty sides succeed without creating learning data.
+- An unreadable or unexpectedly missing established Drive history blocks the exchange. Never interpret it as permission to start over.
+
+### R3 — Preserve every history
+
+- Validate each history and their combination before writing either side, using the [replay rules](../restore-backup/behaviour.md) for [**restore**](../../glossary.md#restore).
+- Count identical copies of an **event** ID once. Keep distinct IDs even at the same time.
+- Stop without writing on different contents for one ID, unsupported data or failed replay. Report which history or combination needs attention.
+- Never discard a concurrent edit to make the histories fit.
+- If independent edits leave different versions of the same [**note**](../../glossary.md#note), pause before writing either side. Identify the **note** and explain that both versions need reconciliation. Preserve both originals. Automatic field merging is outside scope.
+- Outside study, show all competing versions together. Let the person edit a combined **note** and confirm it or cancel without writing. If a version changes before confirmation, show the updated choices again. On confirmation, keep the originals in history and resume the exchange with the agreed version.
+- Given the same inputs and recorded decisions, every device produces the same ordered history regardless of discovery order or repeated exchanges.
+- Stop before writing if equally recent copies of a **saved lexeme** disagree or an unrecognised setting has incompatible values. Identify the conflict without choosing the local copy.
+
+### R4 — Timing, completion and interruption
+
+- With **sync** enabled, online and authorised, exchange on opening the app, returning to the foreground, regaining connectivity or selecting **Sync now**. Check for remote changes even with no local edits.
+- Save every **review** locally immediately. Batch **reviews** until [**session**](../../glossary.md#session) completion or **End session**. Start an exchange as soon as the last local write finishes, without delaying the summary.
+- Outside a **session**, exchange 30 seconds after the last local change. During continuous editing, exchange at most 5 minutes after the first pending change.
+- A trigger during a **session** includes committed work so far. Keep the active [**queue**](../../glossary.md#queue) stable and never interrupt study for sign-in or conflict resolution.
+- Skip periodic checks while idle. After an unexpected close, the next opening includes all locally committed work.
+- Combine overlapping triggers in the same window. Run one follow-up exchange for changes committed during a transfer and still pending at its end.
+- If another window sharing local storage is exchanging data, abandon the competing attempt immediately. A manual request reports that **sync** is already running. Local edits remain available. No automatic retry is required for the abandoned request.
+- Success confirms that this device and its Drive copy contain the same merged history through the checked exchange boundary. Other devices can still be offline or behind.
+- When a change appears during final checks, include it and verify again or report an unconfirmed exchange. Changes after the checks travel on a subsequent exchange.
+- Offline, quota exhaustion, cancellation or lost confirmation leaves the last success unchanged. Explain whether to reconnect, free space or retry.
+- Each completed write survives interruption. A lost response can mean Drive already has the data. Retry reads both sides again and applies R3.
+- Never roll back local work. Offline changes wait for connectivity or the next online opening. Pause on permission or conflict problems until the person resolves them.
+
+### R5 — Administrative removal
+
+- [**Purge local data**](../../glossary.md#purge-local-data) ends this device’s connection on [successful removal](../purge-local-data/behaviour.md). A late response cannot repopulate the device.
+- When joining existing Drive data for the first time or after removal, confirm that its history will be added or stay disconnected. Starting a second collection in that account is outside scope.
+- Block **sync** of a [repaired history](../repair-local-data/behaviour.md) until devices can agree which removals and corrections to honour. Explain that an ordinary merge could undo the repair.
+
+### R6 — Simultaneous and replacement devices
+
+- Each installation publishes its own complete merged copy. Only its owner updates it. Drive history includes all copies for the connected account, including those from retired installations.
+- Two devices can both start from A, B, C and publish D and E independently. Both contributions survive even if neither saw the other’s change before publishing.
+- On the next successful exchange that sees both contributions, either device obtains A through E. A replacement device can recover the same history without the originals.
+- Leave old copies intact. An unchanged exchange needs no rewrite. Keep the entire **review** history without summarising or discarding older **events**.
+
+## Decisions
+
+- Keep [**backup**](../../glossary.md#backup) independent. An exchange propagates edits and deletions and offers no point-in-time recovery.
+- The installed iPhone [**PWA**](../../glossary.md#pwa) can block automatic Google windows. A deliberate tap to reconnect keeps study uninterrupted and allows the app to run without an authorisation server.
+- Separate copies prevent one device overwriting work another device has just published. This trades extra storage and transfer time for recovery without a central coordinator.
+
+## Acceptance examples
+
+| # | Rules | Given | Expected |
+| --- | --- | --- | --- |
+| 1 | R1 | Study offline without an account | Work persists locally, no sign-in request |
+| 2 | R1, R4 | Decline access, cancel, lose permission or return with another account | Stop, no further transfer or success update |
+| 3 | R2 | First connection with zero, one or two empty histories | Both keep the union, including an empty union |
+| 4 | R2 | Drive history disappears or cannot be read | Stop before upload, keep local history |
+| 5 | R2, R3 | A+B and A+C above, B and C simultaneous **reviews** | Three **events**, both **reviews** count, settings histories also converge |
+| 6 | R2 | A linked entry exists only on the phone | Laptop receives the decision and **saved lexeme** for offline use |
+| 7 | R3 | Conflicting A, unknown format, invalid source or invalid combination | Identify the problem, neither side written |
+| 8 | R4 | Request twice while laptop adds D on Drive | One exchange, preserve D, remerge or report retry |
+| 9 | R4 | Drive accepts B then connection drops | Success unconfirmed, retry keeps one B |
+| 10 | R4 | Offline before starting or storage fills during a write | No partial local history, preserve completed writes, explain recovery |
+| 11 | R5 | Purge phone then decline reconnection | Phone stays empty, Drive untouched |
+| 12 | R5 | Phone repair removes B still present on Drive | Block exchange before B can return |
+| 13 | R2 | Phone saves a **saved filter** for two **learning objectives**, laptop changes a setting | Both receive the selection and setting with history |
+| 14 | R2 | Devices independently choose different themes | Cancel writes nothing. Choosing one preserves both histories and resolves the conflict once |
+| 15 | R2 | Laptop has a newer **saved lexeme** | Both keep the newer copy |
+| 16 | R1, R4 | Connected device opens, resumes or reconnects without edits | Fetch remote changes. Simultaneous triggers share one transfer |
+| 17 | R4 | Complete 20 **reviews** or end after 3 | Save each locally, start one exchange at the summary with all 20 or 3 |
+| 18 | R4 | Close offline after 3 **reviews** | All 3 transfer on next online opening |
+| 19 | R4 | Edit at 0 and 20 seconds, then stop | Exchange at 50 seconds. Continuous edits trigger by minute 5. No idle polling |
+| 20 | R4 | Select **Sync now** mid-**session**, finish during transfer | Preserve the **queue**, send remaining work in one follow-up |
+| 21 | R1, R4 | Access expires during study with 12 pending changes | No popup. Study continues. Ending study leaves all changes pending and **Reconnect** available |
+| 22 | R1, R4 | Reopen overnight without access, cancel **Reconnect**, then reconnect to the same account | Cancellation preserves pending work. Reconnection starts one exchange without **Sync now** |
+| 23 | R3, R6 | Two devices first publish ABCD and ABCE together | Both survive. A third device and both originals each recover ABCDE once they see both copies |
+| 24 | R3, R6 | Three copies arrive in different orders, one twice | Identical resolved history with each **event** once. Repeating the exchange writes nothing |
+| 25 | R4 | Another window sharing storage selects **Sync now** during a transfer | Report busy, no competing transfer, queued retry or success update. Local editing continues |
+| 26 | R4, R6 | An update times out, a later exchange adds F, then the old upload lands | F survives. Rechecking includes each change once |
+| 27 | R3 | Equal-version **saved lexemes** differ or an unknown setting disagrees | Explain the conflict. No write |
+| 28 | R2, R6 | One of three known copies disappears or loses earlier **events** | Stop even if the remaining copies look complete |
+| 29 | R5, R6 | After removal, confirm joining the account again | Recover all histories under a new installation. Preserve old copies |
+| 30 | R4, R5 | Removal completes while an old response is outstanding | Stay empty and disconnected on reload |
+| 31 | R4, R6 | Peer publishes during final checks | Reconcile again or leave success unchanged. A later exchange includes both contributions |
+| 32 | R3 | From the same **note**, the phone changes the wording and the laptop changes the translation offline | In either order pause before writing, identify the **note** and retain both edits. Cancel writes nothing. Confirm combined wording and translation to resume. Both devices converge without asking again |
