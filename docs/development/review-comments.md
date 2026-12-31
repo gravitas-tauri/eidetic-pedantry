@@ -568,3 +568,9 @@ saving.
 **Verdict — Valid.** The four-column footer squeezed the saving status and grade errors into individual cells. Place both messages below the grid.
 
 **Pre-PR check.** Fail a grade and check that the alert follows the footer and retry keeps the answer.
+
+## 2026-12-31 · Close objective dialogs on departure · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/178#discussion_r5108063220)
+
+**Verdict — Valid.** The retained objective could apply a picker draft after leaving its page. Close the dialog and discard unconfirmed choices on navigation.
+
+**Pre-PR check.** Leave a deck picker with an unconfirmed checkbox. Return and verify the applied selection is unchanged.

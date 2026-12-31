@@ -152,3 +152,20 @@ it('opens Study lists by address with a Back link and shows the deck question co
   await vi.waitFor(() => expect(element.querySelector('.list-row-start')?.textContent).toContain('2 questions'))
   expect(element.querySelector<HTMLButtonElement>('.list-row-start')?.disabled).toBe(false)
 })
+
+it('dismisses the deck picker without applying a draft when leaving the objective', async () => {
+  const { element, router } = await mount(1)
+  await vi.waitFor(() => expect(element.querySelector('.practice .pick')).not.toBeNull())
+  const dialog = element.querySelector<HTMLDialogElement>('.practice dialog')!
+  dialog.showModal = () => { dialog.open = true }
+  dialog.close = () => { dialog.open = false }
+  const decks = element.querySelector<HTMLButtonElement>('.practice .pick')!
+  decks.click()
+  await flush()
+  dialog.querySelector<HTMLInputElement>('input[type=checkbox]')!.click()
+  expect(dialog.open).toBe(true)
+  await router.push('/')
+  expect(dialog.open).toBe(false)
+  await router.push('/study/objective')
+  expect(element.querySelector('.practice .pick')?.textContent).toContain('All')
+})

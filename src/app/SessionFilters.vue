@@ -10,7 +10,7 @@ import { reportError } from '../shared/reportError'
 import TogglePills from '../shared/ui/TogglePills.vue'
 import { servicesKey } from './providers'
 
-defineProps<{ disabled: boolean, configuring: boolean }>()
+const props = defineProps<{ disabled: boolean, configuring: boolean }>()
 const practice = defineModel<Practice>({ required: true })
 const emit = defineEmits<{ ready: [value: boolean], change: [] }>()
 const services = inject(servicesKey)!
@@ -201,6 +201,14 @@ async function showReview() {
   dialog.value?.showModal()
 }
 const draft = ref<string[]>([])
+watch(() => props.configuring, configuring => {
+  if (configuring) return
+  if (dialog.value?.open) dialog.value.close()
+  draft.value = []
+  picker.value = undefined
+  previewing.value = false
+  reviewing.value = false
+})
 async function open(key?: Picker) {
   previewing.value = !key
   picker.value = key
