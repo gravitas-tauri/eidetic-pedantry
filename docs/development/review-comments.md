@@ -642,3 +642,12 @@ saving.
 **Resolution.** Rated contrived and moderate. It needs independent version 1 edits already merged by a restore, two identical edits and a particular order of exchanges. The restore had already hidden the edit, which stays in history. Version 2 edits cite their parents and are unaffected.
 
 **Pre-PR check.** When changing the ancestry rule, compare staged and direct combinations of the same histories.
+
+## 2026-12-31 · Merging settings histories the app never writes · [CodeRabbit review](https://github.com/gravitas-tauri/eidetic-pedantry/pull/189)
+
+- [Incomplete default records](https://github.com/gravitas-tauri/eidetic-pedantry/pull/189#discussion_r5112848380) — Valid, accepted without change. Reproduced with a history holding only theme records. Planning its result again adds three records and can ask an unnecessary question. The app writes default records for every setting together, so only a foreign or hand-edited copy has this shape. No choice is lost.
+- [Unreadable preferences alongside a conflict](https://github.com/gravitas-tauri/eidetic-pedantry/pull/189#discussion_r5112848386) — Valid, accepted without change. Reproduced with unreadable preferences and two unresolved theme edits. The problem appears as an exception after answering instead of a report beforehand. The app resolves conflicts before saving them, so its own copies cannot hold both. Nothing is written.
+
+Both rated contrived and moderate.
+
+**Pre-PR check.** When changing how settings histories are written, confirm that every setting still gets a default record and that no saved history holds an unresolved conflict. Otherwise revisit both cases.
