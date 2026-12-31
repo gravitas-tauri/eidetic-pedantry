@@ -104,7 +104,7 @@ export function previewPractice(data: Awaited<ReturnType<typeof loadPractice>>, 
   const result = selectPractice(data.library, criteria, data.copies, data.checks, true)
   const all = { ...defaultPractice(), objectives: Object.keys(objectives) as Objective[] }
   const plan = planForms(data.library, result, all, data.copies)
-  const { visible } = eligible({ ...data.library, ...result, cards: plan.cards }, data.settings, now)
+  const { matching, visible } = eligible({ ...data.library, ...result, cards: plan.cards }, data.settings, now)
   const packs = new Map(data.library.decks.map(deck => [deck.id, languagePack(deck.targetLanguageCode)]))
   const byNote = new Map(result.notes.map(note => [note.id, packs.get(note.deckId)]))
   const counts = Object.fromEntries(all.objectives.map(key => [key, 0])) as Record<Objective, number>
@@ -137,9 +137,13 @@ export function previewPractice(data: Awaited<ReturnType<typeof loadPractice>>, 
     if (card.form || scope.has(card.noteId)) counts[kind]++
     return scope.has(card.noteId) && requested(card, criteria, byNote.get(card.noteId))
   }
+  // Check exclusions without incrementing the exercise and refinement counts.
+  const visibleIds = new Set(visible.map(card => card.id))
+  const hidden = matching.length > visible.length && matching.some(card =>
+    !visibleIds.has(card.id) && scope.has(card.noteId) && requested(card, criteria, byNote.get(card.noteId)))
   const cards = visible.filter(include)
   const missing = plan.missing.filter(include)
-  return { ...result, notes, cards, missing, counts, refinements }
+  return { ...result, notes, cards, missing, counts, refinements, hidden }
 }
 
 export async function generateForStart(services: StudyServices, practice: Practice) {

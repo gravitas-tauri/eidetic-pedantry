@@ -158,6 +158,7 @@ const summary = computed(() => {
   const title = [count(n, 'note'), join(names)].filter(Boolean).join(' · ')
   const total = available.value
   if (!total) {
+    if (!selection.cards.length && selection.hidden) return 'All matching cards are buried for today or suspended.'
     const next = selection.cards.map(card => services.value!.scheduler.dueDate(card.schedulingState)).sort()[0]
     return next ? 'No cards are due. Next card due: ' + new Date(next).toLocaleString() : 'No eligible questions'
   }

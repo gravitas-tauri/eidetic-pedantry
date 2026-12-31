@@ -119,7 +119,7 @@ it('refreshes the summary and preview after Resume without resetting objectives 
   button(element, 'Production')!.click()
   await nextTick()
   expect(button(element, 'Start session')!.disabled).toBe(true)
-  expect(overview()).toContain('No eligible questions')
+  expect(overview()).toContain('All matching cards are buried for today or suspended.')
   await router.push('/')
   await router.push('/study/suspended')
   button(element, 'Resume')!.click()
