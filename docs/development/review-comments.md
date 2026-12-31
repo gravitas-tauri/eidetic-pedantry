@@ -188,6 +188,8 @@ Check the evidence for each finding. Record the source, severity if supplied, ev
 
 **Follow-up on [#180](https://github.com/gravitas-tauri/eidetic-pedantry/pull/180#discussion_r5110357558).** CodeRabbit correctly flagged the missing **deck** link in the demo design. Link the first uses of deck and saved filter.
 
+**Follow-up on [#188](https://github.com/gravitas-tauri/eidetic-pedantry/pull/188#discussion_r5112739383).** CodeRabbit correctly found an unlinked use of lexicon in the sync design. Accepted without change. The meaning is clear without the link, and the [triage guide](triage.md) leaves missing glossary links alone.
+
 **Pre-PR check.** Resolve the glossary anchors and check the counts still refer to notes, cards and decks.
 
 ## 2026-12-30 · Review log without corrections · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/170#discussion_r5098277827)
