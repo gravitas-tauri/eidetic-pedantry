@@ -6,6 +6,7 @@ for (const width of [390, 1280]) {
       await page.setViewportSize({ width, height: 900 })
       await page.goto(`/eidetic-pedantry/tests/browser/index.html?${kind}`)
       await page.getByRole('button', { name: 'New learning objective' }).click()
+      if (kind !== 'conjugation') await page.getByRole('button', { name: kind === 'recognition' ? 'Production' : 'Recognition', exact: true }).click()
       if (kind === 'conjugation') {
         await page.getByRole('button', { name: 'Recognition' }).click()
         await page.getByRole('button', { name: 'Production' }).click()
@@ -15,10 +16,10 @@ for (const width of [390, 1280]) {
       const prompt = page.locator('.flashcard .prompt')
       const answer = page.locator('.flashcard .answer')
       await expect(prompt).toHaveText(kind === 'recognition' ? 'Zug' : kind === 'production' ? 'train' : 'testerxyz')
-      if (kind === 'conjugation') await expect(page.locator('.cue')).toContainText('je')
+      if (kind === 'conjugation') await expect(page.locator('.cue')).toHaveText(['Présent de l’indicatif', 'je'])
       const before = await page.evaluate(() => (window as unknown as { readStudyEvents: () => Promise<unknown> }).readStudyEvents())
       await page.getByRole('button', { name: 'Reveal answer' }).click()
-      await expect(answer).toHaveText(kind === 'recognition' ? 'train' : kind === 'production' ? 'Zug' : 'testexyz')
+      await expect(answer).toHaveText(kind === 'recognition' ? 'train' : kind === 'production' ? 'Zug' : 'je testexyz')
       await expect(answer).toBeFocused()
       const layout = await page.locator('.face').evaluate(face => {
         const answer = face.querySelector<HTMLElement>('.answer')!
@@ -29,10 +30,10 @@ for (const width of [390, 1280]) {
           cueY: cue?.getBoundingClientRect().top, cueSize: cue && parseFloat(getComputedStyle(cue).fontSize) }
       })
       expect(layout.answerY).toBeLessThan(layout.promptY)
-      expect(layout.answerSize).toBe(layout.promptSize)
+      expect(layout.answerSize).toBeGreaterThan(layout.promptSize)
       if (kind === 'conjugation') {
         expect(layout.cueY!).toBeGreaterThan(layout.promptY)
-        expect(layout.cueSize!).toBeLessThan(layout.promptSize)
+        expect(layout.cueSize!).toBeLessThan(layout.answerSize)
       }
       expect(await page.evaluate(() => (window as unknown as { readStudyEvents: () => Promise<unknown> }).readStudyEvents())).toEqual(before)
     })

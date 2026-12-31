@@ -1,5 +1,5 @@
 import { mergeHints } from '../importHints'
-import { definiteArticle, inflectedForms } from './inflectedForms'
+import { cues, definiteArticle, inflectedForms } from './inflectedForms'
 import type { LanguagePack, NoteGrammar, TargetContent } from '../LanguagePack'
 import { cleanFrench } from './clean'
 import { fromWiktextract } from './wiktextract'
@@ -30,6 +30,8 @@ function extract(targetText: string, onConflict?: (reason: string) => void): Tar
 }
 
 export const french: LanguagePack = {
+  cues,
+  headings: { recognition: 'Reconnaissance', production: 'Production', gender: 'Genre', plural: 'Pluriel', declension: 'Déclinaison', conjugation: 'Conjugaison', agreement: 'Accord' },
   practice: { tenses: { pres: 'Present', pc: 'Passé composé' } },
   definiteArticle,
   inflectedForms,

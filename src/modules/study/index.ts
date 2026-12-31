@@ -10,7 +10,8 @@ import type { SelectionCard, SessionSelection } from '../../core/selection'
 import { planForms } from '../../core/selection/planForms'
 import type { Event } from '../../core/events'
 import { nextTimestamp } from '../../core/storage'
-import { deckReview, selectPractice, type Practice } from '../../core/selection/practice'
+import { languagePack } from '../../core/grammar'
+import { defaultPractice, objectives, objective, requested, type Objective, deckReview, selectPractice, type Practice } from '../../core/selection/practice'
 import type { Lexeme } from '../../core/lexicon'
 import type { Settings, Storage } from '../../core/storage'
 
@@ -99,14 +100,49 @@ export async function loadPractice(services: StudyServices) {
 }
 
 export function previewPractice(data: Awaited<ReturnType<typeof loadPractice>>, practice: Practice, now: string) {
-  const result = selectPractice(data.library, practice, data.copies, data.checks)
-  const { cards, missing } = planForms(data.library, result, practice, data.copies)
-  const { visible } = eligible({ ...data.library, ...result, cards }, data.settings, now)
-  return { ...result, cards: visible, missing }
+  const criteria = practice.review ? deckReview(practice.decks) : practice
+  const result = selectPractice(data.library, criteria, data.copies, data.checks, true)
+  const all = { ...defaultPractice(), objectives: Object.keys(objectives) as Objective[] }
+  const plan = planForms(data.library, result, all, data.copies)
+  const { visible } = eligible({ ...data.library, ...result, cards: plan.cards }, data.settings, now)
+  const packs = new Map(data.library.decks.map(deck => [deck.id, languagePack(deck.targetLanguageCode)]))
+  const byNote = new Map(result.notes.map(note => [note.id, packs.get(note.deckId)]))
+  const counts = Object.fromEntries(all.objectives.map(key => [key, 0])) as Record<Objective, number>
+  const refinements: Record<'cases' | 'adjectiveCases' | 'strengths' | 'tenses', Record<string, number>> =
+    { cases: {}, adjectiveCases: {}, strengths: {}, tenses: {} }
+  for (const pack of new Set(byNote.values())) {
+    if (!pack) continue
+    for (const key of Object.keys(pack.practice.cases ?? {})) {
+      if (key !== 'nom') refinements.cases[key] = 0
+      refinements.adjectiveCases[key] = 0
+    }
+    for (const key of Object.keys(pack.practice.strengths ?? {})) refinements.strengths[key] = 0
+    for (const key of Object.keys(pack.practice.tenses)) refinements.tenses[key] = 0
+  }
+  function increment(group: Record<string, number>, key?: string) {
+    if (key && Object.prototype.hasOwnProperty.call(group, key)) group[key] = group[key]! + 1
+  }
+  const notes = result.notes.filter(note => !result.selected.length || result.selected.includes(result.parts.get(note.id)!))
+  const scope = new Set(notes.map(note => note.id))
+  function include(card: Pick<Card, 'type' | 'noteId' | 'form'>) {
+    const kind = objective(card)
+    if (!kind || (kind === 'declension' && card.form?.features.startsWith('nom.'))) return false
+    const parts = card.form?.features.split('.') ?? []
+    if (kind === 'declension') increment(refinements.cases, parts[0])
+    if (kind === 'conjugation') increment(refinements.tenses, parts[parts.indexOf('ind') + 1])
+    if (kind === 'agreement') {
+      increment(refinements.strengths, parts[0])
+      increment(refinements.adjectiveCases, parts[1])
+    }
+    if (card.form || scope.has(card.noteId)) counts[kind]++
+    return scope.has(card.noteId) && requested(card, criteria, byNote.get(card.noteId))
+  }
+  const cards = visible.filter(include)
+  const missing = plan.missing.filter(include)
+  return { ...result, notes, cards, missing, counts, refinements }
 }
 
 export async function generateForStart(services: StudyServices, practice: Practice) {
-  if (practice.review || practice.objectives.every(key => key === 'recognition' || key === 'production')) return false
   let generated = false
   const { scheduler, clock, ids } = services
   await services.storage.appendStudyChanges((history, copies) => {

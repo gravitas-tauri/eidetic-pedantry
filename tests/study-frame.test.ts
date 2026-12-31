@@ -55,6 +55,8 @@ it('shows session progress and End session in the header, then the summary with 
   const { element } = await mount(2)
   await vi.waitFor(() => expect(button(element, 'Start session')?.disabled).toBe(false))
   expect(element.textContent).toContain('2 new cards')
+  button(element, 'Production')!.click()
+  await nextTick()
   button(element, 'Start session')!.click()
   await vi.waitFor(() => expect(title(element)).toBe('Card 1 of 2'))
   await flush()
@@ -102,7 +104,7 @@ it('returns to Study with no summary when a session ends before any grade (E4)',
   const { element } = await mount(1)
   await vi.waitFor(() => expect(button(element, 'Start session')?.disabled).toBe(false))
   button(element, 'Start session')!.click()
-  await vi.waitFor(() => expect(title(element)).toBe('Card 1 of 1'))
+  await vi.waitFor(() => expect(title(element)).toBe('Card 1 of 2'))
   await flush()
   button(header(element), 'End session')!.click()
   await vi.waitFor(() => expect(title(element)).toBe('Study'))
@@ -113,7 +115,7 @@ it('returns to Study with no summary when a session ends before any grade (E4)',
 it('refreshes the summary and preview after Resume without resetting objectives (E14)', async () => {
   const { element } = await mount(1, true)
   const overview = () => element.querySelector('.overview')?.textContent
-  await vi.waitFor(() => expect(overview()).toContain('0 questions'))
+  await vi.waitFor(() => expect(overview()).toContain('1 question'))
   button(element, 'Production')!.click()
   await nextTick()
   button(element, 'Start session')!.click()
@@ -127,7 +129,7 @@ it('refreshes the summary and preview after Resume without resetting objectives 
   dialog.close = () => { dialog.open = false }
   button(element, 'Preview')!.click()
   await flush()
-  expect(dialog.textContent).toContain('Recognition · mot 0')
+  expect(dialog.querySelector('.prompt')?.textContent?.trim()).toBe('mot 0')
   button(dialog, 'Done')!.click()
   button(element, 'Start session')!.click()
   await vi.waitFor(() => expect(title(element)).toBe('Card 1 of 1'))
