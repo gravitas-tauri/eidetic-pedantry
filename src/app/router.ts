@@ -34,6 +34,10 @@ export const areas: readonly { area: Area, label: string, to: string }[] = [
 
 export const routes: RouteRecordRaw[] = [
   { path: '/', name: 'study', component: StudyPage, meta: { area: 'study', title: 'Study' } },
+  { path: '/study/decks', name: 'study-decks', component: StudyPage, meta: { area: 'study', title: 'Select a deck', back: 'study' } },
+  { path: '/study/filters', name: 'study-filters', component: StudyPage, meta: { area: 'study', title: 'Saved filters', back: 'study' } },
+  { path: '/study/objective', name: 'study-objective', component: StudyPage, meta: { area: 'study', title: 'New learning objective', back: 'study' } },
+  { path: '/study/suspended', name: 'study-suspended', component: StudyPage, meta: { area: 'study', title: 'Suspended cards', back: 'study' } },
   { path: '/study/stats', name: 'stats', component: StatsRoute, meta: { area: 'study', title: 'Stats', back: 'study' } },
   { path: '/library', name: 'library', component: NoteListRoute, meta: { area: 'library', title: 'Library' } },
   { path: '/library/decks', name: 'decks', component: DeckRoute, meta: { area: 'library', title: 'Decks', back: 'library' } },

@@ -18,11 +18,12 @@ On Study I can
 
 My [settings](../changing-settings/behaviour.md) supply the session size and minimum new count.
 
-Deck, filter, objective and suspended card lists each have their own page. Back returns to Study.
+Each [**deck**](../../glossary.md#deck) or [**saved filter**](../../glossary.md#saved-filter) row shows a question count and ▶. Rows with zero questions are disabled.
+The lists, New learning objective and Suspended cards have [separate addresses](../app-navigation/behaviour.md). Back returns to Study.
 
 ## New learning objective
 
-- I open the deck picker, search for decks and choose any combination. With none selected I use all decks. I can narrow the results by requiring every selected tag.
+- I search the **deck** list by name and see language pairs and note counts. I can choose any combination. With none selected I use all decks. I can narrow the results by requiring every selected tag. Selected tags stay visible even when no notes match.
 - I see how many notes are identified as nouns, verbs or adjectives. Choosing Nouns alone lets me practise vocabulary just for nouns.
 - I start with recognition and production. I can turn either off and add [grammar exercises](../../idle-design-musings.md#learning-objectives) by language and word type.
 - With no explicit word types, grammar exercises narrow the whole selection to the types they practise. Without either restriction, phrases and unidentified words qualify for vocabulary.

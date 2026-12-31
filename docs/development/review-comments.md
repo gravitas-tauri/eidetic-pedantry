@@ -184,6 +184,8 @@ Check the evidence for each finding. Record the source, severity if supplied, ev
 
 **Resolution.** Link the first prose uses and emphasise those terms in the cost paragraph.
 
+**Follow-up on [#178](https://github.com/gravitas-tauri/eidetic-pedantry/pull/178#discussion_r5108063199).** CodeRabbit correctly identified an unmarked first use of cards and several requirements on one line. Link the Study terms and split the requirements into individual bullets.
+
 **Pre-PR check.** Resolve the glossary anchors and check the counts still refer to notes, cards and decks.
 
 ## 2026-12-30 · Review log without corrections · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/170#discussion_r5098277827)
@@ -560,3 +562,27 @@ saving.
 **Resolution.** Separate vocabulary number from singular Gender practice. The agreed vocabulary default is singular even for shared spellings.
 
 **Pre-PR check.** Compare *Lehrer*, *die Lehrer* and *Haus* in preview and study. Gender always tests the singular without a number cue. Check that Plural shows *der Lehrer* and reveals *die Lehrer*.
+
+## 2026-12-31 · Keep session feedback below the actions · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/178#discussion_r5108063210)
+
+**Verdict — Valid.** The four-column footer squeezed the saving status and grade errors into individual cells. Place both messages below the grid.
+
+**Pre-PR check.** Fail a grade and check that the alert follows the footer and retry keeps the answer.
+
+## 2026-12-31 · Close objective dialogs on departure · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/178#discussion_r5108063220)
+
+**Verdict — Valid.** The retained objective could apply a picker draft after leaving its page. Close the dialog and discard unconfirmed choices on navigation.
+
+**Pre-PR check.** Leave a deck picker with an unconfirmed checkbox. Return and verify the applied selection is unchanged.
+
+## 2026-12-31 · Clear the session on every Study route change · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/178#discussion_r5108063231)
+
+**Verdict — Valid.** Study and Suspended cards share a screen mode. Returning to Suspended cards through system Back after Repeat could hide both pages. Watch the route name to discard the queue.
+
+**Pre-PR check.** Open Suspended cards, follow the header link to Study, repeat a session and return to Suspended cards. Check the title and visible content.
+
+## 2026-12-31 · Clear editor mode with the queue · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/178#discussion_r5108063241)
+
+**Verdict — Valid.** A departed session could retain Edit note in the header and reopen the editor on Repeat. Reset the editor flag with the queue after the navigation guard allows departure.
+
+**Pre-PR check.** Leave an unchanged session edit, return to Study and repeat. Check the prompt and the session title.

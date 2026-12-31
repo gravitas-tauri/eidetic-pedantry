@@ -5,7 +5,7 @@ for (const width of [390, 1280]) {
     test(`${kind} hierarchy at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
       await page.goto(`/eidetic-pedantry/tests/browser/index.html?${kind}`)
-      await page.getByRole('button', { name: 'New learning objective' }).click()
+      await page.getByRole('link', { name: 'New learning objective' }).click()
       if (kind !== 'conjugation') await page.getByRole('button', { name: kind === 'recognition' ? 'Production' : 'Recognition', exact: true }).click()
       if (kind === 'conjugation') {
         await page.getByRole('button', { name: 'Recognition' }).click()
@@ -44,7 +44,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 820, height: 1180 
     await page.setViewportSize(viewport)
     await page.goto('/eidetic-pedantry/tests/browser/index.html?recognition')
     const button = (name: string) => page.getByRole('button', { name, exact: true })
-    await button('New learning objective').click()
+    await page.getByRole('link', { name: 'New learning objective' }).click()
     await button('Start session').click()
     async function positions() {
       return Promise.all(['Edit note', 'Bury for today', 'Suspend', 'Save filter'].map(async name => {

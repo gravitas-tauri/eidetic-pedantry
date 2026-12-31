@@ -4,7 +4,7 @@ for (const gender of [false, true]) {
   test(`repeated coordinates do not grade ${gender ? 'a long gender prompt' : 'a note prompt'}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto(`/eidetic-pedantry/tests/browser/index.html${gender ? '?gender' : ''}`)
-    await page.getByRole('button', { name: 'New learning objective' }).click()
+    await page.getByRole('link', { name: 'New learning objective' }).click()
     if (gender) {
       await page.getByRole('button', { name: 'Recognition' }).click()
       await page.getByRole('button', { name: 'Gender', exact: true }).click()

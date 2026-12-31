@@ -37,7 +37,7 @@ it('shows loading and empty states', async () => {
 it('reports read failures and retries without showing an empty list', async () => {
   const { container, storage } = await setup('/')
   // Let Study finish reading its material before failing the Library read.
-  await vi.waitFor(() => expect(container.querySelector('#session-size')).not.toBeNull())
+  await vi.waitFor(() => expect(container.querySelector('.practice')).not.toBeNull())
   const failure = new Error('private storage detail')
   vi.spyOn(storage, 'readLibrary').mockRejectedValueOnce(failure)
   const report = vi.spyOn(console, 'error').mockImplementation(() => {})
