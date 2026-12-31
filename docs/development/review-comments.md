@@ -606,3 +606,19 @@ saving.
 **Verdict — Valid.** The generation design described persistence as undecided even though Study creates missing cards and the model stores their forms. Document identity, creation and rendering.
 
 **Pre-PR check.** Trace a generated question from selection through storage and display before marking the design current.
+
+## 2026-12-31 · Accessibility faults rated as formatting · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/182#discussion_r5110692726)
+
+**Verdict — Valid.** The triage guide rated all formatting as minor unless it misled someone, so a contrast failure could be ignored.
+
+**Resolution.** Limit the rule to cosmetic formatting and rate anything hard to read or use at least moderate.
+
+**Pre-PR check.** Rate a text contrast failure with the triage guide and confirm it is not ignored as minor.
+
+## 2026-12-31 · Review rounds without changes · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/182)
+
+**Verdict — Valid.** An unrelated CI failure that passes on rerun leaves nothing to commit. The commit check reports attention on a clean tree, which could stop the cycle.
+
+**Resolution.** Skip the commit and push when nothing changed.
+
+**Pre-PR check.** Trace a review round that produces neither fixes nor log entries.

@@ -14,7 +14,7 @@ Every finding needs a realistic trigger: what someone does, and what goes wrong.
 
 Rate a missing test by the fault it would let through. Rate documentation by what a reader would do wrong.
 
-A correct finding is not always worth fixing. Missing glossary links, formatting, emphasis and clearer wording are **minor**, even when a repository guide asks for them. Rate them higher only if a reader would be misled.
+A correct finding is not always worth fixing. Missing glossary links, cosmetic formatting, emphasis and clearer wording are **minor**, even when a repository guide asks for them. If one would mislead someone, or make something hard to read or use, such as poor text contrast, rate it at least **moderate**.
 
 ## Choose the outcome
 
