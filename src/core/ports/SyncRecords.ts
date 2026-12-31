@@ -7,11 +7,26 @@ export interface SyncConnection {
   readonly accountId: string
 }
 
+/** What a copy held, without the contents. Copies only ever gain records, so anything missing later was lost. */
+export interface CopyContents {
+  readonly eventIds: readonly string[]
+  readonly settingsRecordIds: readonly string[]
+  readonly settingKeys: readonly string[]
+  readonly savedLexemes: readonly { readonly id: string; readonly version: string }[]
+}
+
+export interface ObservedCopy extends Pick<SyncCopy, 'id' | 'owner' | 'revision'> {
+  readonly holds: CopyContents
+}
+
 export interface ExchangeRecord {
   /** The owned copy that later publications replace. Absent before the first one and after retirement. */
   readonly activeCopyId?: string
-  /** Every copy last seen in the collection, including retired ones. */
-  readonly observed: readonly Pick<SyncCopy, 'id' | 'revision'>[]
+  /**
+   * Every copy last seen in the collection, including retired ones. Record a copy only once the
+   * local history includes it, so that later changes to its existing records conflict in a merge.
+   */
+  readonly observed: readonly ObservedCopy[]
   /** Recorded before sending. Without a target it creates a copy. */
   readonly pending?: { readonly publicationId: string; readonly targetId?: string }
   readonly lastConfirmedAt?: string
