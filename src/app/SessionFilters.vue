@@ -2,6 +2,7 @@
 import { computed, inject, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
 import { languagePack } from '../core/grammar'
 import { classes, defaultPractice, objectives, type Objective, type Practice } from '../core/selection/practice'
+import StudyDeckList from './StudyDeckList.vue'
 import CardFace from './CardFace.vue'
 import { presentQuestion } from '../core/selection/presentation'
 import { loadPractice, previewPractice } from '../modules/study'
@@ -297,17 +298,25 @@ defineExpose({ summary, describe, reload: load, preview: () => open() })
         <p v-if="picker === 'cases' && practice.cases.includes('nom')">
           Nominative is unavailable. Applying these choices removes it from this selection.
         </p>
-        <label
-          v-for="id in new Set([...Object.keys(options[picker]), ...(picker === 'cases' ? [] : practice[picker] ?? [])])"
-          :key="id"
-        >
-          {{ options[picker][id] ?? id }}
-          <input
-            v-model="draft"
-            type="checkbox"
-            :value="id"
+        <StudyDeckList
+          v-if="picker === 'decks'"
+          v-model="draft"
+          :names="options.decks"
+          :selected="practice.decks"
+        />
+        <template v-else>
+          <label
+            v-for="id in new Set([...Object.keys(options[picker]), ...(picker === 'cases' ? [] : practice[picker] ?? [])])"
+            :key="id"
           >
-        </label>
+            {{ options[picker][id] ?? id }}
+            <input
+              v-model="draft"
+              type="checkbox"
+              :value="id"
+            >
+          </label>
+        </template>
         <p v-if="!Object.keys(options[picker]).length">
           No choices available.
         </p>

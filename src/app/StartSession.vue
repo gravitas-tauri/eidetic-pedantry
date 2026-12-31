@@ -3,7 +3,9 @@ import { computed, inject, nextTick, onMounted, onUnmounted, ref, shallowRef, wa
 import { type Deck, type Card, type Grade, type Note } from '../core/model'
 import { ReplayError } from '../core/events'
 import { defaultPractice, selectPractice } from '../core/selection/practice'
-import CardFace from './CardFace.vue'
+import RunningSession from './RunningSession.vue'
+import StudyHome from './StudyHome.vue'
+import StudyFilterList from './StudyFilterList.vue'
 import { presentQuestion } from '../core/selection/presentation'
 import type { Lexeme } from '../core/lexicon'
 import { normalise, same, type Selection } from '../core/selection/saved'
@@ -16,7 +18,7 @@ import NoteEditPage from '../modules/note-edit/NoteEditPage.vue'
 import type { NoteSnapshot } from '../modules/note-edit'
 import { loadPractice, generateForStart, changeCardVisibility, gradeCard, ReviewClockError, loadSessionSettings, loadStudySnapshot, saveSessionSettings } from '../modules/study'
 import { servicesKey } from './providers'
-import { headerActionTarget, pageHeaderKey } from '../shared/ui/pageHeader'
+import { pageHeaderKey } from '../shared/ui/pageHeader'
 import { reportError } from '../shared/reportError'
 
 defineProps<{ resuming?: boolean }>()
@@ -35,7 +37,7 @@ const saveError = ref('')
 const loading = ref(false)
 const error = ref<'defaults' | 'start' | null>(null)
 const languageError = 'Could not load card languages.'
-const answer = ref<HTMLElement>()
+const running = ref<InstanceType<typeof RunningSession>>()
 const returnButton = ref<HTMLButtonElement>()
 const errorMessage = ref('Could not start your session. Please try again.')
 const loadingMessage = ref('Preparing your session…')
@@ -57,7 +59,7 @@ async function restoreFilterFocus() {
   if (document.activeElement !== document.body) return
   if (problem.value) retryButton.value?.focus()
   else if (showingSummary.value) summary.value?.focus()
-  else if (current.value) (revealed.value ? answer.value : revealButton.value)?.focus()
+  else if (current.value) (revealed.value ? running.value?.answer : running.value?.revealButton)?.focus()
   else (destination.value ?? menu.value?.querySelector('button'))?.focus()
 }
 
@@ -212,10 +214,7 @@ const counts = ref<Record<Grade, number>>({ again: 0, hard: 0, good: 0, easy: 0 
 const reviewed = computed(() => Object.values(counts.value).reduce((total, count) => total + count, 0))
 const ended = ref(false)
 const startButton = ref<HTMLButtonElement | null>(null)
-const revealButton = ref<HTMLButtonElement | null>(null)
-const flashcard = ref<HTMLElement | null>(null)
 const revealedHeight = ref(0)
-const grades = ref<HTMLElement | null>(null)
 const summary = ref<HTMLElement | null>(null)
 const emit = defineEmits<{ reviewed: [], addNote: [] }>()
 const skippedGrammar = new Set<string>()
@@ -404,7 +403,7 @@ async function start() {
     returnButton.value?.focus()
   } else if (current.value) {
     await nextTick()
-    revealButton.value?.focus()
+    running.value?.revealButton?.focus()
   } else if (error.value === 'start' || queue.value?.length === 0) {
     await nextTick()
     if (document.activeElement === document.body) startButton.value?.focus()
@@ -418,7 +417,7 @@ async function advance() {
   revealedHeight.value = 0
   emit('reviewed')
   await nextTick()
-  if (current.value) revealButton.value?.focus()
+  if (current.value) running.value?.revealButton?.focus()
   else summary.value?.focus()
 }
 
@@ -466,8 +465,8 @@ async function finishEdit(saved?: { note: NoteSnapshot, deck: Deck, retiredLexem
   }
   editing.value = false
   await nextTick()
-  if (revealed.value) answer.value?.focus()
-  else revealButton.value?.focus()
+  if (revealed.value) running.value?.answer?.focus()
+  else running.value?.revealButton?.focus()
 }
 
 async function hideCard(action: 'bury' | 'suspend', event: Event) {
@@ -510,14 +509,14 @@ async function grade(value: Grade) {
   if (!saveError.value) return advance()
   // The grades were disabled during the save, which can drop focus from the chosen one.
   await nextTick()
-  if (document.activeElement === document.body) grades.value?.querySelector<HTMLElement>(`[data-grade="${value}"]`)?.focus()
+  if (document.activeElement === document.body) running.value?.grades?.querySelector<HTMLElement>(`[data-grade="${value}"]`)?.focus()
 }
 
 async function reveal() {
-  revealedHeight.value = flashcard.value?.getBoundingClientRect().height ?? 0
+  revealedHeight.value = running.value?.flashcard?.getBoundingClientRect().height ?? 0
   revealed.value = true
   await nextTick()
-  answer.value?.focus({ preventScroll: true })
+  running.value?.answer?.focus({ preventScroll: true })
 }
 
 // Reload the preview snapshot while retaining the criteria and limits owned here.
@@ -608,39 +607,17 @@ async function end() {
       ref="menu"
       class="routes"
     >
-      <template v-if="screen === 'home'">
-        <h2>Start session</h2>
-        <button
-          v-if="preferences.last"
-          class="button-primary repeat-selection"
-          :disabled="!filtersReady || loading || savingSelection || resuming"
-          @click="launch(preferences.last)"
-        >
-          <span>Repeat last selection</span>
-          <small>{{ preferences.last.name }}</small>
-        </button>
-        <button
-          class="button-primary"
-          :disabled="loading || savingSelection"
-          @click="configure(true)"
-        >
-          Review decks
-        </button>
-        <button
-          class="button-primary"
-          :disabled="loading || savingSelection"
-          @click="screen = 'saved'"
-        >
-          Saved filters
-        </button>
-        <button
-          class="button-primary"
-          :disabled="loading || savingSelection"
-          @click="configure(false)"
-        >
-          New learning objective
-        </button>
-      </template>
+      <StudyHome
+        v-if="screen === 'home'"
+        :last="preferences.last"
+        :loading="loading"
+        :saving-selection="savingSelection"
+        :filters-ready="filtersReady"
+        :resuming="resuming"
+        @launch="launch"
+        @configure="configure"
+        @saved="screen = 'saved'"
+      />
       <template v-else>
         <button
           :disabled="loading"
@@ -657,69 +634,19 @@ async function end() {
         <p v-if="managing && screen === 'configure' && filtersReady">
           {{ filters?.describe() }}
         </p>
-        <template v-if="screen === 'saved'">
-          <p v-if="!preferences.saved.length">
-            Save a filter before starting, while studying or after a session.
-          </p>
-          <div
-            v-for="(item, i) in preferences.saved"
-            :key="i"
-            class="saved-row"
-          >
-            <form
-              v-if="renaming && same(renaming.practice, item.practice)"
-              @submit.prevent="changeSavedFilter(item, 'rename')"
-            >
-              <label>Filter name <input
-                v-model="newName"
-                :disabled="loading"
-                required
-              ></label>
-              <button :disabled="loading || !newName.trim()">
-                Save name
-              </button>
-              <button
-                type="button"
-                :disabled="loading"
-                @click="renaming = undefined"
-              >
-                Cancel
-              </button>
-            </form>
-            <template v-else>
-              <button
-                :disabled="!filtersReady || loading || resuming || !!renaming"
-                @click="launch(item)"
-              >
-                {{ item.name }}
-              </button>
-              <button
-                :disabled="loading || !!problem || !!renaming"
-                @click="renaming = item; newName = item.name"
-              >
-                Rename
-              </button>
-              <button
-                :disabled="loading || !!problem || !!renaming"
-                @click="modifyFilter(item, false)"
-              >
-                Edit
-              </button>
-              <button
-                :disabled="loading || !!problem || !!renaming"
-                @click="modifyFilter(item, true)"
-              >
-                Duplicate
-              </button>
-              <button
-                :disabled="loading || !!problem || !!renaming"
-                @click="changeSavedFilter(item, 'delete')"
-              >
-                Delete
-              </button>
-            </template>
-          </div>
-        </template>
+        <StudyFilterList
+          v-if="screen === 'saved'"
+          v-model:renaming="renaming"
+          v-model:new-name="newName"
+          :saved="preferences.saved"
+          :loading="loading"
+          :filters-ready="filtersReady"
+          :resuming="resuming"
+          :problem="!!problem"
+          @launch="launch"
+          @modify="modifyFilter"
+          @change="changeSavedFilter"
+        />
       </template>
     </div>
     <SaveFilter
@@ -959,7 +886,7 @@ async function end() {
       </button>
     </div>
     <div
-      v-else-if="queue"
+      v-else-if="queue && editing && note"
       class="session"
     >
       <NoteEditPage
@@ -968,147 +895,34 @@ async function end() {
         :session-note-id="note.id"
         @finish="finishEdit"
       />
-      <template v-else-if="current && note && sides && !ended">
-        <p v-if="!pageHeader">
-          Card {{ index + 1 }} of {{ queue.length }}
-        </p>
-        <Teleport
-          defer
-          :to="headerActionTarget"
-          :disabled="!pageHeader"
-        >
-          <button
-            type="button"
-            class="end-session"
-            title="End session"
-            :disabled="saving"
-            @click="end"
-          >
-            <svg
-              aria-hidden="true"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-            >
-              <path d="M6 6l12 12M18 6 6 18" />
-            </svg>
-            <span class="visually-hidden">End session</span>
-          </button>
-        </Teleport>
-        <article
-          ref="flashcard"
-          class="flashcard"
-          :class="{ revealed }"
-          :style="revealedHeight ? { minHeight: `${revealedHeight}px` } : undefined"
-          :data-card-type="current.type"
-          :aria-label="revealed ? 'Answer' : 'Prompt'"
-        >
-          <CardFace
-            :question="sides"
-            :revealed="revealed"
-            @answer="answer = $event"
-          />
-          <button
-            v-if="!revealed"
-            ref="revealButton"
-            type="button"
-            class="reveal-card"
-            aria-describedby="study-prompt"
-            :disabled="saving"
-            @click="reveal"
-          >
-            Reveal answer
-          </button>
-        </article>
-        <p
-          v-if="sides.conflict || (current && reviewGrammar.has(current.noteId))"
-          class="muted"
-        >
-          Check grammar · Edit note to review the word.
-        </p>
-        <div
-          v-if="revealed"
-          class="grading"
-        >
-          <p id="grade-question">
-            How well did you remember?
-          </p>
-          <div
-            ref="grades"
-            class="grades"
-            role="group"
-            aria-labelledby="grade-question"
-          >
-            <button
-              v-for="value in (['again', 'hard', 'good', 'easy'] as const)"
-              :key="value"
-              type="button"
-              :data-grade="value"
-              :disabled="saving"
-              @click="grade(value)"
-            >
-              {{ value.charAt(0).toUpperCase() + value.slice(1) }}
-            </button>
-          </div>
-          <p
-            v-if="saving && !hiding"
-            role="status"
-          >
-            Saving review…
-          </p>
-        </div>
-        <footer
-          class="card-actions"
-          aria-label="Study actions"
-        >
-          <button
-            type="button"
-            :disabled="saving"
-            @click="editNote"
-          >
-            Edit note
-          </button>
-          <button
-            type="button"
-            :disabled="saving"
-            @click="hideCard('bury', $event)"
-          >
-            Bury for today
-          </button>
-          <button
-            type="button"
-            :disabled="saving"
-            @click="hideCard('suspend', $event)"
-          >
-            Suspend
-          </button>
-          <SaveFilter
-            v-if="selection"
-            :saved-name="savedName || undefined"
-            :saving="savingSelection"
-            :disabled="loading || !!problem"
-            @save="saveSelection(selection)"
-          />
-        </footer>
-        <p
-          v-if="hiding"
-          role="status"
-        >
-          Saving…
-        </p>
-        <p
-          v-if="saveError"
-          role="alert"
-          class="error"
-        >
-          {{ saveError }}
-        </p>
-      </template>
     </div>
+    <RunningSession
+      v-else-if="queue && current && note && sides && !ended"
+      ref="running"
+      :current="current"
+      :sides="sides"
+      :index="index"
+      :total="queue.length"
+      :revealed="revealed"
+      :revealed-height="revealedHeight"
+      :saving="saving"
+      :hiding="hiding"
+      :save-error="saveError"
+      :needs-review="reviewGrammar.has(current.noteId)"
+      @end="end"
+      @reveal="reveal"
+      @edit="editNote"
+      @grade="grade"
+      @hide="hideCard"
+    >
+      <SaveFilter
+        v-if="selection"
+        :saved-name="savedName || undefined"
+        :saving="savingSelection"
+        :disabled="loading || !!problem"
+        @save="saveSelection(selection)"
+      />
+    </RunningSession>
     <p
       v-if="notice && queue"
       role="status"
@@ -1122,21 +936,6 @@ async function end() {
 .study { display: flex; flex-direction: column; gap: var(--space-3); }
 .study > * { margin: 0; }
 .routes { display:grid; gap:var(--space-2); }
-.routes h2 { margin:0; }
-@media (min-width: 768px) {
-  .routes > button { min-height: 52px; }
-  .routes .repeat-selection { padding-block: var(--space-2); }
-}
-@media (width < 768px) {
-  .routes .repeat-selection { padding-block: var(--space-1); }
-}
-.routes button { text-align:left; overflow-wrap:anywhere; min-width:0; }
-.routes small,.filter-save small { display:block; font-weight:400; }
-.routes .repeat-selection { flex-direction:column; align-items:center; text-align:center; gap:0; }
-.repeat-selection span { white-space:nowrap; }
-.repeat-selection small { max-width:100%; }
-.saved-row { display:flex; flex-wrap:wrap; gap:var(--space-2); }
-.saved-row > :first-child { flex:1 1 12rem; overflow-wrap:anywhere; min-width:0; }
 .filter-save { display:block; overflow-wrap:anywhere; padding-block:var(--space-2); }
 .filter-save small { color:var(--color-ink-muted); }
 .filter-save input { width:1.2rem; height:1.2rem; vertical-align:middle; }
@@ -1146,34 +945,6 @@ async function end() {
 .setting { display:flex; align-items:center; gap:6px; font-size:var(--text-sm); }
 .setting input { width:4rem; text-align:center; padding:4px; }
 .save-defaults { grid-column:2; grid-row:1 / 3; align-self:center; min-width:44px; min-height:44px; display:grid; place-items:center; padding:8px; }
-.end-session {
-  width: 44px; min-height: 44px; padding: 0; display: grid; place-items: center;
-  background: transparent; border: 0; color: var(--color-ink);
-}
-.end-session:hover { background: var(--color-surface-muted); }
-/* Reserve the space below the card for grades without overlaying long answers. */
-.session:has(.card-actions) {
-  --page-top: var(--space-4);
-  min-height: calc(100dvh - var(--header-height) - var(--page-top) - var(--space-6)
-    - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-}
-@media (min-width: 768px) {
-  .session:has(.card-actions) { --page-top: var(--space-6); }
-}
-.session .card-actions {
-  margin-top: auto; padding-top: var(--space-2); border-top: 1px solid var(--color-line);
-  display: grid; grid-template-columns: 1fr 1.4fr 1fr 1fr; align-items: center;
-  color: var(--color-ink-muted); font-size: 0.8125rem; text-align: center;
-}
-.card-actions .filter-save { padding: 0; min-width: 0; }
-.card-actions :deep(button) {
-  width: 100%; min-height: 44px; padding: var(--space-1); border: 0;
-  background: transparent; color: inherit; font-size: inherit; font-weight: 500;
-}
-.card-actions :deep(button:hover) { background: var(--color-surface-muted); }
-@media (max-width: 23rem) {
-  .session .card-actions { grid-template-columns: 1fr 1fr; }
-}
 .actions { display:grid; background:var(--color-bg); padding-bottom:var(--space-2); }
 .overview { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:var(--text-sm); }
 .overview button { padding:0; min-height:44px; border:none; background:none; text-decoration:underline; }
@@ -1185,24 +956,6 @@ async function end() {
 .error { color: var(--color-danger); font-weight: 600; }
 .session { display: flex; flex-direction: column; gap: var(--space-3); }
 .session > * { margin: 0; }
-.flashcard {
-  position: relative; box-sizing: border-box; display: flex; flex-direction: column; min-height: min(56dvh, 460px);
-  padding: var(--space-5);
-  background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-lg);
-}
-.flashcard:not(.revealed) { padding-bottom: calc(var(--space-5) * 2 + 1.2em); }
-.flashcard.revealed { background: var(--color-surface-muted); }
-.reveal-card { position: absolute; inset: 0; width: 100%; height: 100%; display: flex; align-items: flex-end; justify-content: center; padding: var(--space-5); border: 0; border-radius: inherit; background: transparent; color: var(--color-ink-muted); }
-.reveal-card:focus-visible { outline: 3px solid var(--color-brand); outline-offset: 3px; }
-.grading { display: flex; flex-direction: column; gap: var(--space-2); }
-.grading > * { margin: 0; }
-.grading > p:first-child { font-weight: 600; }
-.grades { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); }
-.grades button { padding: 0; }
-[data-grade="again"] { background: var(--color-danger-soft); border-color: var(--color-danger-soft); color: var(--color-danger); }
-[data-grade="hard"] { background: var(--color-caution-soft); border-color: var(--color-caution-soft); color: var(--color-caution); }
-[data-grade="good"] { background: var(--color-brand); border-color: var(--color-brand); color: var(--color-on-brand); }
-[data-grade="easy"] { background: var(--color-accent); border-color: var(--color-accent); }
 .summary { display: flex; flex-direction: column; gap: var(--space-3); outline: none; }
 .summary > * { margin: 0; }
 .summary-panel { background: var(--color-brand); border-color: var(--color-brand); color: var(--color-on-brand); }
