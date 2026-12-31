@@ -175,8 +175,11 @@ const selectionName = computed(() => {
 const menu = ref<HTMLElement>()
 const destination = ref<HTMLHeadingElement>()
 
-watch(screen, (next, previous) => {
+// Study and Suspended cards share a menu mode but leaving either ends the queue.
+watch(() => router.currentRoute.value.name, () => {
   if (queue.value?.length) void reset(false)
+})
+watch(screen, (next, previous) => {
   if (next === 'home' && router.currentRoute.value.name === 'study') goHome()
   if (previous === 'configure' && managing.value) {
     managing.value = false

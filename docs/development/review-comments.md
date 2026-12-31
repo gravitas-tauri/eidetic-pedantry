@@ -574,3 +574,9 @@ saving.
 **Verdict — Valid.** The retained objective could apply a picker draft after leaving its page. Close the dialog and discard unconfirmed choices on navigation.
 
 **Pre-PR check.** Leave a deck picker with an unconfirmed checkbox. Return and verify the applied selection is unchanged.
+
+## 2026-12-31 · Clear the session on every Study route change · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/178#discussion_r5108063231)
+
+**Verdict — Valid.** Study and Suspended cards share a screen mode. Returning to Suspended cards through system Back after Repeat could hide both pages. Watch the route name to discard the queue.
+
+**Pre-PR check.** Open Suspended cards, follow the header link to Study, repeat a session and return to Suspended cards. Check the title and visible content.
