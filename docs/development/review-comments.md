@@ -600,3 +600,9 @@ saving.
 **Verdict — Valid.** The fixture tests check the description and explicit word type, but a reviewer following the examples could miss both. Include the expected description and selection in R2.
 
 **Pre-PR check.** Match each sample outcome to an observable acceptance example.
+
+## 2026-12-31 · Grammar card persistence · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/180#discussion_r5110357563)
+
+**Verdict — Valid.** The generation design described persistence as undecided even though Study creates missing cards and the model stores their forms. Document identity, creation and rendering.
+
+**Pre-PR check.** Trace a generated question from selection through storage and display before marking the design current.
