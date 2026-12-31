@@ -45,6 +45,7 @@ The laptop receives B on its next **sync**.
 - Count identical copies of an **event** ID once. Keep distinct IDs even at the same time.
 - Stop without writing on different contents for one ID, unsupported data or failed replay. Report which history or combination needs attention.
 - Never discard a concurrent edit to make the histories fit.
+- If independent edits leave different versions of the same [**note**](../../glossary.md#note), pause before writing either side. Identify the **note** and explain that both versions need reconciliation. Preserve both originals. Resume only once a common resolution covers both edits. Automatic field merging is outside scope.
 - Given the same inputs and recorded decisions, every device produces the same ordered history regardless of discovery order or repeated exchanges.
 - Stop before writing if equally recent copies of a **saved lexeme** disagree or an unrecognised setting has incompatible values. Identify the conflict without choosing the local copy.
 
@@ -117,3 +118,4 @@ The laptop receives B on its next **sync**.
 | 29 | R5, R6 | After removal, confirm joining the account again | Recover all histories under a new installation. Preserve old copies |
 | 30 | R4, R5 | Removal completes while an old response is outstanding | Stay empty and disconnected on reload |
 | 31 | R4, R6 | Peer publishes during final checks | Reconcile again or leave success unchanged. A later exchange includes both contributions |
+| 32 | R3 | From the same **note**, the phone changes the wording and the laptop changes the translation offline | In either order pause before writing, identify the **note** and retain both edits. A shared resolution incorporating both edits permits exchange |
