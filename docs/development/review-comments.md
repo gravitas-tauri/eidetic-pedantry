@@ -186,6 +186,8 @@ Check the evidence for each finding. Record the source, severity if supplied, ev
 
 **Follow-up on [#178](https://github.com/gravitas-tauri/eidetic-pedantry/pull/178#discussion_r5108063199).** CodeRabbit correctly identified an unmarked first use of cards and several requirements on one line. Link the Study terms and split the requirements into individual bullets.
 
+**Follow-up on [#180](https://github.com/gravitas-tauri/eidetic-pedantry/pull/180#discussion_r5110357558).** CodeRabbit correctly flagged the missing **deck** link in the demo design. Link the first uses of deck and saved filter.
+
 **Pre-PR check.** Resolve the glossary anchors and check the counts still refer to notes, cards and decks.
 
 ## 2026-12-30 · Review log without corrections · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/170#discussion_r5098277827)
@@ -592,3 +594,9 @@ saving.
 **Verdict — Valid.** Holding Enter on the answer moved focus to Reveal answer, where key repeat flipped the card again. Suppress repeated activation on both faces.
 
 **Pre-PR check.** Hold Enter on the answer through the focus change. The prompt stays visible until a fresh activation.
+
+## 2026-12-31 · Demo acceptance coverage · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/180#discussion_r5110357553)
+
+**Verdict — Valid.** The fixture tests check the description and explicit word type, but a reviewer following the examples could miss both. Include the expected description and selection in R2.
+
+**Pre-PR check.** Match each sample outcome to an observable acceptance example.
