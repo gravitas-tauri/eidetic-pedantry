@@ -203,7 +203,13 @@ it.each([['pres', 'Präsens', 'hagelt'], ['pret', 'Präteritum', 'hagelte']] as 
   'retains the impersonal subject on restored German %s questions', (tense, label, answer) => {
     const form = { lexemeId: 'de:hageln:verb', features: 'ind.' + tense + '.3.sg',
       prompt: 'hageln · ' + label + ' · es ___', answers: [answer] }
-    expect(presentQuestion({ ...recognition, type: 'conjugation', form }, note, german)).toMatchObject({
-      prompt: { text: 'hageln' }, lines: [label, 'es'], answer: { text: 'es ' + answer },
-    })
+    const card = { ...recognition, type: 'conjugation' as const, form }
+    const incomplete = makeLexeme({ id: form.lexemeId, lemma: 'hageln', pos: 'verb', forms: {} })
+    for (const word of [undefined, incomplete]) {
+      expect(presentQuestion(card, note, german, word)).toMatchObject({
+        prompt: { text: 'hageln' }, lines: [label, 'es'], answer: { text: 'es ' + answer },
+      })
+    }
+    const complete = { ...incomplete, forms: { [form.features]: [answer] } }
+    expect(presentQuestion(card, note, german, complete)?.lines).toEqual([label, 'er'])
   })

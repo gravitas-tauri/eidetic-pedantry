@@ -137,7 +137,7 @@ export function cues(features: string, word: Lexeme | undefined, _answers: strin
     const index = persons.findIndex(key => key === rest.join('.'))
     if (!tense || index < 0) return
     const impersonal = index === 2 && (second === 'pres' || second === 'pret') &&
-      (word ? word.tags.includes('impersonal:' + second) : / · es(?: ___)?$/.test(storedPrompt))
+      (word?.forms[features]?.length ? word.tags.includes('impersonal:' + second) : / · es(?: ___)?$/.test(storedPrompt))
     const subject = impersonal ? 'es' : subjects[index]!
     const reflexive = word && (word.tags.includes('reflexive-only') || (word.tags.includes('reflexive') && !word.tags.includes('plain-use')))
     const lemma = reflexive ? 'sich ' + word.lemma : word?.lemma

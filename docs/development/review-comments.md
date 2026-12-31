@@ -2,6 +2,14 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-31 · German impersonal subjects after refresh · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/177#discussion_r5105981061)
+
+**Verdict — Valid.** Losing the third-person form can also remove the impersonal tag. The saved answer then appeared with er.
+
+**Resolution.** Use the stored subject when the dictionary lacks that form. Use the current tag when the form exists.
+
+**Pre-PR check.** Refresh hageln with an incomplete entry and check es hagelt and es hagelte offline.
+
 ## 2026-12-31 · Empty preview rows · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/177#discussion_r5105981055)
 
 **Verdict — Valid.** A noun without a plural showed only “No eligible questions” in a Plural preview.
