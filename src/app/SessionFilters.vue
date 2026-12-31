@@ -256,7 +256,8 @@ function describe() {
   }
   return parts.join(' · ')
 }
-defineExpose({ deckChoices, questions, available, summary, describe, reload: load, preview: () => open() })
+const emptyLibrary = computed(() => data.value?.library.notes.length === 0)
+defineExpose({ emptyLibrary, deckChoices, questions, available, summary, describe, reload: load, preview: () => open() })
 </script>
 
 <template>

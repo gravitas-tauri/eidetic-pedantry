@@ -701,7 +701,7 @@ async function end() {
       </template>
     </div>
     <button
-      v-if="screen === 'configure' && filtersReady && !filters?.available && !filters?.deckChoices.length && !current && !showingSummary"
+      v-if="screen === 'configure' && filtersReady && filters?.emptyLibrary && !current && !showingSummary"
       @click="emit('addNote')"
     >
       Add a note
