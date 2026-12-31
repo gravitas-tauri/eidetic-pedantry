@@ -2,6 +2,22 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2027-01-01 · Glossary markup in the local storage spec · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/191#discussion_r5113456666)
+
+**Verdict — Valid.** The added sentence uses “sync” and “saved lexeme” without bold or a glossary link.
+
+**Resolution.** Accept without change. The [triage guide](triage.md) rates missing glossary links as minor, and the sentence is clear without them.
+
+**Pre-PR check.** Mark up glossary terms when writing new spec sentences.
+
+## 2027-01-01 · Several requirements in one list item · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/191#discussion_r5113456673)
+
+**Verdict — Valid.** The capture and commit items each hold several related requirements.
+
+**Resolution.** Accept without change. This is formatting only, and the surrounding items use the same grouping. Nothing is ambiguous.
+
+**Pre-PR check.** Consider a separate item for each requirement when drafting a spec.
+
 ## 2026-12-31 · French nouns with both genders · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/177#discussion_r5105981066)
 
 **Verdict — Valid.** An elided article hid the gender of élève because only single genders had labels.
