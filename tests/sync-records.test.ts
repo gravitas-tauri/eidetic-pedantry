@@ -20,9 +20,13 @@ const word = {
   version: '2026-12-23', inLexicon: true,
 }
 const check = { version: '2026-12-23', cleanedText: { kind: 'word', lemma: 'mot' }, candidateIds: ['word'] }
+const holds = { eventIds: ['secret-event'], settingsRecordIds: [], settingKeys: [], savedLexemes: [{ id: 'secret-word', version: '2026-12-23' }] }
 const exchange: ExchangeRecord = {
   activeCopyId: 'secret-copy',
-  observed: [{ id: 'secret-copy', revision: 'secret-revision-1' }, { id: 'secret-peer', revision: 'secret-revision-2' }],
+  observed: [
+    { id: 'secret-copy', owner: 'secret-owner-1', revision: 'secret-revision-1', holds },
+    { id: 'secret-peer', owner: 'secret-owner-2', revision: 'secret-revision-2', holds },
+  ],
   pending: { publicationId: 'secret-publication', targetId: 'secret-copy' },
   lastConfirmedAt: '2026-01-05T09:08:07.654Z',
 }
@@ -77,7 +81,7 @@ describe('sync records', () => {
       expect(connection).toEqual({ installationId: expect.stringMatching(/\S/), accountId: 'account' })
       expect(results[1]).toEqual(connection)
       const observe = (id: string) => (current: ExchangeRecord) =>
-        ({ ...current, observed: [...current.observed, { id, revision: '1' }] })
+        ({ ...current, observed: [...current.observed, { id, owner: id, revision: '1', holds }] })
       expect(await Promise.all([
         first.syncRecords.updateExchange(connection, observe('a')),
         second.syncRecords.updateExchange(connection, observe('b')),
