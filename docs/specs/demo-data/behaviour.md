@@ -16,6 +16,8 @@ The library has four [**decks**](../../glossary.md#deck), each with 20 words: Ge
 
 The library contains saved study filters for travel, school and verbs, and the last selection is school. Travel covers recognition, production, gender and plural; school covers French adjective agreement and available present and passé composé conjugations; verbs covers conjugations. French adjective cases and simple past are not supported by the current language pack.
 
+German verbs has a description and the Verbs [**saved filter**](../../glossary.md#saved-filter) explicitly selects verbs.
+
 Synthetic reviews span the preceding two weeks and contribute to schedules and statistics.
 
 ## Decisions

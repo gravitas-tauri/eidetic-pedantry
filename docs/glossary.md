@@ -66,7 +66,7 @@ _n_ A sentence with a blank to fill in, used to practise grammar in context.
 
 ### Deck
 
-_n_ A named group of notes with its own settings, target language and base language.
+_n_ A named group of notes with a fixed target and base language. Its optional description can identify a course book. A note’s source can identify a particular page. Study determines which questions to practise.
 
 ### Drill
 
@@ -86,7 +86,7 @@ _n_ A card already stored for a note, even if suspended or deselected.
 
 ### Filtered session
 
-_n_ A session limited by source decks, note tags or learning objectives.
+_n_ A session limited by source decks, note tags, word types or learning objectives.
 
 ### Grammar card
 
@@ -122,7 +122,7 @@ _n_ A review at least 24 hours after the same card's previous one, counted in re
 
 ### Missing card
 
-_n_ An available form matching a learning objective for which the note has no grammar card. A new card already exists.
+_n_ An eligible question with no stored card, such as a missing production direction or a selected plural. Starting the session creates the card. A new card already exists.
 
 ### New card
 
@@ -429,7 +429,7 @@ _n_ A word as an abstract unit: a lemma plus its part of speech, and gender for 
 
 ### Lexeme link
 
-_n_ A note’s connection to one lexeme, chosen by the person or made automatically when exactly one lexeme matches without a grammar conflict. In the context of a note, this is usually called a *link*. Linking and unlinking are events.
+_n_ A note’s connection to one lexeme, chosen by the person or made automatically when exactly one lexeme matches without a grammar conflict. In the context of a note, this is usually called a *link*. Linking and unlinking are events. Clearing a choice prevents automatic linking until the target text or grammar hints change.
 
 ### Lexeme lookup
 
@@ -449,7 +449,7 @@ _n_ The ordered identifier of a language’s publication. A UTC timestamp identi
 
 ### Part of speech
 
-_n_ A grammatical category such as noun, verb or adjective.
+_n_ A grammatical category such as noun, verb or adjective. Study calls these word types. Selecting Nouns limits vocabulary practice to identified nouns.
 
 ### Reflexive verb
 

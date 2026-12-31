@@ -1,6 +1,6 @@
 # Getting around the app
 
-Status: planned. [Implementation](implementation.md).
+Status: current. [Implementation](implementation.md).
 
 ## Purpose
 
@@ -13,7 +13,7 @@ The app opens on Study. Here I can
 - repeat my last selection, with its name, exercises and current question count
 - select a [**deck**](../../glossary.md#deck) or a [**saved filter**](../../glossary.md#saved-filter) to start immediately
 - build a [**learning objective**](../../glossary.md#learning-objective) and preview questions
-- check [stats](../viewing-stats/behaviour.md) or resume suspended cards.
+- check [stats](../viewing-stats/behaviour.md) or resume suspended [**cards**](../../glossary.md#card).
 
 During [study](../study-session/behaviour.md) I see my position, for example “Card 1 of 20”. Done takes me from the summary to Study.
 
@@ -76,6 +76,8 @@ Existing addresses still open the corresponding destination. Data operations ope
 An unrecognised address opens Study. An address for a missing deck says so and offers a return to Decks.
 
 ## Decisions
+
+I can open a destination independently. Starting a session can create **cards**, so it uses a button even when it also changes the screen. A dialog depends on the page beneath it and returns focus there when closed.
 
 Predictable parents let me return even after a reload. Keeping old addresses protects installed shortcuts and bookmarks.
 

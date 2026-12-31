@@ -1,6 +1,6 @@
 # Linking notes to lexemes
 
-Status: planned. [Behaviour](behaviour.md).
+Status: current. [Behaviour](behaviour.md).
 
 ## Boundaries and design
 

@@ -1,6 +1,6 @@
 # Note management: implementation notes
 
-Status: planned. Companion to the [functional specification](behaviour.md). This is not a commitment to implement sync or compaction.
+Status: current. Companion to the [functional specification](behaviour.md). This is not a commitment to implement sync or compaction.
 
 ## Boundaries and storage
 

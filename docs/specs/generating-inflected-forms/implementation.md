@@ -1,6 +1,6 @@
 # Generating inflected forms and drill cards — implementation
 
-Status: planned. [Behaviour and acceptance examples](behaviour.md).
+Status: current. [Behaviour and acceptance examples](behaviour.md).
 
 ## Boundaries
 

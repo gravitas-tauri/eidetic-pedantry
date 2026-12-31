@@ -1,6 +1,6 @@
 # Study sessions: implementation
 
-Status: planned. See [behaviour](behaviour.md).
+Status: current. See [behaviour](behaviour.md).
 
 ## Start session
 
