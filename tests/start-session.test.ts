@@ -202,6 +202,7 @@ it('keeps the answer visible and allows retry when a grade cannot be saved', asy
   vi.spyOn(storage, 'appendEvent').mockRejectedValueOnce(new Error('disk full'))
   ;[...container.querySelectorAll('button')].find(item => item.textContent?.trim() === 'Again')!.click()
   await vi.waitFor(() => expect(container.querySelector('[role="alert"]')?.textContent).toContain('Could not save'))
+  expect(container.querySelector('.card-actions + [role="alert"]')?.textContent).toContain('Could not save')
   expect(container.textContent).toContain('hello')
   ;[...container.querySelectorAll('button')].find(item => item.textContent?.trim() === 'Again')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Session complete'))

@@ -562,3 +562,9 @@ saving.
 **Resolution.** Separate vocabulary number from singular Gender practice. The agreed vocabulary default is singular even for shared spellings.
 
 **Pre-PR check.** Compare *Lehrer*, *die Lehrer* and *Haus* in preview and study. Gender always tests the singular without a number cue. Check that Plural shows *der Lehrer* and reveals *die Lehrer*.
+
+## 2026-12-31 · Keep session feedback below the actions · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/178#discussion_r5108063210)
+
+**Verdict — Valid.** The four-column footer squeezed the saving status and grade errors into individual cells. Place both messages below the grid.
+
+**Pre-PR check.** Fail a grade and check that the alert follows the footer and retry keeps the answer.

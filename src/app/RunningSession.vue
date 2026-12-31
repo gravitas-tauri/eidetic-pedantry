@@ -138,20 +138,20 @@ defineExpose({ answer, revealButton, flashcard, grades })
         Suspend
       </button>
       <slot />
-      <p
-        v-if="hiding"
-        role="status"
-      >
-        Saving…
-      </p>
-      <p
-        v-if="saveError"
-        role="alert"
-        class="error"
-      >
-        {{ saveError }}
-      </p>
     </footer>
+    <p
+      v-if="hiding"
+      role="status"
+    >
+      Saving…
+    </p>
+    <p
+      v-if="saveError"
+      role="alert"
+      class="error"
+    >
+      {{ saveError }}
+    </p>
   </div>
 </template>
 
