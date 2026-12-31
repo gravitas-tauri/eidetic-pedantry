@@ -632,3 +632,11 @@ saving.
 - Summary on deployment — Valid. The main branch push triggers Pages. The cycle does not verify the deployment.
 
 **Pre-PR check.** Trace divergent edits and an empty exchange through confirmation. Compare deployment wording with the workflow and check public submodule access over HTTPS.
+
+## 2026-12-31 · Combining version 1 edits in stages · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/187#discussion_r5111887840)
+
+**Verdict — Valid, accepted without change.** Ancestry of version 1 edits is inferred from which histories hold them. A merged copy loses that evidence, so combining in stages can accept a hidden edit that a direct combination reports. Reproduced with the example given.
+
+**Resolution.** Rated contrived and moderate. It needs independent version 1 edits already merged by a restore, two identical edits and a particular order of exchanges. The restore had already hidden the edit, which stays in history. Version 2 edits cite their parents and are unaffected.
+
+**Pre-PR check.** When changing the ancestry rule, compare staged and direct combinations of the same histories.
