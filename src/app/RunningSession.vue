@@ -15,8 +15,10 @@ const answer = ref<HTMLElement>()
 const revealButton = ref<HTMLButtonElement | null>(null)
 const flashcard = ref<HTMLElement | null>(null)
 const grades = ref<HTMLElement | null>(null)
-function flipFromAnswer(event: KeyboardEvent) {
-  if (event.target !== answer.value || !['Enter', ' '].includes(event.key)) return
+function handleFlipKey(event: KeyboardEvent) {
+  if (!['Enter', ' '].includes(event.key)) return
+  // Focus can move to the native button while the key is still held.
+  if (!event.repeat && event.target !== answer.value) return
   event.preventDefault()
   if (!event.repeat) revealButton.value?.click()
 }
@@ -57,7 +59,7 @@ defineExpose({ answer, revealButton, flashcard, grades })
     </Teleport>
     <article
       ref="flashcard"
-      @keydown="flipFromAnswer"
+      @keydown="handleFlipKey"
       class="flashcard"
       :class="{ revealed }"
       :style="revealedHeight ? { minHeight: `${revealedHeight}px` } : undefined"
