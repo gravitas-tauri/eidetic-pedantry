@@ -1,6 +1,6 @@
 # App navigation and page layout: implementation notes
 
-Status: planned. [Behaviour](behaviour.md).
+Status: current. [Behaviour](behaviour.md).
 
 ## Boundaries
 

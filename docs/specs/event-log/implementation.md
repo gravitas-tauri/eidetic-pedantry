@@ -1,6 +1,6 @@
 # Event log
 
-Status: planned. [Behaviour](behaviour.md).
+Status: current. [Behaviour](behaviour.md).
 
 ## Where the records live
 

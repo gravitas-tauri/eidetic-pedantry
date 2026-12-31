@@ -1,6 +1,6 @@
 # Note management
 
-Status: planned. [Implementation](implementation.md).
+Status: current. [Implementation](implementation.md).
 
 ## Purpose
 
@@ -68,6 +68,8 @@ Under Grammar I see saved hints separately from the dictionary entry. Hints help
 
 ## Decisions
 
+- Cross-device restoration of individual **card** choices requires a policy for conflicting visibility decisions.
+
 Choose exercises in [Study](../study-session/behaviour.md). Manual capture creates recognition and production regardless of historical deck defaults. [Import](../note-importing/behaviour.md) creates the same pair. Study can supply a missing direction for older notes. Use a new note for a different word.
 
 ### Offline, durability and recovery
@@ -90,7 +92,3 @@ After the app shell has been successfully loaded and cached, these local operati
 - Type *la tour (f.)* and save. The target text becomes *la tour*, the feminine noun links and Edit note shows noun and feminine as hints.
 - Type *la tour (m. f.)*. Save is blocked with the reason. The same happens if I type *(m.)* on a note with a saved feminine hint, until I delete the hint.
 - Type *la tour (m.)* and save. The explicit masculine hint takes precedence over the article, so the masculine noun links.
-
-## Open questions
-
-- How should restored visibility conflicts be resolved? Define a merge policy before promising cross-device restoration of individual card choices.

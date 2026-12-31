@@ -1,6 +1,6 @@
 # Linking notes to lexemes
 
-Status: planned. [Implementation](implementation.md).
+Status: current. [Implementation](implementation.md).
 
 ## Purpose
 
@@ -126,6 +126,8 @@ Before matching, the target text is cleaned. The rules for each language are par
 
 ## Decisions
 
+- Only the target side supports linking. Recording the side of each **link** leaves room for base-language practice without rewriting history.
+
 - **Fetch files on demand, not the whole lexicon.** What a person downloads grows with their vocabulary, not the language. Precaching 19 MB (2.2 MB compressed) per language would slow every install.
 - **Links are events. Saved lexemes and checks are not.** **Links** record the selected word, including automatic matches. **Lexemes** are published reference data, and checks can be recalculated.
 - **Saved lexemes go in backups anyway.** Without them, a **restore** after a **lexicon update** could leave a **link** with no grammar data. The cost is 1–2 kB per linked **note**.
@@ -165,7 +167,3 @@ Before matching, the target text is cleaned. The rules for each language are par
 - `anfangen` with `verb.separable` and `erinnern` with `verb.reflexive` use the German verb paradigm. A mixed-use verb remains eligible. Two otherwise matching verbs, one with unknown separability, remain ambiguous.
 - [French examples](../../../tests/fixtures/note-import/fr-de.csv). Verify `impériale` and `impériaux` against `impérial`. One adjective **link** can supply `impériales` even though the file omits it. The artisan pair checks each noun independently.
 - `se perdre (dans qc)`, suggests reflexive `perdre`. `des milliers de (personnes/choses)`, stays unlinked. An unverified slash pair never triggers first-word linking.
-
-## Open questions
-
-- **Base-language side.** Linking *die Oase* to the German **lexeme** would let **cards** show *die Oasen*. Proposed: link the target side only in this spec, but include the side in the **link** **event** so the base side can be added without migrating data.
