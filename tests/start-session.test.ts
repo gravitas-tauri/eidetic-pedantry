@@ -591,17 +591,13 @@ it('clears a grammar override offline during Study and returns to the same revie
   expect(view.container.textContent).toContain('Check grammar')
   button('Edit note').click()
   const { container } = view
-  await vi.waitFor(() => expect(container.textContent).toContain('Noun (from linked word)'))
-  const [pos, gender] = container.querySelectorAll<HTMLSelectElement>('.grammar select')
-  expect(pos!.selectedOptions[0]?.textContent).toContain('Noun (from linked word)')
-  expect(gender!.value).toBe('m')
-  expect(container.textContent).toContain('Check the link')
-  for (const action of ['Change', 'Unlink', 'View inflected forms']) expect(button(action)).toBeUndefined()
-  gender!.value = ''
-  gender!.dispatchEvent(new Event('change'))
+  await vi.waitFor(() => expect(container.textContent).toContain('Linked to maison'))
+  expect(button('Save').disabled).toBe(true)
+  expect(container.querySelector('.hint')?.textContent).toContain('Masculine')
+  button('Delete').click()
   await nextTick()
-  expect(gender!.selectedOptions[0]?.textContent).toContain('Feminine (from linked word)')
-  expect(container.textContent).not.toContain('Check the link')
+  expect(button('Save').disabled).toBe(false)
+  expect(container.querySelector('.hint')).toBeNull()
   const checks = await services.linking!.store.checks()
   let release!: () => void
   const delayed = new Promise<typeof checks>(resolve => { release = () => resolve(checks) })
@@ -629,6 +625,7 @@ it('edits the revealed note in place and cancels without grading', async () => {
   const meaning = view.container.querySelectorAll('textarea')[1]!
   meaning.value = 'Corrected'
   meaning.dispatchEvent(new Event('input'))
+  await nextTick()
   button('Save').click()
   await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe('Corrected'))
   expect((await view.storage.readLibrary()).notes[0]?.meaning).toBe('Corrected')
@@ -672,6 +669,7 @@ it('keeps the answer and queued sibling usable with the original deck fixed duri
   const target = view.container.querySelector('textarea')!
   target.value = 'salut'
   target.dispatchEvent(new Event('input'))
+  await nextTick()
   button('Save').click()
   await vi.waitFor(() => expect(view.container.querySelector('.flashcard')?.textContent).toContain('salut'))
   expect((await view.storage.readLibrary()).notes[0]?.deckId).toBe('default')
@@ -934,6 +932,14 @@ it('narrows note form to linked nouns and reveals the complete noun for Gender',
   expect(container.querySelector('.answer')?.textContent?.trim()).toBe('der Zug')
   expect(container.querySelector('.detail')?.textContent?.trim()).toBe('masculine')
   expect(await storage.readEvents()).toEqual(before)
+  click('Edit note')
+  await see('Clear choice')
+  click('Clear choice')
+  await nextTick()
+  click('Save')
+  await see('Skipped 1 grammar question.')
+  expect(document.activeElement).toBe(container.querySelector('.summary'))
+  expect((await storage.readEvents()).slice(before.length).map(event => event.type)).toEqual(['noteUnlinked'])
 })
 
 it.each(['before', 'during', 'after', 'ungraded'])('saves a filter %s and launches the renamed selection in one tap', async when => {

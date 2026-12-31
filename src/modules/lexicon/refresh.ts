@@ -18,12 +18,14 @@ export async function refreshLexicon(
   const pack = languagePack(language)
   const progress: RefreshResult = { complete: false, changed: 0, newlyMatched: 0 }
   if (!pack) return progress
+  let complete = true
   for (const saved of await store.savedLexemes()) {
     if (!saved.lexeme.id.startsWith(language + ':') || saved.version === version) continue
     if (saved.version > version) return progress
     const result = await lexicon.lexeme(saved.lexeme.id)
     // A deployment mid-refresh can change both the manifest and the file layout.
     // Never stamp a record with a version we didn't read.
+    if (result.kind === 'offline') { complete = false; continue }
     if (result.kind !== 'ok' || result.version !== version) return progress
     const lexeme = result.value ?? saved.lexeme
     const inLexicon = result.value !== null
@@ -59,6 +61,7 @@ export async function refreshLexicon(
     }
 
     const result = await lexicon.candidates(language, cleanedText)
+    if (result.kind === 'offline') { complete = false; continue }
     if (result.kind !== 'ok' || result.version !== version) return finish(false)
     const candidateIds = result.value.map(entry => entry.id)
     const check = { version, cleanedText, candidateIds, candidates: result.value }
@@ -66,5 +69,5 @@ export async function refreshLexicon(
     if (!await store.saveCheck(note.id, check)) continue
     if (unchanged && previous?.candidateIds.length === 0 && candidateIds.length) progress.newlyMatched++
   }
-  return finish(true)
+  return finish(complete)
 }

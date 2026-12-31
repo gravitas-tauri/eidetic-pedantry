@@ -58,6 +58,10 @@ export class StaleNoteError extends Error {
   }
 }
 
+export function sameNote(current: Note, expected: Note) {
+  return canonical(current) === canonical(expected)
+}
+
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`
   if (value !== null && typeof value === 'object') {
@@ -78,7 +82,7 @@ export function prepareSettingsRecovery(settings: Settings, log: readonly Settin
 function prepareNoteChange(log: readonly Event[], expected: Note, eventId: string, now: string, scheduler: Scheduler, destination?: string) {
   const { notes, decks } = reduceEvents(log, scheduler)
   const current = notes.find(note => note.id === expected.id)
-  if (!current || canonical(current) !== canonical(expected)) throw new StaleNoteError()
+  if (!current || !sameNote(current, expected)) throw new StaleNoteError()
   if (destination && destination !== current.deckId) {
     const source = decks.find(deck => deck.id === current.deckId)!
     const target = decks.find(deck => deck.id === destination)

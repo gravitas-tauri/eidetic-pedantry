@@ -52,7 +52,10 @@ export function fetchLexicon({ fetch, online, reportError, baseUrl, cacheStorage
 
   async function loadManifest(language: string): Promise<LexiconResult<LexiconManifest>> {
     try {
-      const response = await fetch(`${baseUrl}lexicon/${language}/manifest.json`, { cache: 'no-cache' })
+      const url = `${baseUrl}lexicon/${language}/manifest.json`
+      const response = online() ? await fetch(url, { cache: 'no-cache' })
+        : await (await cacheStorage?.open('eidetic-lexicon-manifests'))?.match(url)
+      if (!response) return offline
       if (!response.ok) return failure(new Error(`Lexicon manifest HTTP ${response.status}`))
       const value: unknown = await response.json()
       if (!validManifest(value, language)) return failure(new Error('Invalid lexicon manifest'))
@@ -71,7 +74,11 @@ export function fetchLexicon({ fetch, online, reportError, baseUrl, cacheStorage
 
   async function manifest(language: string): Promise<LexiconResult<LexiconManifest>> {
     if (!cleaningRules(language)) return unavailable
-    if (!online()) return offline
+    // A cached index supports lookup but cannot confirm the latest publication.
+    if (!online()) {
+      if (!manifests.has(language)) await loadManifest(language)
+      return offline
+    }
     const current = pending.get(language)
     if (current) return current
     const read = loadManifest(language).finally(() => pending.delete(language))
@@ -81,7 +88,10 @@ export function fetchLexicon({ fetch, online, reportError, baseUrl, cacheStorage
 
   async function loadFile(path: string, index: LexiconManifest, key: string) {
     try {
-      const response = await fetch(baseUrl + 'lexicon/' + path)
+      const url = baseUrl + 'lexicon/' + path
+      const response = online() ? await fetch(url)
+        : await (await cacheStorage?.open('eidetic-lexicon-files'))?.match(url)
+      if (!response) return offline
       if (response.status === 404) return 'missing' as const
       if (!response.ok) return failure(new Error(`Lexicon file HTTP ${response.status}`))
       const value: unknown = await response.json()
@@ -97,12 +107,11 @@ export function fetchLexicon({ fetch, online, reportError, baseUrl, cacheStorage
   }
 
   async function lookup(language: string, query: Extract<CleanedText, { kind: 'word' }>, retry = false): Promise<LexiconResult<Lexeme[]>> {
-    if (!online()) return offline
     let index = manifests.get(language)
     if (!index || retry || pending.has(language)) {
       const result = await manifest(language)
-      if (result.kind !== 'ok') return result
-      index = result.value
+      index = manifests.get(language)
+      if (!index || result.kind === 'unavailable') return result.kind === 'offline' ? offline : unavailable
     }
     const pack = languagePack(language)!
     const key = lexiconFileName(query.lemma, new Set(index.split))

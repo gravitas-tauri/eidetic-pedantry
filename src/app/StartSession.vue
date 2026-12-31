@@ -217,6 +217,10 @@ const revealedHeight = ref(0)
 const grades = ref<HTMLElement | null>(null)
 const summary = ref<HTMLElement | null>(null)
 const emit = defineEmits<{ reviewed: [], addNote: [] }>()
+const skippedGrammar = new Set<string>()
+function skipRetiredQuestions() {
+  while (current.value && skippedGrammar.has(current.value.id)) index.value++
+}
 const current = computed(() => queue.value?.[index.value])
 function resolveCard(card: Card) {
   const item = notes.value.get(card.noteId)
@@ -382,6 +386,7 @@ async function start() {
     revealed.value = false
     revealedHeight.value = 0
     saveError.value = ''
+    skippedGrammar.clear()
     queue.value = cards
   } catch (cause) {
     if (cause instanceof ReplayError && ['invalidDeck', 'deckLanguageChange', 'invalidCardAddition'].includes(cause.reason)) {
@@ -407,6 +412,7 @@ async function start() {
 
 async function advance() {
   index.value++
+  skipRetiredQuestions()
   revealed.value = false
   revealedHeight.value = 0
   emit('reviewed')
@@ -420,7 +426,7 @@ function editNote() {
   editing.value = true
 }
 
-async function finishEdit(saved?: { note: NoteSnapshot, deck: Deck }) {
+async function finishEdit(saved?: { note: NoteSnapshot, deck: Deck, retiredLexeme?: string }) {
   if (saved) {
     const { note: updated, deck } = saved
     decks.value = new Map(decks.value).set(deck.id, deck)
@@ -443,6 +449,18 @@ async function finishEdit(saved?: { note: NoteSnapshot, deck: Deck }) {
         reportError('Refresh edited grammar', cause)
         notice.value = 'Note saved. Could not refresh grammar. Reopen Study to try again.'
       }
+    }
+  }
+  if (saved?.retiredLexeme && queue.value) {
+    const before = skippedGrammar.size
+    for (const card of queue.value.slice(index.value)) {
+      if (card.noteId === saved.note.id && card.form?.lexemeId === saved.retiredLexeme) skippedGrammar.add(card.id)
+    }
+    const count = skippedGrammar.size - before
+    if (count) notice.value += ' Skipped ' + count + (count === 1 ? ' grammar question.' : ' grammar questions.')
+    if (current.value && skippedGrammar.has(current.value.id)) {
+      editing.value = false
+      return advance()
     }
   }
   editing.value = false

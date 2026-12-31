@@ -139,3 +139,18 @@ it('rejects invalid publication metadata', async () => {
     expect(await lexicon.manifest('fr')).toEqual({ kind: 'unavailable' })
   }
 })
+
+it('uses a cached manifest and segments after an offline restart, rejecting incomplete plural lookups', async () => {
+  const index = manifest({ files: { ai: 100, au: 100 }, pluralFiles: { aulx: ['ai'] } })
+  const entry = makeLexeme({ lemma: 'aulx' })
+  const fetch = vi.fn()
+  const cacheStorage = { open: async () => ({
+    match: async (url: string) => url.endsWith('manifest.json') ? Response.json(index)
+      : url.endsWith('/2026-10-01/au.json') ? Response.json([entry]) : undefined,
+    keys: async () => [],
+  }) } as unknown as CacheStorage
+  const lexicon = fetchLexicon({ baseUrl: '/app/', fetch, online: () => false, reportError: vi.fn(), cacheStorage })
+  expect(await lexicon.candidates('fr', cleanFrench('aulx'))).toMatchObject({ value: [entry] })
+  expect(await lexicon.candidates('fr', cleanFrench('les aulx'))).toEqual({ kind: 'offline' })
+  expect(fetch).not.toHaveBeenCalled()
+})

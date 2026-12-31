@@ -64,7 +64,7 @@ it('opens a direct route, validates, retains failed entries and saves', async ()
   await vi.waitFor(() => expect(container.textContent).toContain('Could not save'))
   expect(front.value).toBe('salut')
   submit(container)
-  await vi.waitFor(() => expect(container.textContent).toContain('Saved.'))
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'))
   expect((await storage.readNotes())[0]?.targetText).toBe('salut')
 })
 
@@ -225,20 +225,16 @@ it('separates annotations on save and allows offline grammar corrections without
   const target = container.querySelector('textarea')!
   input(target, 'les Touaregs (m./f. pl.)')
   submit(container)
-  await vi.waitFor(() => expect(target.value).toBe('les Touaregs'))
-  const fields = Array.from(container.querySelectorAll('select'))
-  expect(fields.map(field => field.value)).toEqual(['noun', 'mf', 'pl'])
-  const gender = fields[1]!
-  gender.value = 'm'
-  gender.dispatchEvent(new Event('change', { bubbles: true }))
-  await nextTick()
-  expect(container.textContent).not.toContain('Saved.')
-  submit(container)
-  await vi.waitFor(async () => expect((await storage.readNotes())[0]?.grammar?.gender).toBe('m'))
-  for (const field of fields) {
-    field.value = ''
-    field.dispatchEvent(new Event('change', { bubbles: true }))
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'))
+  await router.push('/library/n/edit')
+  await vi.waitFor(() => expect(container.querySelectorAll('.hint')).toHaveLength(3))
+  expect(container.querySelector('textarea')?.value).toBe('les Touaregs')
+  expect(container.querySelector('.grammar select')).toBeNull()
+  for (const field of container.querySelectorAll<HTMLButtonElement>('.hint button')) {
+    field.focus()
+    field.click()
     await nextTick()
+    expect(container.querySelector('.grammar')?.contains(document.activeElement)).toBe(true)
   }
   submit(container)
   await vi.waitFor(async () => expect((await storage.readNotes())[0]).not.toHaveProperty('grammar'))
@@ -273,7 +269,7 @@ it('captures in a chosen deck, returns to Library and removes tags in Edit', asy
   await router.push('/library/' + saved!.id + '/edit')
   await vi.waitFor(() => expect(container.textContent).toContain('Deck · Travel'))
   expect(container.querySelector('input[type=checkbox]')).toBeNull()
-  expect(container.querySelector('select')!.textContent).not.toContain('Other')
+  expect(container.querySelector('select')).toBeNull()
   expect((await storage.readCards()).map(card => card.type).sort()).toEqual(['production', 'recognition'])
   button(container, '×').click()
   await nextTick()

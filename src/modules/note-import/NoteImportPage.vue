@@ -73,6 +73,7 @@ function disconnect() {
 
 function reconnect() {
   online.value = true
+  if (state.value === 'preview' && !preview.value) void checkWords()
 }
 
 watch(ignoreGrammar, cancelCheck, { flush: 'sync' })
@@ -92,14 +93,14 @@ onUnmounted(() => {
   window.removeEventListener('online', reconnect)
 })
 
-watch([language, online, ignoreGrammar, file, existing, state], () => {
+watch([language, ignoreGrammar, file, existing, state], () => {
   if (state.value === 'preview' && !preview.value) void checkWords()
 })
 
 async function checkWords() {
   cancelCheck()
   if (!validPair(language.value) || !cleaningRules(language.value.targetLanguageCode) ||
-    !plan.value?.notes.length || plan.value.problems.length || !online.value || !props.services?.lexicon) return
+    !plan.value?.notes.length || plan.value.problems.length || !props.services?.lexicon) return
   request = new AbortController()
   const { signal } = request
   checking.value = true
@@ -428,7 +429,7 @@ function reset() {
         All notes are duplicates.
       </p>
       <template v-if="(preview || (plan.notes.length && !plan.problems.length)) && services?.lexicon && validPair(language) && cleaningRules(language.targetLanguageCode)">
-        <p v-if="!online">
+        <p v-if="!online && !preview && !checking">
           Words will be checked when you reconnect.
         </p>
         <p v-else-if="checking">
