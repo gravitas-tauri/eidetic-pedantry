@@ -46,7 +46,7 @@ Start with the person's task. Each behaviour spec describes a journey and its ex
 | [Event log](event-log/behaviour.md) | See which actions survive edits, deletion, undo and restore. | [Event catalogue, stored fields and replay](event-log/implementation.md#event-catalogue) |
 | [Back up data](backup-data/behaviour.md) | Prepare and save a JSON copy. | [modules/backup, infra/platform/fileSink.ts](backup-data/implementation.md) |
 | [Restore a backup](restore-backup/behaviour.md) | Check replay, preview the merge and commit it atomically. | [modules/restore, core/restore](restore-backup/implementation.md) |
-| [Sync between devices](syncing-data/behaviour.md) | Combine histories through Google Drive (planned). | [Feasibility and boundaries](syncing-data/implementation.md) |
+| [Sync between devices](syncing-data/behaviour.md) | Combine histories through Google Drive (planned). | [Per-installation histories](syncing-data/implementation.md) |
 | [Purge local data](purge-local-data/behaviour.md) | Confirm permanent removal of this device's database. | [App.vue, infra/storage/indexeddb.ts](purge-local-data/implementation.md) |
 | [Repair local data](repair-local-data/behaviour.md) | Planned alternative to purge that would preserve recoverable data. | [Proposed recovery design](repair-local-data/implementation.md) · No dedicated module |
 
