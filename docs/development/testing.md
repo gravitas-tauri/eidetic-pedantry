@@ -38,9 +38,11 @@ Use fixed times and IDs for reproducible event sequences. Keep tests independent
 
 ## IDE inspections
 
-Before each commit, inspect the source files it changes, including tests, scripts and new files. Send all the calls in one turn. There is no need to repeat this for the whole branch before pushing.
+Before each commit, inspect the source files it changes, including tests, scripts and new files. Use one call for all of them. There is no need to repeat this for the whole branch before pushing.
 
-In JetBrains, run `get_file_problems --filePath <project-relative-path> --errorsOnly false` for each file through the IDE tool. Check that the returned path matches. Fix errors, and warnings that show a real fault in the change. Ignore weak warnings, style suggestions and findings that were already there.
+In JetBrains, run `lint_files --files ["<project-relative-path>","<project-relative-path>"]` through the IDE tool. Do not call `get_file_problems` for each file, because each call can need its own approval. Files without problems are left out of the result. A path that does not exist fails the whole call, so leave out deleted files.
+
+Fix errors, and warnings that show a real fault in the change. Ignore weak warnings, style suggestions and findings that were already there.
 
 If inspections are unavailable or incomplete, list the uninspected files and reason as a skipped check. Never claim a clean IDE result from compiler or lint output.
 

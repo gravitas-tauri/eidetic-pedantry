@@ -14,6 +14,8 @@ Every finding needs a realistic trigger: what someone does, and what goes wrong.
 
 Rate a missing test by the fault it would let through. Rate documentation by what a reader would do wrong.
 
+A correct finding is not always worth fixing. Missing glossary links, cosmetic formatting, emphasis and clearer wording are **minor**, even when a repository guide asks for them. If one would mislead someone, or make something hard to read or use, such as poor text contrast, rate it at least **moderate**.
+
 ## Choose the outcome
 
 | Consequence | Likely | Plausible | Contrived |
@@ -31,4 +33,4 @@ Rate a missing test by the fault it would let through. Rate documentation by wha
 - **Existing faults.** If the change neither caused nor worsened the fault, prepare an issue at most. Fix it only if the change is unsafe to ship without the fix.
 - **Product decisions.** Never choose how the app should work in order to close a finding. If the specs do not settle it, mark the finding **needs decision**. It blocks the push only if the change cannot ship without an answer. Otherwise prepare an issue that asks the question.
 - **Large serious fixes.** If the fix needs a redesign or goes well beyond the requested scope, mark it **needs decision**.
-- **Standing decisions.** An existing rule for a type of finding takes precedence, such as the one for [browser navigation](README.md#browser-navigation).
+- **Standing decisions.** An existing decision about how to handle a type of finding takes precedence, such as the one for [browser navigation](README.md#browser-navigation).
