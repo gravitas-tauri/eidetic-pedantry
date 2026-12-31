@@ -2,6 +2,14 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-31 · Focus during lexeme refresh · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/176#discussion_r5104153388)
+
+**Verdict — Valid.** Replacing candidates during a background check could remove the focused button and leave focus on the document body.
+
+**Resolution.** Recover focus in the same note or at a surviving row or count, only when the focused control disappears.
+
+**Pre-PR check.** Focus a candidate, refresh with and without that candidate and verify the resulting focus.
+
 ## 2026-12-31 · Offline import preview · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/176#discussion_r5104153377)
 
 **Verdict — Valid.** The preview instructions required a connection even when cached files cover the entire lookup.

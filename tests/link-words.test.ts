@@ -543,3 +543,15 @@ it('restores an explicit unlink when undoing a hint deletion that left several c
   expect(root.querySelector('.hint')?.textContent).toContain('Masculine')
   expect(root.querySelectorAll('.list-row-choose')).toHaveLength(2)
 })
+
+it('recovers focus in the same note when a background refresh removes the focused choice', async () => {
+  const { root, store, background, see } = await setup('livre')
+  await see('Choose')
+  const buttons = root.querySelectorAll<HTMLButtonElement>('.list-row-choose')
+  buttons[0]!.focus()
+  const check = (await store.checks()).get('m')!
+  await store.saveCheck('m', { ...check, version: '2027-01-01', candidates: [book], candidateIds: [book.id] })
+  background.busy = false
+  await vi.waitFor(() => expect(root.querySelectorAll('.list-row-choose')).toHaveLength(1))
+  expect(document.activeElement).toBe(buttons[1])
+})

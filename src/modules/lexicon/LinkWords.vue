@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref, shallowRef } from 'vue'
+import { nextTick, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import type { NoteGrammar } from '../../core/grammar'
 import { automaticMatch } from '../../core/lexicon/decision'
@@ -41,11 +41,24 @@ async function decide(word: Word, action: 'link' | 'unlink' | 'undo' | 'hint', i
   }
   busy.value = false
   await nextTick()
+  focusRow(undo || !result ? word.note.id : next)
+}
+
+function focusRow(noteId?: string) {
   const rows = [...list.value?.querySelectorAll<HTMLElement>('article') ?? []]
-  const target = rows.find(row => row.dataset.id === (undo || !result ? word.note.id : next)) ?? rows[0]
+  const target = rows.find(row => row.dataset.id === noteId) ?? rows[0]
   const focus = target?.querySelector<HTMLElement>('button') ?? end.value
   focus?.focus()
 }
+
+watch(review, async () => {
+  const active = document.activeElement
+  if (busy.value || !active || !list.value?.contains(active)) return
+  const row = active.closest('article')
+  if (!row) return
+  await nextTick()
+  if (!active.isConnected && document.activeElement === document.body) focusRow(row.dataset.id)
+})
 </script>
 
 <template>
