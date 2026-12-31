@@ -24,7 +24,7 @@ Keep incomplete functionality inaccessible to normal users. Keep both sync specs
 | --- | --- | --- |
 | 01 | Define the provider-independent port and fault-injectable in-memory implementation in tests. R1, R6 | Two owners create same-name copies. Enumeration returns both. Cross-owner replacement fails |
 | 02 | Add the versioned envelope codec and canonical payload ordering. R2, R3 | Example 24. Object key order and input order yield identical bytes. Reject unsupported formats |
-| 03 | Combine and replay multiple event logs using existing restore checks. R3 | Examples 5, 7, 23, 32. Permute three sources, reject invalid replay and detect divergent edits to one note |
+| 03 | Combine and replay multiple event logs using existing restore checks. R3 | Examples 5, 7, 23, 32. Permute three sources, reject invalid replay and test divergent edits and a resolution referencing every competing edit |
 | 04 | Merge saved lexemes and opaque settings. R2, R3 | Examples 6, 15, 27. Test newest version, ties and conflicting unknown keys |
 | 05 | Reconcile all settings histories and persistable decisions in a pure merge plan. R2 | Examples 13–14, 24. Cancel without writes and reuse a resolution on retry |
 | 06 | Add local installation identity and account-scoped exchange records to IndexedDB. R1, R6 | Upgrade populated storage, reopen in two windows and verify portable backups exclude all connection metadata |
@@ -59,7 +59,7 @@ Before connecting personal data, verify the main app’s registered HTTPS origin
 | --- | --- | --- |
 | 19 | Specify and implement the connection, confirmation, paused state and Reconnect controls for #61 behind the test configuration. R1, R5 | Examples 1–3, 11, 21–22, 29. Verify cancellation, focus and wrong-account handling |
 | 20 | Add Sync now, last confirmed time, busy and failure feedback. R4 | Examples 8–10, 20, 25. An uncertain transfer leaves the timestamp unchanged |
-| 21 | Connect settings resolution and deferred study feedback. R2, R4 | Examples 14, 17, 20–21, 32. Report unresolved note branches. Preserve the queue and pending work across cancellation |
+| 21 | Connect settings and note resolution outside study. R2, R4 | Examples 14, 17, 20–21, 32. Compare, combine and confirm divergent versions. Recheck stale choices. Preserve the queue and pending work across cancellation |
 | 22 | Complete release wiring, setup and recovery documentation after the device checks below pass. Reconcile all examples and mark matching specs current | Run the built main app online and offline. Verify opt-in, no account on local startup and clean upgrade from a populated store |
 | 23 | **Remove the POC submodule last.** Remove its gitlink and matching `.gitmodules` entry, drop the prototype exclusions from Vitest and ESLint, retire obsolete experiment instructions and fix references. Retain the findings in the sync design | Check a fresh checkout, build and test without submodule initialisation. Confirm no dependency on the prototype remains |
 
