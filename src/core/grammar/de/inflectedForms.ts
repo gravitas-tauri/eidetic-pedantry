@@ -125,7 +125,7 @@ export function definiteArticle(word: Lexeme, plural: boolean, grammaticalCase =
   return gender === 'm' || gender === 'f' || gender === 'n' ? row?.[gender] : undefined
 }
 
-export function cues(features: string, word: Lexeme) {
+export function cues(features: string, word: Lexeme | undefined) {
   if (features === 'def.nom.sg' || features === 'pl') return { lines: [] }
   const [first, second, ...rest] = features.split('.')
   const grammaticalCase = cases.find(([key]) => key === first)?.[1]
@@ -136,8 +136,9 @@ export function cues(features: string, word: Lexeme) {
     const tense = new Map(Object.entries({ pres: 'Präsens', pret: 'Präteritum', perf: 'Perfekt', plup: 'Plusquamperfekt', fut1: 'Futur I' })).get(second!)
     const index = persons.findIndex(key => key === rest.join('.'))
     if (!tense || index < 0) return
-    const subject = index === 2 && word.tags.includes('impersonal:' + second) ? 'es' : subjects[index]!
-    const lemma = word.tags.includes('reflexive-only') || (word.tags.includes('reflexive') && !word.tags.includes('plain-use')) ? 'sich ' + word.lemma : word.lemma
+    const subject = index === 2 && word?.tags.includes('impersonal:' + second) ? 'es' : subjects[index]!
+    const reflexive = word && (word.tags.includes('reflexive-only') || (word.tags.includes('reflexive') && !word.tags.includes('plain-use')))
+    const lemma = reflexive ? 'sich ' + word.lemma : word?.lemma
     return { lines: [tense, subject], subject, lemma }
   }
   const strength = new Map(Object.entries({ weak: 'Schwach', strong: 'Stark', mixed: 'Gemischt' })).get(first!)

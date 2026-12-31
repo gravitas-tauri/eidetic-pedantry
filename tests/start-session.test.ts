@@ -733,7 +733,7 @@ it('reveals every generated alternative and grades only the requested grammar ca
   await nextTick()
   const button = await revealFirstCard(view, false)
   expect(view.container.querySelector('.face-label')?.textContent?.trim()).toBe('Pluriel')
-  expect(view.container.querySelector('.prompt')?.textContent?.trim()).toBe('travail · pluriel')
+  expect(view.container.querySelector('.prompt')?.textContent?.trim()).toBe('travail')
   expect(view.container.querySelector('.cue')?.textContent?.trim()).toBe('work')
   expect(view.container.querySelector('.answer')?.textContent?.trim()).toBe('travaux, travails')
   expect(document.activeElement).toBe(view.container.querySelector('.answer'))

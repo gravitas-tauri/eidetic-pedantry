@@ -19,13 +19,27 @@ export function presentQuestion(card: Pick<Card, 'type' | 'form' | 'noteId'>, no
   const heading = kind ? pack?.headings[kind] ?? objectives[kind] : ''
   const noun = word?.pos === 'noun' ? word : undefined
   const conflict = !!(pack && word && linkedWarning(pack, note, word))
-  const cues = form && word && pack?.cues(form.features, word, form.answers)
+  const cues = form && pack?.cues(form.features, word, form.answers)
   const meaning = kind === 'gender' || kind === 'plural' ? note.meaning : undefined
-  if (form && word && pack && cues) {
-    sides.prompt.text = cues.lemma ?? word.lemma
+  const face = { ...sides, heading, lines: cues?.lines ?? [], detail: cues?.detail, meaning, conflict,
+    target: deck.targetLanguageCode, base: deck.baseLanguageCode, context: note.context }
+  if (form && pack && cues) {
+    let lemma = cues.lemma ?? word?.lemma
+    if (!lemma) {
+      // Only legacy prompts need parsing. Keep unfamiliar wording intact.
+      const [stored, ...suffix] = form.prompt.split(' · ')
+      const labels = [...cues.lines, cues.lines.join(' '), cues.lines.slice(1).join(' '), cues.subject,
+        kind === 'plural' ? heading : undefined, kind === 'plural' ? pack.legacyPluralCue : undefined]
+        .map(label => label?.toLowerCase())
+      if (!stored || suffix.some(part => !part.trim() || !labels.includes(part.replace(/ *___$/, '').toLowerCase()))) {
+        return { ...face, lines: [] }
+      }
+      lemma = stored
+    }
+    sides.prompt.text = lemma
     if (kind === 'gender') {
-      sides.prompt.text = '___ ' + word.lemma
-      sides.answer.text = form.answers.map(article => expression(article, word.lemma)).join(', ')
+      sides.prompt.text = '___ ' + sides.prompt.text
+      sides.answer.text = form.answers.map(article => expression(article, lemma)).join(', ')
     } else if (noun && (kind === 'plural' || kind === 'declension')) {
       sides.prompt.text = expression(pack.definiteArticle(noun, noun.tags.includes('plural-only')), noun.lemma)
       const plural = kind === 'plural' || form.features.endsWith('.pl')
@@ -45,6 +59,5 @@ export function presentQuestion(card: Pick<Card, 'type' | 'form' | 'noteId'>, no
       target.text = expression(pack.definiteArticle(noun, plural), target.text)
     }
   }
-  return { ...sides, heading, lines: cues?.lines ?? [], detail: cues?.detail, meaning, conflict,
-    target: deck.targetLanguageCode, base: deck.baseLanguageCode, context: note.context }
+  return face
 }

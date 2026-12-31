@@ -8,6 +8,7 @@ export { adjectiveForms } from './adjectives'
 
 export const german: LanguagePack = {
   cues,
+  legacyPluralCue: 'Nominativ Plural',
   headings: { recognition: 'Wiedererkennen', production: 'Produktion', gender: 'Genus', plural: 'Plural', declension: 'Deklination', conjugation: 'Konjugation', agreement: 'Adjektivdeklination' },
   practice: {
     tenses: { pres: 'Present', pret: 'Simple past', perf: 'Perfect', plup: 'Pluperfect', fut1: 'Future I' },

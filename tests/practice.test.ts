@@ -190,3 +190,11 @@ it('keeps a legacy nominative filter distinct from unrestricted Declension durin
   practice.objectives = ['declension']
   expect(same(practice, { ...practice, cases: ['nom'] })).toBe(false)
 })
+
+it('separates known cues offline and leaves unfamiliar stored prompts intact', () => {
+  const card = generated(zug, 'dat.pl')
+  expect(presentQuestion(card, note, german)).toMatchObject({ prompt: { text: 'Zug' }, lines: ['Dativ', 'Plural'] })
+  const prompt = 'Zug · unrecognised'
+  const restored = { ...card, form: { ...card.form!, prompt } }
+  expect(presentQuestion(restored, note, german)).toMatchObject({ prompt: { text: prompt }, lines: [] })
+})
