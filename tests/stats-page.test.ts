@@ -112,7 +112,7 @@ describe('stats page', () => {
     expect(element.querySelector('.bar')).toBeNull()
   })
 
-  it('covers the cards Study can select when a language or card type is disabled (scenario 5)', async () => {
+  it('covers the cards Study can select despite legacy language or type filters (scenario 5)', async () => {
     const log = history()
     log.add({ due: 2, reviews: [[-9], [-3]] })
     log.add()
@@ -131,10 +131,9 @@ describe('stats page', () => {
     const { services } = setup(log, { ...defaultPreferences(), activeLanguages: ['fr'], enabledCardTypes: ['recognition'] })
     const { element } = await mount(services)
     await flush()
-    expect(figures(element)).toEqual(['1 new', '1 learning', '0 mature'])
-    expect((await loadStudySnapshot(services)).cards).toHaveLength(2)
-    expect(text(element)).toContain('You remembered 1 of 1 review in the last 30 days.')
-    expect(rows(element).map(row => row[1])).toEqual(['0', '0', '1', '0', '0', '0', '0', '0'])
+    expect(figures(element)).toEqual(['1 new', '3 learning', '0 mature'])
+    expect((await loadStudySnapshot(services)).cards).toHaveLength(4)
+    expect(rows(element).map(row => row[1])).toEqual(['0', '2', '1', '0', '0', '0', '0', '0'])
   })
 
   it('reports a failed read, keeps focus on the page through retries and recovers (E1, scenario 7)', async () => {
@@ -179,16 +178,6 @@ describe('stats page', () => {
     expect(text(element)).toBe('Add a note to start studying. Add a note')
     element.querySelector('a')!.click()
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('note-add'))
-  })
-
-  it('offers Settings when no card matches (E3, scenario 9)', async () => {
-    const log = history()
-    log.add()
-    const { element, router } = await mount(setup(log, { ...defaultPreferences(), activeLanguages: ['de'] }).services)
-    await flush()
-    expect(text(element)).toBe('No cards match your settings. Settings')
-    element.querySelector('a')!.click()
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('settings'))
   })
 
   it('shows no percentage without measured reviews (E4, scenario 10)', async () => {

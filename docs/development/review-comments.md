@@ -2,6 +2,234 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-31 · French nouns with both genders · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/177#discussion_r5105981066)
+
+**Verdict — Valid.** An elided article hid the gender of élève because only single genders had labels.
+
+**Resolution.** Give mf a French label on the revealed answer.
+
+**Pre-PR check.** Verify both genders appear only on reveal for l’élève.
+
+## 2026-12-31 · German impersonal subjects after refresh · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/177#discussion_r5105981061)
+
+**Verdict — Valid.** Losing the third-person form can also remove the impersonal tag. The saved answer then appeared with er.
+
+**Resolution.** Use the stored subject when the dictionary lacks that form. Use the current tag when the form exists.
+
+**Pre-PR check.** Refresh hageln with an incomplete entry and check es hagelt and es hagelte offline.
+
+## 2026-12-31 · Empty preview rows · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/177#discussion_r5105981055)
+
+**Verdict — Valid.** A noun without a plural showed only “No eligible questions” in a Plural preview.
+
+**Resolution.** Show the target text in empty rows. Keep populated prompts on the shared card face.
+
+**Pre-PR check.** Preview two nouns with only one recorded plural and verify that the empty row names the other noun.
+
+## 2026-12-31 · Concurrent link-only saves · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/176#discussion_r5104153392)
+
+**Verdict — Valid.** A concurrent meaning edit escaped the link-only guard and could leave Study displaying the old meaning.
+
+**Resolution.** Compare the complete expected note inside the link transaction without writing a redundant note edit.
+
+**Pre-PR check.** Edit the meaning in another window before saving a lexeme choice and verify that the stale draft stays open and no link is written.
+
+## 2026-12-31 · Focus during lexeme refresh · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/176#discussion_r5104153388)
+
+**Verdict — Valid.** Replacing candidates during a background check could remove the focused button and leave focus on the document body.
+
+**Resolution.** Recover focus in the same note or at a surviving row or count, only when the focused control disappears.
+
+**Pre-PR check.** Focus a candidate, refresh with and without that candidate and verify the resulting focus.
+
+## 2026-12-31 · Offline import preview · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/176#discussion_r5104153377)
+
+**Verdict — Valid.** The preview instructions required a connection even when cached files cover the entire lookup.
+
+**Resolution.** Start the check for a complete language pair with a supported target language, regardless of connectivity.
+
+**Pre-PR check.** Compare the import start condition with the cached lookup and cache miss rules.
+
+## 2026-12-30 · German article alternatives · [CodeRabbit Trivial](https://github.com/gravitas-tauri/eidetic-pedantry/pull/175)
+
+**Verdict — Valid.** The shared matcher recognises two alternatives specific to German articles. Another language with different alternatives might need a core change.
+
+**Resolution.** Accept without change. This maintainability suggestion has no current effect on matching and moving the rules would change the pack interface.
+
+**Pre-PR check.** When adding another language, check whether its constraints can remain entirely within its pack.
+
+## 2026-12-30 · Import during a slow lookup · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/175#discussion_r5102323152)
+
+**Verdict — Valid.** An unresolved dictionary request disabled Import indefinitely.
+
+**Resolution.** Offer Cancel check during lookup and return focus to the local preview action.
+
+**Pre-PR check.** Cancel a pending check, complete the stale request and verify the original notes import without links.
+
+## 2026-12-30 · Partial automatic linking · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/175#discussion_r5102323148)
+
+**Verdict — Valid.** An unavailable second file discarded the completed first lookup and its offline choices.
+
+**Resolution.** Write the staged batch before returning an incomplete pass and carry its count through a retry.
+
+**Pre-PR check.** Fail the second download. Verify the first check and link before retry, then confirm two links in total.
+
+## 2026-12-30 · Removed words and inherited grammar · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/175#discussion_r5102323137)
+
+**Verdict — Valid.** The removal warning masked a spelling mismatch and let avoir inherit noun defaults from oasis.
+
+**Resolution.** Check compatibility separately from the displayed warning.
+
+**Pre-PR check.** Change the target with the saved entry present and removed. Verify that neither mismatch supplies defaults.
+
+## 2026-12-30 · Concurrent hint correction · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/175#discussion_r5102323122)
+
+**Verdict — Valid.** A meaning-only edit in another window made a later hint correction fail repeatedly with generic retry feedback.
+
+**Resolution.** Return the normal link conflict result for a stale baseline so the caller can reload.
+
+**Pre-PR check.** Change just the meaning between lookup and linking in both adapters. Verify the conflict and preserved meaning.
+
+## 2026-12-30 · Legacy label evidence · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/175#discussion_r5102323112)
+
+**Verdict — Valid.** A saved Ferien (sg.) without structured hints could link to a plural-only entry.
+
+**Resolution.** Use extracted hints and wording for automatic compatibility checks.
+
+**Pre-PR check.** Check a legacy singular label against plural-only Ferien and a French verb label against a noun.
+
+## 2026-12-30 · Study editor during refresh · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/175#discussion_r5102323105)
+
+**Verdict — Valid.** A slow grammar read let someone type into the saved editor before it closed, losing those edits.
+
+**Resolution.** Keep the editor busy after a successful session save until the parent closes it.
+
+**Pre-PR check.** Delay the grammar read, verify the fields are disabled and check answer focus after completion.
+
+## 2026-12-30 · Review findings without a conversation · [CodeRabbit Major](https://github.com/gravitas-tauri/eidetic-pedantry/pull/174#discussion_r5101772481)
+
+**Verdict — Valid.** The PR wait read only open conversations. Summaries on two of five earlier reviews contained findings with no conversation.
+
+**Resolution.** Return findings that appear only in a review summary from the first wait.
+
+**Pre-PR check.** Run the summary parser on recent real reviews. Confirm it returns unlinked findings and nothing for fully linked reviews.
+
+## 2026-12-30 · Fingerprint changes when a new file is staged · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/174#discussion_r5101772506)
+
+**Verdict — Valid.** Staging an unchanged new file in a scratch clone changed the fingerprint and would report a false change.
+
+**Resolution.** Hash file contents instead of a diff.
+
+**Pre-PR check.** Compare fingerprints before and after staging both an edited and a new file.
+
+## 2026-12-30 · Code changing during review · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/174#discussion_r5101772470)
+
+**Verdict — Valid.** The pre-push check did not compare the code again after the review, so a commit made meanwhile could be pushed unreviewed.
+
+**Resolution.** Compare the fingerprint before returning and block if it differs.
+
+**Pre-PR check.** When a check spans a long wait, confirm it still describes the current code.
+
+## 2026-12-30 · Merge conflicts reported by the PR wait · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/174#discussion_r5101772485)
+
+**Verdict — Valid.** The wait can report conflicts with passing CI and no comments, which the cycle did not cover.
+
+**Resolution.** Merge main into the branch and repeat the pre-push check.
+
+**Pre-PR check.** Match every result a script can return to a step in the workflow.
+
+## 2026-12-30 · Partly staged files in the commit check · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/174#discussion_r5101772465)
+
+**Verdict — Valid, accepted without change.** The commit check reads the working tree, so it can pass content that differs from the index. The script lists partly staged files.
+
+**Resolution.** No change. The cycle stages after checking, and the pre-push check tests the committed code.
+
+**Pre-PR check.** Confirm the pre-push check runs with no uncommitted work.
+
+## 2026-12-30 · Deleted scripts in the commit check · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/174#discussion_r5101772498)
+
+**Verdict — Valid, accepted without change.** Deleting only an .mjs file skips the related tests. Type checking still covers deleted Vue and TypeScript files.
+
+**Resolution.** No change. The pre-push check runs the full suite.
+
+**Pre-PR check.** Confirm the pre-push check runs every test.
+
+## 2026-12-30 · Out-of-date main when drafting PR text · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/174#discussion_r5101772477)
+
+**Verdict — Valid, accepted without change.** A stale local origin/main matters only if the branch already contains newer commits from main, which normally arrive with a fetch.
+
+**Resolution.** No change. The pre-push check fetches main before the text is written.
+
+**Pre-PR check.** Compare the drafted text with the files listed in the PR.
+
+## 2026-12-30 · Overlapping browser addresses · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/170#discussion_r5098277842)
+
+**Verdict — Valid.** Resolving the editor URL for note ID decks by path returns deck ID edit. Named navigation still opens the editor.
+
+**Resolution.** Defer the browser bookmark and reload case to BUG-11. The installed Library link uses the named destination.
+
+**Pre-PR check.** Round-trip both named destinations through their URL strings and assert distinct records.
+
+## 2026-12-30 · Add note bookmark changes · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/170#discussion_r5098277838)
+
+**Verdict — Valid.** Add note reads fromDeck once. Switching between Add bookmarks in the same tab can retain the first destination.
+
+**Resolution.** Defer this browser-only navigation case to BUG-12. In-app entry from a deck mounts a fresh form.
+
+**Pre-PR check.** Open Travel then Default bookmarks in one tab. Check selection, Cancel, dirty drafts and pending saves.
+
+## 2026-12-30 · Deck cost terminology · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/170#discussion_r5098277834)
+
+**Verdict — Valid.** The revised cost paragraph left cards and related glossary terms unmarked.
+
+**Resolution.** Link the first prose uses and emphasise those terms in the cost paragraph.
+
+**Follow-up on [#178](https://github.com/gravitas-tauri/eidetic-pedantry/pull/178#discussion_r5108063199).** CodeRabbit correctly identified an unmarked first use of cards and several requirements on one line. Link the Study terms and split the requirements into individual bullets.
+
+**Follow-up on [#180](https://github.com/gravitas-tauri/eidetic-pedantry/pull/180#discussion_r5110357558).** CodeRabbit correctly flagged the missing **deck** link in the demo design. Link the first uses of deck and saved filter.
+
+**Pre-PR check.** Resolve the glossary anchors and check the counts still refer to notes, cards and decks.
+
+## 2026-12-30 · Review log without corrections · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/170#discussion_r5098277827)
+
+**Verdict — Valid.** Rejected or deferred feedback could leave a tracked log entry uncommitted.
+
+**Resolution.** Include remaining review log entries in a separate commit before the batch push.
+
+**Pre-PR check.** Trace a review containing only deferred findings and keep issue drafts outside the log commit.
+
+## 2026-12-30 · Push CI corrections · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/170#discussion_r5098277815)
+
+**Verdict — Valid.** With no automated review, step 7 could skip the only push and leave CI fixes local.
+
+**Resolution.** Require a push and fresh readiness and CI checks for every corrected revision.
+
+**Pre-PR check.** Trace a failed CI job without an automated reviewer through to a passing remote check.
+
+## 2026-12-30 · Repeat readiness after corrections · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/170#discussion_r5098277806)
+
+**Verdict — Valid.** A second blocked pass supplies no PR wording for step 6.
+
+**Resolution.** Repeat step 5 after each batch, outside the read-only skill.
+
+**Pre-PR check.** Trace two blocked passes followed by a successful pass and check that only the last supplies wording.
+
+## 2026-12-30 · Issue branch prefixes · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/170#discussion_r5098277802)
+
+**Verdict — Valid.** The issue table used feature/ and bugfix/ while the branching guide requires feat/ and fix/.
+
+**Resolution.** Match the use case, foundation and bug rows to the guide.
+
+**Pre-PR check.** Compare every issue prefix with the allowed list in the branching guide.
+
+## 2026-12-30 · Stale preference after saving · CodeRabbit Minor
+
+**Verdict — Valid.** Saving Dark preserved a concurrent change to 20 cards and 1 minimum new in storage, but the row and next dialog still showed 10 and 5. Saving limits could likewise leave an old theme active.
+
+**Resolution.** Read both settings after a successful write. Keep the save confirmation if the read fails and offer a read-only retry.
+
+**Pre-PR check.** Run `npm test -- tests/settings-page.test.ts`. Check the other preference in its row and editor after concurrent changes in both directions. Reject the refresh, retry and verify exactly one write.
+
 ## 2026-12-26 · Spec promises unsaved changes persist · Greptile P2
 
 **Verdict — Valid.** Editing a session limit does not save it immediately. `StartSession.vue` saves both settings through
@@ -302,7 +530,7 @@ saving.
 
 **Pre-PR check.** Run a mixed fixture through the updater. Include supported forms, unsupported forms with reordered tags and deliberate omissions. Assert the warning total and grouped counts as well as the published output. See the [updater regression test](../../tests/lexicon-update.test.ts).
 
-## 2026-12-22 · [UC-35 Change settings](../specs/changing-settings/behaviour.md#e8-leave-during-a-save) · Greptile P2
+## 2026-12-22 · [UC-35 Change settings](../specs/changing-settings/behaviour.md#set-my-preferences) · Greptile P2
 
 **Unfinished saves have no warning**
 
@@ -336,3 +564,69 @@ saving.
 **Outstanding action.** Clarify the design note on the branch containing it. It is absent from this checkout.
 
 **Pre-PR check.** Confirm both documents retain *Lehrer* for vocabulary and *der Lehrer* for Gender when linked to the known noun.
+
+## 2026-12-29 · Singular Gender questions · CodeRabbit Minor
+
+**Verdict — Valid.** The IDLE wording could suppress the Gender question required by the Study example for *Lehrer*.
+
+**Resolution.** Separate vocabulary number from singular Gender practice. The agreed vocabulary default is singular even for shared spellings.
+
+**Pre-PR check.** Compare *Lehrer*, *die Lehrer* and *Haus* in preview and study. Gender always tests the singular without a number cue. Check that Plural shows *der Lehrer* and reveals *die Lehrer*.
+
+## 2026-12-31 · Keep session feedback below the actions · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/178#discussion_r5108063210)
+
+**Verdict — Valid.** The four-column footer squeezed the saving status and grade errors into individual cells. Place both messages below the grid.
+
+**Pre-PR check.** Fail a grade and check that the alert follows the footer and retry keeps the answer.
+
+## 2026-12-31 · Close objective dialogs on departure · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/178#discussion_r5108063220)
+
+**Verdict — Valid.** The retained objective could apply a picker draft after leaving its page. Close the dialog and discard unconfirmed choices on navigation.
+
+**Pre-PR check.** Leave a deck picker with an unconfirmed checkbox. Return and verify the applied selection is unchanged.
+
+## 2026-12-31 · Clear the session on every Study route change · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/178#discussion_r5108063231)
+
+**Verdict — Valid.** Study and Suspended cards share a screen mode. Returning to Suspended cards through system Back after Repeat could hide both pages. Watch the route name to discard the queue.
+
+**Pre-PR check.** Open Suspended cards, follow the header link to Study, repeat a session and return to Suspended cards. Check the title and visible content.
+
+## 2026-12-31 · Clear editor mode with the queue · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/178#discussion_r5108063241)
+
+**Verdict — Valid.** A departed session could retain Edit note in the header and reopen the editor on Repeat. Reset the editor flag with the queue after the navigation guard allows departure.
+
+**Pre-PR check.** Leave an unchanged session edit, return to Study and repeat. Check the prompt and the session title.
+
+## 2026-12-31 · Prevent a held key from flipping twice · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/179#discussion_r5108880760)
+
+**Verdict — Valid.** Holding Enter on the answer moved focus to Reveal answer, where key repeat flipped the card again. Suppress repeated activation on both faces.
+
+**Pre-PR check.** Hold Enter on the answer through the focus change. The prompt stays visible until a fresh activation.
+
+## 2026-12-31 · Demo acceptance coverage · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/180#discussion_r5110357553)
+
+**Verdict — Valid.** The fixture tests check the description and explicit word type, but a reviewer following the examples could miss both. Include the expected description and selection in R2.
+
+**Pre-PR check.** Match each sample outcome to an observable acceptance example.
+
+## 2026-12-31 · Grammar card persistence · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/180#discussion_r5110357563)
+
+**Verdict — Valid.** The generation design described persistence as undecided even though Study creates missing cards and the model stores their forms. Document identity, creation and rendering.
+
+**Pre-PR check.** Trace a generated question from selection through storage and display before marking the design current.
+
+## 2026-12-31 · Accessibility faults rated as formatting · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/182#discussion_r5110692726)
+
+**Verdict — Valid.** The triage guide rated all formatting as minor unless it misled someone, so a contrast failure could be ignored.
+
+**Resolution.** Limit the rule to cosmetic formatting and rate anything hard to read or use at least moderate.
+
+**Pre-PR check.** Rate a text contrast failure with the triage guide and confirm it is not ignored as minor.
+
+## 2026-12-31 · Review rounds without changes · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/182)
+
+**Verdict — Valid.** An unrelated CI failure that passes on rerun leaves nothing to commit. The commit check reports attention on a clean tree, which could stop the cycle.
+
+**Resolution.** Skip the commit and push when nothing changed.
+
+**Pre-PR check.** Trace a review round that produces neither fixes nor log entries.

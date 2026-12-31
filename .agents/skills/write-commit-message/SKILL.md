@@ -5,11 +5,11 @@ description: Draft or revise a Git commit message for this repository when asked
 
 # Write a commit message
 
-Inspect the requested changes with read-only Git commands. Check `git status --short --branch`, `git diff --cached` and `git diff`. Honour an explicit scope or supplied patch. Otherwise use the staged diff when present, or the working tree when nothing is staged. Inspect relevant new files separately. Never stage, edit or commit files.
+Read the changes in the scope you were given. Otherwise cover all staged, unstaged and untracked changes, except untracked issue drafts in `docs/issues/`. Read new files as well as the diff.
 
-Check for partial staging, unrelated changes and accidental inclusions. If the index differs materially from the intended commit, briefly flag the discrepancy outside the message and state which changes the draft covers. Suggest splitting unrelated work when warranted. Keep temporary working-tree warnings out of the message.
+This skill only writes. It does not check readiness, run tests, ask how to group changes, stage or commit.
 
-Return one copyable plain-text code block. Use British English and the [project glossary](../../../docs/glossary.md).
+Return one copyable plain-text code block per commit message. Use British English and the [project glossary](../../../docs/glossary.md).
 
 ## Title
 
@@ -24,7 +24,7 @@ Separate sections with blank lines. Omit anything that adds no useful informatio
 
 1. Explain the motivation briefly when it is unclear from the title.
 2. Group meaningful changes into concise imperative bullets beginning with `- `. Avoid a file-by-file inventory.
-3. Give verification results in a short unlabelled paragraph. Include only checks actually performed and significant omissions. Never infer a pass from the presence of tests.
+3. Give verification results in a short unlabelled paragraph. Include only results you were given or can see in this conversation, and significant omissions. Never infer a pass from the presence of tests.
 4. Give relevant caveats in a short unlabelled paragraph. Mention breaking changes only when compatibility is affected. Include migration instructions only when someone needs to take action, with concrete steps supported by the change.
 5. Mention related issues only when their connection matters. Explain the relationship briefly. Avoid automatic issue-closing keywords.
 

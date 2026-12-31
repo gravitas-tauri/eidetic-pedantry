@@ -2,13 +2,16 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { validPreferences } from './core/preferences'
+import { useCloseSettingsDialog } from './app/useCloseSettingsDialog'
+import AppDialog from './shared/ui/AppDialog.vue'
 import AppHeader from './app/AppHeader.vue'
-import { pageHeaderKey } from './app/pageHeader'
-import type { PageHeader } from './app/pageHeader'
+import { pageHeaderKey } from './shared/ui/pageHeader'
+import type { PageHeader } from './shared/ui/pageHeader'
 import { pwaState, reloadForUpdate } from './app/pwa'
 import { createServices, servicesKey, IncompatibleData } from './app/providers'
 import type { Services } from './app/providers'
 import { purgeIndexedDbStorage } from './infra/storage/indexeddb'
+import { databaseName, demoMode } from './infra/storage/storageMode'
 import { reportError } from './shared/reportError'
 
 const services = shallowRef<Services | null>(null)
@@ -22,19 +25,21 @@ const invalidated = ref(false)
 const route = useRoute()
 const router = useRouter()
 const purgeState = ref<'confirm' | 'pending' | 'blocked' | 'failed' | 'complete'>('confirm')
-const backupUnavailable = ref(false)
+const warning = ref<HTMLElement>()
+const storageMessage = ref<HTMLElement>()
 const message = ref<HTMLElement | null>(null)
 const header = ref<InstanceType<typeof AppHeader> | null>(null)
-const pageHeader = reactive<PageHeader>({ title: null, session: null })
+const pageHeader = reactive<PageHeader>({ title: null, session: null, form: false })
 provide(servicesKey, services)
 provide(pageHeaderKey, pageHeader)
 
 const purging = computed(() => purgeState.value === 'pending' || purgeState.value === 'blocked')
-const showTabs = computed(() => !storageError.value && !invalidated.value && !purging.value)
+const showTabs = computed(() => !storageError.value && !invalidated.value && !purging.value && !route.meta.hideTabs)
 const title = computed(() => {
-  if (storageError.value && route.name !== 'purge') return 'Storage unavailable'
+  if (storageError.value) return 'Storage unavailable'
+  if (pageHeader.title) return pageHeader.title
   if (pageHeader.session) return `Card ${pageHeader.session.position} of ${pageHeader.session.total}`
-  return pageHeader.title ?? route.meta.title ?? ''
+  return route.meta.title ?? ''
 })
 
 function invalidate() {
@@ -52,7 +57,7 @@ async function openStorage() {
       document.documentElement.dataset.theme = validPreferences(preferences) ? preferences.theme : 'light'
     } catch (cause) {
       reportError('Load theme', cause)
-      themeError.value = route.name !== 'settings'
+      themeError.value = route.name !== 'data' && !route.meta.dialog
     }
     void services.value?.lexicons?.check()
     incompatible.value = false
@@ -65,25 +70,50 @@ async function openStorage() {
   }
 }
 
-onMounted(async () => { await openStorage(); opening.value = false })
+onMounted(async () => {
+  try {
+    if (import.meta.env.DEV && demoMode) {
+      await purgeIndexedDbStorage(() => { upgradeBlocked.value = true; storageError.value = true }, databaseName)
+      localStorage.removeItem('study.filters.demo.v1')
+    }
+    await openStorage()
+    if (import.meta.env.DEV && demoMode && services.value) {
+      const { seedDemo } = await import('./demo/seed')
+      await seedDemo(services.value)
+    }
+  } catch (cause) {
+    services.value?.closeStorage?.()
+    services.value = null
+    reportError('Load demo data', cause)
+    storageError.value = true
+  } finally {
+    opening.value = false
+  }
+})
 const removeGuard = router.beforeEach(() => purgeState.value !== 'pending' && purgeState.value !== 'blocked')
 onBeforeUnmount(() => { removeGuard(); services.value?.closeStorage?.() })
 watch(() => route.name, () => {
-  if (route.name === 'settings') themeError.value = false
+  if (route.name === 'data' || route.meta.dialog) themeError.value = false
   purgeState.value = 'confirm'
-  backupUnavailable.value = false
 })
 // The app name appears only in the browser tab title and the installed app's name.
 watch(title, value => { document.title = value ? `${value} · Eidetic Pedantry` : 'Eidetic Pedantry' }, { immediate: true })
 // After navigating, focus moves to the page title. Pages that focus something later, such as a result, take precedence.
-watch(() => route.fullPath, async () => {
+watch(() => route.fullPath, async (_, previous) => {
+  if (route.meta.dialog) return
+  const opener = router.resolve(previous).meta.dialog
   await nextTick()
+  if (opener && (route.name === 'data' || storageError.value)) {
+    const row = document.querySelector<HTMLElement>(`[data-dialog~="${opener}"]`)
+    if (row) return row.focus()
+  }
   header.value?.focusTitle()
 })
 
 async function focusMessage() {
   await nextTick()
-  message.value?.focus()
+  if (removedButCannotOpen.value) storageMessage.value?.focus()
+  else message.value?.focus()
 }
 
 async function purge() {
@@ -93,7 +123,7 @@ async function purge() {
   services.value?.closeStorage?.()
   services.value = null
   try {
-    await purgeIndexedDbStorage(() => { purgeState.value = 'blocked' })
+    await purgeIndexedDbStorage(() => { purgeState.value = 'blocked' }, databaseName)
   } catch (cause) {
     reportError('Purge local data', cause)
     purgeState.value = 'failed'
@@ -115,8 +145,10 @@ async function purge() {
 async function retry() {
   purgeState.value = 'confirm'
   await nextTick()
-  header.value?.focusTitle()
+  warning.value?.focus()
 }
+
+const closePurge = useCloseSettingsDialog()
 </script>
 
 <template>
@@ -125,8 +157,8 @@ async function retry() {
     :title="title"
     :area="route.meta.area"
     :back="route.meta.back"
-    :action="services ? route.meta.action : undefined"
     :session="pageHeader.session"
+    :form="pageHeader.form"
     :show-tabs="showTabs"
   />
   <div
@@ -167,34 +199,83 @@ async function retry() {
     >
       Local data changed in another window. Reload this window before continuing.
     </p>
-    <section v-else-if="route.name === 'purge' && !opening && !removedButCannotOpen">
+    <div
+      v-else-if="storageError"
+      role="alert"
+    >
+      <p
+        v-if="upgradeBlocked"
+        ref="storageMessage"
+        tabindex="-1"
+      >
+        Close other windows of this app, then reload this window to finish opening your local data.
+      </p>
+      <p
+        v-else-if="incompatible"
+        ref="storageMessage"
+        tabindex="-1"
+      >
+        This app cannot read the stored data format. Your data is unchanged.
+        Open a compatible version to make a backup before removing any local data.
+      </p>
+      <p
+        v-else
+        ref="storageMessage"
+        tabindex="-1"
+      >
+        {{ removedButCannotOpen ? 'Local data was removed, but storage could not be opened. Check your browser settings and reload.' : 'Local storage could not be opened. Check your browser settings and reload to try again.' }}
+      </p>
+      <button
+        v-if="!removedButCannotOpen && !upgradeBlocked"
+        type="button"
+        data-dialog="purge"
+        aria-haspopup="dialog"
+        @click="router.push({ name: 'purge' })"
+      >
+        Purge local data
+      </button>
+    </div>
+    <p
+      v-else-if="(demoMode && opening) || !services"
+      role="status"
+    >
+      Opening local storage…
+    </p>
+    <RouterView v-else />
+    <AppDialog
+      v-if="route.name === 'purge' && !opening && !invalidated && !removedButCannotOpen && !upgradeBlocked"
+      open
+      title="Purge local data"
+      :busy="purging"
+      @cancel="closePurge"
+    >
       <template v-if="purgeState === 'confirm'">
-        <p class="purge-warning">
+        <p
+          ref="warning"
+          class="purge-warning"
+          tabindex="-1"
+        >
           This permanently removes all notes, cards, review history and settings on this device. This cannot be undone in the app. Saved backup and note files are not removed.
         </p>
-        <RouterLink
-          v-if="services"
-          class="button purge-backup"
-          :to="{ name: 'backup' }"
-        >Back up data</RouterLink>
         <button
-          v-else
+          v-if="services"
+          class="purge-backup"
           type="button"
-          @click="backupUnavailable = true"
+          aria-haspopup="dialog"
+          @click="router.replace({ name: 'backup' })"
         >
           Back up data
         </button>
-        <p
-          v-if="backupUnavailable"
-          role="status"
-        >
+        <p v-else>
           Local storage must open before a backup can be made.
         </p>
         <div class="form-actions">
-          <RouterLink
-            class="button"
-            :to="{ name: 'data' }"
-          >Cancel</RouterLink>
+          <button
+            type="button"
+            @click="closePurge"
+          >
+            Cancel
+          </button>
           <button
             type="button"
             class="button-danger"
@@ -221,10 +302,12 @@ async function retry() {
           Could not remove local data. Nothing was removed. Please try again.
         </p>
         <div class="form-actions">
-          <RouterLink
-            class="button"
-            :to="{ name: 'data' }"
-          >Cancel</RouterLink>
+          <button
+            type="button"
+            @click="closePurge"
+          >
+            Cancel
+          </button>
           <button
             type="button"
             class="button-primary"
@@ -248,57 +331,22 @@ async function retry() {
         >
           <RouterLink
             class="button"
+            replace
             :to="{ name: 'study' }"
           >Study</RouterLink>
           <RouterLink
             class="button"
+            replace
             :to="{ name: 'note-import' }"
           >Import notes</RouterLink>
           <RouterLink
             class="button"
+            replace
             :to="{ name: 'restore' }"
           >Restore backup</RouterLink>
         </nav>
       </template>
-    </section>
-    <div
-      v-else-if="storageError"
-      role="alert"
-    >
-      <p
-        v-if="upgradeBlocked"
-        ref="message"
-        tabindex="-1"
-      >
-        Close other windows of this app, then reload this window to finish opening your local data.
-      </p>
-      <p
-        v-else-if="incompatible"
-        ref="message"
-        tabindex="-1"
-      >
-        This app cannot read the stored data format. Your data is unchanged.
-        Open a compatible version to make a backup before removing any local data.
-      </p>
-      <p
-        v-else
-        ref="message"
-        tabindex="-1"
-      >
-        {{ removedButCannotOpen ? 'Local data was removed, but storage could not be opened. Check your browser settings and reload.' : 'Local storage could not be opened. Check your browser settings and reload to try again.' }}
-      </p>
-      <RouterLink
-        v-if="!removedButCannotOpen && !upgradeBlocked"
-        :to="{ name: 'purge' }"
-      >Purge local data</RouterLink>
-    </div>
-    <p
-      v-else-if="!services"
-      role="status"
-    >
-      Opening local storage…
-    </p>
-    <RouterView v-else />
+    </AppDialog>
   </main>
 </template>
 

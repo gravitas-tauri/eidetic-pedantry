@@ -1,21 +1,24 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import AppIcon from '../shared/ui/AppIcon.vue'
+import { useRoute } from 'vue-router'
 import { areas } from './router'
 import type { Area } from './router'
-import type { PageHeader } from './pageHeader'
+import type { PageHeader } from '../shared/ui/pageHeader'
 
 const props = defineProps<{
   title: string
   area?: Area
   back?: string
-  action?: { label: string, to: string, icon: 'plus' }
   session: PageHeader['session']
+  form: PageHeader['form']
   showTabs: boolean
 }>()
 
 const heading = ref<HTMLElement | null>(null)
-const backLabel = computed(() => `Back to ${areas.find(item => item.to === props.back)?.label ?? 'previous page'}`)
+const route = useRoute()
+const importOrigin = computed(() => route.name === 'note-import' && typeof route.query.fromDeck === 'string' && route.query.fromDeck)
+const backLabel = computed(() => importOrigin.value ? 'Back to deck' : `Back to ${props.back === 'decks' ? 'Decks' : areas.find(item => item.to === props.back)?.label ?? 'previous page'}`)
 
 defineExpose({ focusTitle: () => heading.value?.focus() })
 </script>
@@ -23,20 +26,29 @@ defineExpose({ focusTitle: () => heading.value?.focus() })
 <template>
   <header
     class="app-header"
-    :class="{ 'in-session': session }"
+    :class="{ 'in-session': session, 'in-form': form }"
   >
+    <div
+      id="page-header-start"
+      class="header-start"
+    />
     <RouterLink
-      v-if="back && !session"
+      v-if="back && !session && !form"
       class="header-back"
-      :to="{ name: back }"
+      :to="importOrigin ? { name: 'deck', params: { deckId: importOrigin } } : { name: back }"
       :aria-label="backLabel"
     >
       <AppIcon name="back" />
     </RouterLink>
     <span
-      v-else
+      v-else-if="!form"
       class="header-icon"
-    ><AppIcon name="book" /></span>
+    >
+      <AppIcon
+        class="header-book"
+        name="book"
+      />
+    </span>
     <h1
       ref="heading"
       class="header-title"
@@ -47,15 +59,7 @@ defineExpose({ focusTitle: () => heading.value?.focus() })
     <div
       id="page-header-action"
       class="header-action"
-    >
-      <RouterLink
-        v-if="action && !session"
-        class="button button-primary button-small"
-        :to="{ name: action.to }"
-      >
-        <AppIcon :name="action.icon" />{{ action.label }}
-      </RouterLink>
-    </div>
+    />
     <nav
       v-if="showTabs && !session"
       class="tabs"
@@ -67,7 +71,7 @@ defineExpose({ focusTitle: () => heading.value?.focus() })
         :to="{ name: item.to }"
         :aria-current="item.area === area ? 'page' : undefined"
       >
-        <AppIcon :name="item.area" />
+        <AppIcon :name="item.area === 'data' ? 'settings' : item.area" />
         <span>{{ item.label }}</span>
       </RouterLink>
     </nav>
@@ -100,7 +104,7 @@ defineExpose({ focusTitle: () => heading.value?.focus() })
   width: 36px; height: 36px; border-radius: var(--radius-sm);
   background: var(--color-brand); color: var(--color-accent);
 }
-.header-icon .icon { width: 18px; height: 18px; }
+.header-book { width: 18px; height: 18px; }
 .header-back {
   display: grid; place-items: center; flex: none;
   width: 44px; height: 44px; margin-left: calc(-1 * var(--space-2));
@@ -112,9 +116,10 @@ defineExpose({ focusTitle: () => heading.value?.focus() })
   font-size: var(--text-lg); font-weight: 600; letter-spacing: -0.01em;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+.in-form .header-title { text-align: center; }
 .header-title:focus { outline: none; }
 .header-action { display: flex; gap: var(--space-2); }
-.header-action:empty { display: none; }
+.header-start:empty, .header-action:empty { display: none; }
 .progress { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--color-line); }
 .progress > span { display: block; height: 100%; background: var(--color-brand); }
 .tabs {

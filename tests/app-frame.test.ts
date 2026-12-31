@@ -5,8 +5,8 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import App from '../src/App.vue'
 import { createServices } from '../src/app/providers'
 import type { Services } from '../src/app/providers'
-import { pageHeaderKey } from '../src/app/pageHeader'
-import type { PageHeader } from '../src/app/pageHeader'
+import { pageHeaderKey } from '../src/shared/ui/pageHeader'
+import type { PageHeader } from '../src/shared/ui/pageHeader'
 import { stubRoutes } from './app-routes'
 
 vi.mock('../src/app/providers', async (original) => ({
@@ -47,24 +47,26 @@ describe('page frame', () => {
     expect(currentTab(element)).toBe('Study')
     expect(element.querySelector('.header-icon')).not.toBeNull()
     expect(back(element)).toBeNull()
-    expect([...tabs(element)!.querySelectorAll('a')].map(link => link.textContent?.trim())).toEqual(['Study', 'Library', 'Data'])
+    expect([...tabs(element)!.querySelectorAll('a')].map(link => link.textContent?.trim())).toEqual(['Study', 'Library', 'Settings'])
 
     await router.push('/library')
     await flush()
     expect(title(element)).toBe('Library')
     expect(currentTab(element)).toBe('Library')
-    const add = [...element.querySelectorAll('header a')].find(link => link.textContent?.trim() === 'Add')
-    expect(add?.getAttribute('href')).toBe('/library/add')
+    await router.push('/data/import')
+    await flush()
+    expect(currentTab(element)).toBe('Library')
+    expect(back(element)?.getAttribute('href')).toBe('/library')
 
     await router.push('/data')
     await flush()
-    expect(title(element)).toBe('Data')
-    expect(currentTab(element)).toBe('Data')
+    expect(title(element)).toBe('Settings')
+    expect(currentTab(element)).toBe('Settings')
   })
 
   it('gives sub-pages a back button to their area and keeps the area tab marked (J1.5)', async () => {
-    const { element, router } = await mount('/library/n/edit')
-    expect(title(element)).toBe('Edit note')
+    const { element, router } = await mount('/library/link-words')
+    expect(title(element)).toBe('Review grammar')
     expect(currentTab(element)).toBe('Library')
     expect(back(element)?.getAttribute('aria-label')).toBe('Back to Library')
     expect(element.querySelector('.header-icon')).toBeNull()
@@ -72,12 +74,17 @@ describe('page frame', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'))
   })
 
-  it('opens a sub-page directly with a fixed back target (E7, scenario 13)', async () => {
+  it.each(['/library/add', '/library/n/edit'])('leaves the tabs out of the note form at %s and keeps a way back until the form loads', async (path) => {
+    const { element } = await mount(path)
+    expect(tabs(element)).toBeNull()
+    expect(back(element)?.getAttribute('aria-label')).toBe('Back to Library')
+  })
+
+  it('keeps Settings current under a bookmarked dialog (E7, scenario 13)', async () => {
     const { element } = await mount('/data/restore')
-    expect(title(element)).toBe('Restore backup')
-    expect(currentTab(element)).toBe('Data')
-    expect(back(element)?.getAttribute('href')).toBe('/data')
-    expect(back(element)?.getAttribute('aria-label')).toBe('Back to Data')
+    expect(title(element)).toBe('Settings')
+    expect(currentTab(element)).toBe('Settings')
+    expect(back(element)).toBeNull()
   })
 
   it('opens Stats as a sub-page of Study', async () => {
@@ -93,10 +100,11 @@ describe('page frame', () => {
 
   it('moves focus to the page title after navigating (scenario 3)', async () => {
     const { element, router } = await mount('/')
-    await router.push('/data/backup')
+    await router.push('/data/settings')
+    expect(router.currentRoute.value.path).toBe('/data')
     await flush()
     expect(document.activeElement).toBe(element.querySelector('h1'))
-    expect(title(element)).toBe('Back up data')
+    expect(title(element)).toBe('Settings')
   })
 
   it('redirects addresses from before the app had areas', async () => {
@@ -115,13 +123,13 @@ describe('page frame', () => {
     expect(document.title).toBe('Library · Eidetic Pedantry')
     await router.push('/data/backup')
     await flush()
-    expect(document.title).toBe('Back up data · Eidetic Pedantry')
+    expect(document.title).toBe('Settings · Eidetic Pedantry')
   })
 
   it('explains how to reopen after a blocked upgrade without suggesting data removal', async () => {
     const { element } = await mount('/', Promise.reject(new DOMException('blocked', 'UpgradeBlockedError')))
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('Close other windows of this app, then reload')
-    expect(element.querySelector('[role="alert"] a')).toBeNull()
+    expect(element.querySelector('[role="alert"] button')).toBeNull()
     expect(tabs(element)).toBeNull()
   })
 
@@ -129,7 +137,7 @@ describe('page frame', () => {
     const { element } = await mount('/', Promise.reject(new Error('unavailable')))
     expect(title(element)).toBe('Storage unavailable')
     expect(tabs(element)).toBeNull()
-    expect(element.querySelector('[role="alert"] a')?.textContent).toBe('Purge local data')
+    expect(element.querySelector('[role="alert"] button')?.textContent?.trim()).toBe('Purge local data')
   })
 
   it('replaces the tabs with progress during a session and restores them for the summary (J2, scenario 4)', async () => {

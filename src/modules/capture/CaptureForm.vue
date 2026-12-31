@@ -1,20 +1,24 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, useId, watch } from 'vue'
 import { languages, languageName, validPair, type LanguagePair } from '../../core/model'
 import { parseNoteTags } from '../../core/model/noteTags'
+import FormHeaderActions from '../../shared/ui/FormHeaderActions.vue'
 import LanguageChoices from '../../shared/LanguageChoices.vue'
-import type { CaptureInput } from './index'
+import { languagePack, targetContent, type NoteGrammar } from '../../core/grammar'
+import type { Lexicon } from '../../core/ports/Lexicon'
+import { GrammarSection } from '../lexicon'
+import { NoteDetails } from '../note-edit'
+import type { ImportCheck, CaptureInput } from './index'
 
 const props = defineProps<{
   pair: LanguagePair | null
   busy: boolean
   error: string | null
-  saved: boolean
-  cardDefaults?: readonly ('recognition' | 'production')[]
-  selectionVersion?: number
+  lexicon?: Lexicon
 }>()
 
-const emit = defineEmits<{ submit: [payload: CaptureInput] }>()
+const emit = defineEmits<{ submit: [payload: CaptureInput], cancel: [] }>()
+const formId = useId()
 const choices = ref({ targetLanguageCode: '', baseLanguageCode: '' })
 const selected = computed(() => props.pair ?? choices.value)
 const target = ref<HTMLTextAreaElement>()
@@ -23,16 +27,20 @@ const meaning = ref('')
 const context = ref('')
 const source = ref('')
 const tags = ref('')
-const cardTypes = ref<('recognition' | 'production')[]>([...(props.cardDefaults ?? ['recognition'])])
+const grammar = shallowRef<NoteGrammar>()
+const check = shallowRef<ImportCheck>()
+const pack = computed(() => languagePack(selected.value.targetLanguageCode))
 const validationAttempted = ref(false)
-const targetInvalid = computed(() => validationAttempted.value && !targetText.value.trim())
+const hintError = computed(() => targetContent(selected.value.targetLanguageCode, targetText.value, grammar.value).error)
+const targetInvalid = computed(() => validationAttempted.value && (!targetText.value.trim() || hintError.value))
 const meaningInvalid = computed(() => validationAttempted.value && !meaning.value.trim())
 const dirty = computed(() => Boolean(targetText.value || meaning.value || context.value || source.value || tags.value ||
   (!props.pair && (choices.value.targetLanguageCode || choices.value.baseLanguageCode)) ||
-  JSON.stringify(cardTypes.value) !== JSON.stringify(props.cardDefaults ?? ['recognition'])))
+  grammar.value || check.value))
 
-watch(() => props.selectionVersion, () => {
-  cardTypes.value = [...(props.cardDefaults ?? ['recognition'])]
+watch(() => selected.value.targetLanguageCode, () => {
+  grammar.value = undefined
+  check.value = undefined
 })
 
 watch(() => props.busy, busy => {
@@ -40,19 +48,6 @@ watch(() => props.busy, busy => {
 })
 
 defineExpose({ dirty })
-
-watch(() => props.saved, (saved, wasSaved) => {
-  if (saved && !wasSaved) {
-    void nextTick(() => target.value?.focus())
-    validationAttempted.value = false
-    targetText.value = ''
-    meaning.value = ''
-    context.value = ''
-    source.value = ''
-    tags.value = ''
-    cardTypes.value = [...(props.cardDefaults ?? ['recognition'])]
-  }
-})
 
 function submit(event: Event) {
   const form = event.currentTarget as HTMLFormElement
@@ -63,25 +58,22 @@ function submit(event: Event) {
     form.querySelectorAll('select')[targetLanguageCode ? 1 : 0]?.focus()
     return
   }
-  if (!targetText.value.trim() || !meaning.value.trim()) {
-    form.querySelectorAll('textarea')[targetText.value.trim() ? 1 : 0]?.focus()
+  if (targetInvalid.value || !meaning.value.trim()) {
+    form.querySelectorAll('textarea')[targetInvalid.value ? 0 : 1]?.focus()
     return
   }
-  if (!cardTypes.value.length) {
-    form.querySelector<HTMLInputElement>('input[value="recognition"]')?.focus()
-    return
-  }
-  emit('submit', { targetText: targetText.value, meaning: meaning.value, targetLanguageCode, baseLanguageCode, context: context.value, source: source.value, ...(tags.value && { tags: parseNoteTags(tags.value) }), cardTypes: [...cardTypes.value] })
+  emit('submit', { targetText: targetText.value, meaning: meaning.value, targetLanguageCode, baseLanguageCode, context: context.value, source: source.value, ...(tags.value && { tags: parseNoteTags(tags.value) }), cardTypes: ['recognition', 'production'], ...(grammar.value && { grammar: grammar.value }), ...(check.value && { check: check.value }) })
 }
 </script>
 
 <template>
   <form
+    :id="formId"
     novalidate
     @submit.prevent="submit"
   >
     <fieldset
-      class="form-panel"
+      class="form-panel note-fields"
       :disabled="busy"
     >
       <legend class="visually-hidden">
@@ -114,7 +106,7 @@ function submit(event: Event) {
         role="alert"
         class="field-error"
       >
-        Enter target text.
+        {{ hintError || 'Enter target text.' }}
       </p>
       <label>Meaning{{ selected.baseLanguageCode ? ' (' + languageName(selected.baseLanguageCode) + ')' : '' }} <textarea
         v-model="meaning"
@@ -131,38 +123,27 @@ function submit(event: Event) {
       >
         Enter a meaning.
       </p>
-      <label>Context (optional) <textarea v-model="context" /></label>
-      <label>Source (optional) <input
-        v-model="source"
-        type="text"
-      ></label>
-      <label>Note tags (one per line, optional) <textarea v-model="tags" /></label>
-      <fieldset>
-        <legend>Card types</legend>
-        <label class="check-choice"><input
-          v-model="cardTypes"
-          type="checkbox"
-          value="recognition"
-        > Recognition</label>
-        <label class="check-choice"><input
-          v-model="cardTypes"
-          type="checkbox"
-          value="production"
-        > Production</label>
-        <p
-          v-if="validationAttempted && !cardTypes.length"
-          role="alert"
-        >
-          Choose at least one card type.
-        </p>
-      </fieldset>
+      <GrammarSection
+        v-if="pack"
+        v-model="check"
+        :language="pack.code"
+        :text="targetText"
+        :grammar="grammar"
+        :lexicon="lexicon"
+        @remove="grammar = $event"
+      />
+      <NoteDetails
+        v-model:context="context"
+        v-model:source="source"
+        v-model:tags="tags"
+      />
+
       <div class="form-actions">
-        <button
-          type="submit"
-          class="button-primary"
-        >
-          {{ busy ? 'Saving…' : 'Save' }}
-        </button>
+        <FormHeaderActions
+          :form="formId"
+          :saving="busy"
+          @cancel="emit('cancel')"
+        />
       </div>
     </fieldset>
     <p
@@ -173,13 +154,7 @@ function submit(event: Event) {
       {{ error }}
     </p>
     <p
-      v-if="saved && !error"
-      role="status"
-    >
-      Saved.
-    </p>
-    <p
-      v-else-if="busy"
+      v-if="busy"
       role="status"
     >
       Saving…

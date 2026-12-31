@@ -98,7 +98,7 @@ onUnmounted(() => {
         ref="outcome"
         tabindex="-1"
       >
-        {{ report.empty === 'noCards' ? 'Add a note to start studying.' : 'No cards match your settings.' }}
+        {{ report.empty === 'noCards' ? 'Add a note to start studying.' : 'No playable cards are available.' }}
       </p>
       <RouterLink
         v-if="report.empty === 'noCards'"
@@ -106,13 +106,6 @@ onUnmounted(() => {
         :to="{ name: 'note-add' }"
       >
         Add a note
-      </RouterLink>
-      <RouterLink
-        v-else
-        class="button"
-        :to="{ name: 'settings' }"
-      >
-        Settings
       </RouterLink>
     </div>
     <template v-else>

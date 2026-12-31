@@ -1,102 +1,30 @@
-# Viewing stats: functional specification
+# Viewing stats
 
-Status: current. Issues: [#58](https://github.com/gravitas-tauri/eidetic-pedantry/issues/58). Design: [implementation](implementation.md).
+Status: current. [Implementation](implementation.md).
 
 ## Purpose
 
-A learner wants to know whether reviews are working and how much is coming up. One page answers three questions: how much they remember, how far their cards have progressed and how many reviews fall due this week.
+I can check how much I remember and how many reviews are coming up. Stats works offline and changes nothing.
 
-The page reports and does not judge. It has no targets, streaks, praise or warnings. [Weak spots](https://github.com/gravitas-tauri/eidetic-pedantry/issues/59), history charts, per-deck figures and changing the target retention are out of scope.
+## Check my progress
 
-It relates to [study sessions](../study-session/behaviour.md), which create reviews, and [scheduling](../scheduling/behaviour.md), which sets due dates.
+- On Study I choose **View stats**. I see “Loading stats…” while the app reads my history and settings.
+- Retention shows how many measured reviews I remembered. For example, 187 of 214 in the last 30 days gives 87%.
+- Cards shows how my 180 cards divide into 40 new, 95 learning and 45 mature.
+- Upcoming reviews shows today including overdue cards, the next six days and Later. For example, 24, 9, 12, 6, 15, 8 and 11 fall this week and 55 later. New cards are excluded.
+- Back returns to Study. Returning to the open Stats window refreshes figures without moving focus or clearing them while loading.
 
-## Where it fits
+## When figures are missing
 
-The learner opens Stats from Study and returns with the back button or a tab. Everything works offline and nothing is written.
-
-```mermaid
-flowchart TD
-  J1s1["J1.1 Study: View stats"] --> J1s2["J1.2 Read data"]
-  J1s2 --> J1s3["J1.3 See retention, maturity and forecast"]
-  J1s3 --> J1s4["J1.4 Back to Study"] --> Study([Study])
-  J1s2 -->|Read fails| E1["E1 Retry"]
-  E1 -->|Try again| J1s2
-  E1 -->|Leave| Study
-  J1s2 -->|No cards| E2["E2 Add a note"] --> Leave([Add note or Study])
-  J1s2 -->|No cards match Settings| E3["E3 Adjust settings"] --> Leave2([Settings or Study])
-  J1s2 -->|No measurable reviews| E4["E4 No retention yet"] --> J1s3
-  J1s2 -->|No reviewed cards| E5["E5 Nothing scheduled"] --> J1s3
-  J1s3 -->|Return to the app| E6["E6 Refresh"] --> J1s2
-```
-
-## Journey J1: See how study is going
-
-**Who and when.** A learner with 180 cards opens the app on Tuesday 22 December at 14:00. 140 cards have been reviewed. In the last 30 days they graded 214 [measured reviews](#retention), 27 of them Again.
-
-**Start.** Study.
-
-1. **Person** selects “View stats”, below the session setup.
-2. **App** opens Stats, moves focus to the page title, shows “Loading stats…” and reads the stored history and settings.
-3. **App** shows three sections:
-   - **Retention**: “87%” and “You remembered 187 of 214 reviews in the last 30 days.”, with “Counts reviews at least a day after the card's previous one.”
-   - **Cards**: “40 new”, “95 learning” and “45 mature”, with “Mature cards have an interval of 21 days or more.”
-   - **Upcoming reviews**: a row with a bar and a number for each day: Today 24, Tomorrow 9, Thu 24 Dec 12, Fri 25 Dec 6, Sat 26 Dec 15, Sun 27 Dec 8, Mon 28 Dec 11, and then “Later” 55 without a bar. Below it, “Today includes overdue cards. New cards are not included.”
-4. **Person** selects the back button, “Back to Study”.
-
-**End.** The learner is on Study. Nothing is stored or changed.
-
-**Paths that leave this journey:** E1–E5 (step 2), E6 (step 3).
-
-## Exception paths
-
-### E1: Data cannot be read
-
-- **Branches from:** J1.2. **When:** Reading or replaying the stored data fails.
-- **Path:**
-  1. **App** shows and announces “Could not load stats.” with “Try again”, and shows no figures.
-  2. **Person** selects “Try again”. Focus moves to “Loading stats…”, then to the first section heading or message on success, or back to “Try again” on failure.
-- **Ends:** J1.2 on retry, or Study when the person leaves. Nothing is written.
-
-### E2: No cards
-
-- **Branches from:** J1.2. **When:** No cards are stored.
-- **Path:**
-  1. **App** shows “Add a note to start studying.” and **Add a note** in place of the sections.
-- **Ends:** Add note, or Study. Nothing is written.
-
-### E3: No cards match Settings
-
-- **Branches from:** J1.2. **When:** Cards are stored, but none match the active languages and card types.
-- **Path:**
-  1. **App** shows “No cards match your settings.” and **Settings** in place of the sections.
-- **Ends:** Settings, or Study. Nothing is written.
-
-### E4: No reviews to measure
-
-- **Branches from:** J1.2. **When:** Cards match, but the last 30 days hold no measured review.
-- **Path:**
-  1. **App** shows “Not enough reviews yet.” under **Retention**, with no percentage, and the other sections as usual.
-- **Ends:** J1.3.
-
-### E5: Nothing scheduled
-
-- **Branches from:** J1.2. **When:** Cards match, but every one is new.
-- **Path:**
-  1. **App** shows “No reviews scheduled yet.” under **Upcoming reviews**, with no rows, and the card counts as usual.
-- **Ends:** J1.3. E4 always applies too.
-
-### E6: Return to the page
-
-- **Branches from:** J1.3. **When:** The person returns to the browser tab or app with Stats open.
-- **Path:**
-  1. **App** keeps the figures visible while it reads the data again, then replaces them. Focus does not move.
-- **Ends:** J1.3 with current figures, or E1–E3 with the figures removed. Changes made in another window, and a new day, appear at this point.
+- With no cards I can add a note. With only unplayable cards I see “No playable cards are available.”
+- Without measured reviews I see “Not enough reviews yet.” instead of a percentage. With only new cards I see “No reviews scheduled yet.” instead of forecast rows.
+- A failed read clears the figures and offers Try again. Retry focuses the loading message, then the first heading or message on success, or Try again on failure.
 
 ## Reference
 
 ### Cards included
 
-All three sections cover the same cards: those matching the active languages and card types in [Settings](../changing-settings/behaviour.md). Suspended and buried cards still contribute because hiding a card leaves its schedule and history intact. Reviews of deleted cards are not counted. Undone reviews are not counted.
+All three sections cover the same cards: playable cards across all loaded languages and types. Suspended and buried cards still contribute because hiding a card leaves its schedule and history intact. Reviews of deleted cards are not counted. Undone reviews are not counted.
 
 ### Retention
 
@@ -135,7 +63,7 @@ Each section has a heading. Every bar's value is text, and the forecast is a tab
 
 ## Decisions
 
-- **A page under Study.** Study is where the question arises. A fourth tab gives a low-key page too much weight, and Data is for managing files and settings. The link is hidden with the rest of the setup during a session and its summary.
+- **A page under Study.** Study is where the question arises. A fourth tab gives a low-key page too much weight. The link is hidden with the rest of the setup during a session and its summary.
 - **Retention leaves out first and same-day reviews.** A first review has no earlier memory to test, and a repeat minutes later tests short-term recall. Counting them would make the figure incomparable with the scheduler's 90% target. A 24-hour gap needs no time zone and no knowledge of the scheduling algorithm. The cost is that a review the next morning, under 24 hours later, is left out.
 - **30 days only.** It is long enough to be steady and short enough to reflect current study. A choice of periods is deferred until someone needs it.
 - **No comparison with the target.** A figure below 90% could read as failure, and small samples vary widely. The counts let the learner judge the sample.
@@ -143,21 +71,19 @@ Each section has a heading. Every bar's value is text, and the forecast is a tab
 - **The forecast is a minimum.** A card reviewed today can fall due again within the week, and new cards add reviews. Predicting those needs assumptions about future grades and sessions.
 - **“Later” has no bar.** It covers an open-ended period, so its length would dwarf the daily bars.
 
-## Acceptance scenarios
+## Acceptance examples
 
-| # | Path | Expected |
-| --- | --- | --- |
-| 1 | J1 | The example data gives 87%, 187 of 214, 40/95/45 and the eight forecast values. Stored data is unchanged. |
-| 2 | J1 retention | First reviews and gaps under 24 hours are left out. A gap of exactly 24 hours is measured. A review exactly 30 days old is measured, one 1 ms older is not. Undone reviews, reviews of deleted cards and reviews dated after now are not counted. |
-| 3 | J1 maturity | An interval of exactly 21 days is mature, 1 ms less is learning. An overdue mature card stays mature. A mature card graded Again is learning. A card whose only review was undone is new. |
-| 4 | J1 forecast | A card overdue by 10 days and one due at 23:59 count today. One due at midnight counts tomorrow. One due at the end of day 7 is in Later. Days stay correct across both clock changes. |
-| 5 | J1 with one language disabled | All three sections leave out its cards, and new plus learning plus mature equals the number matching Settings, including hidden cards. |
-| 6 | J1 by keyboard, at 390 px and 1024 px | The link, back button and actions work by keyboard. Focus starts on the page title. There is no horizontal scrolling. |
-| 7 | E1 | A failed read shows no figures. A retry moves focus as described and shows the figures once it succeeds. |
-| 8 | E2 | With no cards, **Add a note** opens Add note. |
-| 9 | E3 | With only German active and only French cards, **Settings** opens Settings. |
-| 10 | E4 | With only first reviews, no percentage appears, and Cards and Upcoming reviews are shown. |
-| 11 | E5 | With 5 new cards, “5 new”, “0 learning” and “0 mature” appear and no forecast rows. |
-| 12 | E6 | Returning after a review in another window updates the figures without a loading message or moving focus. A failed refresh shows E1. |
-| 13 | J1 after leaving early | Leaving while loading shows no late result or error. |
-| 14 | J1 offline | All figures appear without a network connection. |
+- The example above gives 87%, 187 of 214, 40/95/45 and the eight forecast values. Stored data is unchanged.
+- First reviews and gaps under 24 hours are left out. A gap of exactly 24 hours is measured. A review exactly 30 days old is measured, one 1 ms older is not. Undone reviews, reviews of deleted cards and reviews dated after now are not counted.
+- An interval of exactly 21 days is mature, 1 ms less is learning. An overdue mature card stays mature. A mature card graded Again is learning. A card whose only review was undone is new.
+- A card overdue by 10 days and one due at 23:59 count today. One due at midnight counts tomorrow. One due at the end of day 7 is in Later. Days stay correct across both clock changes.
+- All sections include playable cards regardless of stored language and type filters.
+- The link, back button and actions work by keyboard. Focus starts on the page title. There is no horizontal scrolling.
+- A failed read shows no figures. A retry moves focus as described and shows the figures once it succeeds.
+- With no cards, **Add a note** opens Add note.
+- Only disconnected form cards remain. Stats shows the empty message.
+- With only first reviews, no percentage appears, and Cards and Upcoming reviews are shown.
+- With 5 new cards, “5 new”, “0 learning” and “0 mature” appear and no forecast rows.
+- Returning after a review in another window updates the figures without a loading message or moving focus. A failed refresh clears figures and offers retry.
+- Leaving while loading shows no late result or error.
+- Offline, all figures appear without a network connection.

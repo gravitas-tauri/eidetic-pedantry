@@ -2,7 +2,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { createApp, nextTick, shallowRef } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import DataPage from '../src/app/DataPage.vue'
+import SettingsTools from '../src/app/SettingsTools.vue'
 import { servicesKey, type Services } from '../src/app/providers'
 import { fetchLexicon } from '../src/infra/lexicon/fetchLexicon'
 import { backgroundChecks } from '../src/modules/lexicon'
@@ -20,17 +20,17 @@ async function mount(targetLanguageCode: string) {
     files: { oa: 120 }, split: [], counts: { noun: 1, adj: 0, verb: 0 },
   }))
   const lexicon = fetchLexicon({ baseUrl: '/', online, fetch, reportError: vi.fn() })
-  const storage = { readLibrary: async () => ({ decks: [makeDeck({ targetLanguageCode })], cards: [], notes: [], links: new Map() }) }
+  const storage = { readLibrary: async () => ({ decks: [makeDeck({ targetLanguageCode })], cards: [], notes: [], reviews: [], links: new Map() }) }
   const store = {
-    writeLink: vi.fn(), recordRefresh: async () => ({ changed: 0, newlyMatched: 0 }),
+    linkBatch: vi.fn(), writeLink: vi.fn(), recordRefresh: async () => ({ changed: 0, newlyMatched: 0 }),
     checks: async () => new Map(), savedLexemes: async () => [], saveCheck: vi.fn(), discardCheck: vi.fn(), saveLexeme: vi.fn(),
   }
   const lexicons = backgroundChecks(storage, store, lexicon)
-  const router = createRouter({ history: createMemoryHistory(), routes: stubRoutes(DataPage) })
+  const router = createRouter({ history: createMemoryHistory(), routes: stubRoutes(SettingsTools) })
   await router.push('/data')
   const root = document.createElement('div')
   document.body.append(root)
-  const app = createApp(DataPage).use(router).provide(servicesKey, shallowRef({ lexicons } as Services))
+  const app = createApp(SettingsTools).use(router).provide(servicesKey, shallowRef({ lexicons } as Services))
   app.mount(root)
   cleanup = () => { app.unmount(); root.remove() }
   await lexicons.check()
@@ -40,7 +40,10 @@ async function mount(targetLanguageCode: string) {
 
 it('keeps focus on Check now and ignores repeat presses during an offline retry', async () => {
   const { root, lexicons, fetch, online } = await mount('fr')
-  expect(root.textContent).toContain('Could not check for updates.')
+  const row = root.querySelector('section ul > li')!
+  expect(row.querySelector('h3')?.textContent).toBe('French')
+  expect(row.textContent).toContain('Could not check for updates.')
+  expect(root.querySelector('section ul button')).toBeNull()
   expect(fetch).not.toHaveBeenCalled()
   online.mockReturnValue(true)
   const button = root.querySelector<HTMLButtonElement>('section button')!

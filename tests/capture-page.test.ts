@@ -13,7 +13,7 @@ let cleanup: (() => void) | undefined
 const routeView = { render: () => h(RouterView) }
 afterEach(() => cleanup?.())
 
-it('uses saved deck defaults when adding a note', async () => {
+it('adds both directions without card controls', async () => {
   await router.push('/library/add')
   const scheduler = createFsrsScheduler()
   const storage = createMemoryStorage(scheduler)
@@ -29,17 +29,17 @@ it('uses saved deck defaults when adding a note', async () => {
   app.mount(container)
   cleanup = () => { app.unmount(); container.remove() }
   await vi.waitFor(() => expect(container.querySelector('form')).not.toBeNull())
-  expect((container.querySelector('input[value="production"]') as HTMLInputElement).checked).toBe(true)
+  expect(container.querySelector('input[type=checkbox]')).toBeNull()
   const [target, meaning] = container.querySelectorAll('textarea')
   target!.value = 'bonjour'; target!.dispatchEvent(new Event('input', { bubbles: true }))
   meaning!.value = 'hello'; meaning!.dispatchEvent(new Event('input', { bubbles: true }))
   await nextTick()
   container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
-  await vi.waitFor(() => expect(container.textContent).toContain('Saved.'))
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'))
   expect((await storage.readCards()).map(card => card.type)).toEqual(['recognition', 'recognition', 'production'])
 })
 
-it('applies each destination’s defaults when switching decks', async () => {
+it('keeps both directions when switching decks', async () => {
   await router.push('/library/add')
   const scheduler = createFsrsScheduler()
   const storage = createMemoryStorage(scheduler)
@@ -57,27 +57,22 @@ it('applies each destination’s defaults when switching decks', async () => {
   cleanup = () => { app.unmount(); container.remove() }
   await vi.waitFor(() => expect(container.querySelector('form')).not.toBeNull())
   const select = container.querySelector('select')!
-  const recognition = container.querySelector<HTMLInputElement>('input[value="recognition"]')!
-  const production = container.querySelector<HTMLInputElement>('input[value="production"]')!
-  expect([recognition.checked, production.checked]).toEqual([true, false])
   select.value = 'travel'; select.dispatchEvent(new Event('change', { bubbles: true }))
   await nextTick()
-  expect([recognition.checked, production.checked]).toEqual([false, true])
   select.value = 'default'; select.dispatchEvent(new Event('change', { bubbles: true }))
   await nextTick()
-  expect([recognition.checked, production.checked]).toEqual([true, false])
   select.value = 'travel'; select.dispatchEvent(new Event('change', { bubbles: true }))
   const [target, meaning] = container.querySelectorAll('textarea')
   target!.value = 'bonjour'; target!.dispatchEvent(new Event('input', { bubbles: true }))
   meaning!.value = 'hello'; meaning!.dispatchEvent(new Event('input', { bubbles: true }))
   await nextTick()
   container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
-  await vi.waitFor(() => expect(container.textContent).toContain('Saved.'))
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'))
   expect((await storage.readNotes())[0]).toMatchObject({ deckId: 'travel', targetText: 'bonjour' })
-  expect((await storage.readCards()).map(card => card.type)).toEqual(['production'])
+  expect((await storage.readCards()).map(card => card.type)).toEqual(['recognition', 'production'])
 })
 
-it('retains the draft and card choices after stale defaults until a deliberate retry', async () => {
+it('retains the draft after stale defaults until a deliberate retry', async () => {
   await router.push('/library/add')
   const scheduler = createFsrsScheduler()
   const storage = createMemoryStorage(scheduler)
@@ -95,9 +90,6 @@ it('retains the draft and card choices after stale defaults until a deliberate r
   target!.value = 'bonjour'; target!.dispatchEvent(new Event('input', { bubbles: true }))
   meaning!.value = 'hello'; meaning!.dispatchEvent(new Event('input', { bubbles: true }))
   context!.value = 'greeting'; context!.dispatchEvent(new Event('input', { bubbles: true }))
-  const recognition = container.querySelector<HTMLInputElement>('input[value="recognition"]')!
-  const production = container.querySelector<HTMLInputElement>('input[value="production"]')!
-  production.click()
   await nextTick()
   const deck = (await defaultDeck(services))!
   await storage.appendDeckChange({ kind: 'defaults', expected: deck, cardTypes: ['production'] }, services.ids.generate(), services.clock.now())
@@ -107,16 +99,12 @@ it('retains the draft and card choices after stale defaults until a deliberate r
   expect(await storage.readEvents()).toEqual(before)
   expect(await storage.readNotes()).toEqual([])
   expect([target!.value, meaning!.value, context!.value]).toEqual(['bonjour', 'hello', 'greeting'])
-  expect([recognition.checked, production.checked]).toEqual([true, false])
-  recognition.click()
-  await nextTick()
-  production.click()
   await nextTick()
   container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
-  await vi.waitFor(() => expect(container.textContent).toContain('Saved.'))
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'))
   expect(await storage.readNotes()).toHaveLength(1)
   expect((await storage.readNotes())[0]).toMatchObject({ targetText: 'bonjour', meaning: 'hello', context: 'greeting' })
-  expect((await storage.readCards()).map(card => card.type)).toEqual(['production'])
+  expect((await storage.readCards()).map(card => card.type)).toEqual(['recognition', 'production'])
 })
 
 it('saves through the page, retains failed entries, and reuses the deck language', async () => {
@@ -152,12 +140,10 @@ it('saves through the page, retains failed entries, and reuses the deck language
   expect(front!.value).toBe('bonjour')
   expect(await storage.readEvents()).toHaveLength(0)
   container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
-  await vi.waitFor(() => expect(container.textContent).toContain('Saved.'))
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'))
   expect(await storage.readNotes()).toHaveLength(1)
   expect((await storage.readCards()).map(card => card.type)).toEqual(['recognition', 'production'])
   expect((await defaultDeck(services))?.cardTypes).toEqual(['recognition', 'production'])
-  expect(container.textContent).toContain('Target text (French)')
-  expect(front!.value).toBe('')
   expect(append).toHaveBeenCalledTimes(2)
   report.mockRestore()
 })

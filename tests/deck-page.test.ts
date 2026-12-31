@@ -12,8 +12,11 @@ let cleanup: () => void
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 const time = '2026-03-01T00:00:00.000Z'
-const button = (text: string) => [...document.querySelectorAll('button')].find(el => el.textContent?.trim() === text)!
-const click = async (label: string) => { button(label).click(); await nextTick() }
+function button(text: string) {
+  const scope = document.querySelector('dialog[open]') ?? document
+  return [...scope.querySelectorAll('button')].find(el => el.textContent?.trim() === text || el.getAttribute('aria-label') === text)!
+}
+const click = async (label: string) => { button(label).focus(); button(label).click(); await nextTick() }
 const shown = (text: string) => vi.waitFor(() => expect(document.body.textContent).toContain(text))
 async function enter(name: string) {
   const input = document.querySelector('input')!
@@ -46,7 +49,7 @@ it('validates, retries a failed write once, renames, cancels and confirms deleti
   expect(document.activeElement).toBe(button('Retry'))
   await click('Retry')
   await shown('No decks yet.')
-  await click('Create deck')
+  await click('New deck')
   await enter(' ')
   await click('Save')
   await shown('Enter a deck name.')
@@ -78,47 +81,47 @@ it('validates, retries a failed write once, renames, cancels and confirms deleti
   const form = document.querySelector('form')!
   form.requestSubmit()
   form.requestSubmit()
-  await shown('German → French · 0 notes')
+  await shown('German → French · 0 Notes, 0 Cards')
   expect(await storage.readEvents()).toHaveLength(1)
-  await click('Rename')
+  await click('Rename deck')
   expect(button('Save').disabled).toBe(true)
+  const description = document.querySelector('textarea')!
+  description.value = ' Guide '
+  description.dispatchEvent(new Event('input'))
+  await nextTick()
+  expect(button('Save').disabled).toBe(false)
+  await click('Save')
+  await shown('Description saved.')
+  expect(document.querySelector('.description')?.textContent).toBe('Guide')
+  await click('Rename deck')
   await enter('Berlin')
   await click('Save')
-  await shown('Deck renamed.')
-  await click('Delete')
+  await shown('Berlin')
+  await click('Delete deck')
   expect(document.activeElement).toBe(button('Cancel'))
   await click('Cancel')
-  expect(document.activeElement).toBe(button('Delete'))
-  await click('Delete')
+  expect(document.activeElement).toBe(button('Delete deck'))
+  await click('Delete deck')
   await click('Delete deck')
   await shown('Deck deleted.')
   expect((await storage.readLibrary()).decks).toEqual([])
-  expect(await storage.readEvents()).toHaveLength(3)
+  expect(await storage.readEvents()).toHaveLength(4)
 })
 
-it('chooses and persists card defaults when creating a deck', async () => {
+it('creates decks with both defaults without exposing card defaults', async () => {
   const storage = await setup()
-  await click('Create deck')
-  const boxes = [...document.querySelectorAll<HTMLInputElement>('input[type=checkbox]')]
-  expect(boxes.map(box => box.checked)).toEqual([true, true])
+  await click('New deck')
+  expect(document.body.textContent).not.toContain('Card defaults')
   await enter('Travel')
   const [target, base] = document.querySelectorAll('select')
   target!.value = 'de'; target!.dispatchEvent(new Event('change'))
   await nextTick()
   base!.value = 'fr'; base!.dispatchEvent(new Event('change'))
   await nextTick()
-  boxes[0]!.click()
-  await nextTick()
-  boxes[1]!.click()
-  await nextTick()
-  await click('Save')
-  await shown('Choose at least one card type.')
-  expect((await storage.readLibrary()).decks).toEqual([])
-  boxes[1]!.click()
-  await nextTick()
   await click('Save')
   await shown('Deck created.')
-  expect((await storage.readLibrary()).decks[0]?.cardTypes).toEqual(['production'])
+  expect(router.currentRoute.value.path).toBe('/library/decks/ui-1')
+  expect((await storage.readLibrary()).decks[0]?.cardTypes).toEqual(['recognition', 'production'])
 })
 
 it('reloads after a stale delete and protects Default and populated decks', async () => {
@@ -127,75 +130,57 @@ it('reloads after a stale delete and protects Default and populated decks', asyn
   await router.push('/library')
   await router.push('/library/decks')
   await shown('Travel')
-  expect(document.querySelector('[aria-label="Default"]')?.textContent).toContain('Card defaults')
-  await click('Delete')
+  await router.push('/library/decks/default')
+  await shown('Rename deck')
+  expect(button('Rename deck').disabled).toBe(true)
+  expect(button('Delete deck').disabled).toBe(true)
+  await router.push('/library/decks/travel')
+  await shown('Travel')
+  expect(button('Delete deck').disabled).toBe(false)
+  await click('Delete deck')
   await storage.appendEvents(makeNoteEvents({ note: { deckId: 'travel' } }))
   await click('Delete deck')
   await shown('Reload decks')
   await click('Reload decks')
-  await shown('Only empty decks can be deleted.')
-  expect(button('Delete')).toBeUndefined()
-  await click('Rename')
+  await shown('1 Note, 1 Card')
+  expect(button('Delete deck').disabled).toBe(true)
+  expect(button('Rename deck').disabled).toBe(false)
+  await click('Rename deck')
   await enter('Discard')
   await router.push('/library')
   expect((await storage.readLibrary()).decks[1]?.name).toBe('Travel')
 })
 
-it('edits Default card defaults, retains a failed draft and validates a selection', async () => {
+it('counts cards by their notes and preserves stored defaults when renaming', async () => {
   const storage = await setup()
-  await storage.appendEvent(makeDeckEvent())
+  await storage.appendEvents([
+    makeDeckEvent({ cardTypes: ['production'] }),
+    makeDeckEvent({ id: 'travel', name: 'Travel', cardTypes: ['production'] }, 'travel'),
+    ...makeNoteEvents(),
+    ...makeNoteEvents({ note: { id: 'travel-note', deckId: 'travel' }, card: { id: 'travel-card' }, noteEventId: '3', cardEventId: '4' }),
+    { id: '5', timestamp: time, schemaVersion: 1, type: 'cardAdded', card: { id: 'travel-card-2', schemaVersion: 2, noteId: 'travel-note', type: 'production' } },
+  ])
   await router.push('/library')
   await router.push('/library/decks')
-  await shown('Default')
-  await click('Card defaults')
-  const [recognition, production] = document.querySelectorAll<HTMLInputElement>('input[type=checkbox]')
-  expect(recognition!.checked).toBe(true)
-  recognition!.click()
+  await shown('1 Note, 2 Cards')
+  expect(document.querySelector('a[href$="/decks/default"]')?.textContent).toContain('1 Note, 1 Card')
+  await router.push('/library/decks/travel')
+  await shown('Rename deck')
+  expect(document.body.textContent).not.toContain('Card defaults')
+  await click('Rename deck')
+  await enter('Berlin')
   await click('Save')
-  await shown('Choose at least one card type.')
-  production!.click()
-  vi.spyOn(console, 'error').mockImplementation(() => {})
-  vi.spyOn(storage, 'appendDeckChange').mockRejectedValueOnce(new Error('write'))
-  await click('Save')
-  await shown('Try again.')
-  expect(production!.checked).toBe(true)
-  await click('Save')
-  await shown('Card defaults saved.')
-  expect((await storage.readLibrary()).decks[0]?.cardTypes).toEqual(['production'])
-})
-
-it('retains a stale defaults draft until the learner reloads and retries', async () => {
-  const storage = await setup()
-  await storage.appendEvent(makeDeckEvent())
-  await router.push('/library')
-  await router.push('/library/decks')
-  await shown('Default')
-  await click('Card defaults')
-  const [recognition, production] = document.querySelectorAll<HTMLInputElement>('input[type=checkbox]')
-  recognition!.click()
-  await nextTick()
-  production!.click()
-  await nextTick()
-  const expected = (await storage.readLibrary()).decks[0]!
-  await storage.appendDeckChange({ kind: 'defaults', expected, cardTypes: ['recognition', 'production'] }, 'other', time)
-  await click('Save')
-  await shown('Reload decks')
-  await click('Reload decks')
-  await shown('Review your choices')
-  const choices = document.querySelectorAll<HTMLInputElement>('input[type=checkbox]')
-  expect(choices[0]!.checked).toBe(false)
-  expect(choices[1]!.checked).toBe(true)
-  expect(document.activeElement).toBe(choices[0])
-  await click('Save')
-  await shown('Card defaults saved.')
-  expect((await storage.readLibrary()).decks[0]?.cardTypes).toEqual(['production'])
+  await shown('Berlin')
+  const library = await storage.readLibrary()
+  expect(library.decks.map(deck => deck.cardTypes)).toEqual([['production'], ['production']])
+  expect(library.cards).toHaveLength(3)
 })
 
 it.each(['create', 'rename', 'delete'])('guards navigation and unload only during a pending %s (navigation E2)', async action => {
   const storage = await setup()
   const unloadAllowed = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
   if (action === 'create') {
-    await click('Create deck')
+    await click('New deck')
     await enter('Travel')
     for (const [index, select] of document.querySelectorAll('select').entries()) {
       select.value = index ? 'fr' : 'de'
@@ -207,7 +192,9 @@ it.each(['create', 'rename', 'delete'])('guards navigation and unload only durin
     await router.push('/library')
     await router.push('/library/decks')
     await shown('Travel')
-    await click(action === 'rename' ? 'Rename' : 'Delete')
+    await router.push('/library/decks/travel')
+    await shown('Rename deck')
+    await click(action === 'rename' ? 'Rename deck' : 'Delete deck')
     if (action === 'rename') await enter('Berlin')
   }
   expect(unloadAllowed()).toBe(true)
@@ -220,11 +207,38 @@ it.each(['create', 'rename', 'delete'])('guards navigation and unload only durin
   })
   await click(action === 'delete' ? 'Delete deck' : 'Save')
   await router.push('/library')
-  expect(router.currentRoute.value.name).toBe('decks')
+  expect(router.currentRoute.value.name).toBe(action === 'create' ? 'decks' : 'deck')
   expect(unloadAllowed()).toBe(false)
   finish()
   await shown(action === 'create' ? 'Deck created.' : action === 'rename' ? 'Deck renamed.' : 'Deck deleted.')
   expect(unloadAllowed()).toBe(true)
   await router.push('/library')
   expect(router.currentRoute.value.name).toBe('library')
+})
+
+it('offers a safe return for a missing deck and does not redirect capture into another deck', async () => {
+  const storage = await setup()
+  await storage.appendEvent(makeDeckEvent())
+  await router.push('/library/decks/missing')
+  await shown('This deck is unavailable.')
+  expect(document.querySelector('a')?.getAttribute('href')).toContain('#/library/decks')
+  await router.push('/library/add?fromDeck=missing')
+  await shown('This deck is unavailable.')
+  expect(document.querySelector('form')).toBeNull()
+  expect(document.querySelector('a')?.getAttribute('href')).toMatch(/#\/library$/)
+})
+
+it('selects the originating deck and returns there even if the draft destination changes', async () => {
+  const storage = await setup()
+  await storage.appendEvents([makeDeckEvent(), makeDeckEvent({ id: 'travel', name: 'Travel' }, 'travel')])
+  await router.push('/library/add?fromDeck=travel')
+  await shown('Travel')
+  const select = document.querySelector<HTMLSelectElement>('.deck select')!
+  expect(select.value).toBe('travel')
+  select.value = 'default'
+  select.dispatchEvent(new Event('change'))
+  await nextTick()
+  await click('Cancel')
+  await shown('Rename deck')
+  expect(router.currentRoute.value.path).toBe('/library/decks/travel')
 })

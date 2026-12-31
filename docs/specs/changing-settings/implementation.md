@@ -1,14 +1,15 @@
 # Changing settings implementation
 
-Status: current. [Behaviour and issue](behaviour.md).
+Status: current. [Behaviour](behaviour.md).
 
 ## Boundaries and design
 
-- Core validates the preferences object and filters cards by note, deck target and type (J1, E2, E7). Replay and FSRS stay independent.
+- Core validates the preferences object and session limits. Replay and FSRS stay independent.
 - Study shares one snapshot calculation for counts and selection. Two lookup maps cost linear space and time in notes and decks plus one pass over cards.
-- The app routes Data to Settings. A local draft handles E1–E6. The route guard and a temporary beforeunload listener cover pending writes (E8). The form clears feedback on change after the selection updates. Theme preview rolls back on unmount to the last saved value (E3). The shell reads theme on opening and shared colour tokens style the document.
-- Storage updates one key in a read-write transaction. Preferences compare the original value before writing (E6). Session saves update only studySession. Memory mirrors IndexedDB. Each changed preference or session pair appends an entry to its own history in the same transaction. See [restore](../restore-backup/implementation.md) for ordering and cost.
+- Settings at `#/data` shows saved values. Each preference opens a separate [dialog](../app-navigation/behaviour.md#going-back). Only the mounted editor holds a draft. On dismissal the theme returns to the saved value. A route guard and temporary beforeunload listener cover pending writes.
+- After a preference save or restore, read both settings from storage to include concurrent edits to the other key. Keep the write result separate from the refresh result. Ignore earlier reads that finish later. A failed refresh offers retry without exposing stale values.
+- Each dialog compares its original value and writes one key in the same transaction. Theme preserves valid legacy fields in preferences. Session defaults compares the complete studySession pair, including an absent original value. Study can still save the pair without an expected value. Both storage adapters share the comparison and record changes in [settings history](../restore-backup/implementation.md).
 
 ## Documents and verification
 
-[Navigation](../app-navigation/behaviour.md), [Study](../study-session/behaviour.md) and the [glossary](../../glossary.md) cover the connections. Exercise J1 and E1–E6 in mounted forms, J1 and E7 with study fixtures and E6 against both stores. Check keyboard navigation, narrow layouts and dark colours in a browser.
+[Navigation](../app-navigation/behaviour.md), [Study](../study-session/behaviour.md) and the [glossary](../../glossary.md) cover the connections. Exercise saved defaults, theme preview and rollback, invalid input, load and save failures, conflicts and pending-write guards in mounted forms; check selection with study fixtures and conflicts against both stores. Check keyboard navigation, narrow layouts and dark colours in a browser.

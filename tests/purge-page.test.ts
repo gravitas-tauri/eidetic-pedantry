@@ -35,7 +35,7 @@ async function mount(startup: Promise<Services>) {
 }
 
 function button(element: HTMLElement, label: string) {
-  const result = Array.from(element.querySelectorAll('button')).find(item => item.textContent?.trim() === label)
+  const result = Array.from(element.querySelectorAll<HTMLButtonElement>('dialog button')).find(item => item.textContent?.trim() === label)
   if (!result) throw new Error(`Missing button: ${label}`)
   return result
 }
@@ -43,9 +43,16 @@ function button(element: HTMLElement, label: string) {
 it('allows recovery from startup failure without requiring a backup', async () => {
   const { element } = await mount(Promise.reject(new Error('unavailable')))
   expect(purgeIndexedDbStorage).not.toHaveBeenCalled()
-  button(element, 'Back up data').click()
-  await nextTick()
+  expect(element.querySelector('dialog[open]')).toBeTruthy()
+  expect(element.querySelector('.purge-backup')).toBeNull()
   expect(element.textContent).toContain('Local storage must open before a backup can be made.')
+})
+
+it('opens backup without deleting or confirming purge', async () => {
+  const { element, router } = await mount(Promise.resolve({ storage: { readSettings: async () => ({}) } } as unknown as Services))
+  button(element, 'Back up data').click()
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('backup'))
+  expect(purgeIndexedDbStorage).not.toHaveBeenCalled()
 })
 
 it('keeps blocked deletion pending, ignores repeats and focuses completion', async () => {
@@ -65,6 +72,7 @@ it('keeps blocked deletion pending, ignores repeats and focuses completion', asy
   expect(purgeIndexedDbStorage).toHaveBeenCalledOnce()
   expect(element.textContent).toContain('Removal is still pending')
   expect(element.querySelector('nav[aria-label="Main"]')).toBeNull()
+  element.querySelector('dialog')!.dispatchEvent(new Event('cancel'))
   await router.push('/')
   expect(router.currentRoute.value.name).toBe('purge')
   finish()

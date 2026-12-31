@@ -12,3 +12,8 @@ playwright-report/
 !/data-src/README.md
 # Lexicon update staging folders
 /public/lexicon/.*
+
+# Local development cycle reports
+/docs/development/cycle-reports/
+
+.DS_Store

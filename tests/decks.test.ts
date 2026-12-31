@@ -113,3 +113,31 @@ it('commits only the winning named import across two IndexedDB connections', asy
     expect(await second.readEvents()).toHaveLength(5)
   } finally { first.close(); second.close() }
 })
+
+it('changes only the description, preserves sources and schedules and clears it in backups', async () => {
+  const deck = makeDeck({ ...travel, cardTypes: ['recognition', 'production'] })
+  const storage = await createIndexedDbStorage(scheduler, 'deck-description')
+  try {
+    await storage.appendEvent(makeDeckEvent(deck))
+    let id = 0
+    const services = { storage, scheduler, ids: { generate: () => 'desc-' + ++id }, clock: { now: () => now } }
+    for (let i = 0; i < 8; i++) {
+      await addNote(makeCaptureInput({ cardTypes: ['recognition', 'production'], targetText: 'word ' + i, source: 'page ' + i, targetLanguageCode: deck.targetLanguageCode, baseLanguageCode: deck.baseLanguageCode }), services, deck)
+    }
+    const before = await storage.readLibrary()
+    expect(before.cards).toHaveLength(16)
+    const described = { ...deck, description: 'Guide' }
+    await storage.appendDeckChange({ kind: 'rename', expected: deck, name: deck.name, description: ' Guide ' }, 'describe', now)
+    expect(await storage.readLibrary()).toEqual({ ...before, decks: [described] })
+    await expect(storage.appendDeckChange({ kind: 'rename', expected: deck, name: 'Paris' }, 'stale', now)).rejects.toBeInstanceOf(StaleDeckError)
+    await storage.appendDeckChange({ kind: 'rename', expected: described, name: deck.name, description: ' ' }, 'clear', now)
+    const backup = readJsonBackup(writeJsonBackup(await storage.readEvents(), {}))
+    expect(reduceEvents(backup.events, scheduler).decks).toEqual([deck])
+  } finally { storage.close() }
+})
+
+it.each([null, 1, '', ' padded '])('rejects invalid serialized description %j', description => {
+  const event = makeDeckEvent({ description: description as never })
+  expect(() => reduceEvents([event], scheduler)).toThrow()
+  expect(() => readJsonBackup(JSON.stringify({ version: 1, events: [event], settings: {} }))).toThrow()
+})

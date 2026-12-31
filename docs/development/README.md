@@ -13,6 +13,12 @@ Use the [spec index](../specs/README.md) to find the behaviour, implementation a
 - [Branching guide](branching.md) covers the starting branch, prefixes and issue numbers.
 - [Writing specs](../specs/AGENTS.md) explains when to update a spec and how to describe journeys, exceptions and design.
 
+## Browser navigation
+
+The app is intended for use as an installed PWA. For bugs confined to browser navigation, such as Back, Forward or history entries, [prepare a low-priority GitHub issue](../issues/AGENTS.md) in Markdown. Include the steps to reproduce and the expected and actual destinations. Leave the fix for separate work. These findings do not block a commit or push. During a read-only check, report them for separate issue drafting.
+
+If the same problem affects navigation in the installed PWA or puts saved data at risk, assess that impact under the usual [change checklist](change-checklist.md).
+
 ## Working in the codebase
 
 - [Setup and commands](../../README.md#development) covers local development, tests and the production build.
@@ -23,5 +29,9 @@ Use the [spec index](../specs/README.md) to find the behaviour, implementation a
 
 ## Reviewing a change
 
-- [Coding checklist](coding-checklist.md) covers accessibility, failure handling, data integrity and verification before a pull request.
+Use the [triage guide](triage.md) to decide which findings to fix. The [optional skills](../../AGENTS.md#optional-skills) check a commit or branch and write its messages.
+
+The [development cycle](dev-cycle.md) is one way of working. It takes a single change to `main` without supervision. Follow it only when someone explicitly asks for it. Its steps and limits do not apply to other work.
+
+- [Change checklist](change-checklist.md) covers behaviour, accessibility, failure handling, data integrity and testing once, before pushing.
 - [Review comment log](review-comments.md) records findings, decisions and checks to prevent repeat problems.

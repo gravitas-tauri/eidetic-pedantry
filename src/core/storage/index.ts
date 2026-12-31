@@ -30,13 +30,14 @@ export interface SettingsHistory {
 
 export type SettingUpdate =
   | { key: `cardVisibility:${string}`, value: string }
-  | { key: 'studySession', value: JsonValue }
+  | { key: 'studySession', value: JsonValue, expected?: JsonValue | undefined }
   | { key: 'preferences', value: JsonValue, expected: JsonValue | undefined }
 
 export function updatedSettings(current: Settings, update: SettingUpdate): Settings | undefined {
   // A stale session burying a card must never shorten a suspension.
   if (current[update.key] === 'suspended' && update.key.startsWith('cardVisibility:') && update.value !== 'active') return undefined
-  if (update.key === 'preferences' && canonical(current.preferences) !== canonical(update.expected)) return undefined
+  // An explicit undefined expects an absent setting. Study omits the check.
+  if ('expected' in update && canonical(current[update.key]) !== canonical(update.expected)) return undefined
   return { ...current, [update.key]: update.value }
 }
 
@@ -55,6 +56,10 @@ export class StaleNoteError extends Error {
     super('Note is missing or has changed')
     this.name = 'StaleNoteError'
   }
+}
+
+export function sameNote(current: Note, expected: Note) {
+  return canonical(current) === canonical(expected)
 }
 
 function canonical(value: unknown): string {
@@ -77,7 +82,7 @@ export function prepareSettingsRecovery(settings: Settings, log: readonly Settin
 function prepareNoteChange(log: readonly Event[], expected: Note, eventId: string, now: string, scheduler: Scheduler, destination?: string) {
   const { notes, decks } = reduceEvents(log, scheduler)
   const current = notes.find(note => note.id === expected.id)
-  if (!current || canonical(current) !== canonical(expected)) throw new StaleNoteError()
+  if (!current || !sameNote(current, expected)) throw new StaleNoteError()
   if (destination && destination !== current.deckId) {
     const source = decks.find(deck => deck.id === current.deckId)!
     const target = decks.find(deck => deck.id === destination)
@@ -99,7 +104,7 @@ export function nextTimestamp(log: readonly Event[], eventId: string, now: strin
 
 export type DeckCommand =
   | { kind: 'create', deck: Deck }
-  | { kind: 'rename', expected: Deck, name: string }
+  | { kind: 'rename', expected: Deck, name: string, description?: string }
   | { kind: 'delete', expected: Deck }
   | { kind: 'defaults', expected: Deck, cardTypes: DefaultCardType[] }
 
@@ -135,8 +140,12 @@ export function prepareDeckChange(log: readonly Event[], command: DeckCommand, i
     return { ...base, type: 'deckDeleted', deckId: original.id }
   }
   const name = (command.kind === 'create' ? original.name : command.name).trim()
-  if (!name || name === current?.name || deckNameTaken(decks, name, current?.id)) throw new StaleDeckError()
-  return { ...base, type: 'deckChanged', deck: { ...original, name } }
+  const description = (command.kind === 'rename' ? command.description ?? original.description : original.description)?.trim() || undefined
+  if (!name || (name === current?.name && description === current.description) || deckNameTaken(decks, name, current?.id)) throw new StaleDeckError()
+  const deck = { ...original, name }
+  if (description) deck.description = description
+  else delete deck.description
+  return { ...base, type: 'deckChanged', deck }
 }
 
 /** Prepare and validate an edit against a log held exclusively by the adapter. */
@@ -216,14 +225,14 @@ export interface Storage {
   /** Return events in append order, including events later undone. */
   readEvents(): Promise<readonly Event[]>
   /** Return coherent content, language and card projections from one replay. */
-  readLibrary(): Promise<{ links: ReadonlyMap<string, LinkEvent>, notes: readonly Note[], decks: readonly Deck[], cards: readonly Card[] }>
+  readLibrary(): Promise<{ reviews: ReturnType<typeof reduceEvents>['reviews'], links: ReadonlyMap<string, LinkEvent>, notes: readonly Note[], decks: readonly Deck[], cards: readonly Card[] }>
   readNotes(): Promise<readonly Note[]>
   readCards(): Promise<readonly Card[]>
   /** Return empty settings until explicitly saved. */
   readSettings(): Promise<Settings>
   readSettingsSnapshot?(): Promise<{ settings: Settings, settingsHistory: SettingsHistory }>
   readSettingsHistory(): Promise<SettingsHistory>
-  /** Atomically update one key. False means the expected preferences are stale. */
+  /** Atomically update settings. False means an expected value is stale. */
   updateSetting(update: SettingUpdate): Promise<boolean>
   /** Replace the complete settings object. */
   writeSettings(settings: Settings): Promise<void>

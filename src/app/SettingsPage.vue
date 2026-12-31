@@ -1,103 +1,87 @@
 <script setup lang="ts">
-import { inject, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, toRaw, watch } from 'vue'
-import { onBeforeRouteLeave } from 'vue-router'
-import { cardTypeName, languages, type JsonValue } from '../core/model'
-import { defaultPreferences, playableTypes, validPreferences } from '../core/preferences'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { defaultSession, readSessionDefaults, validPreferences } from '../core/preferences'
+import type { Settings } from '../core/storage'
 import { reportError } from '../shared/reportError'
+import AppDialog from '../shared/ui/AppDialog.vue'
+import ListRow from '../shared/ui/ListRow.vue'
+import BackupPage from '../modules/backup/BackupPage.vue'
+import { deliverFile } from '../infra/platform/fileSink'
+import RestorePage from '../modules/restore/RestorePage.vue'
+import { readJsonBackup, writeJsonBackup } from '../infra/importExport/json'
 import { servicesKey } from './providers'
+import PreferenceDialog from './PreferenceDialog.vue'
+import SettingsTools from './SettingsTools.vue'
+import { useCloseSettingsDialog } from './useCloseSettingsDialog'
 
-const storage = inject(servicesKey)!.value!.storage
-const original = shallowRef<JsonValue>()
-const draft = ref(defaultPreferences())
+const route = useRoute()
+const services = inject(servicesKey)!.value!
+const restoring = ref(false)
+const close = useCloseSettingsDialog()
+const settings = shallowRef<Settings>()
 const loading = ref(true)
-const failed = ref(false)
-const invalid = ref(false)
-const saving = ref(false)
-const conflict = ref(false)
-const error = ref('')
 const saved = ref(false)
-let active = true
-let savedTheme: string | undefined
-watch(() => draft.value.theme, theme => { document.documentElement.dataset.theme = theme })
-onBeforeUnmount(() => {
-  active = false
-  if (savedTheme) document.documentElement.dataset.theme = savedTheme
-})
 const retryButton = ref<HTMLButtonElement>()
-const form = ref<HTMLFormElement>()
+const rows = ref<HTMLElement>()
+const theme = computed(() => {
+  const preferences = settings.value?.preferences
+  return validPreferences(preferences) ? preferences.theme : 'light'
+})
+const session = computed(() => readSessionDefaults(settings.value?.studySession) ?? defaultSession)
+let loadRequest = 0
+
+function closeDialog() {
+  if (!restoring.value) close()
+}
+
+function applySettings(snapshot?: Settings) {
+  // A restore can finish while the initial Settings read is still pending.
+  loadRequest++
+  settings.value = snapshot
+  loading.value = false
+  if (snapshot) document.documentElement.dataset.theme = theme.value
+}
 
 async function load() {
+  const request = ++loadRequest
   loading.value = true
-  failed.value = conflict.value = false
-  error.value = ''
   try {
-    const { preferences } = await storage.readSettings()
-    if (!active) return
-    original.value = preferences
-    invalid.value = preferences !== undefined && !validPreferences(preferences)
-    draft.value = validPreferences(preferences) ? structuredClone(preferences) : defaultPreferences()
-    savedTheme = draft.value.theme
-    document.documentElement.dataset.theme = savedTheme
+    const snapshot = await services.storage.readSettings()
+    if (request === loadRequest) applySettings(snapshot)
   } catch (cause) {
+    if (request !== loadRequest) return
     reportError('Load settings', cause)
-    failed.value = true
-  } finally {
-    loading.value = false
+    applySettings()
   }
 }
 
 async function retry() {
   await load()
   await nextTick()
-  if (failed.value) retryButton.value?.focus()
-  else form.value?.querySelector('input')?.focus()
+  if (!settings.value) retryButton.value?.focus()
+  else if (!route.meta.dialog) rows.value?.querySelector('button')?.focus()
 }
 
-async function save() {
-  if (saving.value || conflict.value) return
-  saved.value = false
-  error.value = ''
-  const value = structuredClone(toRaw(draft.value))
-  if (!validPreferences(value)) {
-    error.value = 'Choose at least one language and one card type.'
-    form.value?.querySelector<HTMLInputElement>(draft.value.activeLanguages.length ? '[name="type"]' : '[name="language"]')?.focus()
-    return
-  }
-  saving.value = true
-  try {
-    if (!await storage.updateSetting({ key: 'preferences', value, expected: original.value })) {
-      conflict.value = true
-      return
-    }
-    if (!active) return
-    original.value = value
-    savedTheme = value.theme
-    invalid.value = false
-    saved.value = true
-  } catch (cause) {
-    reportError('Save settings', cause)
-    error.value = 'Could not save settings. Try again.'
-  } finally {
-    saving.value = false
-  }
+function savedPreference(snapshot: Settings | undefined) {
+  applySettings(snapshot)
+  saved.value = true
+  close()
 }
 
-function beforeUnload(event: BeforeUnloadEvent) {
-  event.preventDefault()
-  event.returnValue = ''
-}
-
-watch(saving, (pending, _, onCleanup) => {
-  if (!pending) return
-  window.addEventListener('beforeunload', beforeUnload)
-  onCleanup(() => window.removeEventListener('beforeunload', beforeUnload))
-}, { flush: 'sync' })
-
+watch(() => route.meta.dialog, dialog => {
+  if (dialog) saved.value = false
+})
+// A failed read leaves no preference editor to display, including on browser Forward.
+watch([() => route.meta.dialog, loading], ([dialog, pending]) => {
+  if (!pending && !settings.value && (dialog === 'theme' || dialog === 'session-defaults')) close()
+})
 onMounted(load)
-onBeforeRouteLeave(() => !saving.value)
+onBeforeUnmount(() => { loadRequest++ })
 </script>
 
 <template>
+  <h2>Preferences</h2>
   <p
     v-if="loading"
     role="status"
@@ -105,135 +89,77 @@ onBeforeRouteLeave(() => !saving.value)
     Loading settings…
   </p>
   <div
-    v-else-if="failed"
+    v-else-if="!settings"
     role="alert"
   >
-    <p>Could not load settings.</p>
+    <p>{{ saved ? 'Could not refresh settings.' : 'Could not load settings.' }}</p>
     <button
       ref="retryButton"
+      data-dialog="theme session-defaults"
       type="button"
       @click="retry"
     >
       Try again
     </button>
   </div>
-  <form
+  <div
     v-else
-    ref="form"
-    @submit.prevent="save"
-    @change="saved = false; error = ''"
+    ref="rows"
+    class="rows"
   >
-    <p
-      v-if="invalid"
-      role="alert"
-    >
-      Stored settings are invalid. Saving will replace them.
-    </p>
-    <p class="muted">
-      Choose which cards count towards Study and appear in new sessions. All cards stay in your library.
-    </p>
-    <div class="panel">
-      <fieldset :disabled="saving">
-        <legend>Active languages</legend>
-        <label
-          v-for="language in languages"
-          :key="language.code"
-        >
-          <input
-            v-model="draft.activeLanguages"
-            type="checkbox"
-            name="language"
-            :value="language.code"
-          >
-          {{ language.name }}
-        </label>
-      </fieldset>
-    </div>
-    <div class="panel">
-      <fieldset :disabled="saving">
-        <legend>Enabled card types</legend>
-        <label
-          v-for="type in playableTypes"
-          :key="type"
-        >
-          <input
-            v-model="draft.enabledCardTypes"
-            type="checkbox"
-            name="type"
-            :value="type"
-          >
-          {{ cardTypeName(type) }}
-        </label>
-      </fieldset>
-    </div>
-    <div class="panel">
-      <label>Typed-answer strictness
-        <select
-          v-model="draft.strictness"
-          :disabled="saving"
-          aria-describedby="strictness-help"
-        >
-          <option value="forgiving">Forgiving</option>
-          <option value="strict">Strict</option>
-        </select>
-      </label>
-      <p
-        id="strictness-help"
-        class="muted"
-      >
-        Saved for future typed answers. This does not affect self-grading.
-      </p>
-      <label>Theme
-        <select
-          v-model="draft.theme"
-          aria-describedby="theme-help"
-          :disabled="saving"
-        >
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
-      </label>
-      <p
-        id="theme-help"
-        class="muted"
-      >
-        Preview the theme here. Save settings to keep it.
-      </p>
-    </div>
+    <ListRow
+      title="Theme"
+      :detail="theme === 'dark' ? 'Dark' : 'Light'"
+      data-dialog="theme"
+      cue="dialog"
+      @click="$router.push({ name: 'theme' })"
+    />
+    <ListRow
+      title="Session defaults"
+      :detail="`${session.size} ${session.size === 1 ? 'card' : 'cards'} · Minimum new ${session.minimumNew}`"
+      data-dialog="session-defaults"
+      cue="dialog"
+      @click="$router.push({ name: 'session-defaults' })"
+    />
+  </div>
+  <p role="status">
+    {{ saved && !route.meta.dialog ? 'Settings saved.' : '' }}
+  </p>
+  <PreferenceDialog
+    v-if="!loading && settings && (route.meta.dialog === 'theme' || route.meta.dialog === 'session-defaults')"
+    :key="route.meta.dialog"
+    :kind="route.meta.dialog"
+    :settings="settings"
+    @saved="savedPreference"
+    @reload="retry"
+  />
+  <SettingsTools />
+  <AppDialog
+    v-if="route.meta.dialog === 'backup' || route.meta.dialog === 'restore'"
+    open
+    :title="route.meta.dialog === 'backup' ? 'Back up data' : 'Restore backup'"
+    :busy="restoring"
+    @cancel="closeDialog"
+  >
+    <BackupPage
+      v-if="route.meta.dialog === 'backup'"
+      :services="services"
+      :codec="{ read: readJsonBackup, write: writeJsonBackup }"
+      :deliver="deliverFile"
+    />
+    <RestorePage
+      v-else
+      :services="services"
+      :read="readJsonBackup"
+      @writing="restoring = $event"
+      @restored="applySettings"
+    />
     <button
-      class="button-primary"
-      :aria-disabled="saving || conflict"
-      type="submit"
+      type="button"
+      :disabled="restoring"
+      @click="closeDialog"
     >
-      Save settings
+      Close
     </button>
-    <p role="status">
-      {{ saving ? 'Saving…' : saved ? 'Settings saved.' : '' }}
-    </p>
-    <p
-      v-if="error"
-      role="alert"
-    >
-      {{ error }}
-    </p>
-    <div
-      v-if="conflict"
-      role="alert"
-    >
-      <p>Settings changed in another window.</p>
-      <button
-        type="button"
-        @click="retry"
-      >
-        Reload settings
-      </button>
-    </div>
-  </form>
+  </AppDialog>
 </template>
-
-<style scoped>
-label { display: flex; align-items: center; gap: var(--space-3); min-height: var(--control-height); }
-fieldset label { margin: 0; }
-input { min-height: 0; width: 1.25rem; height: 1.25rem; accent-color: var(--color-brand); }
-div.panel > label { flex-wrap: wrap; justify-content: space-between; margin-block: var(--space-3); }
-</style>

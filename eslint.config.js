@@ -5,7 +5,7 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
 export default [
-  { ignores: ['dist/**', 'node_modules/**'] },
+  { ignores: ['dist/**', 'node_modules/**', 'docs/design/idle/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...vue.configs['flat/recommended'],
@@ -29,6 +29,7 @@ export default [
         { type: 'shared', pattern: 'src/shared' },
         { type: 'module', pattern: 'src/modules/*', capture: ['name'] },
         { type: 'app', pattern: 'src/app' },
+        { type: 'app', pattern: 'src/demo' },
       ],
       'boundaries/files': [
         { pattern: '**/src/modules/*/index.ts', category: 'module-public' },

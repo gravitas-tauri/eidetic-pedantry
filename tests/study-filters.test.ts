@@ -20,7 +20,7 @@ it('matches any selected deck and every tag, keeping notes without cards', () =>
   expect(result.cards).toEqual([])
 })
 
-it('applies visibility and Settings without changing stored data or an earlier snapshot', async () => {
+it('applies visibility and ignores legacy settings without changing stored data or an earlier snapshot', async () => {
   const storage = createMemoryStorage(scheduler)
   const services = { storage, scheduler, clock: { now: () => now }, ids: { generate: () => 'new' } }
   await storage.appendEvents([makeDeckEvent(), ...['a', 'b', 'c', 'd'].flatMap(id =>
@@ -34,8 +34,8 @@ it('applies visibility and Settings without changing stored data or an earlier s
   expect(await storage.readEvents()).toEqual(before)
   const note = snapshot.notes.find(item => item.id === 'a')!
   await storage.appendNoteEdit(note, { ...note, tags: [] }, 'edit', '2026-01-02T00:00:00.000Z')
-  expect((await loadStudySnapshot(services, criteria)).cards).toEqual([])
-  expect(snapshot.cards.map(item => item.card.id)).toEqual(['a'])
+  expect((await loadStudySnapshot(services, criteria)).cards.map(item => item.card.id)).toEqual(['d'])
+  expect(snapshot.cards.map(item => item.card.id)).toEqual(['a', 'd'])
 })
 
 async function mixedPractice(type: 'agreement' | 'conjugation', entries: [string, string, string[]][]) {

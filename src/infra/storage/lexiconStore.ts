@@ -1,6 +1,7 @@
-import { nextTimestamp, type ImportLexiconData } from '../../core/storage'
+import { prepareLinks, type LinkCommand } from '../../core/storage/links'
+import type { ImportLexiconData } from '../../core/storage'
 import { reduceEvents, type Event } from '../../core/events'
-import { cleaningRules, sameGrammar, type CleanedText } from '../../core/lexicon'
+import { cleaningRules, type CleanedText } from '../../core/lexicon'
 import type { Scheduler } from '../../core/scheduler'
 import type { LexiconCheck, LexiconStore, RefreshCounts, SavedLexeme } from '../../core/ports/LexiconStore'
 
@@ -28,7 +29,7 @@ export function upgradeLexiconStores(db: IDBDatabase) {
   db.createObjectStore(checks)
 }
 
-export function createLexiconStore(db: IDBDatabase, events: string, settings: string, scheduler: Scheduler): LexiconStore {
+export function createLexiconStore(db: IDBDatabase, events: string, settings: string, scheduler: Scheduler, edited?: () => void): LexiconStore {
   // The log is append-only. Check its length under the write lock so a batch
   // of lookups can reuse one projection until any window commits an event.
   let snapshot: { count: number, inputs: Map<string, CleanedText> } | undefined
@@ -83,48 +84,61 @@ export function createLexiconStore(db: IDBDatabase, events: string, settings: st
     })
   }
 
-  return {
-    writeLink(change) {
-      const { event, expectedId, targetText, grammar, version } = structuredClone(change)
-      return new Promise((resolve, reject) => {
-        const transaction = db.transaction([events, saved, checks], 'readwrite')
-        const log = transaction.objectStore(events)
-        const words = transaction.objectStore(saved)
-        const check = transaction.objectStore(checks).get(event.noteId)
-        const previous = event.type === 'noteLinked' ? words.get(event.lexemeId) : undefined
-        const read = log.getAll()
-        let written = false
-        let failure: unknown
-        read.onsuccess = () => {
-          try {
-            const history: Event[] = read.result
-            const { notes, links, decks } = reduceEvents(history, scheduler)
-            const note = notes.find(item => item.id === event.noteId)
-            if (!note || note.targetText !== targetText || !sameGrammar(note.grammar, grammar) || links.get(note.id)?.id !== expectedId) return
-            if (event.type === 'noteLinked') {
-              const current: LexiconCheck | undefined = check.result
-              const lexeme = current?.candidates?.find(item => item.id === event.lexemeId)
-              const deck = decks.find(item => item.id === note.deckId)!
-              const input = cleaningRules(deck.targetLanguageCode)?.(targetText, note.grammar)
-              if (!lexeme || !current || current.version !== version || previous?.result?.version > current.version
-                || input?.kind !== 'word' || JSON.stringify(input) !== JSON.stringify(current.cleanedText)) return
-              words.put({ lexeme, version, inLexicon: true }, lexeme.id)
-            }
-            const timestamp = nextTimestamp(history, event.id, event.timestamp)
-            const addition = { ...event, timestamp }
-            reduceEvents([...history, addition], scheduler)
-            log.add(addition)
-            written = true
-          } catch (error) {
-            failure = error
-            transaction.abort()
-          }
+  function commit(command: LinkCommand): Promise<number> {
+    const copy = structuredClone(command)
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([events, saved, checks], 'readwrite')
+      const log = transaction.objectStore(events)
+      const words = transaction.objectStore(saved)
+      const results = transaction.objectStore(checks)
+      const data: ImportLexiconData = { saved: new Map(), checks: new Map() }
+      const ids = new Set<string>()
+      function readCheck(id: string) {
+        const request = results.get(id)
+        request.onsuccess = () => { if (request.result) data.checks.set(id, request.result) }
+      }
+      if ('items' in copy) {
+        for (const { note, check } of copy.items) {
+          readCheck(note.id)
+          for (const id of check.candidateIds) ids.add(id)
         }
-        transaction.oncomplete = () => resolve(written)
-        transaction.onabort = () => reject(failure ?? transaction.error ?? new Error('Link write aborted'))
-      })
+      } else {
+        readCheck(copy.event.noteId)
+        if (copy.event.type === 'noteLinked') ids.add(copy.event.lexemeId)
+      }
+      for (const id of ids) {
+        const request = words.get(id)
+        request.onsuccess = () => { if (request.result) data.saved.set(id, request.result) }
+      }
+      const read = log.getAll()
+      let count = 0
+      let failure: unknown
+      read.onsuccess = () => {
+        try {
+          const result = prepareLinks(read.result, data, copy, scheduler)
+          if (!result) return
+          for (const [id, check] of result.writes.checks) results.put(check, id)
+          for (const [id, word] of result.writes.saved) words.put(word, id)
+          for (const event of result.additions) log.add(event)
+          count = result.additions.length
+        } catch (error) {
+          failure = error
+          transaction.abort()
+        }
+      }
+      transaction.oncomplete = () => resolve(count)
+      transaction.onabort = () => reject(failure ?? transaction.error ?? new Error('Link write aborted'))
+    })
+  }
+
+  return {
+    async writeLink(change) {
+      const written = await commit(change)
+      if (written && change.edit) edited?.()
+      return !!written
     },
-    recordRefresh(language, version, { changed, newlyMatched, complete }) {
+    linkBatch: async (items, now) => items.length ? commit({ items, now }) : 0,
+    recordRefresh(language, version, { changed, newlyMatched, linked = 0, complete }) {
       // Only incomplete updates need a record. Use a separate key so pending
       // counts survive reopening without entering settings exports.
       const key = ['lexiconRefresh', language]
@@ -132,15 +146,17 @@ export function createLexiconStore(db: IDBDatabase, events: string, settings: st
         const transaction = db.transaction(settings, 'readwrite')
         const store = transaction.objectStore(settings)
         const read = store.get(key)
-        const totals = { changed, newlyMatched }
+        const totals: RefreshCounts = { changed, newlyMatched }
         read.onsuccess = () => {
           const pending: (RefreshCounts & { version: string }) | undefined = read.result
           if (pending && pending.version > version) return
           if (pending?.version === version) {
             totals.changed += pending.changed
             totals.newlyMatched += pending.newlyMatched
+            linked += pending.linked ?? 0
           }
-          if (!complete && (totals.changed || totals.newlyMatched)) {
+          if (linked) totals.linked = linked
+          if (!complete && (totals.changed || totals.newlyMatched || linked)) {
             store.put({ version, ...totals }, key)
           } else if (pending) {
             store.delete(key)

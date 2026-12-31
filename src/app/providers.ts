@@ -10,6 +10,7 @@ import type { Storage } from '../core/storage'
 import { systemClock, cryptoIdGenerator } from '../infra/platform/sources'
 import { createFsrsScheduler } from '../infra/scheduler/fsrs'
 import { createIndexedDbStorage } from '../infra/storage/indexeddb'
+import { databaseName } from '../infra/storage/storageMode'
 
 /** Dependencies available to features after local storage has opened. */
 export interface Services {
@@ -31,7 +32,7 @@ export class IncompatibleData extends Error {}
 /** Build the browser implementations; reject rather than substitute volatile storage. */
 export async function createServices(onInvalidated?: () => void): Promise<Services> {
   const scheduler = createFsrsScheduler()
-  const storage = await createIndexedDbStorage(scheduler, undefined, onInvalidated)
+  const storage = await createIndexedDbStorage(scheduler, databaseName, onInvalidated)
   try {
     const log = await storage.readEvents()
     const incompatible = log.some(event => {
@@ -59,11 +60,17 @@ export async function createServices(onInvalidated?: () => void): Promise<Servic
     fetch: (...args) => globalThis.fetch(...args),
     online: () => navigator.onLine, reportError,
   })
-  const lexicons = backgroundChecks(storage, storage.lexiconStore, lexicon)
+  const lexicons = backgroundChecks(storage, storage.lexiconStore, lexicon, { generate: cryptoIdGenerator.generate, now: systemClock.now })
+  const reconnect = () => { void lexicons.check(false) }
+  globalThis.window?.addEventListener('online', reconnect)
   storage.onLibraryChange(() => { void lexicons.check(false) })
   return {
     clock: systemClock, ids: cryptoIdGenerator, scheduler, storage, lexicon, lexicons,
     linking: { storage, store: storage.lexiconStore, clock: systemClock, ids: cryptoIdGenerator, background: lexicons },
-    closeStorage() { lexicons.stop(); storage.close() },
+    closeStorage() {
+      globalThis.window?.removeEventListener('online', reconnect)
+      lexicons.stop()
+      storage.close()
+    },
   }
 }

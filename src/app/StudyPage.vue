@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, inject, ref, watchEffect } from 'vue'
-import { onBeforeRouteLeave, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import DueSummary from './DueSummary.vue'
 import StartSession from './StartSession.vue'
-import { pageHeaderKey } from './pageHeader'
+import { pageHeaderKey } from '../shared/ui/pageHeader'
 
+const route = useRoute()
 const router = useRouter()
 const dueSummary = ref<InstanceType<typeof DueSummary> | null>(null)
 const session = ref<InstanceType<typeof StartSession>>()
@@ -24,22 +25,17 @@ const pageHeader = inject(pageHeaderKey, null)
 </script>
 
 <template>
-  <DueSummary
-    v-show="!pageHeader?.session && !pageHeader?.title"
-    ref="dueSummary"
-    @resumed="session?.refreshAfterResume()"
-  />
   <StartSession
+    v-show="route.name !== 'study-suspended'"
     ref="session"
     :resuming="dueSummary?.saving"
     @reviewed="dueSummary?.refresh()"
     @add-note="router.push({ name: 'note-add' })"
   />
-  <RouterLink
-    v-show="!pageHeader?.session && !pageHeader?.title"
-    class="button"
-    :to="{ name: 'stats' }"
-  >
-    View stats
-  </RouterLink>
+  <DueSummary
+    v-show="(route.name === 'study' || route.name === 'study-suspended') && !pageHeader?.session && !pageHeader?.title"
+    ref="dueSummary"
+    :suspended-only="route.name === 'study-suspended'"
+    @resumed="session?.refreshAfterResume()"
+  />
 </template>

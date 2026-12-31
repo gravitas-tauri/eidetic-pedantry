@@ -1,22 +1,25 @@
 <script setup lang="ts">
 import { computed, inject, onMounted, ref } from 'vue'
-import { onBeforeRouteLeave } from 'vue-router'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { servicesKey } from './providers'
 import { addNote, captureDecks } from '../modules/capture'
 import type { CaptureInput } from '../modules/capture'
 import CaptureForm from '../modules/capture/CaptureForm.vue'
 import { DeckConflict, StaleDeckError } from '../core/storage'
-import { DEFAULT_DECK_ID, languageName, type Deck, type LanguagePair } from '../core/model'
+import { DEFAULT_DECK_ID, languageName, type Deck } from '../core/model'
 import { reportError } from '../shared/reportError'
 
 const services = inject(servicesKey)
+const router = useRouter()
 const decks = ref<readonly Deck[]>([])
-const deckId = ref<string>(DEFAULT_DECK_ID)
-const deckSelectionVersion = ref(0)
-const otherDecks = computed(() => decks.value.filter(deck => deck.id !== DEFAULT_DECK_ID))
+const fromDeck = useRoute().query.fromDeck
+const origin = typeof fromDeck === 'string' && fromDeck ? fromDeck : undefined
+const missingOrigin = ref(false)
+const deckId = ref<string>(origin ?? DEFAULT_DECK_ID)
+const destination = computed(() => origin && decks.value.some(deck => deck.id === origin)
+  ? { name: 'deck', params: { deckId: origin } }
+  : { name: 'library' })
 const selected = computed(() => decks.value.find(deck => deck.id === deckId.value))
-const defaultPair = ref<LanguagePair | null>(null)
-const pair = computed(() => selected.value ?? defaultPair.value)
 const loading = ref(true)
 const loadError = ref(false)
 const busy = ref(false)
@@ -25,6 +28,7 @@ const saved = ref(false)
 const captureForm = ref<InstanceType<typeof CaptureForm> | null>(null)
 
 onBeforeRouteLeave(() => {
+  if (saved.value) return true
   if (busy.value) return false
   return !captureForm.value?.dirty || window.confirm('Discard your unsaved note?')
 })
@@ -38,6 +42,8 @@ async function load() {
       throw new Error('Services unavailable')
     }
     decks.value = await captureDecks(services.value)
+    if (origin && !selected.value) missingOrigin.value = true
+    else if (!selected.value && decks.value.length) deckId.value = decks.value[0]!.id
   } catch (cause) {
     reportError('Load default deck', cause)
     loadError.value = true
@@ -57,26 +63,19 @@ async function save(input: CaptureInput) {
   error.value = null
   try {
     await addNote(input, services.value, selected.value)
-    if (!selected.value) {
-      defaultPair.value = { targetLanguageCode: input.targetLanguageCode, baseLanguageCode: input.baseLanguageCode }
-      try {
-        decks.value = await captureDecks(services.value)
-      } catch (cause) {
-        reportError('Refresh decks after saving note', cause)
-      }
-    }
     saved.value = true
+    void router.push(destination.value)
   } catch (cause) {
     if (cause instanceof StaleDeckError) {
       try {
         decks.value = await captureDecks(services.value)
         if (deckId.value !== DEFAULT_DECK_ID && !decks.value.some(deck => deck.id === deckId.value)) {
-          deckId.value = DEFAULT_DECK_ID
+          deckId.value = decks.value[0]?.id ?? DEFAULT_DECK_ID
         }
       } catch (refreshError) {
         reportError('Refresh decks', refreshError)
       }
-      error.value = 'That deck is unavailable or its defaults changed. Nothing was saved. Check the deck, languages and card types before saving.'
+      error.value = 'That deck is unavailable or its defaults changed. Nothing was saved. Check the deck and languages before saving.'
     } else if (cause instanceof DeckConflict) {
       decks.value = [...decks.value.filter(deck => deck.id !== cause.deck.id), cause.deck]
       error.value = `This deck uses ${languageName(cause.deck.targetLanguageCode)} and ${languageName(cause.deck.baseLanguageCode)}. Check your entries before saving.`
@@ -114,16 +113,21 @@ onMounted(load)
       Retry
     </button>
   </div>
+  <p v-else-if="missingOrigin">
+    This deck is unavailable. <RouterLink :to="{ name: 'library' }">Return to Library</RouterLink>
+  </p>
   <template v-else>
-    <label v-if="otherDecks.length">Deck
+    <label
+      v-if="decks.length > 1"
+      class="deck"
+    >Deck
       <select
         v-model="deckId"
         :disabled="busy"
-        @change="saved = false; error = null; deckSelectionVersion++"
+        @change="saved = false; error = null"
       >
-        <option :value="DEFAULT_DECK_ID">Default</option>
         <option
-          v-for="deck in otherDecks"
+          v-for="deck in decks"
           :key="deck.id"
           :value="deck.id"
         >
@@ -131,15 +135,25 @@ onMounted(load)
         </option>
       </select>
     </label>
+    <p
+      v-else-if="selected"
+      class="muted"
+    >
+      Deck · {{ selected.name }}
+    </p>
     <CaptureForm
       ref="captureForm"
-      :pair="pair"
-      :selection-version="deckSelectionVersion"
-      :card-defaults="selected ? selected.cardTypes ?? ['recognition'] : ['recognition', 'production']"
+      :pair="selected ?? null"
+      :lexicon="services?.lexicon"
       :busy="busy"
       :error="error"
-      :saved="saved"
       @submit="save"
+      @cancel="router.push(destination)"
     />
   </template>
 </template>
+
+<style scoped>
+.deck { display: flex; align-items: center; gap: var(--space-3); }
+.deck select { flex: 1; min-width: 0; font-size: 1rem; }
+</style>

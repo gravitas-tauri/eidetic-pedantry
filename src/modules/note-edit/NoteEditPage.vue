@@ -1,36 +1,51 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, useId, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
-import { languagePack, sameGrammar } from '../../core/grammar'
-import type { Lexeme } from '../../core/lexicon'
-import GrammarFields from './GrammarFields.vue'
+import { languagePack, sameGrammar, targetContent } from '../../core/grammar'
+import { parseNoteTags } from '../../core/model/noteTags'
+import NoteDetails from './NoteDetails.vue'
 import { languageName, type Deck } from '../../core/model'
 import { reportError } from '../../shared/reportError'
-import { StaleDeckError, StaleNoteError, type NoteCardChoice } from '../../core/storage'
-import { WordSection } from '../lexicon'
+import FormHeaderActions from '../../shared/ui/FormHeaderActions.vue'
+import { pageHeaderKey } from '../../shared/ui/pageHeader'
+import { StaleDeckError, StaleNoteError } from '../../core/storage'
+import type { ImportCheck } from '../capture'
+import { GrammarSection, type Word } from '../lexicon'
 import { loadNote, saveNote } from './index'
 import DeleteNoteDialog from './DeleteNoteDialog.vue'
 import type { NoteEditInput, NoteEditServices, NoteSnapshot } from './index'
 
 const props = defineProps<{ services: NoteEditServices | null, sessionNoteId?: string }>()
-const emit = defineEmits<{ finish: [saved?: { note: NoteSnapshot, deck: Deck }] }>()
+const emit = defineEmits<{ finish: [saved?: { note: NoteSnapshot, deck: Deck, retiredLexeme?: string }] }>()
 const heading = ref<HTMLElement>()
+const formId = useId()
+const pageHeader = inject(pageHeaderKey, null)
 const route = useRoute()
 const router = useRouter()
 const deck = ref<Deck>()
-const destinations = ref<Deck[]>([])
-const baseline = ref<NoteSnapshot | null>(null)
-const choices = ref<NoteCardChoice[]>([])
-const choiceBaseline = shallowRef<NoteCardChoice[]>([])
+const destination = computed(() => deck.value && route.query.fromDeck === deck.value.id
+  ? { name: 'deck', params: { deckId: deck.value.id } }
+  : { name: 'library', state: { filters: router.options.history.state?.filters ?? null } })
+const baseline = shallowRef<NoteSnapshot | null>(null)
+const check = shallowRef<ImportCheck>()
+const word = shallowRef<Word>()
+const cleared = ref(false)
+const retryCheck = ref(false)
+let decisionId: string | undefined
 const draft = reactive<NoteEditInput>({ targetText: '', meaning: '', context: '', source: '' })
 const loading = ref(false)
-const linking = ref(false)
-const linkedWord = shallowRef<Lexeme>()
-const evidence = shallowRef<Lexeme>()
-
-function updateWord(source?: Lexeme, linked?: Lexeme) {
-  linkedWord.value = source
-  evidence.value = linked
+const linkVersion = ref(0)
+async function refreshWord() {
+  const original = baseline.value
+  if (!props.services || !original) return
+  try {
+    error.value = null
+    const latest = await loadNote(original.id, props.services)
+    if (original === baseline.value && latest?.decision?.id === decisionId) word.value = latest?.word
+  } catch (cause) {
+    reportError('Refresh saved lexeme', cause)
+    error.value = 'Could not refresh the linked word. Close and reopen the forms to retry.'
+  }
 }
 
 const busy = ref(false)
@@ -45,12 +60,28 @@ const conflict = ref(false)
 const attempted = ref(false)
 const saved = ref(false)
 const pack = computed(() => languagePack(deck.value?.targetLanguageCode ?? ''))
-const wordChanged = computed(() => draft.targetText !== baseline.value?.targetText || !sameGrammar(draft.grammar, baseline.value?.grammar))
+const draftGrammar = computed(() => {
+  if (!draft.grammar?.literal || draft.targetText.trim() === baseline.value?.targetText) return draft.grammar
+  const grammar = { ...draft.grammar }
+  delete grammar.literal
+  return grammar
+})
+const content = computed(() => targetContent(pack.value?.code ?? '', draft.targetText, draftGrammar.value))
+const wordChanged = computed(() => {
+  const original = baseline.value
+  if (!original || (draft.targetText.trim() === original.targetText && sameGrammar(draft.grammar, original.grammar))) return false
+  return content.value.targetText !== original.targetText || !sameGrammar(content.value.grammar, original.grammar)
+})
+const decisionChanged = computed(() => check.value?.link || (cleared.value &&
+  (wordChanged.value || !decisionId || word.value?.decision?.type === 'noteLinked')))
 const dirty = computed(() => baseline.value !== null && (
-  draft.deckId !== baseline.value.deckId || draft.tagText !== baseline.value.tags.join('\n') ||
-  wordChanged.value || draft.meaning !== baseline.value.meaning || draft.context !== (baseline.value.context ?? '') || draft.source !== (baseline.value.source ?? '') ||
-  choices.value.some((choice, index) => choice.enabled !== choiceBaseline.value[index]?.enabled)))
-const targetInvalid = computed(() => attempted.value && !draft.targetText.trim())
+  draft.deckId !== baseline.value.deckId ||
+  (draft.tagText !== baseline.value.tags.join('\n') && JSON.stringify(parseNoteTags(draft.tagText ?? '')) !== JSON.stringify(baseline.value.tags)) ||
+  wordChanged.value || !!content.value.error || draft.meaning.trim() !== baseline.value.meaning ||
+  draft.context.trim() !== (baseline.value.context ?? '') || draft.source.trim() !== (baseline.value.source ?? '') ||
+  decisionChanged.value || retryCheck.value))
+const hintError = computed(() => content.value.error)
+const targetInvalid = computed(() => attempted.value && (!draft.targetText.trim() || hintError.value))
 const meaningInvalid = computed(() => attempted.value && !draft.meaning.trim())
 
 function setBaseline(note: NoteSnapshot) {
@@ -59,7 +90,7 @@ function setBaseline(note: NoteSnapshot) {
 }
 
 async function load(reload = false) {
-  if (linking.value || busy.value || loading.value) return
+  if (busy.value || loading.value) return
   if (reload && !window.confirm('Reload the note? Your current draft will be discarded if loading succeeds.')) return
   loading.value = true
   error.value = null
@@ -75,11 +106,13 @@ async function load(reload = false) {
       else missing.value = true
       return
     }
+    check.value = undefined
+    decisionId = result.decision?.id
+    word.value = result.word
+    cleared.value = retryCheck.value = false
+    linkVersion.value++
     deck.value = result.deck
-    destinations.value = result.destinations
     cardCount.value = result.cardCount
-    choices.value = structuredClone(result.choices)
-    choiceBaseline.value = structuredClone(result.choices)
     setBaseline(result.note)
     missing.value = false
     conflict.value = false
@@ -94,34 +127,45 @@ async function load(reload = false) {
 }
 
 async function save() {
-  if (linking.value || busy.value || loading.value || conflict.value || !baseline.value || !props.services) return
+  if (!dirty.value || busy.value || loading.value || conflict.value || !baseline.value || !props.services) return
   attempted.value = true
   if (targetInvalid.value || meaningInvalid.value) return
   busy.value = true
   error.value = null
   saved.value = false
   try {
-    const changedChoices = choices.value.some((choice, index) => choice.enabled !== choiceBaseline.value[index]?.enabled)
-    const changes: NoteCardChoice[] | undefined = changedChoices ? choices.value.flatMap((choice, index) => choice.enabled === choiceBaseline.value[index]!.enabled ? [] : [{ type: choice.type, cards: choiceBaseline.value[index]!.cards.map(card => ({ id: card.id, visibility: card.visibility })), enabled: choice.enabled }]) : undefined
-    setBaseline(await saveNote(baseline.value, { ...draft }, props.services, deck.value?.targetLanguageCode, changes))
-    if (changes) {
-      for (const choice of changes) {
-        if (choice.newCardId) choice.cards = [{ id: choice.newCardId, visibility: undefined }]
-        else choice.cards = choice.cards.map(card => ({ ...card, visibility: choice.enabled ? card.visibility === 'suspended' ? 'active' : card.visibility : 'suspended' }))
+    const completed = check.value
+    const decision = decisionChanged.value && props.services.linking
+      ? { check: completed, expectedId: decisionId, id: props.services.ids.generate() } : undefined
+    const note = await saveNote(baseline.value, { ...draft }, props.services, deck.value?.targetLanguageCode, undefined, decision)
+    if (decision) decisionId = decision.id
+    else if (wordChanged.value && word.value?.decision?.type !== 'noteLinked') decisionId = undefined
+    const cache = completed && !decision && (wordChanged.value || retryCheck.value)
+    setBaseline(note)
+    if (completed && cache && props.services.linking) {
+      const { version, cleanedText, candidateIds, candidates } = completed
+      try {
+        await props.services.linking.store.saveCheck(note.id, { version, cleanedText, candidateIds, candidates })
+      } catch (cause) {
+        reportError('Save offline word choices', cause)
+        retryCheck.value = true
+        error.value = 'Note saved. Could not save offline choices. Press Save to retry.'
+        return
       }
-      cardCount.value += changes.filter(choice => choice.newCardId).length
-      choiceBaseline.value = choiceBaseline.value.map(choice => changes.find(change => change.type === choice.type) ?? choice)
-      choices.value = choiceBaseline.value.map(choice => ({ ...choice, cards: choice.cards.map(card => ({ ...card })) }))
+      linkVersion.value++
     }
+    check.value = undefined
+    cleared.value = retryCheck.value = false
     saved.value = true
-    if (props.sessionNoteId) {
-      // The editor can see decks created after the session started.
-      const destination = destinations.value.find(item => item.id === baseline.value?.deckId)!
-      emit('finish', { note: baseline.value, deck: destination })
+    if (props.sessionNoteId && deck.value) {
+      const prior = word.value?.decision
+      const retiredLexeme = decision && prior?.type === 'noteLinked' && prior.lexemeId !== completed?.selectedId
+        ? prior.lexemeId : undefined
+      emit('finish', { note, deck: deck.value, retiredLexeme })
     }
+    else void router.push(destination.value)
   } catch (cause) {
     if (cause instanceof StaleDeckError) {
-      destinations.value = destinations.value.filter(item => item.id !== draft.deckId)
       draft.deckId = baseline.value.deckId
       error.value = 'That deck is unavailable. Nothing was saved. Check the deck before saving again.'
     } else if (cause instanceof StaleNoteError) {
@@ -132,12 +176,15 @@ async function save() {
       error.value = 'Could not save your note. Your draft is still here; please try again.'
     }
   } finally {
-    busy.value = false
+    // The session keeps this editor mounted until its grammar refresh finishes.
+    if (!props.sessionNoteId || !saved.value) busy.value = false
+    // A conflict disables Save, so focus moves to the way forward.
+    if (conflict.value) void nextTick(() => reloadButton.value?.focus())
   }
 }
 
 function remove() {
-  if (linking.value || busy.value || loading.value || conflict.value || deleted.value || !baseline.value || !props.services) return
+  if (busy.value || loading.value || conflict.value || deleted.value || !baseline.value || !props.services) return
   saved.value = false
   confirmingDelete.value = true
 }
@@ -150,7 +197,7 @@ function onDeleting(pending: boolean) {
 async function onDeleted() {
   deleted.value = true
   confirmingDelete.value = false
-  await router.push({ name: 'library', state: { notice: 'Note deleted' } })
+  await router.push({ ...destination.value, state: { ...destination.value.state, notice: 'Note deleted' } })
 }
 
 async function closeDeleteDialog() {
@@ -169,18 +216,18 @@ function onDeleteConflict() {
 
 function canLeave() {
   if (deleted.value) return true
-  if (linking.value || busy.value || loading.value) return false
+  if (busy.value || loading.value) return false
   return !dirty.value || window.confirm('Discard your unsaved changes?')
 }
 function cancel() {
-  if (!props.sessionNoteId) return router.push({ name: 'library' })
+  if (!props.sessionNoteId) return router.push(destination.value)
   if (canLeave()) emit('finish')
 }
 
 onBeforeRouteLeave(canLeave)
 onBeforeRouteUpdate(canLeave)
 function beforeUnload(event: BeforeUnloadEvent) {
-  if (!deleted.value && (dirty.value || busy.value || linking.value)) {
+  if (!deleted.value && (dirty.value || busy.value)) {
     event.preventDefault()
     event.returnValue = ''
   }
@@ -191,7 +238,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
 watch(() => props.sessionNoteId ?? route.params.noteId, () => {
-  updateWord()
+  word.value = undefined
   baseline.value = null
   missing.value = false
   void load()
@@ -203,6 +250,7 @@ watch(() => props.sessionNoteId ?? route.params.noteId, () => {
     <h3
       v-if="sessionNoteId"
       ref="heading"
+      :class="{ 'visually-hidden': pageHeader }"
       tabindex="-1"
     >
       Edit note
@@ -235,30 +283,23 @@ watch(() => props.sessionNoteId ?? route.params.noteId, () => {
     </button>
     <form
       v-if="baseline"
+      :id="formId"
       novalidate
       @submit.prevent="save"
     >
       <fieldset
-        class="form-panel"
-        :disabled="busy || loading || linking"
+        class="form-panel note-fields"
+        :disabled="busy || loading"
       >
         <legend class="visually-hidden">
           Note content
         </legend>
-        <p v-if="destinations.length === 1">
-          Deck · {{ destinations[0]?.name }}
+        <p
+          v-if="deck"
+          class="muted"
+        >
+          Deck · {{ deck.name }}
         </p>
-        <label v-else-if="deck">Deck (same languages)
-          <select v-model="draft.deckId">
-            <option
-              v-for="item in destinations"
-              :key="item.id"
-              :value="item.id"
-            >
-              {{ item.name }}
-            </option>
-          </select>
-        </label>
         <label>Target text{{ deck ? ' (' + languageName(deck.targetLanguageCode) + ')' : '' }}
           <textarea
             v-model="draft.targetText"
@@ -274,7 +315,7 @@ watch(() => props.sessionNoteId ?? route.params.noteId, () => {
           role="alert"
           class="field-error"
         >
-          Enter target text.
+          {{ hintError || 'Enter target text.' }}
         </p>
         <label>Meaning{{ deck ? ' (' + languageName(deck.baseLanguageCode) + ')' : '' }}
           <textarea
@@ -293,54 +334,34 @@ watch(() => props.sessionNoteId ?? route.params.noteId, () => {
         >
           Enter a meaning.
         </p>
-        <label>Context (optional) <textarea v-model="draft.context" /></label>
-        <label>Source (optional) <input
-          v-model="draft.source"
-          type="text"
-        ></label>
-        <label>Note tags (one per line, optional) <textarea v-model="draft.tagText" /></label>
-        <fieldset>
-          <legend>Card types</legend>
-          <label
-            v-for="choice in choices"
-            :key="choice.type"
-            class="check-choice"
-          >
-            <input
-              v-model="choice.enabled"
-              type="checkbox"
-            >
-            {{ choice.type === 'recognition' ? 'Recognition' : 'Production' }}
-          </label>
-        </fieldset>
-        <p class="muted">
-          Editing keeps your cards and review history. Add a new note for a different word.
-        </p>
-        <GrammarFields
+        <GrammarSection
           v-if="pack"
-          v-model="draft.grammar"
-          :pack="pack"
+          :key="linkVersion"
+          v-model="check"
+          v-model:cleared="cleared"
+          editing
+          :changed="wordChanged"
+          :language="pack.code"
           :text="draft.targetText"
-          :evidence="evidence"
-          :word="draft.targetText === baseline.targetText ? linkedWord : undefined"
+          :grammar="draftGrammar"
+          :lexicon="services?.linking ? services.lexicon : undefined"
+          :word="word"
+          @remove="draft.grammar = $event"
+          @refresh="refreshWord"
         />
-        <WordSection
-          v-if="services?.linking && pack"
-          :key="baseline.id"
-          :hide-controls="!!sessionNoteId || wordChanged"
-          :note="baseline"
-          :service="services.linking"
-          @linked-word="updateWord"
-          @saving="linking = $event"
+        <NoteDetails
+          v-model:context="draft.context"
+          v-model:source="draft.source"
+          v-model:tags="draft.tagText"
         />
         <div class="form-actions">
-          <button
-            type="submit"
-            class="button-primary"
-            :disabled="conflict"
-          >
-            {{ busy && !deleting ? 'Saving…' : 'Save' }}
-          </button>
+          <FormHeaderActions
+            :form="formId"
+            :saving="busy && !deleting"
+            :busy="deleting || loading"
+            :save-disabled="conflict || !dirty"
+            @cancel="cancel"
+          />
           <button
             v-if="conflict"
             ref="reloadButton"
@@ -348,12 +369,6 @@ watch(() => props.sessionNoteId ?? route.params.noteId, () => {
             @click="load(true)"
           >
             Reload note
-          </button>
-          <button
-            type="button"
-            @click="cancel"
-          >
-            Cancel
           </button>
         </div>
         <button

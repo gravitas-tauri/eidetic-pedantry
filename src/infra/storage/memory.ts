@@ -1,3 +1,6 @@
+import { prepareLinks, type LinkCommand } from '../../core/storage/links'
+import type { LexiconStore, RefreshCounts } from '../../core/ports/LexiconStore'
+import { languagePack } from '../../core/grammar'
 import { recordSettings } from '../../core/storage/history'
 import { systemClock, cryptoIdGenerator } from '../platform/sources'
 import { reduceEvents } from '../../core/events'
@@ -9,7 +12,7 @@ import { updatedSettings, prepareAppend, prepareDeckChange, prepareNoteDeletion,
 import type { ImportLexiconData, PurgeableStorage, Settings, SettingsHistory, SettingsRecoveryEntry } from '../../core/storage'
 
 /** Create isolated, non-persistent storage, primarily for tests. */
-export function createMemoryStorage(scheduler: Scheduler): PurgeableStorage & { readImportLexicon(): ImportLexiconData } {
+export function createMemoryStorage(scheduler: Scheduler): PurgeableStorage & { lexiconStore: LexiconStore, readImportLexicon(): ImportLexiconData } {
   const data: ImportLexiconData = { saved: new Map(), checks: new Map() }
   const events: Event[] = []
   let settings: Settings = {}
@@ -33,10 +36,61 @@ export function createMemoryStorage(scheduler: Scheduler): PurgeableStorage & { 
     for (const event of additions) events.push(event)
   }
 
+  function commit(command: LinkCommand) {
+    const result = prepareLinks(events, data, structuredClone(command), scheduler)
+    if (!result) return 0
+    for (const [id, check] of result.writes.checks) data.checks.set(id, check)
+    for (const [id, word] of result.writes.saved) data.saved.set(id, word)
+    for (const event of result.additions) events.push(event)
+    return result.additions.length
+  }
+
+  function input(id: string) {
+    const { notes, decks } = reduceEvents(events, scheduler)
+    const note = notes.find(item => item.id === id)
+    const deck = decks.find(item => item.id === note?.deckId)
+    return note && deck && languagePack(deck.targetLanguageCode)?.clean(note.targetText, note.grammar)
+  }
+
+  const pending = new Map<string, RefreshCounts & { version: string }>()
+  const lexiconStore: LexiconStore = {
+    savedLexemes: async () => structuredClone([...data.saved.values()]),
+    checks: async () => structuredClone(data.checks),
+    writeLink: async change => !!commit(change),
+    linkBatch: async (items, now) => items.length ? commit({ items, now }) : 0,
+    async saveLexeme(value) {
+      if ((data.saved.get(value.lexeme.id)?.version ?? '') > value.version) return false
+      data.saved.set(value.lexeme.id, structuredClone(value))
+      return true
+    },
+    async saveCheck(id, value) {
+      if ((data.checks.get(id)?.version ?? '') > value.version || JSON.stringify(input(id)) !== JSON.stringify(value.cleanedText)) return false
+      data.checks.set(id, structuredClone(value))
+      return true
+    },
+    async discardCheck(id, expected) {
+      if (input(id)?.kind === 'not-a-word' && JSON.stringify(data.checks.get(id)) === JSON.stringify(expected)) data.checks.delete(id)
+    },
+    async recordRefresh(language, version, { changed, newlyMatched, linked = 0, complete }) {
+      const prior = pending.get(language)
+      if (prior?.version === version) {
+        changed += prior.changed
+        newlyMatched += prior.newlyMatched
+        linked += prior.linked ?? 0
+      }
+      if (!prior || prior.version <= version) {
+        if (complete) pending.delete(language)
+        else pending.set(language, { version, changed, newlyMatched, linked })
+      }
+      return { changed, newlyMatched, ...(linked && { linked }) }
+    },
+  }
+
   return {
-    lexiconStore: { savedLexemes: async () => structuredClone([...data.saved.values()]) },
+    lexiconStore,
     readImportLexicon: () => structuredClone(data),
     async purge() {
+      pending.clear()
       data.saved.clear()
       data.checks.clear()
       events.length = 0
@@ -85,8 +139,8 @@ export function createMemoryStorage(scheduler: Scheduler): PurgeableStorage & { 
       return structuredClone(events)
     },
     async readLibrary() {
-      const { notes, decks, cards, links } = reduceEvents(events, scheduler)
-      return { notes, decks, cards, links }
+      const { notes, decks, cards, links, reviews } = reduceEvents(events, scheduler)
+      return { notes, decks, cards, links, reviews }
     },
     async readNotes() {
       return reduceEvents(events, scheduler).notes

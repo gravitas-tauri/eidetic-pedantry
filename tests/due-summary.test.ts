@@ -62,6 +62,8 @@ describe('due summary', () => {
     await settle()
     expect(view.textContent).toContain('2 cards due now')
     expect(view.textContent).toContain('2 new cards')
+    expect(view.textContent).toContain('2 learning')
+    expect(view.textContent).toContain('4 total')
   })
 
   it('does not count future reviewed cards as due, even later today', async () => {

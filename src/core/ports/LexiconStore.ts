@@ -1,3 +1,4 @@
+import type { Note } from '../model'
 import type { NoteGrammar } from '../grammar'
 import type { LinkEvent } from '../events'
 import type { CleanedText, Lexeme } from '../lexicon'
@@ -16,12 +17,25 @@ export interface LexiconCheck {
 }
 
 export interface RefreshCounts {
+  linked?: number
   changed: number
   newlyMatched: number
 }
 
+export interface AutomaticLink {
+  note: Note
+  check: LexiconCheck
+  id: string
+}
+
 export interface LinkWrite {
+  /** Apply only the guarded hint edit without recording a link decision. */
+  editOnly?: boolean
+  restoreLinkId?: string
+  edit?: { expected: Note, note: Note, id: string, lookupGrammar?: NoteGrammar }
+  check?: LexiconCheck
   event: LinkEvent
+  expectedNote?: Note
   expectedId?: string
   targetText: string
   grammar?: NoteGrammar
@@ -30,6 +44,7 @@ export interface LinkWrite {
 
 export interface LexiconStore {
   /** Returns false if the note, decision or checked choices are stale. */
+  linkBatch(items: AutomaticLink[], now: string): Promise<number>
   writeLink(change: LinkWrite): Promise<boolean>
   /** Accumulate deferred attempts and consume the totals on completion. */
   recordRefresh(language: string, version: string, result: RefreshCounts & { complete: boolean }): Promise<RefreshCounts>

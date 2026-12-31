@@ -3,14 +3,15 @@ import type { Card, Deck, Grade, Note, Review } from '../../core/model'
 import type { Clock } from '../../core/ports/Clock'
 import type { IdGenerator } from '../../core/ports/IdGenerator'
 import type { Scheduler } from '../../core/scheduler'
-import { defaultSession, studyCards } from '../../core/preferences'
+import { defaultSession, readSessionDefaults, studyCards } from '../../core/preferences'
 import type { LexiconStore } from '../../core/ports/LexiconStore'
 import { selectSession } from '../../core/selection'
 import type { SelectionCard, SessionSelection } from '../../core/selection'
 import { planForms } from '../../core/selection/planForms'
 import type { Event } from '../../core/events'
 import { nextTimestamp } from '../../core/storage'
-import { deckReview, selectPractice, type Practice } from '../../core/selection/practice'
+import { languagePack } from '../../core/grammar'
+import { defaultPractice, objectives, objective, requested, type Objective, deckReview, selectPractice, type Practice } from '../../core/selection/practice'
 import type { Lexeme } from '../../core/lexicon'
 import type { Settings, Storage } from '../../core/storage'
 
@@ -36,12 +37,8 @@ export async function loadSessionSettings(services: StudyServices, onRecovery?: 
   for (let attempt = 0; attempt < 3; attempt++) {
     const stored = (await services.storage.readSettings()).studySession
     if (stored === undefined) return { ...DEFAULT_SESSION_SETTINGS }
-    if (stored !== null && typeof stored === 'object' && !Array.isArray(stored)) {
-      const object = stored as { readonly [key: string]: unknown }
-      const settings = { size: object.size, minimumNew: object.minimumNew } as SessionSelection
-      if (Number.isSafeInteger(settings.size) && settings.size >= 1
-        && Number.isSafeInteger(settings.minimumNew) && settings.minimumNew >= 0 && settings.minimumNew <= settings.size) return settings
-    }
+    const settings = readSessionDefaults(stored)
+    if (settings) return { ...settings }
     const defaults = { ...DEFAULT_SESSION_SETTINGS }
     if (await services.storage.recoverStudySessionSettings(stored, defaults, services.ids.generate(), services.clock.now())) {
       onRecovery?.()
@@ -68,6 +65,7 @@ function nextMidnight(now: string) {
 }
 
 export interface StudySnapshot {
+  readonly decisions: ReturnType<typeof selectPractice>['decisions']
   readonly words: ReadonlyMap<string, Lexeme>
   readonly matchingCards: readonly SelectionCard[]
   readonly suspended: readonly Card[]
@@ -84,7 +82,7 @@ export interface StudySnapshot {
 }
 
 function eligible(library: Awaited<ReturnType<Storage['readLibrary']>>, settings: Settings, now: string) {
-  const matching = studyCards(library.cards, library.notes, library.decks, settings.preferences, library.links)
+  const matching = studyCards(library.cards, library.notes, library.decks, library.links)
   const visible = matching.filter(card => {
     const value = settings[`cardVisibility:${card.id}`]
     return value !== 'suspended' && !(typeof value === 'string' && Date.parse(value) > Date.parse(now))
@@ -93,28 +91,68 @@ function eligible(library: Awaited<ReturnType<Storage['readLibrary']>>, settings
 }
 
 export async function loadPractice(services: StudyServices) {
-  const [library, settings, copies] = await Promise.all([
+  const [library, settings, copies, checks] = await Promise.all([
     services.storage.readLibrary(), services.storage.readSettings(),
     (services.linking?.store ?? services.storage.lexiconStore)?.savedLexemes() ?? [],
+    services.linking?.store.checks() ?? new Map(),
   ])
-  return { library, settings, copies }
+  return { library, settings, copies, checks }
 }
 
 export function previewPractice(data: Awaited<ReturnType<typeof loadPractice>>, practice: Practice, now: string) {
-  const result = selectPractice(data.library, practice, data.copies)
-  const { cards, missing } = planForms(data.library, result, practice, data.copies, data.settings)
-  const { visible } = eligible({ ...data.library, ...result, cards }, data.settings, now)
-  return { ...result, cards: visible, missing }
+  const criteria = practice.review ? deckReview(practice.decks) : practice
+  const result = selectPractice(data.library, criteria, data.copies, data.checks, true)
+  const all = { ...defaultPractice(), objectives: Object.keys(objectives) as Objective[] }
+  const plan = planForms(data.library, result, all, data.copies)
+  const { matching, visible } = eligible({ ...data.library, ...result, cards: plan.cards }, data.settings, now)
+  const packs = new Map(data.library.decks.map(deck => [deck.id, languagePack(deck.targetLanguageCode)]))
+  const byNote = new Map(result.notes.map(note => [note.id, packs.get(note.deckId)]))
+  const counts = Object.fromEntries(all.objectives.map(key => [key, 0])) as Record<Objective, number>
+  const refinements: Record<'cases' | 'adjectiveCases' | 'strengths' | 'tenses', Record<string, number>> =
+    { cases: {}, adjectiveCases: {}, strengths: {}, tenses: {} }
+  for (const pack of new Set(byNote.values())) {
+    if (!pack) continue
+    for (const key of Object.keys(pack.practice.cases ?? {})) {
+      if (key !== 'nom') refinements.cases[key] = 0
+      refinements.adjectiveCases[key] = 0
+    }
+    for (const key of Object.keys(pack.practice.strengths ?? {})) refinements.strengths[key] = 0
+    for (const key of Object.keys(pack.practice.tenses)) refinements.tenses[key] = 0
+  }
+  function increment(group: Record<string, number>, key?: string) {
+    if (key && Object.prototype.hasOwnProperty.call(group, key)) group[key] = group[key]! + 1
+  }
+  const notes = result.notes.filter(note => !result.selected.length || result.selected.includes(result.parts.get(note.id)!))
+  const scope = new Set(notes.map(note => note.id))
+  function include(card: Pick<Card, 'type' | 'noteId' | 'form'>) {
+    const kind = objective(card)
+    if (!kind || (kind === 'declension' && card.form?.features.startsWith('nom.'))) return false
+    const parts = card.form?.features.split('.') ?? []
+    if (kind === 'declension') increment(refinements.cases, parts[0])
+    if (kind === 'conjugation') increment(refinements.tenses, parts[parts.indexOf('ind') + 1])
+    if (kind === 'agreement') {
+      increment(refinements.strengths, parts[0])
+      increment(refinements.adjectiveCases, parts[1])
+    }
+    if (card.form || scope.has(card.noteId)) counts[kind]++
+    return scope.has(card.noteId) && requested(card, criteria, byNote.get(card.noteId))
+  }
+  // Check exclusions without incrementing the exercise and refinement counts.
+  const visibleIds = new Set(visible.map(card => card.id))
+  const hidden = matching.length > visible.length && matching.some(card =>
+    !visibleIds.has(card.id) && scope.has(card.noteId) && requested(card, criteria, byNote.get(card.noteId)))
+  const cards = visible.filter(include)
+  const missing = plan.missing.filter(include)
+  return { ...result, notes, cards, missing, counts, refinements, hidden }
 }
 
 export async function generateForStart(services: StudyServices, practice: Practice) {
-  if (practice.review || practice.objectives.every(key => key === 'recognition' || key === 'production')) return false
   let generated = false
   const { scheduler, clock, ids } = services
-  await services.storage.appendStudyChanges((history, copies, settings) => {
+  await services.storage.appendStudyChanges((history, copies) => {
     const library = reduceEvents(history, scheduler)
     const result = selectPractice(library, practice, copies)
-    const { missing } = planForms(library, result, practice, copies, settings)
+    const { missing } = planForms(library, result, practice, copies)
     if (!missing.length) return []
     generated = true
     const reportedAt = clock.now()
@@ -138,9 +176,9 @@ export async function loadStudySnapshot(services: StudyServices, practice?: Prac
   const settings = await services.storage.readSettings()
   const store = services.linking?.store ?? services.storage.lexiconStore
   const copies = practice && store ? await store.savedLexemes() : []
-  const result = practice && selectPractice(state, practice, copies)
+  const result = practice && selectPractice(state, practice, copies, await services.linking?.store.checks())
   const selection = result && practice
-    ? { ...result, cards: planForms(state, result, practice, copies, settings).cards }
+    ? { ...result, cards: planForms(state, result, practice, copies).cards }
     : state
   const { matching, visible } = eligible({ ...state, ...selection }, settings, now)
   const classify = (card: Card) => ({ card, isNew: !reviewed.has(card.id) })
@@ -157,7 +195,7 @@ export async function loadStudySnapshot(services: StudyServices, practice?: Prac
     else if (date <= now) dueNow++
     else if (nextDue === null || date < nextDue) nextDue = date
   }
-  return { words: result?.words ?? new Map(), cards, matchingCards, suspended, reviews: state.reviews, hasStoredCards: state.cards.length > 0, notes: selection.notes, decks: state.decks, now, dueNow, newCards, nextDue }
+  return { decisions: result?.decisions ?? new Map(), words: result?.words ?? new Map(), cards, matchingCards, suspended, reviews: state.reviews, hasStoredCards: state.cards.length > 0, notes: selection.notes, decks: state.decks, now, dueNow, newCards, nextDue }
 }
 
 /** Prepare a fixed queue from a fresh snapshot. */

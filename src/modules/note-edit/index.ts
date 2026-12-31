@@ -1,12 +1,18 @@
-import { sameGrammar, targetContent, type NoteGrammar } from '../../core/grammar'
-import type { Linking } from '../lexicon'
+import { remainingHints } from '../../core/lexicon/decision'
+import { StaleNoteError } from '../../core/storage'
+import { languagePack, sameGrammar, targetContent, type NoteGrammar } from '../../core/grammar'
+import type { ImportCheck } from '../capture'
+import { readWords, type Linking } from '../lexicon'
 import { parseNoteTags } from '../../core/model/noteTags'
-import { samePair, type Note } from '../../core/model'
+import type { Note } from '../../core/model'
 import type { Clock } from '../../core/ports/Clock'
 import type { IdGenerator } from '../../core/ports/IdGenerator'
 import type { NoteCardChoice, Storage } from '../../core/storage'
 
+export { default as NoteDetails } from './NoteDetails.vue'
+
 export interface NoteEditServices {
+  lexicon?: import('../../core/ports/Lexicon').Lexicon
   linking?: Linking
   storage: Storage
   clock: Clock
@@ -39,28 +45,30 @@ function snapshot(note: Note): NoteSnapshot {
 
 /** Load an independent, immutable baseline, or null when the note is missing. */
 export async function loadNote(noteId: string, services: NoteEditServices) {
-  const { notes, decks, cards } = await services.storage.readLibrary()
-  const settings = await services.storage.readSettings()
+  const library = await services.storage.readLibrary()
+  const { notes, decks, cards, links } = library
   const note = notes.find(item => item.id === noteId)
   if (!note) return null
   const deck = decks.find(item => item.id === note.deckId)
   return {
     note: snapshot(note),
+    decision: links.get(noteId),
+    word: services.linking ? (await readWords(services.linking, { ...library, notes: [note] }))[0] : undefined,
     deck,
-    destinations: deck ? decks.filter(item => samePair(item, deck)) : [],
     cardCount: cards.filter(card => card.noteId === noteId).length,
-    choices: (['recognition', 'production'] as const).map(type => {
-      const matches = cards.filter(card => card.noteId === noteId && card.type === type)
-      return { type, cards: matches.map(card => ({ id: card.id, visibility: settings[`cardVisibility:${card.id}`] })), enabled: matches.some(card => settings[`cardVisibility:${card.id}`] !== 'suspended') }
-    }),
   }
 }
 
 /** Save supported fields against the baseline and return the new baseline. */
-export async function saveNote(original: NoteSnapshot, input: NoteEditInput, services: NoteEditServices, language = '', choices?: NoteCardChoice[]): Promise<NoteSnapshot> {
+export async function saveNote(original: NoteSnapshot, input: NoteEditInput, services: NoteEditServices, language = '', choices?: NoteCardChoice[], decision?: { check?: ImportCheck, expectedId?: string, id: string }): Promise<NoteSnapshot> {
   const hints = { ...('grammar' in input ? input.grammar : original.grammar) }
   if (input.targetText.trim() !== original.targetText) delete hints.literal
-  const { targetText, grammar } = targetContent(language, input.targetText, Object.keys(hints).length ? hints : undefined)
+  const content = targetContent(language, input.targetText, Object.keys(hints).length ? hints : undefined)
+  if (content.error) throw new Error(content.error)
+  const { targetText } = content
+  const pack = languagePack(language)
+  const word = decision?.check?.candidates.find(item => item.id === decision.check?.selectedId)
+  const grammar = word && pack ? remainingHints(pack, content, word) : content.grammar
   const meaning = input.meaning.trim()
   if (!targetText || !meaning) throw new Error('Target text and meaning are required')
   const context = input.context.trim()
@@ -78,13 +86,29 @@ export async function saveNote(original: NoteSnapshot, input: NoteEditInput, ser
   if (source) edited.source = source
   else delete edited.source
 
-  if (edited.deckId === original.deckId && edited.tags.length === original.tags.length &&
+  const unchanged = edited.deckId === original.deckId && edited.tags.length === original.tags.length &&
       edited.tags.every((tag, index) => tag === original.tags[index]) &&
       sameGrammar(grammar, original.grammar) && targetText === original.targetText && meaning === original.meaning &&
       (context ? context === original.context : !Object.prototype.hasOwnProperty.call(original, 'context')) &&
-      (source ? source === original.source : !Object.prototype.hasOwnProperty.call(original, 'source')) && !choices) return original
+      (source ? source === original.source : !Object.prototype.hasOwnProperty.call(original, 'source'))
+  if (unchanged && !choices && !decision) return original
 
-  if (choices) {
+  if (decision && services.linking) {
+    const { id, expectedId, check } = decision
+    const timestamp = services.clock.now()
+    const base = { id, timestamp, reportedAt: timestamp, schemaVersion: 2, parentIds: [], noteId: expected.id } as const
+    const cleanedText = pack?.clean(content.targetText, content.grammar)
+    if (check && (cleanedText?.kind !== 'word' || JSON.stringify(cleanedText) !== JSON.stringify(check.cleanedText))) throw new StaleNoteError()
+    const written = await services.linking.store.writeLink({
+      event: !check || check.cleared ? { ...base, type: 'noteUnlinked' }
+        : { ...base, type: 'noteLinked', lexemeId: check.selectedId!, side: 'target', via: 'person' },
+      expectedId, targetText: expected.targetText, grammar: expected.grammar, version: check?.version,
+      check: check && { cleanedText: check.cleanedText, version: check.version, candidates: check.candidates, candidateIds: check.candidateIds },
+      expectedNote: unchanged ? expected : undefined,
+      edit: unchanged ? undefined : { expected, note: edited, id: services.ids.generate(), lookupGrammar: content.grammar },
+    })
+    if (!written) throw new StaleNoteError()
+  } else if (choices) {
     for (const choice of choices) if (choice.enabled && !choice.cards.length) {
       choice.newCardId = services.ids.generate()
       choice.eventId = services.ids.generate()

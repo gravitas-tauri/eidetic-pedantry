@@ -1,0 +1,2 @@
+export const demoMode = import.meta.env.DEV && import.meta.env.MODE !== 'test' && import.meta.env.VITE_DEMO_DATA !== '0'
+export const databaseName = demoMode ? 'eidetic-pedantry-demo' : 'eidetic-pedantry'

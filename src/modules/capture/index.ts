@@ -1,4 +1,5 @@
-import { targetContent, type NoteGrammar } from '../../core/grammar'
+import { remainingHints, rerankCheck } from '../../core/lexicon/decision'
+import { languagePack, targetContent, type NoteGrammar } from '../../core/grammar'
 import { reduceEvents } from '../../core/events'
 import type { Event } from '../../core/events'
 import type { Deck, DefaultCardType, LanguagePair } from '../../core/model'
@@ -17,6 +18,7 @@ export interface CaptureServices {
 }
 
 export interface CaptureInput extends LanguagePair {
+  check?: ImportCheck
   targetText: string
   grammar?: NoteGrammar
   meaning: string
@@ -37,10 +39,17 @@ export async function defaultDeck(services: CaptureServices) {
 
 /** Save a note and its initial cards as one atomic operation. */
 export async function addNote(input: CaptureInput, services: CaptureServices, deck?: Deck): Promise<void> {
-  return addNotes([{ ...input, ...targetContent(input.targetLanguageCode, input.targetText, input.grammar) }], services, deck && { kind: 'existing', deck }, true)
+  const content = targetContent(input.targetLanguageCode, input.targetText, input.grammar)
+  if (content.error) throw new Error(content.error)
+  const word = input.check?.candidates.find(item => item.id === input.check?.selectedId)
+  const pack = languagePack(input.targetLanguageCode)
+  if (word && pack) content.grammar = remainingHints(pack, content, word)
+  const check = input.check && pack && word ? rerankCheck(pack, content, input.check) : input.check
+  await addNotes([{ ...input, ...content, check }], services, deck && { kind: 'existing', deck }, true, undefined, 'person')
 }
 
 export interface ImportCheck extends LexiconCheck {
+  cleared?: boolean
   link: boolean
   selectedId?: string
   candidates: NonNullable<LexiconCheck['candidates']>
@@ -48,7 +57,7 @@ export interface ImportCheck extends LexiconCheck {
 
 type Destination = { kind: 'existing', deck: Deck } | { kind: 'new', name: string, cardTypes?: DefaultCardType[] }
 
-export async function addNotes(inputs: readonly (CaptureInput & { check?: ImportCheck })[], services: CaptureServices, destination?: Destination, checkDefaults = false, defaultCardTypes?: DefaultCardType[]): Promise<void> {
+export async function addNotes(inputs: readonly CaptureInput[], services: CaptureServices, destination?: Destination, checkDefaults = false, defaultCardTypes?: DefaultCardType[], via: 'person' | 'import' = 'import'): Promise<string | undefined> {
   if (!inputs.length) return
   const { targetLanguageCode, baseLanguageCode } = inputs[0]!
   const pair = { targetLanguageCode, baseLanguageCode }
@@ -62,7 +71,7 @@ export async function addNotes(inputs: readonly (CaptureInput & { check?: Import
   const name = destination?.kind === 'new' ? destination.name.trim() : destination?.deck.name ?? 'Default'
   const identities = inputs.map(input => ({ noteId: services.ids.generate(), cards: (input.cardTypes ?? ['recognition']).map(type => ({ id: services.ids.generate(), type })) }))
   const data: ImportLexiconData = { saved: new Map(), checks: new Map() }
-  const linkCount = inputs.filter(input => input.check?.link).length
+  const linkCount = inputs.filter(input => input.check?.link || input.check?.cleared).length
   const eventIds = Array.from({ length: inputs.length + identities.reduce((sum, item) => sum + item.cards.length, 0) + 1 + linkCount }, () => services.ids.generate()).sort()
   const base = (index: number) => ({ id: eventIds[index]!, schemaVersion: 2 as const, timestamp, reportedAt: timestamp, parentIds: [] })
   const events: Event[] = []
@@ -80,13 +89,15 @@ export async function addNotes(inputs: readonly (CaptureInput & { check?: Import
       ...card, schemaVersion: 2, noteId,
     } }))
     if (!input.check) return
-    const { link, selectedId, ...check } = input.check
+    const { link, selectedId, cleared, ...check } = input.check
     data.checks.set(noteId, check)
+    if (cleared) events.push({ ...base(events.length), type: 'noteUnlinked', noteId })
     if (!link) return
     const lexeme = check.candidates.find(word => word.id === selectedId)
     if (!lexeme) throw new Error('Missing selected import candidate')
     data.saved.set(lexeme.id, { lexeme, version: check.version, inLexicon: true })
-    events.push({ ...base(events.length), type: 'noteLinked', noteId, lexemeId: lexeme.id, side: 'target', via: 'import' })
+    events.push({ ...base(events.length), type: 'noteLinked', noteId, lexemeId: lexeme.id, side: 'target', via })
   })
   await services.storage.appendEvents(events, { ...pair, ...(destination && { destination: destination.kind }), ...(checkDefaults && { checkDefaults }), ...(!destination && defaultCardTypes && { createDefault: true }) }, data.checks.size ? data : undefined)
+  return deckId
 }

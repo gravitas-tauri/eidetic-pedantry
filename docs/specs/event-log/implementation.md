@@ -6,7 +6,7 @@ Status: current. [Behaviour](behaviour.md).
 
 [Local storage](../local-storage/implementation.md) appends immutable [**events**](../../glossary.md#event) to the IndexedDB `events` store in a transaction. The storage key records append order on this device. The **event** ID identifies the action across devices.
 
-The core validates and replays the history. Screens read the resulting [**derived state**](../../glossary.md#derived-state). The [JSON **backup**](../file-formats/implementation.md#json-backup) carries the same **events** alongside separate settings, settings history and [**saved lexemes**](../../glossary.md#saved-lexeme).
+The core validates and replays the history. Screens read the resulting [**derived state**](../../glossary.md#derived-state). The [JSON **backup**](../../file-formats.md#json-backup) carries the same **events** alongside separate settings, settings history and [**saved lexemes**](../../glossary.md#saved-lexeme).
 
 ## Event catalogue
 
@@ -22,7 +22,7 @@ Each row lists **all fields specific to that action**. They sit alongside the [c
 | `noteEdited` | `note` | Replace an existing **note**. A move requires the same languages in the same direction. |
 | `noteDeleted` | `noteId` | Remove the existing **note**, its current link and its [**cards**](../../glossary.md#card). Keep past **events**. |
 
-A **deck** record (schema 2) contains `id`, `schemaVersion`, `name`, `targetLanguageCode` and `baseLanguageCode`. The two codes must differ. Optional `cardTypes` lists one or both of `recognition` and `production` without duplicates. Omission means recognition only.
+A **deck** record (schema 2) contains `id`, `schemaVersion`, `name`, `targetLanguageCode` and `baseLanguageCode`. The two codes must differ. Optional `cardTypes` lists one or both of `recognition` and `production` without duplicates. Omission means recognition only. Study and capture ignore it. Optional `description` is a nonblank trimmed string. Omit it when blank.
 
 A **note** record (schema 2) contains `id`, `schemaVersion`, `deckId`, nonblank `targetText` and `meaning`, and a string array `tags`. Optional fields are `context`, `source` and `grammar`.
 
@@ -35,12 +35,14 @@ The **note** must exist. Its latest decision in replay order determines the curr
 | Type | Payload | Replay |
 | --- | --- | --- |
 | `noteLinked` | `noteId`, `lexemeId`, `side`, `via` | Link a [**lexeme**](../../glossary.md#lexeme) in the [**target language**](../../glossary.md#target-language). Require `side` equal to `target` and `via` equal to `person` or `import`. |
-| `noteUnlinked` | `noteId` | Record removal of the link. |
-| `noteLinkDeclined` | `noteId` | Record a declined suggestion. |
+| `noteUnlinked` | `noteId` | Remove the link and record that it was unlinked. Used by Clear choice and Undo. |
+| `noteLinkDeclined` | `noteId` | Historical. Same effect as `noteUnlinked`. Current versions do not write it. |
+
+`via` is historical detail and affects no behaviour. The [linking design](../linking-notes-to-lexemes/implementation.md#boundaries-and-design) defines when notes link automatically.
 
 ### Saved filters
 
-Version 2 `filterSaved` and `filterDeleted` **events** carry a `filter` with a nonblank name and normalised practice criteria. Use empty parents and replay in log order. Upsert or remove by criteria. Replace changed criteria with a deletion and save in one transaction. Keep the target on collision. The JSON **backup** carries both operations. Test replay after restore and histories without filters.
+Version 2 `filterSaved` and `filterDeleted` **events** carry a `filter` with a nonblank name and normalised practice criteria. Optional `wordTypes` lists one or more of `noun`, `verb` and `adj` without duplicates. Omit it when unrestricted. Use empty parents and replay in log order. Upsert or remove by criteria. Replace changed criteria with a deletion and save in one transaction. Keep the target on collision. The JSON **backup** carries both operations. Test replay after restore and histories without filters.
 
 ### Cards and generated questions (R2)
 
@@ -54,7 +56,7 @@ A **card** record (schema 2) contains `id`, `schemaVersion`, `noteId`, `type` an
 - Without `form`, ordinary types are `recognition` and `production`. Readers also accept reserved types `cloze`, `gender`, `conjugation`, `declension` and `listening`.
 - With `form`, use `article`, `plural`, `conjugation`, `declension` or `agreement`. Store the target-language `lexemeId`, nonblank strings `features` and `prompt`, and an ordered array `answers` with at least one answer. Answers must be distinct and nonblank.
 
-Reject a second generated question with the same `noteId`, `type`, `form.lexemeId` and `form.features`, even under a different ID. Accept historical `formChoiceChanged` records for compatibility. Study creates **cards** without recording editor choices. Ignore the legacy flag for selection. [Study eligibility](../choosing-inflected-forms/implementation.md) also depends on the current link.
+Reject a second generated question with the same `noteId`, `type`, `form.lexemeId` and `form.features`, even under a different ID. Accept historical `formChoiceChanged` records for compatibility. Study creates **cards** without recording editor choices. Ignore the legacy flag for selection. [Study eligibility](../study-session/implementation.md#grammar-practice) also depends on the current link.
 
 ### Reviews and undo (R2)
 
@@ -135,7 +137,7 @@ Full replay reads the entire history. Sorting takes O(n log n) time and the work
 
 ## Verification and evolution
 
-When changing an action, update this catalogue, its behaviour and the affected feature spec. Check [file compatibility](../file-formats/implementation.md#compatibility-and-replay) before writing new fields. Older readers reject unknown keys and types.
+When changing an action, update this catalogue, its behaviour and the affected feature spec. Check [file compatibility](../../file-formats.md#compatibility-and-replay) before writing new fields. Older readers reject unknown keys and types.
 
 | Rules | Tests | Check |
 | --- | --- | --- |

@@ -64,25 +64,8 @@ it('opens a direct route, validates, retains failed entries and saves', async ()
   await vi.waitFor(() => expect(container.textContent).toContain('Could not save'))
   expect(front.value).toBe('salut')
   submit(container)
-  await vi.waitFor(() => expect(container.textContent).toContain('Saved.'))
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'))
   expect((await storage.readNotes())[0]?.targetText).toBe('salut')
-})
-
-it('enables, suspends and resumes a production card from the editor', async () => {
-  const { container, storage } = await setup()
-  await vi.waitFor(() => expect(container.querySelector('fieldset input[type="checkbox"]')).not.toBeNull())
-  const production = [...container.querySelectorAll('fieldset label')].find(label => label.textContent?.includes('Production'))!.querySelector('input')!
-  production.click()
-  submit(container)
-  await vi.waitFor(async () => expect((await storage.readCards()).filter(card => card.type === 'production')).toHaveLength(1))
-  const card = (await storage.readCards()).find(item => item.type === 'production')!
-  production.click()
-  submit(container)
-  await vi.waitFor(async () => expect((await storage.readSettings())[`cardVisibility:${card.id}`]).toBe('suspended'))
-  production.click()
-  submit(container)
-  await vi.waitFor(async () => expect((await storage.readSettings())[`cardVisibility:${card.id}`]).toBe('active'))
-  expect((await storage.readCards()).find(item => item.type === 'production')).toEqual(card)
 })
 
 it('keeps a stale draft until an explicitly confirmed successful reload', async () => {
@@ -242,20 +225,16 @@ it('separates annotations on save and allows offline grammar corrections without
   const target = container.querySelector('textarea')!
   input(target, 'les Touaregs (m./f. pl.)')
   submit(container)
-  await vi.waitFor(() => expect(target.value).toBe('les Touaregs'))
-  const fields = Array.from(container.querySelectorAll('select'))
-  expect(fields.map(field => field.value)).toEqual(['noun', 'mf', 'pl'])
-  const gender = fields[1]!
-  gender.value = 'm'
-  gender.dispatchEvent(new Event('change', { bubbles: true }))
-  await nextTick()
-  expect(container.textContent).not.toContain('Saved.')
-  submit(container)
-  await vi.waitFor(async () => expect((await storage.readNotes())[0]?.grammar?.gender).toBe('m'))
-  for (const field of fields) {
-    field.value = ''
-    field.dispatchEvent(new Event('change', { bubbles: true }))
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'))
+  await router.push('/library/n/edit')
+  await vi.waitFor(() => expect(container.querySelectorAll('.hint')).toHaveLength(3))
+  expect(container.querySelector('textarea')?.value).toBe('les Touaregs')
+  expect(container.querySelector('.grammar select')).toBeNull()
+  for (const field of container.querySelectorAll<HTMLButtonElement>('.hint button')) {
+    field.focus()
+    field.click()
     await nextTick()
+    expect(container.querySelector('.grammar')?.contains(document.activeElement)).toBe(true)
   }
   submit(container)
   await vi.waitFor(async () => expect((await storage.readNotes())[0]).not.toHaveProperty('grammar'))
@@ -269,7 +248,7 @@ async function chooseDeck(container: HTMLElement, id: string) {
   await nextTick()
 }
 
-it('captures in a chosen deck, then moves and clears tags only within the language pair', async () => {
+it('captures in a chosen deck, returns to Library and removes tags in Edit', async () => {
   const { storage, container } = await setup('/library', false)
   await storage.appendEvents([
     makeDeckEvent(),
@@ -279,43 +258,40 @@ it('captures in a chosen deck, then moves and clears tags only within the langua
   await router.push('/library/add')
   await vi.waitFor(() => expect(container.querySelector('select')).toBeTruthy())
   await chooseDeck(container, 'travel')
-  const [target, meaning, , tags] = container.querySelectorAll('textarea')
+  const [target, meaning] = container.querySelectorAll('textarea')
   input(target!, 'bonjour')
   input(meaning!, 'hello')
-  input(tags!, ' greetings \ngreetings\nday one')
+  input(container.querySelector<HTMLInputElement>('[name=note-tags]')!, ' greetings ,greetings,day one')
   submit(container)
-  await vi.waitFor(() => expect(container.textContent).toContain('Saved.'))
-  expect(tags!.value).toBe('')
-  expect(document.activeElement).toBe(target)
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'))
   const [saved] = await storage.readNotes()
   expect(saved).toMatchObject({ deckId: 'travel', tags: ['greetings', 'day one'] })
   await router.push('/library/' + saved!.id + '/edit')
-  await vi.waitFor(() => expect(container.querySelector('select')?.value).toBe('travel'))
-  expect(container.querySelector('select')!.textContent).not.toContain('Other')
-  await chooseDeck(container, 'default')
-  const labels = container.querySelectorAll('textarea')[3]!
-  expect(labels.value).toBe('greetings\nday one')
-  input(labels, '')
+  await vi.waitFor(() => expect(container.textContent).toContain('Deck · Travel'))
+  expect(container.querySelector('input[type=checkbox]')).toBeNull()
+  expect(container.querySelector('select')).toBeNull()
+  expect((await storage.readCards()).map(card => card.type).sort()).toEqual(['production', 'recognition'])
+  button(container, '×').click()
+  await nextTick()
+  button(container, '×').click()
   submit(container)
-  await vi.waitFor(async () => expect(await storage.readNotes()).toEqual([{ ...saved, deckId: 'default', tags: [] }]))
+  await vi.waitFor(async () => expect(await storage.readNotes()).toEqual([{ ...saved, tags: [] }]))
 })
 
-it.each(['add', 'edit'])('keeps the %s draft and retries after the selected deck is deleted', async page => {
+it('keeps the Add draft and retries after the selected deck is deleted', async () => {
   const { storage, container } = await setup('/library', false)
   const travel = makeDeckEvent({ id: 'travel', name: 'Travel' }, 'travel')
-  const editing = page === 'edit'
   await storage.appendEvents([
     makeDeckEvent(),
     makeDeckEvent({ id: 'home', name: 'Home' }, 'home'),
     travel,
     makeDeckEvent({ id: 'school', name: 'School' }, 'school'),
-    ...(editing ? makeNoteEvents({ note: { deckId: 'home' } }) : []),
   ])
-  await router.push(editing ? '/library/n/edit' : '/library/add')
-  const original = editing ? 'home' : 'default'
+  await router.push('/library/add')
+  const original = 'default'
   await vi.waitFor(() => expect(container.querySelector('select')?.value).toBe(original))
   await chooseDeck(container, 'travel')
-  const draft = ['salut', 'hi', 'informal', 'book', 'greetings\nday one']
+  const draft = ['salut', 'hi', 'informal', 'book', 'day one']
   const fields = () => [...container.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>('textarea, input[type="text"]')]
   fields().forEach((field, index) => input(field, draft[index]!))
   await storage.appendDeckChange({ kind: 'delete', expected: travel.deck }, 'delete', time)
@@ -329,15 +305,37 @@ it.each(['add', 'edit'])('keeps the %s draft and retries after the selected deck
   expect([...select.options].map(option => option.value)).not.toContain('travel')
   expect(fields().map(field => field.value)).toEqual(draft)
   expect(button(container, 'Save').matches(':disabled')).toBe(false)
-  if (!editing) expect(document.activeElement).toBe(fields()[0])
+  expect(document.activeElement).toBe(fields()[0])
 
   await chooseDeck(container, 'school')
   button(container, 'Save').click()
-  await vi.waitFor(() => expect(container.textContent).toContain('Saved.'))
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'))
   expect(container.querySelector('[role="alert"]')).toBeNull()
   expect(await storage.readNotes()).toMatchObject([{
-    deckId: 'school', targetText: 'salut', meaning: 'hi', context: 'informal', source: 'book', tags: ['greetings', 'day one'],
+    deckId: 'school', targetText: 'salut', meaning: 'hi', context: 'informal', source: 'book', tags: ['day one'],
   }])
   expect((await storage.readEvents()).slice(before.length).map(event => event.type))
-    .toEqual(editing ? ['noteEdited'] : ['noteAdded', 'cardAdded'])
+    .toEqual(['noteAdded', 'cardAdded', 'cardAdded'])
+})
+
+it('keeps a comma inside an existing tag and combines pasted, completed and unfinished tags', async () => {
+  const { storage, container } = await setup('/library', false)
+  await storage.appendEvents([
+    makeDeckEvent(),
+    ...makeNoteEvents({ note: makeNote({ tags: ['Berlin, Germany'] }), timestamp: time, noteEventId: 'add', cardEventId: 'card' }),
+  ])
+  await router.push('/library/n/edit')
+  await vi.waitFor(() => expect(container.querySelector('[aria-label="Remove Berlin, Germany"]')).toBeTruthy())
+  const field = container.querySelector<HTMLInputElement>('[name=note-tags]')!
+  input(field, 'City')
+  field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }))
+  await nextTick()
+  expect(field.value).toBe('')
+  const paste = new Event('paste', { cancelable: true })
+  Object.defineProperty(paste, 'clipboardData', { value: { getData: () => 'City, Train\nDay one' } })
+  field.dispatchEvent(paste)
+  await nextTick()
+  input(field, 'Travel')
+  submit(container)
+  await vi.waitFor(async () => expect((await storage.readNotes())[0]?.tags).toEqual(['Berlin, Germany', 'City', 'Train', 'Day one', 'Travel']))
 })
