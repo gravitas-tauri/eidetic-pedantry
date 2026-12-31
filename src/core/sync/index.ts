@@ -254,3 +254,34 @@ function knownDefaults(histories: readonly PortableHistory[]): Settings {
     ...(held('studySession') && { studySession: defaultSession }),
   }
 }
+
+/**
+ * What to write so `local` holds everything in `merged`. Settings are undefined if they already match.
+ * Throws if `merged` omits anything local, because committing it would leave the copies different.
+ */
+export function mergeAdditions(local: PortableHistory, merged: PortableHistory) {
+  const settings = canonical(local.settings) === canonical(merged.settings) ? undefined : merged.settings
+  const versions = new Map(local.savedLexemes.map(item => [item.lexeme.id, item.version]))
+  const mergedVersions = new Map(merged.savedLexemes.map(item => [item.lexeme.id, item.version]))
+  if (missing(merged.events, local.events).length
+    || missing(merged.settingsHistory.records, local.settingsHistory.records).length
+    || Object.keys(local.settings).some(key => !Object.prototype.hasOwnProperty.call(merged.settings, key))
+    || [...versions].some(([id, version]) => !(mergedVersions.get(id)! >= version))) {
+    throw new Error('Merged history omits local data')
+  }
+  return {
+    events: missing(local.events, merged.events),
+    records: missing(local.settingsHistory.records, merged.settingsHistory.records),
+    settings,
+    savedLexemes: merged.savedLexemes.filter(({ lexeme, version }) => {
+      const held = versions.get(lexeme.id)
+      return held === undefined || version > held
+    }),
+  }
+}
+
+/** Entries of `from` whose IDs `held` lacks. */
+function missing<T extends { readonly id: string }>(held: readonly T[], from: readonly T[]): T[] {
+  const ids = new Set(held.map(item => item.id))
+  return from.filter(item => !ids.has(item.id))
+}

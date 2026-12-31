@@ -1,7 +1,7 @@
 import { canonical, LogError, normalizeLog, orderedHistoryHeads, orderingTime, validTime } from '../log'
 import type { JsonValue } from '../model'
 import { defaultSession, defaultPreferences, validPreferences } from '../preferences'
-import type { Settings, SettingsHistoryRecord as RecordItem } from './index'
+import type { Settings, SettingsHistory, SettingsHistoryRecord as RecordItem } from './index'
 
 const defaults: Settings = { ...defaultPreferences(), studySession: defaultSession }
 export type Sources = { now(): string, generate(): string }
@@ -17,6 +17,13 @@ type Data = {
 type Item = Omit<RecordItem, 'data'> & { data: Data }
 type Option = { id: string, value: JsonValue, reportedAt: string | null, timestamp: string }
 export type Conflict = { key: string, options: Option[] }
+
+/** Check a stored history before using its records. */
+export function historyRecords(history?: SettingsHistory): readonly RecordItem[] {
+  if (history === undefined) return []
+  if (history.version !== 1 || !Array.isArray(history.records)) throw new Error('Invalid settings history')
+  return history.records
+}
 
 function values(settings: Settings): Settings {
   return {
