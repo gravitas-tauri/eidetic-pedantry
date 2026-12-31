@@ -1,7 +1,10 @@
 import { mergeEvents, ReplayError, type Event } from '../events'
 import { canonical } from '../log'
+import type { SavedLexeme } from '../ports/LexiconStore'
+import { validPreferences } from '../preferences'
 import { checkDeckPairs, replayRestore } from '../restore'
 import type { Scheduler } from '../scheduler'
+import type { Settings } from '../storage'
 
 /** Competing latest changes to one note, in replay order. A deletion can be one of them. */
 export interface DivergentNote {
@@ -94,4 +97,62 @@ function noteHeads(changes: readonly Event[], sources: readonly ReadonlySet<stri
     for (const { id } of changes.slice(0, i)) if (holders.every(ids => ids.has(id))) superseded.add(id)
   })
   return changes.filter(event => !superseded.has(event.id))
+}
+
+/** A saved lexeme ID or setting key, and the positions of the inputs that disagree about it. */
+export interface CopyConflict {
+  readonly id: string
+  readonly sources: readonly number[]
+}
+
+export type CopyMerge<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly conflicts: readonly CopyConflict[] }
+
+/** Keep the newest version of each saved lexeme, in ID order. Older versions may differ freely. */
+export function mergeSavedLexemes(sources: readonly (readonly SavedLexeme[])[]): CopyMerge<readonly SavedLexeme[]> {
+  const newest = new Map<string, Copy<SavedLexeme>[]>()
+  for (const [source, items] of sources.entries()) for (const value of items) {
+    const { id } = value.lexeme
+    const copies = newest.get(id)
+    const version = copies?.[0]!.value.version
+    if (!copies || value.version > version!) newest.set(id, [{ source, value }])
+    else if (value.version === version) copies.push({ source, value })
+  }
+  const merged = agreed(newest)
+  return merged.ok ? { ok: true, value: merged.value.map(([, item]) => item) } : merged
+}
+
+/**
+ * Union the settings that carry no history. Leaves out the study session and valid preferences,
+ * which are reconciled from their histories.
+ */
+export function mergeOpaqueSettings(sources: readonly Settings[]): CopyMerge<Settings> {
+  const copies = new Map<string, Copy<Settings[string]>[]>()
+  for (const [source, settings] of sources.entries()) for (const [key, value] of Object.entries(settings)) {
+    if (key === 'studySession') continue
+    const held = copies.get(key)
+    if (held) held.push({ source, value })
+    else copies.set(key, [{ source, value }])
+  }
+  if (copies.get('preferences')?.every(copy => validPreferences(copy.value))) copies.delete('preferences')
+  const merged = agreed(copies)
+  // fromEntries defines own properties, so a "__proto__" key stays an ordinary setting.
+  return merged.ok ? { ok: true, value: Object.fromEntries(merged.value) } : merged
+}
+
+interface Copy<T> {
+  readonly source: number
+  readonly value: T
+}
+
+/** One value per ID, in ID order, or every ID whose copies differ. */
+function agreed<T>(copies: ReadonlyMap<string, readonly Copy<T>[]>): CopyMerge<[string, T][]> {
+  const value: [string, T][] = []
+  const conflicts: CopyConflict[] = []
+  for (const [id, held] of [...copies].sort(([a], [b]) => a < b ? -1 : 1)) {
+    if (new Set(held.map(copy => canonical(copy.value))).size > 1) conflicts.push({ id, sources: held.map(copy => copy.source) })
+    else value.push([id, held[0]!.value])
+  }
+  return conflicts.length ? { ok: false, conflicts } : { ok: true, value }
 }
