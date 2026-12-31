@@ -1,6 +1,6 @@
 # FD-20 — Concurrent Drive writes
 
-Proposed experiment for [sync R3 and R4](specs/syncing-data/behaviour.md). Run in the [standalone prototype](https://github.com/gravitas-tauri/eidetic-pedantry-drive-prototype/tree/e93b026), with synthetic data only. No storage layout has been selected.
+Historical procedure for [sync R3 and R4](specs/syncing-data/behaviour.md). The installed iPhone ran the [completed prototype](https://github.com/gravitas-tauri/eidetic-pedantry-drive-prototype/tree/aff1176) with synthetic data. Case 7 ran before case 2 so the creation results survived an unsuccessful validator probe. The remaining instructions describe the experiment as designed. All follow-up work belongs in the [main app plan](temporary-sync-plan.md).
 
 ## Question
 
@@ -49,8 +49,8 @@ Check each response status explicitly. HTTP failures can fulfil a fetch promise.
 - Repeat the guarded stale case from the installed iPhone to check browser access to the validator. For a two-device confirmation, open the same run on both devices, wait for both to display the same baseline and validator, then release one and hold the other until the first commits. Reverse roles. No clock synchronisation or second account is needed.
 - Separately, when integrating, hold the installation's sync lock in window 1. Trigger sync in window 2 sharing its IndexedDB. Window 2 should abort immediately without a Drive request, pending-data change or success timestamp. Local reviews remain usable. After release, manual sync works. No queued retry required.
 
-## Decision
+## Results and decision
 
-A shared file remains a candidate only if guarded replacement works reliably on the target browser and simultaneous first creation has a safe discovery and reconciliation rule. Record the evidence and any undocumented dependency before choosing it. If two files can be created, test recovery from both before considering bootstrap solved. Never discard an established history.
+The unguarded update lost D. Both creation trials returned two distinct readable files with the same name. The browser exposed no strong media ETag. Drive accepted an intentionally wrong validator with HTTP 200 and readback confirmed ABCD. Cases 3–6 were skipped.
 
-If conditional writes are unavailable or ignored, test separate installation-owned files with the same fixtures. Each writer publishes its own proposal, enumerates all files and merges to ABCDE. Verify a fresh installation also reconstructs ABCDE and a delayed request cannot regress an installation's own history. Defer size optimisation and retain full history throughout these experiments.
+Use [complete histories per installation](specs/syncing-data/implementation.md). Verify convergence to ABCDE, recovery by a fresh installation and protection from delayed writes in the main app.
