@@ -184,6 +184,8 @@ Check the evidence for each finding. Record the source, severity if supplied, ev
 
 **Resolution.** Link the first prose uses and emphasise those terms in the cost paragraph.
 
+**Follow-up on [#178](https://github.com/gravitas-tauri/eidetic-pedantry/pull/178#discussion_r5108063199).** CodeRabbit correctly identified an unmarked first use of cards and several requirements on one line. Link the Study terms and split the requirements into individual bullets.
+
 **Pre-PR check.** Resolve the glossary anchors and check the counts still refer to notes, cards and decks.
 
 ## 2026-12-30 · Review log without corrections · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/170#discussion_r5098277827)

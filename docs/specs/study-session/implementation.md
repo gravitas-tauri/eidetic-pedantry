@@ -4,7 +4,12 @@ Status: planned. See [behaviour](behaviour.md).
 
 ## Start session
 
-Share the Study page across the [Study routes](../app-navigation/behaviour.md). Keep the objective draft in memory while resuming cards. Calculate row counts from the read-only preview snapshot and recheck availability at launch. Read limits from Settings without writing them at launch. Test direct entry, empty rows and returning to Study.
+- Share the Study page across the [Study routes](../app-navigation/behaviour.md).
+- Keep the [**learning objective**](../../glossary.md#learning-objective) draft in memory while resuming [**cards**](../../glossary.md#card).
+- Calculate row counts from the read-only preview snapshot.
+- Recheck availability at launch.
+- Read limits from Settings without writing them at launch.
+- Test direct entry, empty rows and returning to Study.
 
 Use a flexible session column with spare space above the action footer. Keep the footer in document flow and retain 44 px touch targets. Compare button positions before and after reveal in the browser. Share the filter save control across the session, summary and home screen.
 
