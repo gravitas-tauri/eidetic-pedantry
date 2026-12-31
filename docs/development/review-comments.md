@@ -586,3 +586,9 @@ saving.
 **Verdict — Valid.** A departed session could retain Edit note in the header and reopen the editor on Repeat. Reset the editor flag with the queue after the navigation guard allows departure.
 
 **Pre-PR check.** Leave an unchanged session edit, return to Study and repeat. Check the prompt and the session title.
+
+## 2026-12-31 · Prevent a held key from flipping twice · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/179#discussion_r5108880760)
+
+**Verdict — Valid.** Holding Enter on the answer moved focus to Reveal answer, where key repeat flipped the card again. Suppress repeated activation on both faces.
+
+**Pre-PR check.** Hold Enter on the answer through the focus change. The prompt stays visible until a fresh activation.
