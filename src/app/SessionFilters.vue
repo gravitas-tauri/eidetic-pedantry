@@ -325,6 +325,7 @@ defineExpose({ summary, describe, reload: load, preview: () => open() })
             preview
           />
           <p v-if="!row.prompts.length">
+            <b :lang="decks.get(row.note.deckId)?.targetLanguageCode">{{ row.note.targetText }}</b>
             No eligible questions
           </p>
         </article>

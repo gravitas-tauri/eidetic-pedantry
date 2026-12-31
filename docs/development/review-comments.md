@@ -2,6 +2,14 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-31 · Empty preview rows · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/177#discussion_r5105981055)
+
+**Verdict — Valid.** A noun without a plural showed only “No eligible questions” in a Plural preview.
+
+**Resolution.** Show the target text in empty rows. Keep populated prompts on the shared card face.
+
+**Pre-PR check.** Preview two nouns with only one recorded plural and verify that the empty row names the other noun.
+
 ## 2026-12-31 · Concurrent link-only saves · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/176#discussion_r5104153392)
 
 **Verdict — Valid.** A concurrent meaning edit escaped the link-only guard and could leave Study displaying the old meaning.
