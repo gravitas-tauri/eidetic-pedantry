@@ -1,10 +1,11 @@
 import { mergeEvents, ReplayError, type Event } from '../events'
-import { canonical } from '../log'
+import { canonical, LogError, normalizeLog } from '../log'
 import type { SavedLexeme } from '../ports/LexiconStore'
-import { validPreferences } from '../preferences'
+import { defaultPreferences, defaultSession, validPreferences } from '../preferences'
 import { checkDeckPairs, replayRestore } from '../restore'
 import type { Scheduler } from '../scheduler'
-import type { Settings } from '../storage'
+import type { Settings, SettingsHistory, SettingsHistoryRecord } from '../storage'
+import { mergeSettings, withLegacy, type Conflict, type Sources } from '../storage/history'
 
 /** Competing latest changes to one note, in replay order. A deletion can be one of them. */
 export interface DivergentNote {
@@ -155,4 +156,101 @@ function agreed<T>(copies: ReadonlyMap<string, readonly Copy<T>[]>): CopyMerge<[
     else value.push([id, held[0]!.value])
   }
   return conflicts.length ? { ok: false, conflicts } : { ok: true, value }
+}
+
+/** Everything one copy contributes to an exchange. */
+export interface PortableHistory {
+  readonly events: readonly Event[]
+  readonly settings: Settings
+  readonly settingsHistory: SettingsHistory
+  readonly savedLexemes: readonly SavedLexeme[]
+}
+
+/** `sources` are positions in the merged histories. */
+export type MergeProblem =
+  | { readonly kind: 'events'; readonly problem: CombineProblem }
+  | { readonly kind: 'savedLexemes' | 'opaqueSettings'; readonly conflicts: readonly CopyConflict[] }
+  /** These settings histories are invalid, contradict their settings or disagree about one record. */
+  | { readonly kind: 'settingsHistory'; readonly sources: readonly number[]; readonly error: LogError }
+
+/** One option ID per conflict, in the order shown. `basis` comes from the plan that showed them. */
+export interface SettingChoices {
+  readonly basis: string
+  readonly optionIds: readonly string[]
+}
+
+export type MergePlan =
+  /** `history` includes any decisions just made. Persist it to avoid asking again. */
+  | { readonly kind: 'ready'; readonly history: PortableHistory }
+  | { readonly kind: 'choices'; readonly basis: string; readonly conflicts: readonly Conflict[] }
+  | { readonly kind: 'problem'; readonly problem: MergeProblem }
+
+/**
+ * Work out the single history that every copy should hold, without writing.
+ * Asks for choices again if they were made against different settings histories.
+ * Uses `sources` only to record accepted choices.
+ */
+export function planMerge(histories: readonly PortableHistory[], scheduler: Scheduler, sources: Sources, choices?: SettingChoices): MergePlan {
+  const log = combineLogs(histories.map(history => history.events), scheduler)
+  if (!log.ok) return { kind: 'problem', problem: { kind: 'events', problem: log.problem } }
+  const lexemes = mergeSavedLexemes(histories.map(history => history.savedLexemes))
+  if (!lexemes.ok) return { kind: 'problem', problem: { kind: 'savedLexemes', conflicts: lexemes.conflicts } }
+  const opaque = mergeOpaqueSettings(histories.map(history => history.settings))
+  if (!opaque.ok) return { kind: 'problem', problem: { kind: 'opaqueSettings', conflicts: opaque.conflicts } }
+  const base = { ...knownDefaults(histories), ...opaque.value }
+  const combined = combineSettingsHistories(histories, base)
+  if (!combined.ok) return { kind: 'problem', problem: combined.problem }
+
+  const { records } = combined
+  let { merged } = combined
+  if (merged.conflicts.length) {
+    const { conflicts } = merged
+    const basis = canonical(records)
+    const answered = choices?.basis === basis
+      && conflicts.every(({ options }, i) => options.some(option => option.id === choices.optionIds[i]))
+    if (!answered) return { kind: 'choices', basis, conflicts }
+    merged = mergeSettings(records, base, choices.optionIds, sources)
+  }
+  return {
+    kind: 'ready',
+    history: {
+      events: log.events, settings: merged.settings, savedLexemes: lexemes.value,
+      settingsHistory: { version: 1, records: normalizeLog([...records, ...merged.decisions]) },
+    },
+  }
+}
+
+/** Union every settings record, giving plain settings without history a stable one, and apply them to `base`. */
+function combineSettingsHistories(histories: readonly PortableHistory[], base: Settings):
+  | { ok: true; records: readonly SettingsHistoryRecord[]; merged: ReturnType<typeof mergeSettings> }
+  | { ok: false; problem: MergeProblem } {
+  const logs: SettingsHistoryRecord[][] = []
+  for (const [source, { settings, settingsHistory }] of histories.entries()) {
+    try {
+      const records = withLegacy(settingsHistory.records, settings)
+      mergeSettings(records, settings)
+      logs.push(records)
+    } catch (error) {
+      if (!(error instanceof LogError)) throw error
+      return { ok: false, problem: { kind: 'settingsHistory', sources: [source], error } }
+    }
+  }
+  try {
+    const records = normalizeLog(logs.flat())
+    return { ok: true, records, merged: mergeSettings(records, base) }
+  } catch (error) {
+    if (!(error instanceof LogError)) throw error
+    const holding = logs.flatMap((log, source) => log.some(record => record.id === error.id) ? [source] : [])
+    // A fault without a record comes from the combination as a whole.
+    return { ok: false, problem: { kind: 'settingsHistory', sources: holding.length ? holding : [...logs.keys()], error } }
+  }
+}
+
+/** Reconciliation leaves out untouched defaults. Start from them so a copy that holds them keeps them. */
+function knownDefaults(histories: readonly PortableHistory[]): Settings {
+  const held = (key: string) => histories.some(({ settings }) => settings[key] !== undefined)
+  return {
+    ...(held('preferences') && { preferences: defaultPreferences() }),
+    ...(held('studySession') && { studySession: defaultSession }),
+  }
 }
