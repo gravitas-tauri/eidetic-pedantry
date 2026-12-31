@@ -3,7 +3,7 @@ import { languagePack, sameGrammar } from '../grammar'
 import { grammarDecision, rerankCheck } from '../lexicon/decision'
 import type { AutomaticLink, LinkWrite } from '../ports/LexiconStore'
 import type { Scheduler } from '../scheduler'
-import { nextTimestamp, prepareNoteEdit, StaleNoteError, type ImportLexiconData } from './index'
+import { nextTimestamp, prepareNoteEdit, sameNote, StaleNoteError, type ImportLexiconData } from './index'
 
 export type LinkCommand = LinkWrite | { items: AutomaticLink[], now: string }
 
@@ -43,6 +43,7 @@ export function prepareLinks(history: Event[], data: ImportLexiconData, command:
     const note = notes.get(event.noteId)
     if (!note || note.targetText !== targetText || !sameGrammar(note.grammar, grammar) ||
       state.links.get(note.id)?.id !== expectedId) return
+    if (command.expectedNote && !sameNote(note, command.expectedNote)) return
     if (edit) {
       if (edit.expected.id !== note.id) return
       try {

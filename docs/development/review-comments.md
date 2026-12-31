@@ -2,6 +2,14 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-31 · Concurrent link-only saves · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/176#discussion_r5104153392)
+
+**Verdict — Valid.** A concurrent meaning edit escaped the link-only guard and could leave Study displaying the old meaning.
+
+**Resolution.** Compare the complete expected note inside the link transaction without writing a redundant note edit.
+
+**Pre-PR check.** Edit the meaning in another window before saving a lexeme choice and verify that the stale draft stays open and no link is written.
+
 ## 2026-12-31 · Focus during lexeme refresh · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/176#discussion_r5104153388)
 
 **Verdict — Valid.** Replacing candidates during a background check could remove the focused button and leave focus on the document body.

@@ -35,6 +35,7 @@ export interface LinkWrite {
   edit?: { expected: Note, note: Note, id: string, lookupGrammar?: NoteGrammar }
   check?: LexiconCheck
   event: LinkEvent
+  expectedNote?: Note
   expectedId?: string
   targetText: string
   grammar?: NoteGrammar

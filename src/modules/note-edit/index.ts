@@ -104,6 +104,7 @@ export async function saveNote(original: NoteSnapshot, input: NoteEditInput, ser
         : { ...base, type: 'noteLinked', lexemeId: check.selectedId!, side: 'target', via: 'person' },
       expectedId, targetText: expected.targetText, grammar: expected.grammar, version: check?.version,
       check: check && { cleanedText: check.cleanedText, version: check.version, candidates: check.candidates, candidateIds: check.candidateIds },
+      expectedNote: unchanged ? expected : undefined,
       edit: unchanged ? undefined : { expected, note: edited, id: services.ids.generate(), lookupGrammar: content.grammar },
     })
     if (!written) throw new StaleNoteError()

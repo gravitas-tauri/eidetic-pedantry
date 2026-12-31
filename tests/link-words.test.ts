@@ -555,3 +555,18 @@ it('recovers focus in the same note when a background refresh removes the focuse
   await vi.waitFor(() => expect(root.querySelectorAll('.list-row-choose')).toHaveLength(1))
   expect(document.activeElement).toBe(buttons[1])
 })
+
+it('rejects a link-only save when another window has edited the meaning', async () => {
+  const { storage, see, click, root } = await setup()
+  await router.push('/library/m/edit')
+  await see('Choose')
+  click('Choose')
+  await see('Clear choice')
+  const note = (await storage.readNotes()).find(item => item.id === 'm')!
+  await storage.appendNoteEdit(note, { ...note, meaning: 'new meaning' }, 'other', '2027-01-01T00:00:00.000Z')
+  const history = await storage.readEvents()
+  click('Save')
+  await see('Reload note')
+  expect(root.querySelectorAll('textarea')[1]?.value).toBe(note.meaning)
+  expect(await storage.readEvents()).toEqual(history)
+})
