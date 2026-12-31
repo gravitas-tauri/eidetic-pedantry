@@ -10,6 +10,8 @@ Status: planned. [Behaviour](behaviour.md).
 - Verify a stable provider account identifier under that scope before learning-data access. Compare it with the local binding on every reconnection. Missing or mismatched identity blocks transfer. Verify feasibility with synthetic data before enabling the integration. Any broader permission needs separate agreement.
 - Use one collection per account within the main application’s private namespace in [**appDataFolder**](../../glossary.md#appdatafolder). Use a fixed namespace across installations so simultaneous first connections discover each other. Isolate experimental samples and unrelated files.
 - In [**IndexedDB**](../../glossary.md#indexeddb--dexie), persist the binding, random installation ID, active owned file ID, observed revisions, pending publication and last confirmed exchange. Share them between windows using the same store. Exclude these from portable histories. A new store generates a fresh identity. Never adopt a remote file by name or by an imported ID.
+- Keep these records in their own object store, outside events and settings, so whole-database removal deletes them too. Generate the installation ID in the transaction that first binds an account. Competing windows then share one identity, and a store that never connects holds none. Binding again returns the existing connection unchanged. Compare its account before any exchange.
+- Key exchange records by account. Update them within one transaction, and only while both the installation ID and account match the stored connection. A late response from a removed or replaced connection then changes nothing.
 
 ## Portable history (R2, R3, R6)
 
