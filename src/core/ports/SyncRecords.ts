@@ -1,3 +1,4 @@
+import type { PortableHistory } from '../sync'
 import type { SyncCopy } from './Sync'
 
 /** This local store's identity and the one account it is bound to. */
@@ -16,6 +17,18 @@ export interface ExchangeRecord {
   readonly lastConfirmedAt?: string
 }
 
+/** One consistent view of the connection and everything this store would contribute. */
+export interface LocalCapture {
+  readonly connection: SyncConnection
+  readonly exchange: ExchangeRecord
+  readonly history: PortableHistory
+  /** Opaque. Changes with any stored part of `history`. */
+  readonly marker: string
+}
+
+/** `changed` means the local history differs from the capture. Capture and merge again. */
+export type CommitResult = 'committed' | 'changed' | 'disconnected'
+
 /** Local records shared by every window of one store. Never part of a portable history. */
 export interface SyncRecords {
   /** Undefined until an account is connected. */
@@ -27,4 +40,11 @@ export interface SyncRecords {
   connect(accountId: string): Promise<SyncConnection>
   /** Replace the exchange record atomically. False means this is not the current connection. */
   updateExchange(connection: SyncConnection, update: (current: ExchangeRecord) => ExchangeRecord): Promise<boolean>
+  /** Undefined until an account is connected. */
+  capture(): Promise<LocalCapture | undefined>
+  /**
+   * Add what `merged` holds beyond the captured history and replace the exchange record, all or nothing.
+   * `merged` must come from a validated plan that included the capture. Never removes local data.
+   */
+  commit(captured: Pick<LocalCapture, 'connection' | 'marker'>, merged: PortableHistory, update: (current: ExchangeRecord) => ExchangeRecord): Promise<CommitResult>
 }

@@ -1,4 +1,4 @@
-import { recordSettings } from '../../core/storage/history'
+import { historyRecords, recordSettings } from '../../core/storage/history'
 import { systemClock, cryptoIdGenerator } from '../platform/sources'
 import { savedLexemeStore, createLexiconStore, upgradeLexiconStores, lexiconStores, writeImportLexicon } from './lexiconStore'
 import { createSyncRecords, upgradeSyncStore } from './syncRecords'
@@ -210,7 +210,7 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
   return {
     onLibraryChange(listener) { libraryChanged = listener },
     lexiconStore: createLexiconStore(db, EVENTS, SETTINGS, scheduler, () => libraryChanged?.()),
-    syncRecords: createSyncRecords(db, cryptoIdGenerator),
+    syncRecords: createSyncRecords(db, cryptoIdGenerator, { events: EVENTS, settings: SETTINGS, settingsHistory: SETTINGS_HISTORY }, () => libraryChanged?.()),
     async appendEvent(event) {
       return appendEvents([event])
     },
@@ -387,9 +387,3 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
   }
 }
 const sources = { now: systemClock.now, generate: cryptoIdGenerator.generate }
-
-function historyRecords(history?: SettingsHistory) {
-  if (history === undefined) return []
-  if (history.version !== 1 || !Array.isArray(history.records)) throw new Error('Invalid settings history')
-  return history.records
-}
