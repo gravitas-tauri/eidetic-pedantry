@@ -131,6 +131,7 @@ async function open(key?: Picker) {
   previewing.value = !key
   picker.value = key
   draft.value = key ? [...practice.value[key] ?? []] : []
+  if (key === 'cases') draft.value = draft.value.filter(id => id !== 'nom')
   await nextTick()
   dialog.value?.showModal()
 }
@@ -293,8 +294,11 @@ defineExpose({ summary, describe, reload: load, preview: () => open() })
       </h2>
       <template v-if="picker">
         <p>{{ picker === 'tags' ? 'Require every selected tag.' : 'Leave empty to include all.' }}</p>
+        <p v-if="picker === 'cases' && practice.cases.includes('nom')">
+          Nominative is unavailable. Applying these choices removes it from this selection.
+        </p>
         <label
-          v-for="id in new Set([...Object.keys(options[picker]), ...practice[picker] ?? []])"
+          v-for="id in new Set([...Object.keys(options[picker]), ...(picker === 'cases' ? [] : practice[picker] ?? [])])"
           :key="id"
         >
           {{ options[picker][id] ?? id }}

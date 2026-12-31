@@ -184,3 +184,9 @@ it('keeps unrestricted filter identity and distinguishes explicit word types', (
   expect(same(original, { ...original, wordTypes: ['noun'] })).toBe(false)
   expect(same({ ...original, wordTypes: ['adj', 'verb'] }, { ...original, wordTypes: ['verb', 'adj'] })).toBe(true)
 })
+
+it('keeps a legacy nominative filter distinct from unrestricted Declension during replay', () => {
+  const practice = defaultPractice()
+  practice.objectives = ['declension']
+  expect(same(practice, { ...practice, cases: ['nom'] })).toBe(false)
+})

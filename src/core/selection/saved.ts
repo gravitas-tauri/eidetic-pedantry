@@ -31,7 +31,8 @@ export function normalise(input: Practice): Practice {
     if (input.wordTypes.length) result.wordTypes = [...new Set(input.wordTypes)].sort()
   }
   if (!result.objectives.length || result.objectives.some(item => !Object.keys(objectives).includes(item))) throw new Error('Invalid objective')
-  result.cases = result.objectives.includes('declension') ? result.cases.filter(key => key !== 'nom') : []
+  // Keep legacy nominative restrictions distinct from unrestricted filters during replay.
+  if (!result.objectives.includes('declension')) result.cases = []
   if (!result.objectives.includes('conjugation')) result.tenses = []
   if (!result.objectives.includes('agreement')) {
     result.adjectiveCases = []
