@@ -1,7 +1,7 @@
 import type { SavedLexeme } from '../ports/LexiconStore'
 import { mergeSettings, withLegacy, type Conflict, type Sources } from '../storage/history'
 import { canonical } from '../log'
-import { deckNameKey, DEFAULT_DECK_ID, samePair } from '../model'
+import { deckNameKey, DEFAULT_DECK_ID, samePair, type Deck } from '../model'
 import { mergeEvents, reduceEvents, ReplayError, visibleParent } from '../events'
 import type { Event, ReplayReason } from '../events'
 import type { Scheduler } from '../scheduler'
@@ -118,7 +118,7 @@ export function planRestore(device: RestoreSource, backup: RestoreSource, schedu
   }
   let after: ReturnType<typeof reduceEvents>
   try {
-    checkDeckPairs(merged, device, backup)
+    checkDeckPairs(merged, [device.events, backup.events])
     after = replayRestore(merged, scheduler)
   } catch (error) {
     if (!(error instanceof ReplayError)) throw error
@@ -143,8 +143,8 @@ export function planRestore(device: RestoreSource, backup: RestoreSource, schedu
   }
 }
 
-// Names may be reused after deletion. Only the final live decks must be distinct.
-function replayRestore(events: readonly Event[], scheduler: Scheduler) {
+/** Names may be reused after deletion. Only the final live decks must be distinct. */
+export function replayRestore(events: readonly Event[], scheduler: Scheduler) {
   const result = reduceEvents(events, scheduler, { rejectReusedCardIds: true })
   const names = new Set<string>()
   for (const deck of result.decks) {
@@ -217,7 +217,7 @@ export function verifyRestore(device: RestoreSource, backup: RestoreSource, expe
     const history = missingHistory(device, backup)
     if (!same(history.map(item => item.id), expected.historyIds)) return null
     const merged = mergeEvents(device.events, backup.events)
-    checkDeckPairs(merged, device, backup)
+    checkDeckPairs(merged, [device.events, backup.events])
     replayRestore(merged, scheduler)
     const base = restoredSettings(device.settings, backup.settings, additions.settingKeys)
     const result = mergeSettings([...(device.settingsHistory?.records ?? []), ...history], base, expected.choices, sources)
@@ -246,27 +246,24 @@ export class BackupFormatError extends Error {
 }
 
 
-/** A merge can interleave both deck creations before either first note.
+/** A merge can interleave several deck creations before the first note.
  * Reject differing final pairs even when the merged log alone would replay. */
-function checkDeckPairs(merged: readonly Event[], device: RestoreSource, backup: RestoreSource) {
-  function latest(source: RestoreSource) {
-    const ids = new Set(source.events.filter(event => event.type === 'deckChanged').map(event => event.id))
-    const result = new Map<string, Extract<Event, { type: 'deckChanged' }>>()
-    for (const event of merged) {
-      if (event.type === 'deckChanged' && ids.has(event.id)) result.set(event.deck.id, event)
-    }
-    return result
+export function checkDeckPairs(merged: readonly Event[], logs: readonly (readonly Event[])[]) {
+  const finals = new Set<string>()
+  for (const log of logs) {
+    const ids = new Set(log.filter(event => event.type === 'deckChanged').map(event => event.id))
+    const latest = new Map<string, string>()
+    for (const event of merged) if (event.type === 'deckChanged' && ids.has(event.id)) latest.set(event.deck.id, event.id)
+    for (const id of latest.values()) finals.add(id)
   }
-  const local = latest(device)
-  const incoming = latest(backup)
+  const first = new Map<string, Deck>()
   for (const event of merged) {
-    if (event.type !== 'deckChanged') continue
-    const a = local.get(event.deck.id)
-    const b = incoming.get(event.deck.id)
-    if (!a || !b || samePair(a.deck, b.deck)) continue
-    if (event !== a && event !== b) continue
-    const later = event === a ? b : a
-    const key = event.deck.targetLanguageCode === later.deck.targetLanguageCode ? 'baseLanguageCode' : 'targetLanguageCode'
-    throw new ReplayError('Conflicting deck languages', 'deckLanguageChange', later.id, { from: event.deck[key], to: later.deck[key] })
+    if (event.type !== 'deckChanged' || !finals.has(event.id)) continue
+    const deck = first.get(event.deck.id)
+    if (!deck) first.set(event.deck.id, event.deck)
+    else if (!samePair(deck, event.deck)) {
+      const key = deck.targetLanguageCode === event.deck.targetLanguageCode ? 'baseLanguageCode' : 'targetLanguageCode'
+      throw new ReplayError('Conflicting deck languages', 'deckLanguageChange', event.id, { from: deck[key], to: event.deck[key] })
+    }
   }
 }
