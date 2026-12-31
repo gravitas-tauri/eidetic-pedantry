@@ -19,7 +19,7 @@ export function presentQuestion(card: Pick<Card, 'type' | 'form' | 'noteId'>, no
   const heading = kind ? pack?.headings[kind] ?? objectives[kind] : ''
   const noun = word?.pos === 'noun' ? word : undefined
   const conflict = !!(pack && word && linkedWarning(pack, note, word))
-  const cues = form && pack?.cues(form.features, word, form.answers)
+  const cues = form && pack?.cues(form.features, word, form.answers, form.prompt)
   const meaning = kind === 'gender' || kind === 'plural' ? note.meaning : undefined
   const face = { ...sides, heading, lines: cues?.lines ?? [], detail: cues?.detail, meaning, conflict,
     target: deck.targetLanguageCode, base: deck.baseLanguageCode, context: note.context }

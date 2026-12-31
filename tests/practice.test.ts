@@ -198,3 +198,12 @@ it('separates known cues offline and leaves unfamiliar stored prompts intact', (
   const restored = { ...card, form: { ...card.form!, prompt } }
   expect(presentQuestion(restored, note, german)).toMatchObject({ prompt: { text: prompt }, lines: [] })
 })
+
+it.each([['pres', 'Präsens', 'hagelt'], ['pret', 'Präteritum', 'hagelte']] as const)(
+  'retains the impersonal subject on restored German %s questions', (tense, label, answer) => {
+    const form = { lexemeId: 'de:hageln:verb', features: 'ind.' + tense + '.3.sg',
+      prompt: 'hageln · ' + label + ' · es ___', answers: [answer] }
+    expect(presentQuestion({ ...recognition, type: 'conjugation', form }, note, german)).toMatchObject({
+      prompt: { text: 'hageln' }, lines: [label, 'es'], answer: { text: 'es ' + answer },
+    })
+  })
