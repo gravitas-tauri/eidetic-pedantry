@@ -119,8 +119,8 @@ it('offers a way back when the note is missing', async () => {
 
 it('uses the same header while editing in a session, then restores the session header', async () => {
   const { element } = await mount('/')
-  await vi.waitFor(() => expect(button(element, 'New learning objective')).toBeDefined())
-  button(element, 'New learning objective')!.click()
+  await vi.waitFor(() => expect(element.querySelector<HTMLAnchorElement>('a[href="/study/objective"]')).not.toBeNull())
+  element.querySelector<HTMLAnchorElement>('a[href="/study/objective"]')!.click()
   await vi.waitFor(() => expect(button(element, 'Start session')?.disabled).toBe(false))
   button(element, 'Start session')!.click()
   await vi.waitFor(() => expect(button(element, 'Edit note')).toBeDefined())

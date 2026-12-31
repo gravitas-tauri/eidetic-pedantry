@@ -1,56 +1,52 @@
 <script setup lang="ts">
 import type { Selection } from '../core/selection/saved'
+import ListRow from '../shared/ui/ListRow.vue'
 
-defineProps<{ last?: Selection, loading: boolean, savingSelection: boolean, filtersReady: boolean, resuming?: boolean }>()
-const emit = defineEmits<{ launch: [item: Selection], configure: [review: boolean], saved: [] }>()
+defineProps<{ last?: Selection, detail?: string, disabled: boolean }>()
+const emit = defineEmits<{ launch: [item: Selection] }>()
 </script>
 
 <template>
-  <h2>Start session</h2>
   <button
     v-if="last"
     class="button-primary repeat-selection"
-    :disabled="!filtersReady || loading || savingSelection || resuming"
+    :disabled="disabled"
     @click="emit('launch', last)"
   >
-    <span>Repeat last selection</span>
+    Repeat previous
     <small>{{ last.name }}</small>
+    <small>{{ detail }}</small>
   </button>
-  <button
-    class="button-primary"
-    :disabled="loading || savingSelection"
-    @click="emit('configure', true)"
-  >
-    Review decks
-  </button>
-  <button
-    class="button-primary"
-    :disabled="loading || savingSelection"
-    @click="emit('saved')"
-  >
-    Saved filters
-  </button>
-  <button
-    class="button-primary"
-    :disabled="loading || savingSelection"
-    @click="emit('configure', false)"
-  >
-    New learning objective
-  </button>
+  <div class="rows">
+    <ListRow
+      title="Select a deck"
+      cue="page"
+      to="/study/decks"
+    />
+    <ListRow
+      title="Select a saved filter"
+      cue="page"
+      to="/study/filters"
+    />
+    <ListRow
+      title="New learning objective"
+      cue="page"
+      to="/study/objective"
+    />
+    <ListRow
+      title="Stats"
+      cue="page"
+      to="/study/stats"
+    />
+    <ListRow
+      title="Suspended cards"
+      cue="page"
+      to="/study/suspended"
+    />
+  </div>
 </template>
 
 <style scoped>
-.routes h2 { margin:0; }
-@media (min-width: 768px) {
-  .routes > button { min-height: 52px; }
-  .routes .repeat-selection { padding-block: var(--space-2); }
-}
-@media (width < 768px) {
-  .routes .repeat-selection { padding-block: var(--space-1); }
-}
-.routes button { text-align:left; overflow-wrap:anywhere; min-width:0; }
-.routes small,.filter-save small { display:block; font-weight:400; }
-.routes .repeat-selection { flex-direction:column; align-items:center; text-align:center; gap:0; }
-.repeat-selection span { white-space:nowrap; }
-.repeat-selection small { max-width:100%; }
+.repeat-selection { flex-direction:column; padding:var(--space-3); overflow-wrap:anywhere; min-width:0; }
+small { display:block; font-weight:400; max-width:100%; }
 </style>

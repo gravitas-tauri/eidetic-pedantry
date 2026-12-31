@@ -39,11 +39,11 @@ async function mount(notes: number, suspended = false) {
   document.body.append(element)
   const app = createApp(App).use(router)
   app.mount(element)
-  await vi.waitFor(() => expect(button(element, 'New learning objective')).toBeDefined())
-  button(element, 'New learning objective')!.click()
+  await vi.waitFor(() => expect(element.querySelector<HTMLAnchorElement>('a[href="/study/objective"]')).not.toBeNull())
+  element.querySelector<HTMLAnchorElement>('a[href="/study/objective"]')!.click()
   cleanup = () => { app.unmount(); element.remove() }
   await flush()
-  return { element }
+  return { element, router }
 }
 
 const header = (element: HTMLElement) => element.querySelector('header')!
@@ -54,7 +54,7 @@ const button = (scope: Element, label: string) => [...scope.querySelectorAll('bu
 it('shows session progress and End session in the header, then the summary with tabs (J2)', async () => {
   const { element } = await mount(2)
   await vi.waitFor(() => expect(button(element, 'Start session')?.disabled).toBe(false))
-  expect(element.textContent).toContain('2 new cards')
+  expect(element.textContent).toContain('4 questions')
   button(element, 'Production')!.click()
   await nextTick()
   button(element, 'Start session')!.click()
@@ -71,7 +71,7 @@ it('shows session progress and End session in the header, then the summary with 
   const counts = () => element.querySelector<HTMLElement>('section[aria-labelledby="due-heading"]')!
   expect(counts().style.display).toBe('none')
   const statsLink = () => element.querySelector<HTMLAnchorElement>('main a[href="/study/stats"]')!
-  expect(statsLink().closest<HTMLElement>('.rows')!.style.display).toBe('none')
+  expect(statsLink()).toBeNull()
 
   button(element, 'Reveal answer')!.click()
   await flush()
@@ -87,7 +87,7 @@ it('shows session progress and End session in the header, then the summary with 
   expect(tabs(element)?.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe('Study')
   expect(button(header(element), 'End session')).toBeUndefined()
   expect(element.textContent).toContain('You reviewed 1 of 2 cards.')
-  expect(statsLink().closest<HTMLElement>('.rows')!.style.display).toBe('none')
+  expect(statsLink()).toBeNull()
 
   button(element, 'Done')!.click()
   await vi.waitFor(() => expect(title(element)).toBe('Study'))
@@ -109,29 +109,46 @@ it('returns to Study with no summary when a session ends before any grade (E4)',
   button(header(element), 'End session')!.click()
   await vi.waitFor(() => expect(title(element)).toBe('Study'))
   expect(tabs(element)).not.toBeNull()
-  expect(button(element, 'Review decks')).toBeDefined()
+  expect(element.querySelector('a[href="/study/decks"]')).not.toBeNull()
 })
 
 it('refreshes the summary and preview after Resume without resetting objectives (E14)', async () => {
-  const { element } = await mount(1, true)
+  const { element, router } = await mount(1, true)
   const overview = () => element.querySelector('.overview')?.textContent
   await vi.waitFor(() => expect(overview()).toContain('1 question'))
   button(element, 'Production')!.click()
   await nextTick()
-  button(element, 'Start session')!.click()
-  await vi.waitFor(() => expect(element.textContent).toContain('No eligible cards for these notes'))
+  expect(button(element, 'Start session')!.disabled).toBe(true)
+  expect(overview()).toContain('No eligible questions')
+  await router.push('/')
+  await router.push('/study/suspended')
   button(element, 'Resume')!.click()
+  await vi.waitFor(() => expect(element.textContent).toContain('Card resumed.'))
+  await router.push('/')
+  await router.push('/study/objective')
   await vi.waitFor(() => expect(overview()).toContain('1 question'))
   expect(element.textContent).not.toContain('No eligible cards for these notes')
   expect(button(element, 'Production')!.getAttribute('aria-pressed')).toBe('false')
   const dialog = element.querySelector<HTMLDialogElement>('.practice dialog')!
   dialog.showModal = () => { dialog.open = true }
   dialog.close = () => { dialog.open = false }
-  button(element, 'Preview')!.click()
+  button(element, 'Preview questions')!.click()
   await flush()
   expect(dialog.querySelector('.prompt')?.textContent?.trim()).toBe('mot 0')
   button(dialog, 'Done')!.click()
   button(element, 'Start session')!.click()
   await vi.waitFor(() => expect(title(element)).toBe('Card 1 of 1'))
   expect(element.querySelector('.flashcard')?.textContent).toContain('mot 0')
+})
+
+it('opens Study lists by address with a Back link and shows the deck question count', async () => {
+  const { element, router } = await mount(1)
+  for (const [path, heading] of [['filters', 'Saved filters'], ['suspended', 'Suspended cards'], ['objective', 'New learning objective'], ['decks', 'Select a deck']]) {
+    await router.push('/study/' + path)
+    await vi.waitFor(() => expect(title(element)).toBe(heading))
+    expect(header(element).querySelector('a[aria-label="Back to Study"]')?.getAttribute('href')).toBe('/')
+    expect(element.querySelector('#session-size')).toBeNull()
+  }
+  await vi.waitFor(() => expect(element.querySelector('.list-row-start')?.textContent).toContain('2 questions'))
+  expect(element.querySelector<HTMLButtonElement>('.list-row-start')?.disabled).toBe(false)
 })

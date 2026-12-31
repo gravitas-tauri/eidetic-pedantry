@@ -3,7 +3,7 @@
 defineProps<{
   /** Names the group for screen readers. */
   label: string
-  items: readonly { value: Value, label: string }[]
+  items: readonly { value: Value, label: string, disabled?: boolean }[]
   selected: readonly Value[]
   disabled?: boolean
 }>()
@@ -21,7 +21,7 @@ const emit = defineEmits<{ toggle: [value: Value] }>()
       :key="item.value"
       type="button"
       :aria-pressed="selected.includes(item.value)"
-      :disabled="disabled"
+      :disabled="disabled || item.disabled"
       @click="emit('toggle', item.value)"
     >
       {{ item.label }}

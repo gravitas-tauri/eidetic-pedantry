@@ -1,3 +1,5 @@
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { routes } from '../../src/app/router'
 import { createApp, shallowRef } from 'vue'
 import StartSession from '../../src/app/StartSession.vue'
 import { createServices, servicesKey } from '../../src/app/providers'
@@ -39,6 +41,6 @@ if (gender) await services.linking!.store.saveLexeme({ lexeme, version: '2026-01
 if (conjugation) await services.linking!.store.saveLexeme({ lexeme: verb, version: '2026-01-01', inLexicon: true })
 
 Object.assign(window, { readStudyEvents: () => storage.readEvents() })
-const app = createApp(StartSession)
+const app = createApp(StartSession).use(createRouter({ history: createMemoryHistory(), routes }))
 app.provide(servicesKey, shallowRef(services))
 app.mount('#app')

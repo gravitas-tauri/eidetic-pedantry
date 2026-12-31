@@ -225,7 +225,7 @@ export interface Storage {
   /** Return events in append order, including events later undone. */
   readEvents(): Promise<readonly Event[]>
   /** Return coherent content, language and card projections from one replay. */
-  readLibrary(): Promise<{ links: ReadonlyMap<string, LinkEvent>, notes: readonly Note[], decks: readonly Deck[], cards: readonly Card[] }>
+  readLibrary(): Promise<{ reviews: ReturnType<typeof reduceEvents>['reviews'], links: ReadonlyMap<string, LinkEvent>, notes: readonly Note[], decks: readonly Deck[], cards: readonly Card[] }>
   readNotes(): Promise<readonly Note[]>
   readCards(): Promise<readonly Card[]>
   /** Return empty settings until explicitly saved. */

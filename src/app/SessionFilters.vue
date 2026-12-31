@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, inject, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, inject, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { languagePack } from '../core/grammar'
-import { classes, defaultPractice, objectives, type Objective, type Practice } from '../core/selection/practice'
+import { classes, deckReview, defaultPractice, objectives, type Objective, type Practice } from '../core/selection/practice'
 import StudyDeckList from './StudyDeckList.vue'
 import CardFace from './CardFace.vue'
 import { presentQuestion } from '../core/selection/presentation'
@@ -19,15 +19,16 @@ const failed = ref(false)
 const retry = ref<HTMLButtonElement>()
 const panel = ref<HTMLElement>()
 const dialog = ref<HTMLDialogElement>()
+const snapshotTime = ref('')
 const result = computed(() => data.value && services.value &&
-  previewPractice(data.value, practice.value, services.value.clock.now()))
+  previewPractice(data.value, practice.value, snapshotTime.value))
 
 let generation = 0
 async function load() {
   const request = ++generation
   const retrying = failed.value
   failed.value = false
-  emit('ready', false)
+  if (!data.value) emit('ready', false)
   try {
     if (!services.value) {
       // noinspection ExceptionCaughtLocallyJS
@@ -35,12 +36,14 @@ async function load() {
     }
     const updated = await loadPractice(services.value)
     if (request !== generation) return
+    snapshotTime.value = services.value.clock.now()
     data.value = updated
     emit('ready', true)
   } catch (cause) {
     if (request !== generation) return
     reportError('Load session choices', cause)
     failed.value = true
+    emit('ready', false)
   }
   if (retrying) {
     await nextTick()
@@ -48,7 +51,20 @@ async function load() {
     else panel.value?.focus()
   }
 }
-onMounted(load)
+function refreshVisible() {
+  if (document.visibilityState === 'visible' && !dialog.value?.open && !failed.value) void load()
+}
+let timer: ReturnType<typeof setInterval>
+onMounted(() => {
+  void load()
+  document.addEventListener('visibilitychange', refreshVisible)
+  timer = setInterval(refreshVisible, 60_000)
+})
+onUnmounted(() => {
+  generation++
+  clearInterval(timer)
+  document.removeEventListener('visibilitychange', refreshVisible)
+})
 watch(() => services.value?.linking?.background.busy, busy => {
   if (busy === false) void load()
 })
@@ -77,14 +93,52 @@ const refinementsByLanguage = computed(() => {
   return choices
 })
 const hasCases = computed(() => Object.keys(refinementsByLanguage.value.cases).length > 0)
-const reviewCount = computed(() => [...result.value?.decisions.values() ?? []].filter(item => item.review).length)
+const review = computed(() => result.value?.material.flatMap(note => {
+  const decision = result.value?.decisions.get(note.id)
+  if (!decision?.review) return []
+  const reason = decision.kind === 'unlinked' ? 'A dictionary match is available for this unlinked word.'
+    : 'warning' in decision && decision.warning ? 'The dictionary choice needs checking.' : 'Choose the intended dictionary match.'
+  return [{ note, reason }]
+}) ?? [])
+const tags = computed(() => {
+  const ids = practice.value.decks
+  const notes = data.value?.library.notes.filter(note => !ids.length || ids.includes(note.deckId))
+  return [...new Set([...(notes?.flatMap(note => note.tags) ?? []), ...practice.value.tags])].sort()
+})
+function toggleTag(tag: string) {
+  const selected = practice.value.tags
+  practice.value.tags = selected.includes(tag) ? selected.filter(value => value !== tag) : [...selected, tag]
+  pruneRefinements()
+}
+const deckChoices = computed(() => {
+  const sizes = new Map<string, number>()
+  for (const note of data.value?.library.notes ?? []) sizes.set(note.deckId, (sizes.get(note.deckId) ?? 0) + 1)
+  return [...decks.value.values()].map(deck => ({
+    id: deck.id, name: deck.name, practice: deckReview([deck.id]),
+    detail: deck.targetLanguageCode + ' → ' + deck.baseLanguageCode + ' · ' + count(sizes.get(deck.id) ?? 0, 'note'),
+  }))
+})
+const reviewed = computed(() => new Set(data.value?.library.reviews.map(item => item.cardId)))
+function playable(card: NonNullable<typeof result.value>['cards'][number]) {
+  return !reviewed.value.has(card.id) || services.value!.scheduler.dueDate(card.schedulingState) <= snapshotTime.value
+}
+function availability(selection: NonNullable<typeof result.value>) {
+  const due = selection.cards.filter(playable)
+  return due.length + selection.missing.length
+}
+const available = computed(() => result.value ? availability(result.value) : 0)
+function questions(criteria: Practice) {
+  if (!data.value || !services.value) return 0
+  return availability(previewPractice(data.value, criteria, snapshotTime.value))
+}
+
 const linked = computed(() => result.value?.material.filter(note => result.value?.parts.has(note.id)) ?? [])
 const groups = computed(() => {
   const groups = [{ label: 'Note form', count: 0, keys: noteTypes }]
   for (const pos of Object.keys(classes) as (keyof typeof classes)[]) {
     const count = linked.value.filter(note => result.value?.parts.get(note.id) === pos).length
     const keys = classes[pos].filter(key => key !== 'declension' || hasCases.value || chosen(key))
-    if (count || keys.some(chosen)) groups.push({ label: labels[pos], count, keys })
+    groups.push({ label: labels[pos], count, keys })
   }
   return groups
 })
@@ -96,23 +150,34 @@ function count(n: number, noun: string) {
 const summary = computed(() => {
   const selection = result.value
   if (!selection || !practice.value.objectives.length) return 'Choose what to practise'
-  const n = selection.notes.length
-  if (!n) return selection.material.length ? 'No matching linked words' : 'No matching notes'
-  const parts = [...new Set(selection.notes.map(note => selection.parts.get(note.id)))]
+  if (!selection.notes.length) return selection.material.length ? 'No matching words' : 'No matching notes'
+  const participating = new Set([...selection.cards.filter(playable), ...selection.missing].map(card => card.noteId))
+  const n = participating.size
+  const parts = [...new Set([...participating].map(id => selection.parts.get(id)))]
   const names = parts.flatMap(pos => pos ? [n === 1 ? pos === 'adj' ? 'adjective' : pos : labels[pos].toLowerCase()] : [])
-  const title = scope.value.length ? n + ' linked ' + join(names) : count(n, 'note')
-  const total = selection.cards.length + selection.missing.length
+  const title = [count(n, 'note'), join(names)].filter(Boolean).join(' · ')
+  const total = available.value
+  if (!total) {
+    const next = selection.cards.map(card => services.value!.scheduler.dueDate(card.schedulingState)).sort()[0]
+    return next ? 'No cards are due. Next card due: ' + new Date(next).toLocaleString() : 'No eligible questions'
+  }
   return title + ' · ' + count(total, 'question')
 })
 
-const titles = { wordTypes: 'Word types', decks: 'Source decks', tags: 'Note tags', cases: 'Case', adjectiveCases: 'Adjective case', strengths: 'Strength', tenses: 'Tense' }
+const titles = { decks: 'Source decks', cases: 'Case', adjectiveCases: 'Adjective case', strengths: 'Strength', tenses: 'Tense' }
 type Picker = keyof typeof titles
-const material: Picker[] = ['decks', 'tags', 'wordTypes']
+const wordTypes = computed(() => (Object.keys(classes) as (keyof typeof classes)[]).map(value => ({
+  value, label: labels[value] + ' (' + linked.value.filter(note => result.value?.parts.get(note.id) === value).length + ')',
+})))
+function toggleType(value: keyof typeof classes) {
+  const selected = practice.value.wordTypes ?? []
+  const types = selected.includes(value) ? selected.filter(type => type !== value) : [...selected, value]
+  if (types.length) practice.value.wordTypes = types
+  else delete practice.value.wordTypes
+}
 const options = computed<Record<Picker, Record<string, string>>>(() => ({
   decks: Object.fromEntries([...decks.value].map(([id, deck]) => [id, deck.name])),
-  tags: Object.fromEntries([...new Set(data.value?.library.notes.flatMap(note => note.tags))].sort().map(tag => [tag, tag])),
   ...refinementsByLanguage.value,
-  wordTypes: labels,
   cases: Object.fromEntries(Object.entries(refinementsByLanguage.value.cases).filter(([key]) => key !== 'nom')) as Record<string, string>,
   adjectiveCases: refinementsByLanguage.value.cases,
 }))
@@ -123,10 +188,17 @@ function refinements(group: string): Picker[] {
   return []
 }
 function display(key: Picker) {
-  return (practice.value[key] ?? []).map(id => options.value[key][id] ?? id).join(', ') || (key === 'tags' ? 'Any' : 'All')
+  return (practice.value[key] ?? []).map(id => options.value[key][id] ?? id).join(', ') || 'All'
 }
 const picker = ref<Picker>()
 const previewing = ref(false)
+const reviewing = ref(false)
+async function showReview() {
+  picker.value = undefined
+  reviewing.value = true
+  await nextTick()
+  dialog.value?.showModal()
+}
 const draft = ref<string[]>([])
 async function open(key?: Picker) {
   previewing.value = !key
@@ -136,21 +208,18 @@ async function open(key?: Picker) {
   await nextTick()
   dialog.value?.showModal()
 }
+function pruneRefinements() {
+  practice.value.tenses = practice.value.tenses.filter(id => id in options.value.tenses)
+  if (!hasCases.value) {
+    practice.value.adjectiveCases = []
+    practice.value.strengths = []
+  }
+}
 function apply() {
   const key = picker.value
   if (key) {
-    if (key === 'wordTypes') {
-      const types = (Object.keys(classes) as (keyof typeof classes)[]).filter(type => draft.value.includes(type))
-      if (types.length) practice.value.wordTypes = types
-      else delete practice.value.wordTypes
-    } else practice.value[key] = draft.value
-    if (key === 'decks' || key === 'tags') {
-      practice.value.tenses = practice.value.tenses.filter(id => id in options.value.tenses)
-      if (!hasCases.value) {
-        practice.value.adjectiveCases = []
-        practice.value.strengths = []
-      }
-    }
+    practice.value[key] = draft.value
+    if (key === 'decks') pruneRefinements()
   }
   dialog.value?.close()
 }
@@ -167,15 +236,17 @@ const preview = computed(() => {
     list.push(question)
     rows.set(note.id, list)
   }
-  for (const card of selection.cards) addPrompt(card)
+  for (const card of selection.cards) {
+    if (playable(card)) addPrompt(card)
+  }
   for (const card of selection.missing) addPrompt(card)
-  return selection.notes.map(note => ({ note, prompts: rows.get(note.id) ?? [] }))
+  return selection.notes.filter(note => rows.has(note.id)).map(note => ({ note, prompts: rows.get(note.id)! }))
 })
 function describe() {
   const p = practice.value
   const parts = [p.decks.length ? [...p.decks].sort().map(id => options.value.decks[id] ?? id).join(', ') : 'All decks']
-  if (p.review) return parts.join('') + ' · Deck review'
-  if (p.wordTypes?.length) parts.push(display('wordTypes'))
+  if (p.review) return parts.join('')
+  if (p.wordTypes?.length) parts.push(p.wordTypes.map(type => labels[type]).join(', '))
   if (p.tags.length) parts.push([...p.tags].sort().map(tag => '#' + tag).join(' '))
   for (const [key, label] of Object.entries(objectives)) {
     if (!p.objectives.includes(key as Objective)) continue
@@ -185,7 +256,7 @@ function describe() {
   }
   return parts.join(' · ')
 }
-defineExpose({ summary, describe, reload: load, preview: () => open() })
+defineExpose({ deckChoices, questions, available, summary, describe, reload: load, preview: () => open() })
 </script>
 
 <template>
@@ -228,20 +299,45 @@ defineExpose({ summary, describe, reload: load, preview: () => open() })
       </div>
       <section class="box">
         <button
-          v-for="key in material.filter(item => !practice.review || item === 'decks')"
-          :key="key"
           class="pick"
           type="button"
           :disabled="disabled"
           aria-haspopup="dialog"
-          @click="open(key)"
+          @click="open('decks')"
         >
-          {{ titles[key] }} <span>{{ display(key) }}</span>
+          Source decks <span>{{ display('decks') }}</span>
         </button>
-        <p>{{ count(result.material.length, 'note') }} · {{ linked.length }} linked</p>
-        <p v-if="reviewCount">
-          Grammar to review · {{ reviewCount }}
-        </p>
+        <template v-if="!practice.review">
+          <h3>Note tags</h3>
+          <TogglePills
+            v-if="tags.length"
+            label="Note tags"
+            :items="tags.map(value => ({ value, label: value }))"
+            :selected="practice.tags"
+            :disabled="disabled"
+            @toggle="toggleTag"
+          />
+          <p v-else>
+            No tags in these decks.
+          </p>
+          <h3>Word types</h3>
+          <TogglePills
+            label="Word types"
+            :items="wordTypes"
+            :selected="practice.wordTypes ?? []"
+            :disabled="disabled"
+            @toggle="toggleType"
+          />
+          <button
+            v-if="review.length"
+            type="button"
+            aria-haspopup="dialog"
+            :disabled="disabled"
+            @click="showReview"
+          >
+            Grammar needs review ({{ review.length }}) …
+          </button>
+        </template>
       </section>
       <template v-if="!practice.review">
         <h2>What to practise</h2>
@@ -253,12 +349,12 @@ defineExpose({ summary, describe, reload: load, preview: () => open() })
           >
             <div class="line">
               <b>{{ group.label }}</b>
-              <small>{{ group.label === 'Note form' ? (scope.length ? 'Linked ' + join(scope) : 'All notes') : group.count + ' linked' }}</small>
+              <small>{{ group.label === 'Note form' ? (scope.length ? join(scope) : 'All notes') : count(group.count, 'note') }}</small>
             </div>
             <TogglePills
               class="chips"
               :label="group.label"
-              :items="group.keys.map(key => ({ value: key, label: objectives[key] }))"
+              :items="group.keys.map(key => ({ value: key, label: objectives[key], disabled: !noteTypes.includes(key) && !chosen(key) && !result?.counts[key] }))"
               :selected="group.keys.filter(chosen)"
               :disabled="disabled"
               @toggle="toggle"
@@ -276,32 +372,34 @@ defineExpose({ summary, describe, reload: load, preview: () => open() })
             </button>
           </div>
         </section>
-        <p
-          v-if="result.material.length > linked.length"
-          class="hint"
-        >
-          {{ count(result.material.length - linked.length, 'unlinked note') }} · {{ scope.length ? 'excluded from this session' : 'note practice only' }}
-        </p>
       </template>
     </template>
     <slot />
     <dialog
       ref="dialog"
       aria-labelledby="practice-title"
-      @close="previewing = false"
+      @close="previewing = false; reviewing = false"
     >
       <h2 id="practice-title">
-        {{ picker ? titles[picker] : 'Session preview' }}
+        {{ reviewing ? 'Grammar needs review' : picker ? titles[picker] : 'Session preview' }}
       </h2>
-      <template v-if="picker">
-        <p>{{ picker === 'tags' ? 'Require every selected tag.' : 'Leave empty to include all.' }}</p>
+      <template v-if="reviewing">
+        <p
+          v-for="row in review"
+          :key="row.note.id"
+        >
+          <b>{{ row.note.targetText }}</b> · {{ row.note.meaning }} — {{ row.reason }}
+        </p>
+      </template>
+      <template v-else-if="picker">
+        <p>Leave empty to include all.</p>
         <p v-if="picker === 'cases' && practice.cases.includes('nom')">
           Nominative is unavailable. Applying these choices removes it from this selection.
         </p>
         <StudyDeckList
           v-if="picker === 'decks'"
           v-model="draft"
-          :names="options.decks"
+          :choices="deckChoices"
           :selected="practice.decks"
         />
         <template v-else>
@@ -333,10 +431,6 @@ defineExpose({ summary, describe, reload: load, preview: () => open() })
             :question="prompt"
             preview
           />
-          <p v-if="!row.prompts.length">
-            <b :lang="decks.get(row.note.deckId)?.targetLanguageCode">{{ row.note.targetText }}</b>
-            No eligible questions
-          </p>
         </article>
       </template>
       <div class="line">
