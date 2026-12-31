@@ -507,6 +507,7 @@ function clearEmptyResult() {
 }
 
 async function reset(navigate = true) {
+  editing.value = false
   error.value = null
   queue.value = null
   notes.value = new Map()

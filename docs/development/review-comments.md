@@ -580,3 +580,9 @@ saving.
 **Verdict — Valid.** Study and Suspended cards share a screen mode. Returning to Suspended cards through system Back after Repeat could hide both pages. Watch the route name to discard the queue.
 
 **Pre-PR check.** Open Suspended cards, follow the header link to Study, repeat a session and return to Suspended cards. Check the title and visible content.
+
+## 2026-12-31 · Clear editor mode with the queue · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/178#discussion_r5108063241)
+
+**Verdict — Valid.** A departed session could retain Edit note in the header and reopen the editor on Repeat. Reset the editor flag with the queue after the navigation guard allows departure.
+
+**Pre-PR check.** Leave an unchanged session edit, return to Study and repeat. Check the prompt and the session title.
