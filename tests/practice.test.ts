@@ -213,3 +213,11 @@ it.each([['pres', 'Präsens', 'hagelt'], ['pret', 'Präteritum', 'hagelte']] as 
     const complete = { ...incomplete, forms: { [form.features]: [answer] } }
     expect(presentQuestion(card, note, german, complete)?.lines).toEqual([label, 'er'])
   })
+
+it('names both genders when the French article is elided', () => {
+  const pupil = makeLexeme({ lemma: 'élève', gender: 'mf' })
+  const item = makeNote({ targetText: pupil.lemma, meaning: 'pupil' })
+  expect(presentQuestion(generated(pupil, 'def.sg'), item, makeDeck(), pupil)).toMatchObject({
+    prompt: { text: '___ élève' }, lines: [], answer: { text: 'l’élève' }, detail: 'Masculin ou féminin',
+  })
+})

@@ -95,7 +95,8 @@ export function definiteArticle(word: Lexeme, plural: boolean) {
 export function cues(features: string, word: Lexeme | undefined, answers: string[]) {
   if (features === 'pl') return { lines: [] }
   if (features === 'def.sg') {
-    const gender = word?.gender === 'f' ? 'Féminin' : word?.gender === 'm' ? 'Masculin' : undefined
+    const gender = word?.gender === 'f' ? 'Féminin' : word?.gender === 'm' ? 'Masculin'
+      : word?.gender === 'mf' ? 'Masculin ou féminin' : undefined
     return { lines: [], detail: answers.includes('l’') ? gender : undefined }
   }
   if (/^(f\.sg|[mf]\.pl)$/.test(features)) {

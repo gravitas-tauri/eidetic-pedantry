@@ -2,6 +2,14 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2026-12-31 · French nouns with both genders · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/177#discussion_r5105981066)
+
+**Verdict — Valid.** An elided article hid the gender of élève because only single genders had labels.
+
+**Resolution.** Give mf a French label on the revealed answer.
+
+**Pre-PR check.** Verify both genders appear only on reveal for l’élève.
+
 ## 2026-12-31 · German impersonal subjects after refresh · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/177#discussion_r5105981061)
 
 **Verdict — Valid.** Losing the third-person form can also remove the impersonal tag. The saved answer then appeared with er.
