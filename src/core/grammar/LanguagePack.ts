@@ -46,6 +46,10 @@ export interface TargetContent {
 }
 
 export interface LanguagePack {
+  readonly headings: Record<string, string>
+  cues(features: string, word: Lexeme, answers: string[]): {
+    lines: string[], subject?: string, lemma?: string, detail?: string
+  } | undefined
   readonly practice: {
     readonly tenses: Record<string, string>
     readonly cases?: Record<string, string>

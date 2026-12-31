@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
 import { languagePack } from '../core/grammar'
-import { classes, defaultPractice, objective, objectives, type Objective, type Practice } from '../core/selection/practice'
+import { classes, defaultPractice, objectives, type Objective, type Practice } from '../core/selection/practice'
+import CardFace from './CardFace.vue'
 import { presentQuestion } from '../core/selection/presentation'
 import { loadPractice, previewPractice } from '../modules/study'
 import { reportError } from '../shared/reportError'
@@ -100,17 +101,18 @@ const summary = computed(() => {
   const names = parts.flatMap(pos => pos ? [n === 1 ? pos === 'adj' ? 'adjective' : pos : labels[pos].toLowerCase()] : [])
   const title = scope.value.length ? n + ' linked ' + join(names) : count(n, 'note')
   const total = selection.cards.length + selection.missing.length
-  const split = selection.missing.length ? ' · ' + selection.cards.length + ' existing · ' + selection.missing.length + ' to create' : ''
-  return title + ' · ' + count(total, 'question') + split
+  return title + ' · ' + count(total, 'question')
 })
 
-const titles = { decks: 'Source decks', tags: 'Note tags', cases: 'Case', adjectiveCases: 'Adjective case', strengths: 'Strength', tenses: 'Tense' }
+const titles = { wordTypes: 'Word types', decks: 'Source decks', tags: 'Note tags', cases: 'Case', adjectiveCases: 'Adjective case', strengths: 'Strength', tenses: 'Tense' }
 type Picker = keyof typeof titles
-const material: Picker[] = ['decks', 'tags']
+const material: Picker[] = ['decks', 'tags', 'wordTypes']
 const options = computed<Record<Picker, Record<string, string>>>(() => ({
   decks: Object.fromEntries([...decks.value].map(([id, deck]) => [id, deck.name])),
   tags: Object.fromEntries([...new Set(data.value?.library.notes.flatMap(note => note.tags))].sort().map(tag => [tag, tag])),
   ...refinementsByLanguage.value,
+  wordTypes: labels,
+  cases: Object.fromEntries(Object.entries(refinementsByLanguage.value.cases).filter(([key]) => key !== 'nom')) as Record<string, string>,
   adjectiveCases: refinementsByLanguage.value.cases,
 }))
 function refinements(group: string): Picker[] {
@@ -120,7 +122,7 @@ function refinements(group: string): Picker[] {
   return []
 }
 function display(key: Picker) {
-  return practice.value[key].map(id => options.value[key][id] ?? id).join(', ') || (key === 'tags' ? 'Any' : 'All')
+  return (practice.value[key] ?? []).map(id => options.value[key][id] ?? id).join(', ') || (key === 'tags' ? 'Any' : 'All')
 }
 const picker = ref<Picker>()
 const previewing = ref(false)
@@ -128,14 +130,18 @@ const draft = ref<string[]>([])
 async function open(key?: Picker) {
   previewing.value = !key
   picker.value = key
-  draft.value = key ? [...practice.value[key]] : []
+  draft.value = key ? [...practice.value[key] ?? []] : []
   await nextTick()
   dialog.value?.showModal()
 }
 function apply() {
   const key = picker.value
   if (key) {
-    practice.value[key] = draft.value
+    if (key === 'wordTypes') {
+      const types = (Object.keys(classes) as (keyof typeof classes)[]).filter(type => draft.value.includes(type))
+      if (types.length) practice.value.wordTypes = types
+      else delete practice.value.wordTypes
+    } else practice.value[key] = draft.value
     if (key === 'decks' || key === 'tags') {
       practice.value.tenses = practice.value.tenses.filter(id => id in options.value.tenses)
       if (!hasCases.value) {
@@ -150,29 +156,29 @@ const preview = computed(() => {
   const selection = result.value
   if (!selection || picker.value) return []
   const notes = new Map(selection.notes.map(note => [note.id, note]))
-  const rows = new Map<string, string[]>()
-  const addPrompt = (card: Parameters<typeof presentQuestion>[0], prefix: string) => {
+  const rows = new Map<string, NonNullable<ReturnType<typeof presentQuestion>>[]>()
+  const addPrompt = (card: Parameters<typeof presentQuestion>[0]) => {
     const note = notes.get(card.noteId)!
     const question = presentQuestion(card, note, decks.value.get(note.deckId), selection.words.get(note.id))
-    const kind = objective(card)
-    if (!question || !kind) return
+    if (!question) return
     const list = rows.get(note.id) ?? []
-    list.push(prefix + objectives[kind] + ' · ' + question.prompt.text)
+    list.push(question)
     rows.set(note.id, list)
   }
-  for (const card of selection.cards) addPrompt(card, '')
-  for (const card of selection.missing) addPrompt(card, 'To create · ')
+  for (const card of selection.cards) addPrompt(card)
+  for (const card of selection.missing) addPrompt(card)
   return selection.notes.map(note => ({ note, prompts: rows.get(note.id) ?? [] }))
 })
 function describe() {
   const p = practice.value
   const parts = [p.decks.length ? [...p.decks].sort().map(id => options.value.decks[id] ?? id).join(', ') : 'All decks']
   if (p.review) return parts.join('') + ' · Deck review'
+  if (p.wordTypes?.length) parts.push(display('wordTypes'))
   if (p.tags.length) parts.push([...p.tags].sort().map(tag => '#' + tag).join(' '))
   for (const [key, label] of Object.entries(objectives)) {
     if (!p.objectives.includes(key as Objective)) continue
     const fields: Picker[] = key === 'declension' ? ['cases'] : key === 'conjugation' ? ['tenses'] : key === 'agreement' ? ['adjectiveCases', 'strengths'] : []
-    const details = fields.flatMap(field => [...p[field]].sort().map(id => options.value[field][id] ?? id))
+    const details = fields.flatMap(field => [...p[field] ?? []].sort().map(id => options.value[field][id] ?? id))
     parts.push([label, ...details].join(' '))
   }
   return parts.join(' · ')
@@ -288,7 +294,7 @@ defineExpose({ summary, describe, reload: load, preview: () => open() })
       <template v-if="picker">
         <p>{{ picker === 'tags' ? 'Require every selected tag.' : 'Leave empty to include all.' }}</p>
         <label
-          v-for="id in new Set([...Object.keys(options[picker]), ...practice[picker]])"
+          v-for="id in new Set([...Object.keys(options[picker]), ...practice[picker] ?? []])"
           :key="id"
         >
           {{ options[picker][id] ?? id }}
@@ -308,13 +314,12 @@ defineExpose({ summary, describe, reload: load, preview: () => open() })
           v-for="row in preview"
           :key="row.note.id"
         >
-          <b>{{ row.note.targetText }}</b>
-          <p
+          <CardFace
             v-for="(prompt, i) in row.prompts"
             :key="i"
-          >
-            {{ prompt }}
-          </p>
+            :question="prompt"
+            preview
+          />
           <p v-if="!row.prompts.length">
             No eligible questions
           </p>

@@ -3,12 +3,21 @@ import type { Card, FormQuestion } from '../model'
 import type { SavedLexeme } from '../ports/LexiconStore'
 import { requested, type Practice, type selectPractice } from './practice'
 
-type Candidate = Pick<Card, 'noteId' | 'type'> & { form: FormQuestion }
+type Candidate = Pick<Card, 'noteId' | 'type'> & { form?: FormQuestion }
 
 export function planForms(library: Parameters<typeof selectPractice>[0], selection: ReturnType<typeof selectPractice>,
   practice: Practice, copies: readonly SavedLexeme[]) {
   const missing: Candidate[] = []
-  if (practice.review || !selection.selected.length) return { cards: selection.cards, missing }
+  const directions = ['recognition', 'production'] as const
+  const stored = new Set(library.cards.filter(card => !card.form).map(card => card.type + ':' + card.noteId))
+  for (const note of selection.notes) {
+    for (const type of directions) {
+      if ((practice.review || practice.objectives.includes(type)) && !stored.has(type + ':' + note.id)) {
+        missing.push({ noteId: note.id, type })
+      }
+    }
+  }
+  if (practice.review || practice.objectives.every(kind => kind === 'recognition' || kind === 'production')) return { cards: selection.cards, missing }
   const words = new Map(copies.map(copy => [copy.lexeme.id, copy]))
   const languages = new Map(library.decks.map(deck => [deck.id, deck.targetLanguageCode]))
   const applicable = new Map<string, Card>()
@@ -29,6 +38,7 @@ export function planForms(library: Parameters<typeof selectPractice>[0], selecti
     for (const result of forms.results) {
       const card = existing.get(JSON.stringify([note.id, formKey(result)]))
       if (card && result.status !== 'unsupported') {
+        if (card.type === 'article' && result.status !== 'available') continue
         applicable.set(card.id, canGenerateWording && result.status === 'available'
           ? { ...card, form: { lexemeId, features: result.features, prompt: result.prompt, answers: result.answers } }
           : card)
@@ -43,7 +53,8 @@ export function planForms(library: Parameters<typeof selectPractice>[0], selecti
   }
   // Restored cards can retain a usable prompt without a dictionary copy.
   const cards = selection.cards.flatMap(card => {
-    if (!card.form || !words.has(card.form.lexemeId)) return card
+    if (!card.form) return card
+    if (!words.has(card.form.lexemeId)) return card.type === 'article' ? [] : card
     return applicable.get(card.id) ?? []
   })
   return { cards, missing }

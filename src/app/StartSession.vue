@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onMounted, onUnmounted, ref, shallowRef, watch, watchEffect } from 'vue'
-import { cardTypeName, languageName, type Deck, type Card, type Grade, type Note } from '../core/model'
+import { type Deck, type Card, type Grade, type Note } from '../core/model'
 import { ReplayError } from '../core/events'
-import { defaultPractice, objective, selectPractice } from '../core/selection/practice'
+import { defaultPractice, selectPractice } from '../core/selection/practice'
+import CardFace from './CardFace.vue'
 import { presentQuestion } from '../core/selection/presentation'
 import type { Lexeme } from '../core/lexicon'
 import { normalise, same, type Selection } from '../core/selection/saved'
@@ -193,7 +194,7 @@ const reviewGrammar = shallowRef(new Set<string>())
 const words = shallowRef<ReadonlyMap<string, Lexeme>>(new Map())
 const restricted = computed(() => {
   const { decks, tags, objectives } = practice.value
-  return !!(decks.length || tags.length || objectives.length !== 2 ||
+  return !!(practice.value.wordTypes?.length || decks.length || tags.length || objectives.length !== 2 ||
     !objectives.includes('recognition') || !objectives.includes('production'))
 })
 const filtersReady = ref(false)
@@ -1006,48 +1007,11 @@ async function end() {
           :data-card-type="current.type"
           :aria-label="revealed ? 'Answer' : 'Prompt'"
         >
-          <p class="face-label">
-            <template v-if="current.form">
-              {{ languageName(sides.prompt.code) }} · {{ objective(current) === 'gender' ? 'Gender' : cardTypeName(current.type) }}
-            </template>
-            <template v-else>
-              {{ languageName(sides.prompt.code) }} → {{ languageName(sides.answer.code) }}
-            </template>
-          </p>
-          <div class="face">
-            <p
-              v-if="revealed"
-              ref="answer"
-              tabindex="-1"
-              class="answer"
-              :lang="sides.answer.code"
-            >
-              {{ sides.answer.text }}
-            </p>
-            <p
-              v-if="!revealed || objective(current) !== 'gender'"
-              id="study-prompt"
-              class="prompt"
-              :lang="sides.prompt.code"
-            >
-              {{ current.form ? sides.prompt.text.split(' · ')[0] : sides.prompt.text }}
-            </p>
-            <small
-              v-if="current.form && (!revealed || objective(current) !== 'gender') && sides.prompt.text.includes(' · ')"
-              class="cue"
-              :lang="sides.prompt.code"
-            >{{ sides.prompt.text.split(' · ').slice(1).join(' · ') }}</small>
-            <small
-              v-if="revealed && sides.detail"
-              class="detail"
-            >{{ sides.detail }}</small>
-          </div>
-          <p
-            v-if="revealed && note.context"
-            class="context"
-          >
-            {{ note.context }}
-          </p>
+          <CardFace
+            :question="sides"
+            :revealed="revealed"
+            @answer="answer = $event"
+          />
           <button
             v-if="!revealed"
             ref="revealButton"
@@ -1230,19 +1194,6 @@ async function end() {
 .flashcard.revealed { background: var(--color-surface-muted); }
 .reveal-card { position: absolute; inset: 0; width: 100%; height: 100%; display: flex; align-items: flex-end; justify-content: center; padding: var(--space-5); border: 0; border-radius: inherit; background: transparent; color: var(--color-ink-muted); }
 .reveal-card:focus-visible { outline: 3px solid var(--color-brand); outline-offset: 3px; }
-.face-label {
-  color: var(--color-ink-muted); font-size: var(--text-xs); font-weight: 600;
-  letter-spacing: 0.08em; text-transform: uppercase;
-}
-.face { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: var(--space-2); text-align: center; }
-.face > * { margin: 0; }
-.prompt { font-size: var(--text-card); line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; }
-.cue, .detail {
-  font-size: var(--text-lg); color: var(--color-ink-muted); font-weight:400;
-}
-.prompt,.answer { font-weight:600; }
-.answer { outline-offset:6px; border-radius:4px; font-size: var(--text-card); line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; }
-.context { padding-top: var(--space-3); border-top: 1px solid var(--color-line); font-size: var(--text-sm); color: var(--color-ink-muted); }
 .grading { display: flex; flex-direction: column; gap: var(--space-2); }
 .grading > * { margin: 0; }
 .grading > p:first-child { font-weight: 600; }

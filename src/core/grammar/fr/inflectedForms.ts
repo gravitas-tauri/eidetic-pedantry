@@ -91,3 +91,22 @@ export function definiteArticle(word: Lexeme, plural: boolean) {
   const article = noun(word)[0]
   return article?.status === 'available' && article.answers.length === 1 ? article.answers[0] : undefined
 }
+
+export function cues(features: string, word: Lexeme, answers: string[]) {
+  if (features === 'pl') return { lines: [] }
+  if (features === 'def.sg') {
+    const gender = word.gender === 'f' ? 'Féminin' : word.gender === 'm' ? 'Masculin' : undefined
+    return { lines: [], detail: answers.includes('l’') ? gender : undefined }
+  }
+  if (/^(f\.sg|[mf]\.pl)$/.test(features)) {
+    return { lines: [features.startsWith('f') ? 'Féminin' : 'Masculin', features.endsWith('pl') ? 'Pluriel' : 'Singulier'] }
+  }
+  const match = /^(reflexive\.)?ind\.(pres|pc)\.(.+)$/.exec(features)
+  if (!match) return
+  const index = persons.findIndex(key => key === match[3])
+  if (index < 0) return
+  const subject = subjects[index]!
+  const lemma = match[1] ? attach('se', word.lemma) : word.lemma
+  return { lines: [match[2] === 'pc' ? 'Passé composé' : 'Présent de l’indicatif', subject],
+    subject: !index && elides(answers[0] ?? '') ? 'j’' : subject, lemma }
+}

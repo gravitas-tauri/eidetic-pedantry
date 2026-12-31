@@ -1,4 +1,4 @@
-import { definiteArticle, inflectedForms } from './inflectedForms'
+import { cues, definiteArticle, inflectedForms } from './inflectedForms'
 import type { LanguagePack } from '../LanguagePack'
 import { compactAdjective } from './adjectives'
 import { cleanGerman, extract } from './clean'
@@ -7,6 +7,8 @@ import { fromWiktextract } from './wiktextract'
 export { adjectiveForms } from './adjectives'
 
 export const german: LanguagePack = {
+  cues,
+  headings: { recognition: 'Wiedererkennen', production: 'Produktion', gender: 'Genus', plural: 'Plural', declension: 'Deklination', conjugation: 'Konjugation', agreement: 'Adjektivdeklination' },
   practice: {
     tenses: { pres: 'Present', pret: 'Simple past', perf: 'Perfect', plup: 'Pluperfect', fut1: 'Future I' },
     cases: { nom: 'Nominative', acc: 'Accusative', dat: 'Dative', gen: 'Genitive' },

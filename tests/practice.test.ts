@@ -28,14 +28,14 @@ it('presents German expressions without disclosing the article or altering the s
   const gender = generated(zug, 'def.nom.sg')
   const before = structuredClone(gender)
   expect(presentQuestion(gender, note, german, zug)).toMatchObject({
-    prompt: { text: '___ Zug' }, answer: { text: 'der Zug' }, detail: 'masculine',
+    prompt: { text: '___ Zug' }, answer: { text: 'der Zug' }, detail: undefined,
   })
   expect(gender).toEqual(before)
   expect(presentQuestion(generated(zug, 'pl'), note, german, zug)).toMatchObject({
     prompt: { text: 'der Zug' }, answer: { text: 'die Züge' },
   })
   expect(presentQuestion(generated(zug, 'dat.pl'), note, german, zug)?.answer.text).toBe('den Zügen')
-  expect(presentQuestion(generated(zug, 'def.dat.pl'), note, german, zug)?.prompt.text).toContain('___ Zügen')
+  expect(presentQuestion(generated(zug, 'dat.pl'), note, german, zug)?.lines).toEqual(['Dativ', 'Plural'])
   expect(presentQuestion(recognition, note, german, zug)?.prompt.text).toBe('der Zug')
   expect(presentQuestion(production, note, german, zug)?.answer.text).toBe('der Zug')
   expect(presentQuestion(recognition, { ...note, targetText: 'der Zug' }, german, zug)?.prompt.text).toBe('der Zug')
@@ -47,7 +47,7 @@ it('elides a French article, preserves alternatives and leaves an uncertain init
   const french = makeDeck()
   const item = makeNote({ targetText: school.lemma })
   expect(presentQuestion(generated(school, 'def.sg'), item, french, school)).toMatchObject({
-    prompt: { text: '___ école' }, answer: { text: 'l’école' }, detail: 'feminine',
+    prompt: { text: '___ école' }, answer: { text: 'l’école' }, detail: 'Féminin',
   })
   expect(presentQuestion(generated(school, 'pl'), item, french, school)).toMatchObject({
     prompt: { text: 'l’école' }, answer: { text: 'les écoles' },
@@ -94,7 +94,7 @@ it('narrows translations to the union of linked classes, independently of missin
   expect(selectPractice(library, practice, copies).cards.map(c => c.id)).toEqual(['n', 'v', 'def.nom.sg', 'pl'])
   practice.objectives = ['declension']
   practice.cases = ['dat']
-  expect(selectPractice(library, practice, copies).cards.map(c => c.id)).toEqual(['def.dat.pl'])
+  expect(selectPractice(library, practice, copies).cards.map(c => c.id)).toEqual([])
   practice.objectives = []
   expect(selectPractice(library, practice, copies).cards).toEqual([])
 })
@@ -138,4 +138,49 @@ it('defaults identical noun forms to singular and avoids contradictory articles 
     expect(expression(zug, 'Züge', 'sg')).toBe('Züge')
     expect(expression(zug, 'Züge')).toBe('die Züge')
   }
+})
+
+it.each([
+  ['de', 'Lehrer', 'm', 'Lehrer', 'der Lehrer', 'die Lehrer'],
+  ['de', 'Haus', 'n', 'Häuser', 'das Haus', 'die Häuser'],
+  ['fr', 'tour', 'f', 'tours', 'la tour', 'les tours'],
+  ['fr', 'tour', 'm', 'tours', 'le tour', 'les tours'],
+] as const)('formats both vocabulary directions, Gender and Plural for %s %s %s', (code, lemma, gender, plural, source, answer) => {
+  const word = makeLexeme({ id: code + ':' + lemma, lemma, gender, forms: { pl: [plural] } })
+  const item = makeNote({ targetText: lemma, meaning: gender === 'm' ? 'turn' : 'tower' })
+  const deck = makeDeck({ targetLanguageCode: code })
+  const show = (card: Card) => presentQuestion(card, item, deck, word)!
+  expect(show(recognition)).toMatchObject({ prompt: { text: source }, answer: { text: item.meaning }, meaning: undefined })
+  expect(show(production)).toMatchObject({ prompt: { text: item.meaning }, answer: { text: source } })
+  expect(show(generated(word, code === 'de' ? 'def.nom.sg' : 'def.sg'))).toMatchObject({
+    prompt: { text: '___ ' + lemma }, answer: { text: source }, lines: [], meaning: item.meaning,
+  })
+  expect(show(generated(word, 'pl'))).toMatchObject({
+    prompt: { text: source }, answer: { text: answer }, lines: [], meaning: item.meaning,
+  })
+})
+
+it.each([
+  ['de', 'Stadt', 'declension', 'acc.sg', 'Stadt', 'die Stadt', 'die Stadt', ['Akkusativ', 'Singular']],
+  ['de', 'Haus', 'declension', 'dat.sg', 'Haus', 'das Haus', 'dem Haus', ['Dativ', 'Singular']],
+  ['de', 'sprechen', 'conjugation', 'ind.perf.1.sg', 'habe gesprochen', 'sprechen', 'ich habe gesprochen', ['Perfekt', 'ich']],
+  ['fr', 'manger', 'conjugation', 'ind.pc.1.sg', 'ai mangé', 'manger', 'j’ai mangé', ['Passé composé', 'je']],
+  ['fr', 'petit', 'agreement', 'f.pl', 'petites', 'petit', 'petites', ['Féminin', 'Pluriel']],
+  ['de', 'klein', 'agreement', 'weak.dat.m.sg', 'dem kleinen', 'klein', 'dem kleinen', ['Schwach', 'Dativ', 'Maskulinum', 'Singular']],
+] as const)('uses structured cues for %s %s', (code, lemma, type, features, value, prompt, answer, lines) => {
+  const word = makeLexeme({ lemma, gender: lemma === 'Haus' ? 'n' : 'f',
+    pos: type === 'agreement' ? 'adj' : type === 'conjugation' ? 'verb' : 'noun' })
+  const form = { lexemeId: word.id, features, answers: [value], prompt: 'stored wording' }
+  const deck = makeDeck({ targetLanguageCode: code })
+  expect(presentQuestion({ ...recognition, type, form }, note, deck, word)).toMatchObject({
+    prompt: { text: prompt }, answer: { text: answer }, lines,
+  })
+  expect(presentQuestion({ ...recognition, type, form: { ...form, features: 'unknown' } }, note, deck, word)?.prompt.text).toBe(form.prompt)
+})
+
+it('keeps unrestricted filter identity and distinguishes explicit word types', () => {
+  const original = defaultPractice()
+  expect(same(original, { ...original, wordTypes: [] })).toBe(true)
+  expect(same(original, { ...original, wordTypes: ['noun'] })).toBe(false)
+  expect(same({ ...original, wordTypes: ['adj', 'verb'] }, { ...original, wordTypes: ['verb', 'adj'] })).toBe(true)
 })

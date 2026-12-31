@@ -16,6 +16,7 @@ export const classes = {
 
 export interface Practice {
   review?: boolean
+  wordTypes?: PartOfSpeech[]
   decks: string[]
   tags: string[]
   objectives: Objective[]
@@ -35,7 +36,7 @@ export function deckReview(decks: string[]): Practice {
 
 export function objective(card: Pick<Card, 'type' | 'form'>): Objective | undefined {
   switch (card.type) {
-    case 'article': return card.form?.features === 'def.nom.sg' || card.form?.features === 'def.sg' ? 'gender' : 'declension'
+    case 'article': return card.form?.features === 'def.nom.sg' || card.form?.features === 'def.sg' ? 'gender' : undefined
     case 'listening': case 'gender': case 'cloze': return
     default: return card.type
   }
@@ -52,7 +53,7 @@ export function requested(card: Pick<Card, 'type' | 'form'>, practice: Practice,
   const parts = card.form.features.split('.')
   switch (kind) {
     case 'conjugation': return matches(practice.tenses, parts[parts.indexOf('ind') + 1])
-    case 'declension': return matches(practice.cases, parts[0] === 'def' ? parts[1] : parts[0])
+    case 'declension': return parts[0] !== 'nom' && matches(practice.cases, parts[0])
     case 'agreement':
       return (!pack?.practice.strengths || matches(practice.strengths, parts[0]))
         && (!pack?.practice.cases || matches(practice.adjectiveCases, parts[1]))
@@ -67,7 +68,7 @@ interface Library {
   links: ReadonlyMap<string, LinkEvent>
 }
 
-export function selectPractice(library: Library, practice: Practice, copies: readonly SavedLexeme[], checks?: ReadonlyMap<string, LexiconCheck>) {
+export function selectPractice(library: Library, practice: Practice, copies: readonly SavedLexeme[], checks?: ReadonlyMap<string, LexiconCheck>, includeAll = false) {
   if (practice.review) practice = deckReview(practice.decks)
   const saved = new Map(copies.map(copy => [copy.lexeme.id, copy]))
   const material = library.notes.filter(note => matches(practice.decks, note.deckId) &&
@@ -93,16 +94,16 @@ export function selectPractice(library: Library, practice: Practice, copies: rea
     if (!card.form || link?.type !== 'noteLinked' || card.form.lexemeId !== link.lexemeId || parts.has(card.noteId)) continue
     parts.set(card.noteId, card.type === 'conjugation' ? 'verb' : card.type === 'agreement' ? 'adj' : 'noun')
   }
-  const selected = (Object.keys(classes) as PartOfSpeech[]).filter(pos =>
+  const selected = practice.wordTypes?.length ? practice.wordTypes : (Object.keys(classes) as PartOfSpeech[]).filter(pos =>
     classes[pos].some(kind => practice.objectives.includes(kind)))
   const notes = material.filter(note => {
     const pos = parts.get(note.id)
-    return !selected.length || (pos && selected.includes(pos))
+    return (includeAll && !practice.wordTypes?.length) || !selected.length || (pos && selected.includes(pos))
   })
   const notePacks = new Map(notes.map(note => [note.id, packs.get(note.deckId)]))
   const cards = library.cards.filter(card => {
     if (!notePacks.has(card.noteId)) return false
-    if (!requested(card, practice, notePacks.get(card.noteId))) return false
+    if (!includeAll && !requested(card, practice, notePacks.get(card.noteId))) return false
     if (!card.form) return card.type === 'recognition' || card.type === 'production'
     const link = library.links.get(card.noteId)
     return link?.type === 'noteLinked' && link.lexemeId === card.form.lexemeId
