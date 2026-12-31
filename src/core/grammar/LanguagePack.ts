@@ -31,6 +31,7 @@ export type GrammarField = NounClassField | {
 export interface Hints extends NounFeatures {
   pos?: PartOfSpeech
   plural?: boolean
+  alternatives?: 'feminine-or-plural' | 'masculine-or-neuter'
   reflexive?: boolean
 }
 
@@ -39,11 +40,17 @@ export type CleanedText =
   | { kind: 'not-a-word' }
 
 export interface TargetContent {
+  error?: string
   targetText: string
   grammar?: NoteGrammar
 }
 
 export interface LanguagePack {
+  readonly legacyPluralCue?: string
+  readonly headings: Record<string, string>
+  cues(features: string, word: Lexeme | undefined, answers: string[], storedPrompt: string): {
+    lines: string[], subject?: string, lemma?: string, detail?: string
+  } | undefined
   readonly practice: {
     readonly tenses: Record<string, string>
     readonly cases?: Record<string, string>

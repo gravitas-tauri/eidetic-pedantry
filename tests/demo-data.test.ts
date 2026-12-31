@@ -43,6 +43,8 @@ describe('demo data', () => {
     const state = reduceEvents(events, scheduler)
     expect(filters.map(filter => filter.name)).toEqual(['Travel', 'School', 'Verbs'])
     expect(filters.every(validFilter)).toBe(true)
+    expect(state.decks.find(deck => deck.id === 'demo-verbs')?.description).toBe('Everyday actions at home and at work.')
+    expect(filters[2]?.practice.wordTypes).toEqual(['verb'])
     expect(last).toEqual(filters[1])
     const selected = filters.map(filter => selectPractice(state, filter.practice, lexemes).cards)
     expect(new Set(selected[0]!.map(card => card.type))).toEqual(new Set(['recognition', 'production', 'article', 'plural']))

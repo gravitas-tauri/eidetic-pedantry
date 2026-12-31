@@ -5,11 +5,9 @@ description: Draft or revise a Git commit message for this repository when asked
 
 # Write a commit message
 
-Honour an explicit scope or supplied patch. Otherwise cover all staged, unstaged and untracked changes in the repository. Inspect `git status --short --branch --untracked-files=all`, `git diff --cached` and `git diff`. Use `git diff HEAD` when HEAD exists to check the combined result for partially staged files. Inspect new files separately. When drafting, use read-only commands and never stage, edit or commit files.
+Read the changes in the scope you were given. Otherwise cover all staged, unstaged and untracked changes, except untracked issue drafts in `docs/issues/`. Read new files as well as the diff.
 
-Check for new issue files, unrelated changes and accidental inclusions. If new issues or separate work are present and the user has not already specified how to group them, briefly identify the groups and ask whether to write one message covering everything or separate messages. Wait for their choice before drafting. An explicit request to include everything in one message or to split the work settles that choice.
-
-If the index differs materially from the requested scope, briefly flag the discrepancy outside the message and state what the draft covers. Keep temporary working-tree warnings out of the message.
+This skill only writes. It does not check readiness, run tests, ask how to group changes, stage or commit.
 
 Return one copyable plain-text code block per commit message. Use British English and the [project glossary](../../../docs/glossary.md).
 
@@ -26,7 +24,7 @@ Separate sections with blank lines. Omit anything that adds no useful informatio
 
 1. Explain the motivation briefly when it is unclear from the title.
 2. Group meaningful changes into concise imperative bullets beginning with `- `. Avoid a file-by-file inventory.
-3. Give verification results in a short unlabelled paragraph. Include only checks actually performed and significant omissions. Never infer a pass from the presence of tests.
+3. Give verification results in a short unlabelled paragraph. Include only results you were given or can see in this conversation, and significant omissions. Never infer a pass from the presence of tests.
 4. Give relevant caveats in a short unlabelled paragraph. Mention breaking changes only when compatibility is affected. Include migration instructions only when someone needs to take action, with concrete steps supported by the change.
 5. Mention related issues only when their connection matters. Explain the relationship briefly. Avoid automatic issue-closing keywords.
 

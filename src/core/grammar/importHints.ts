@@ -13,7 +13,7 @@ export function mergeHints(a: NoteGrammar = {}, b: NoteGrammar = {}, format: 'si
   // predate the compact notation and must survive an export/import round trip.
   if (format === 'app') return merged
   if (merged.pos === 'verb' && (merged.gender || merged.number)) return 'Incompatible verb hints'
-  if ((merged.reflexive || merged.separable) && merged.pos !== 'verb') return 'Expected a verb'
+  if ((merged.reflexive || merged.separable) && (merged.gender || merged.number || (merged.pos && merged.pos !== 'verb'))) return 'Expected a verb'
   return merged
 }
 

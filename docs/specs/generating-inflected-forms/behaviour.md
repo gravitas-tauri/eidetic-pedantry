@@ -1,6 +1,6 @@
 # Generating inflected forms and drill cards
 
-Status: planned. [Implementation](implementation.md).
+Status: current. [Implementation](implementation.md).
 
 ## Purpose
 

@@ -12,12 +12,12 @@ import { createMemoryStorage } from '../src/infra/storage/memory'
 let cleanup: (() => void) | undefined
 afterEach(() => { cleanup?.(); cleanup = undefined; vi.restoreAllMocks() })
 
-async function setup(lexicon?: Lexicon) {
+async function setup(lexicon?: Lexicon, fromDeck?: string) {
   const scheduler = createFsrsScheduler()
   const storage = createMemoryStorage(scheduler)
   let id = 0
   const services = { scheduler, storage, lexicon, clock: { now: () => '2026-01-01T12:00:00.000Z' }, ids: { generate: () => `id-${String(++id).padStart(4, '0')}` } }
-  await router.push('/data/import')
+  await router.push({ name: 'note-import', query: { fromDeck } })
   const container = document.createElement('div')
   document.body.append(container)
   const app = createApp({ render: () => h(RouterView) }).use(router)
@@ -57,8 +57,8 @@ it('previews valid and problem rows before saving', async () => {
 it('adds unique import tags and saves only the most complete grammar', async () => {
   const { container, storage } = await setup()
   await selectFile(container, 'de,en,pos\nanfangen,to begin,verb\nanfangen,to begin,verb.separable')
-  const tags = container.querySelector('textarea')!
-  tags.value = 'Course Y, Module X\nCourse Y'
+  const tags = container.querySelector<HTMLInputElement>('[name=import-tags]')!
+  tags.value = 'Course Y, Module X,Course Y'
   tags.dispatchEvent(new Event('input'))
   await nextTick()
   expect(container.textContent).toContain('Removed row 2')
@@ -68,8 +68,9 @@ it('adds unique import tags and saves only the most complete grammar', async () 
   }]))
 })
 
-it('chooses card types for a new named deck and retains them after a failed save', async () => {
-  const { container, storage } = await setup()
+it('creates both directions in a new named deck after a failed save', async () => {
+  const { container, storage } = await setup(undefined, 'default')
+  await storage.appendEvent(makeDeckEvent())
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.spyOn(storage, 'appendEvents').mockRejectedValueOnce(new Error('failed'))
   await selectFile(container, 'fr,en\nbonjour,hello')
@@ -78,58 +79,45 @@ it('chooses card types for a new named deck and retains them after a failed save
   destination.dispatchEvent(new Event('change', { bubbles: true }))
   await nextTick()
   await vi.waitFor(() => expect(destination.disabled).toBe(false))
-  await vi.waitFor(() => expect(container.querySelector('input[value="recognition"]')).not.toBeNull())
   const name = container.querySelector<HTMLInputElement>('input[aria-describedby="deck-name-help"]')!
   name.value = 'Travel'
   name.dispatchEvent(new Event('input', { bubbles: true }))
-  const recognition = container.querySelector<HTMLInputElement>('input[value="recognition"]')!
-  const production = container.querySelector<HTMLInputElement>('input[value="production"]')!
-  expect(recognition.checked && production.checked).toBe(true)
-  recognition.click()
-  await nextTick()
-  production.click()
-  await nextTick()
   const button = [...container.querySelectorAll('button')].find(item => item.textContent?.includes('Import 1 notes'))!
-  expect(button.disabled).toBe(true)
-  production.click()
   await nextTick()
   button.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Could not import notes'))
   expect(await storage.readNotes()).toHaveLength(0)
-  expect(container.querySelector<HTMLInputElement>('input[value="production"]')!.checked).toBe(true)
   container.querySelector<HTMLButtonElement>('.button-primary')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Added 1 notes'))
-  expect((await storage.readCards()).map(card => card.type)).toEqual(['production'])
-  expect((await storage.readLibrary()).decks.find(deck => deck.name === 'Travel')?.cardTypes).toEqual(['production'])
+  expect((await storage.readCards()).map(card => card.type)).toEqual(['recognition', 'production'])
+  const travel = (await storage.readLibrary()).decks.find(deck => deck.name === 'Travel')!
+  expect(travel.cardTypes).toEqual(['recognition', 'production'])
+  expect(container.querySelector('a')?.getAttribute('href')).toBe(router.resolve({ name: 'deck', params: { deckId: travel.id } }).href)
 })
 
-it('keeps existing deck imports recognition-only', async () => {
+it('ignores older deck defaults', async () => {
   const { container, storage } = await setup()
   await storage.appendEvents([makeDeckEvent({ cardTypes: ['production'] })])
   await selectFile(container, 'fr,en\nbonjour,hello')
   expect(container.querySelector('input[value="production"]')).toBeNull()
   container.querySelector<HTMLButtonElement>('.button-primary')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Added 1 notes'))
-  expect((await storage.readCards()).map(card => card.type)).toEqual(['recognition'])
+  expect((await storage.readCards()).map(card => card.type)).toEqual(['recognition', 'production'])
 })
 
-it('persists selected card types when creating Default through import', async () => {
+it('creates both directions when creating Default through import', async () => {
   const { container, storage } = await setup()
   await selectFile(container, 'fr,en\nbonjour,hello')
-  const recognition = container.querySelector<HTMLInputElement>('input[value="recognition"]')!
-  expect(recognition.closest('label')?.classList.contains('check-choice')).toBe(true)
-  recognition.click()
   await nextTick()
   container.querySelector<HTMLButtonElement>('.button-primary')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Added 1 notes'))
-  expect((await storage.readCards()).map(card => card.type)).toEqual(['production'])
-  expect((await storage.readLibrary()).decks[0]?.cardTypes).toEqual(['production'])
+  expect((await storage.readCards()).map(card => card.type)).toEqual(['recognition', 'production'])
+  expect((await storage.readLibrary()).decks[0]?.cardTypes).toEqual(['recognition', 'production'])
 })
 
 it('refreshes the preview if Default is created in another window', async () => {
   const { container, storage } = await setup()
   await selectFile(container, 'fr,en\nbonjour,hello')
-  container.querySelector<HTMLInputElement>('input[value="recognition"]')!.click()
   await nextTick()
   await storage.appendEvent(makeDeckEvent({ cardTypes: ['production'] }))
   container.querySelector<HTMLButtonElement>('.button-primary')!.click()
@@ -138,7 +126,7 @@ it('refreshes the preview if Default is created in another window', async () => 
   expect(container.querySelector('input[value="production"]')).toBeNull()
   container.querySelector<HTMLButtonElement>('.button-primary')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Added 1 notes'))
-  expect((await storage.readCards()).map(card => card.type)).toEqual(['recognition'])
+  expect((await storage.readCards()).map(card => card.type)).toEqual(['recognition', 'production'])
   expect((await storage.readLibrary()).decks[0]?.cardTypes).toEqual(['production'])
 })
 
@@ -254,11 +242,7 @@ it('only checks eligible words and keeps conflicting hints for confirmation', as
   const { checkbox, save, container, storage, candidates } = await linkingPage(
     'oasis,water\noasis,water\noasis,place\noasis (m.),gender\noasis (adj.),pos\nune grande oasis,phrase',
   )
-  expect(checkbox.checked).toBe(false)
-  expect(candidates).not.toHaveBeenCalled()
-  checkbox.click()
-  await nextTick()
-  expect(save.disabled).toBe(true)
+  expect(checkbox).toBeNull()
   await vi.waitFor(() => expect(container.textContent).toContain('2 need confirmation'))
   expect(container.textContent).toContain('2 will be linked')
   expect(candidates).toHaveBeenCalledTimes(4)
@@ -268,7 +252,7 @@ it('only checks eligible words and keeps conflicting hints for confirmation', as
   await vi.waitFor(() => expect(container.textContent).toContain('5 notes added, 2 linked'))
   expect(document.activeElement?.textContent).toContain('View notes')
   const { notes, links, cards } = await storage.readLibrary()
-  expect(cards).toHaveLength(5)
+  expect(cards).toHaveLength(10)
   expect(links.size).toBe(2)
   for (const note of notes.slice(0, 2)) {
     expect(links.get(note.id)).toMatchObject({ type: 'noteLinked', via: 'import', side: 'target' })
@@ -281,48 +265,28 @@ it('only checks eligible words and keeps conflicting hints for confirmation', as
   }
 })
 
-it('discards late replies, recovers from lookup failure and allows cancellation after success', async () => {
-  const { checkbox, save, candidates, container, storage } = await linkingPage()
-  let reject!: (error: Error) => void
-  candidates.mockImplementationOnce(() => new Promise((_, fail) => { reject = fail }))
-    .mockResolvedValueOnce({ kind: 'unavailable' })
-  checkbox.click()
-  await nextTick()
-  checkbox.click()
-  await nextTick()
-  expect(save.disabled).toBe(false)
-  checkbox.click()
-  await vi.waitFor(() => expect(container.textContent).toContain('Could not check words'))
-  expect(checkbox.checked).toBe(false)
-  expect(save.disabled).toBe(false)
-  checkbox.click()
-  await vi.waitFor(() => expect(container.textContent).toContain('1 will be linked'))
-  reject(new Error('stale'))
-  await nextTick()
-  await nextTick()
-  expect(checkbox.checked).toBe(true)
-  checkbox.click()
-  await nextTick()
-  expect(container.textContent).not.toContain('will be linked')
-  save.click()
-  await vi.waitFor(() => expect(container.textContent).toContain('Added 1 notes'))
-  expect((await storage.readLibrary()).links.size).toBe(0)
-})
-
-it('disables linking offline and returns focus to ordinary import without fetching', async () => {
-  const { checkbox, save, candidates, container } = await linkingPage()
-  checkbox.focus()
+it('retries failed checks and automatically checks after reconnecting', async () => {
+  const { save, candidates, container } = await linkingPage()
   window.dispatchEvent(new Event('offline'))
   await nextTick()
-  expect(checkbox.disabled).toBe(true)
-  expect(document.activeElement).toBe(save)
-  expect(container.textContent).toContain('Linking needs a connection')
-  checkbox.click()
-  expect(candidates).not.toHaveBeenCalled()
+  expect(save.disabled).toBe(false)
+  expect(container.textContent).toContain('when you reconnect')
+  candidates.mockResolvedValueOnce({ kind: 'unavailable' })
   window.dispatchEvent(new Event('online'))
-  await nextTick()
-  expect(checkbox.disabled).toBe(false)
-  expect(checkbox.checked).toBe(false)
+  await vi.waitFor(() => expect(container.textContent).toContain('Could not check words'))
+  expect(save.disabled).toBe(false)
+  const retry = () => [...container.querySelectorAll('button')].find(item => item.textContent?.trim() === 'try again')!
+  candidates.mockResolvedValueOnce({ kind: 'unavailable' })
+  const first = retry()
+  first.focus()
+  first.click()
+  await vi.waitFor(() => {
+    expect(retry()).not.toBe(first)
+    expect(document.activeElement).toBe(retry())
+  })
+  retry().click()
+  await vi.waitFor(() => expect(container.textContent).toContain('1 will be linked'))
+  expect(document.activeElement).toBe(save)
 })
 
 it('hides linking for an unsupported language', async () => {
@@ -331,7 +295,7 @@ it('hides linking for an unsupported language', async () => {
   expect(candidates).not.toHaveBeenCalled()
 })
 
-it('requires a fresh opt-in after changing languages or rereading the file', async () => {
+it('checks again after changing languages or rereading the file', async () => {
   const candidates = vi.fn<Lexicon['candidates']>().mockResolvedValue({
     kind: 'ok', version: '2026-10-01', value: [makeLexeme()],
   })
@@ -346,39 +310,55 @@ it('requires a fresh opt-in after changing languages or rereading the file', asy
   expect(document.activeElement).toBe(container.querySelector('.panel select'))
   await change(1, 'fr')
   await change(2, 'de')
-  const checkbox = container.querySelector<HTMLInputElement>('.link-option [type=checkbox]')!
-  checkbox.click()
   await vi.waitFor(() => expect(container.textContent).toContain('1 will be linked'))
   await change(2, 'en')
-  expect(checkbox.checked).toBe(false)
-  expect(container.textContent).not.toContain('will be linked')
-  checkbox.click()
+  await vi.waitFor(() => expect(candidates).toHaveBeenCalledTimes(2))
   await change(1, 'es')
-  expect(container.querySelector('.link-option [type=checkbox]')).toBeNull()
+  expect(container.textContent).not.toContain('will be linked')
   await change(1, 'fr')
-  expect(container.querySelector<HTMLInputElement>('.link-option [type=checkbox]')!.checked).toBe(false)
-  container.querySelector<HTMLInputElement>('.link-option [type=checkbox]')!.click()
+  await vi.waitFor(() => expect(candidates).toHaveBeenCalledTimes(3))
   await change(0, ',')
   await vi.waitFor(() => expect(container.textContent).toContain('notes to add'))
   expect(container.textContent).not.toContain('will be linked')
+  await change(1, 'fr')
+  await change(2, 'de')
+  await vi.waitFor(() => expect(candidates).toHaveBeenCalledTimes(4))
 })
 
-it('discards an unfinished check on disconnect and ignores its eventual success', async () => {
-  const { candidates, checkbox, save, container, storage } = await linkingPage('oasis,water\nlivre,book')
+it.each(['disconnect', 'cancel', 'cancel and retry'])('discards an unfinished check on %s and ignores its eventual success', async action => {
+  const { candidates, save, container, storage } = await linkingPage('oasis,water\nlivre,book')
+  window.dispatchEvent(new Event('offline'))
+  await nextTick()
+  candidates.mockClear()
   let finish!: () => void
   candidates.mockImplementationOnce(() => new Promise(resolve => {
     finish = () => resolve({ kind: 'ok', version: '2026-10-01', value: [makeLexeme()] })
   }))
-  checkbox.click()
-  await nextTick()
-  window.dispatchEvent(new Event('offline'))
-  finish()
-  await nextTick()
   window.dispatchEvent(new Event('online'))
   await nextTick()
+  expect(save.disabled).toBe(true)
+  if (action === 'disconnect') window.dispatchEvent(new Event('offline'))
+  else {
+    const cancel = [...container.querySelectorAll('button')].find(item => item.textContent?.trim() === 'Cancel check')!
+    cancel.focus()
+    cancel.click()
+    await nextTick()
+    expect(document.activeElement).toBe(save)
+    expect(save.disabled).toBe(false)
+  }
+  finish()
+  await nextTick()
   expect(candidates).toHaveBeenCalledTimes(1)
-  expect(checkbox.checked).toBe(false)
   expect(container.textContent).not.toContain('will be linked')
+  if (action === 'cancel and retry') {
+    expect(container.textContent).toContain('Check cancelled.')
+    const retry = [...container.querySelectorAll('button')].find(item => item.textContent?.trim() === 'try again')!
+    retry.focus()
+    retry.click()
+    await vi.waitFor(() => expect(container.textContent).toContain('2 will be linked'))
+    expect(document.activeElement).toBe(save)
+    return
+  }
   save.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Added 2 notes'))
   expect((await storage.readLibrary()).links.size).toBe(0)

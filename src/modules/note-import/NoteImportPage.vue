@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useRoute } from 'vue-router'
+import TagField from '../../shared/ui/TagField.vue'
+import { parseNoteTags } from '../../core/model/noteTags'
 import { computed, nextTick, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { addNotes } from '../capture'
@@ -24,11 +27,13 @@ const bytes = ref<Uint8Array | null>(null)
 const file = ref<FileData | null>(null)
 const existing = ref<readonly Note[]>([])
 const decks = shallowRef<readonly Deck[]>([])
-const destination = ref<string>(DEFAULT_DECK_ID)
+const fromDeck = useRoute().query.fromDeck
+const origin = typeof fromDeck === 'string' && fromDeck
+const destination = ref<string>(origin || DEFAULT_DECK_ID)
+const importedDeck = ref<string>()
 const newName = ref('')
 const selectedDeck = computed(() => decks.value.find(deck => deck.id === destination.value))
-const creatingDeck = computed(() => !selectedDeck.value && (!destination.value || destination.value === DEFAULT_DECK_ID))
-const cardTypes = ref<DefaultCardType[]>(['recognition', 'production'])
+const cardTypes: DefaultCardType[] = ['recognition', 'production']
 const invalidName = computed(() => !destination.value && (!newName.value.trim() || deckNameTaken(decks.value, newName.value)))
 const deckLanguage = ref<LanguagePair | null>(null)
 const language = ref<LanguagePair>({ targetLanguageCode: '', baseLanguageCode: '' })
@@ -44,8 +49,8 @@ onBeforeRouteLeave(() => state.value !== 'saving')
 const online = ref(navigator.onLine)
 const preview = shallowRef<LinkPreview>()
 const checking = ref(false)
-const failed = ref(false)
-const checkbox = ref<HTMLInputElement>()
+const checkNotice = ref('')
+const retryButton = ref<HTMLButtonElement>()
 const confirmButton = ref<HTMLButtonElement>()
 const resultPanel = ref<HTMLElement>()
 const picker = ref<HTMLInputElement>()
@@ -57,19 +62,18 @@ function cancelCheck() {
   request?.abort()
   request = undefined
   checking.value = false
-  failed.value = false
+  checkNotice.value = ''
   preview.value = undefined
 }
 
 function disconnect() {
-  const focused = document.activeElement === checkbox.value
   online.value = false
   cancelCheck()
-  if (focused) void nextTick(() => confirmButton.value?.focus())
 }
 
 function reconnect() {
   online.value = true
+  if (state.value === 'preview' && !preview.value) void checkWords()
 }
 
 watch(ignoreGrammar, cancelCheck, { flush: 'sync' })
@@ -89,9 +93,14 @@ onUnmounted(() => {
   window.removeEventListener('online', reconnect)
 })
 
-async function toggleLinks() {
+watch([language, ignoreGrammar, file, existing, state], () => {
+  if (state.value === 'preview' && !preview.value) void checkWords()
+})
+
+async function checkWords() {
   cancelCheck()
-  if (!checkbox.value?.checked || !online.value || !props.services?.lexicon || !plan.value) return
+  if (!validPair(language.value) || !cleaningRules(language.value.targetLanguageCode) ||
+    !plan.value?.notes.length || plan.value.problems.length || !props.services?.lexicon) return
   request = new AbortController()
   const { signal } = request
   checking.value = true
@@ -99,14 +108,30 @@ async function toggleLinks() {
     const checked = await checkImport(plan.value, language.value.targetLanguageCode, props.services.lexicon, signal)
     if (signal.aborted) return
     if (checked === 'offline') disconnect()
-    else if (checked === 'unavailable') failed.value = true
+    else if (checked === 'unavailable') checkNotice.value = 'Could not check words.'
     else preview.value = checked
   } catch (error) {
     if (signal.aborted) return
     reportError('Check words for import', error)
-    failed.value = true
+    checkNotice.value = 'Could not check words.'
   } finally {
     if (!signal.aborted) checking.value = false
+  }
+}
+
+async function skipCheck() {
+  cancelCheck()
+  checkNotice.value = 'Check cancelled.'
+  await nextTick()
+  if (invalidName.value) nameInput.value?.focus()
+  else confirmButton.value?.focus()
+}
+
+async function retryCheck() {
+  await checkWords()
+  await nextTick()
+  if (state.value === 'preview' && document.activeElement === document.body) {
+    (retryButton.value ?? confirmButton.value)?.focus()
   }
 }
 
@@ -174,25 +199,24 @@ async function choose(event: Event) {
 }
 
 async function save() {
-  if (invalidName.value || (creatingDeck.value && !cardTypes.value.length) || checking.value || !props.services || !plan.value || !validPair(language.value) || plan.value.problems.length || !plan.value.notes.length || state.value !== 'preview') return
+  if (invalidName.value || checking.value || !props.services || !plan.value || !validPair(language.value) || plan.value.problems.length || !plan.value.notes.length || state.value !== 'preview') return
   const current = plan.value
   const links = preview.value
   const selectedLanguage = language.value
-  const selectedCardTypes = creatingDeck.value ? [...cardTypes.value] : undefined
   message.value = ''
   state.value = 'saving'
   try {
-    const tags = batchTags.value.split(/[,\n]/).map(tag => tag.trim()).filter(Boolean)
+    const tags = parseNoteTags(batchTags.value)
     const inputs = current.notes.map(row => ({
       ...selectedLanguage,
       targetText: row.targetText, grammar: row.grammar, meaning: row.meaning, context: row.context ?? '', source: row.source ?? '',
-      tags: [...new Set([...row.tags, ...tags])], check: links?.checks.get(row.outputId ?? row.number), ...(selectedCardTypes && { cardTypes: selectedCardTypes }),
+      tags: [...new Set([...row.tags, ...tags])], check: links?.checks.get(row.outputId ?? row.number), cardTypes,
     }))
     const deck = selectedDeck.value
     const importDestination = !destination.value
-      ? { kind: 'new' as const, name: newName.value, cardTypes: selectedCardTypes! }
+      ? { kind: 'new' as const, name: newName.value, cardTypes }
       : deck ? { kind: 'existing' as const, deck } : undefined
-    await addNotes(inputs, props.services, importDestination, false, !importDestination ? selectedCardTypes : undefined)
+    importedDeck.value = await addNotes(inputs, props.services, importDestination, false, !importDestination ? cardTypes : undefined)
     result.value = { linked: links?.linked, added: current.notes.length, duplicates: current.duplicates, problems: current.problems.length }
     state.value = 'saved'
     cancelCheck()
@@ -223,7 +247,6 @@ function describeGrammar(row: ImportRow) {
 function reset() {
   if (!destination.value) destination.value = DEFAULT_DECK_ID
   newName.value = ''
-  cardTypes.value = ['recognition', 'production']
   batchTags.value = ''
   cancelCheck()
   bytes.value = null
@@ -296,7 +319,7 @@ function reset() {
       <p v-else>
         Added {{ result.added }} notes; skipped {{ result.duplicates }} duplicate notes.
       </p>
-      <p><RouterLink :to="{ name: 'library' }">View notes</RouterLink></p>
+      <p><RouterLink :to="origin && importedDeck ? { name: 'deck', params: { deckId: importedDeck } } : { name: 'library' }">View notes</RouterLink></p>
       <button
         type="button"
         @click="reset"
@@ -340,25 +363,6 @@ function reset() {
           Choose two different languages.
         </p>
       </template>
-      <fieldset v-if="creatingDeck">
-        <legend>Card types for new notes</legend>
-        <label class="check-choice"><input
-          v-model="cardTypes"
-          type="checkbox"
-          value="recognition"
-        > Recognition</label>
-        <label class="check-choice"><input
-          v-model="cardTypes"
-          type="checkbox"
-          value="production"
-        > Production</label>
-        <p
-          v-if="!cardTypes.length"
-          role="alert"
-        >
-          Choose at least one card type.
-        </p>
-      </fieldset>
       <label
         v-if="reversedGrammar"
         class="link-option"
@@ -369,14 +373,11 @@ function reset() {
         >
         Ignore grammar column
       </label>
-      <label>Tags for all imported notes
-        <textarea
-          v-model="batchTags"
-          name="import-tags"
-          rows="2"
-          placeholder="Separate tags with commas or Enter"
-        />
-      </label>
+      <TagField
+        v-model="batchTags"
+        label="Tags for all notes"
+        name="import-tags"
+      />
       <p>{{ file.rows.length }} source rows. {{ plan.notes.length }} notes to add. {{ plan.duplicates }} duplicate notes.</p>
       <details v-if="plan.changes.length">
         <summary>Review interpretations ({{ plan.changes.length }})</summary>
@@ -428,24 +429,26 @@ function reset() {
         All notes are duplicates.
       </p>
       <template v-if="(preview || (plan.notes.length && !plan.problems.length)) && services?.lexicon && validPair(language) && cleaningRules(language.targetLanguageCode)">
-        <label class="link-option">
-          <input
-            ref="checkbox"
-            type="checkbox"
-            :disabled="!online"
-            :checked="checking || !!preview"
-            @change="toggleLinks"
-          >
-          Link words that have exactly one compatible match in the {{ languageName(language.targetLanguageCode) }} lexicon
-        </label>
-        <p v-if="!online">
-          Linking needs a connection. You can link words later from the Library.
+        <p v-if="!online && !preview && !checking">
+          Words will be checked when you reconnect.
         </p>
         <p v-else-if="checking">
           Checking {{ plan.notes.length }} {{ plan.notes.length === 1 ? 'note' : 'notes' }}…
+          <button
+            type="button"
+            @click="skipCheck"
+          >
+            Cancel check
+          </button>
         </p>
-        <p v-else-if="failed">
-          Could not check words. Import without linking, or try again.
+        <p v-else-if="checkNotice">
+          {{ checkNotice }} Import without linking, or <button
+            ref="retryButton"
+            type="button"
+            @click="retryCheck"
+          >
+            try again
+          </button>.
         </p>
         <p v-else-if="preview">
           {{ preview.linked }} will be linked. {{ preview.several }} {{ preview.several === 1 ? 'has' : 'have' }} several matches and {{ preview.none }} {{ preview.none === 1 ? 'has' : 'have' }} none.
@@ -459,7 +462,7 @@ function reset() {
         ref="confirmButton"
         type="button"
         class="button-primary"
-        :disabled="plan.problems.length > 0 || invalidName || (creatingDeck && !cardTypes.length) || checking || !validPair(language)"
+        :disabled="plan.problems.length > 0 || invalidName || checking || !validPair(language)"
         @click="save"
       >
         Import {{ plan.notes.length }} notes

@@ -61,7 +61,7 @@ const frenchTravel: Word[] = [
 ]
 
 const decks = [
-  { id: 'demo-verbs', name: 'German verbs', targetLanguageCode: 'de', baseLanguageCode: 'en', tag: 'verbs', words: verbs },
+  { id: 'demo-verbs', name: 'German verbs', description: 'Everyday actions at home and at work.', targetLanguageCode: 'de', baseLanguageCode: 'en', tag: 'verbs', words: verbs },
   { id: 'demo-de-travel', name: 'German travel', targetLanguageCode: 'de', baseLanguageCode: 'en', tag: 'travel', words: germanTravel },
   { id: 'demo-school', name: 'French school', targetLanguageCode: 'fr', baseLanguageCode: 'de', tag: 'school', words: school },
   { id: 'demo-fr-travel', name: 'French travel', targetLanguageCode: 'fr', baseLanguageCode: 'en', tag: 'travel', words: frenchTravel },
@@ -132,7 +132,8 @@ export function demoData(now: Date): { events: Event[], filters: Selection[], la
   const filters = [
     selection('Travel', ['travel'], ['recognition', 'production', 'gender', 'plural']),
     selection('School', ['school'], ['recognition', 'production', 'agreement', 'conjugation'], ['demo-school']),
-    selection('Verbs', ['verbs'], ['recognition', 'production', 'conjugation'], ['demo-verbs']),
+    { name: 'Verbs', practice: { ...defaultPractice(), tags: ['verbs'], decks: ['demo-verbs'],
+      objectives: ['recognition', 'production', 'conjugation'], wordTypes: ['verb'] } } satisfies Selection,
   ]
   return { events, filters, last: filters[1]!, lexemes: [...lexemes.values()] }
 }

@@ -93,7 +93,7 @@ it('saves once from the header and keeps focus there when the write fails', asyn
   await vi.waitFor(() => expect(element.textContent).toContain('Could not save your note'))
   expect(document.activeElement).toBe(save)
   save.click()
-  await vi.waitFor(() => expect(element.textContent).toContain('Saved.'))
+  await vi.waitFor(() => expect(element.textContent).toContain('salut'))
   expect((await storage.readNotes())[0]?.targetText).toBe('salut')
 })
 
@@ -119,8 +119,8 @@ it('offers a way back when the note is missing', async () => {
 
 it('uses the same header while editing in a session, then restores the session header', async () => {
   const { element } = await mount('/')
-  await vi.waitFor(() => expect(button(element, 'New learning objective')).toBeDefined())
-  button(element, 'New learning objective')!.click()
+  await vi.waitFor(() => expect(element.querySelector<HTMLAnchorElement>('a[href="/study/objective"]')).not.toBeNull())
+  element.querySelector<HTMLAnchorElement>('a[href="/study/objective"]')!.click()
   await vi.waitFor(() => expect(button(element, 'Start session')?.disabled).toBe(false))
   button(element, 'Start session')!.click()
   await vi.waitFor(() => expect(button(element, 'Edit note')).toBeDefined())
@@ -131,7 +131,7 @@ it('uses the same header while editing in a session, then restores the session h
   expect(tabs(element)).toBeNull()
   button(header(element), 'Cancel')!.click()
   await vi.waitFor(() => expect(button(header(element), 'End session')).toBeDefined())
-  expect(element.querySelector('h1')?.textContent?.trim()).toBe('Card 1 of 1')
+  expect(element.querySelector('h1')?.textContent?.trim()).toBe('Card 1 of 2')
   expect(button(header(element), 'Cancel')).toBeUndefined()
   expect(document.activeElement?.textContent?.trim()).toBe('Reveal answer')
 })

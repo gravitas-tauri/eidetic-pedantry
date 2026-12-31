@@ -124,3 +124,28 @@ export function definiteArticle(word: Lexeme, plural: boolean, grammaticalCase =
   const gender = word.gender
   return gender === 'm' || gender === 'f' || gender === 'n' ? row?.[gender] : undefined
 }
+
+export function cues(features: string, word: Lexeme | undefined, _answers: string[], storedPrompt: string) {
+  if (features === 'def.nom.sg' || features === 'pl') return { lines: [] }
+  const [first, second, ...rest] = features.split('.')
+  const grammaticalCase = cases.find(([key]) => key === first)?.[1]
+  if (grammaticalCase && !rest.length && (second === 'sg' || second === 'pl')) {
+    return { lines: [grammaticalCase, second === 'sg' ? 'Singular' : 'Plural'] }
+  }
+  if (first === 'ind') {
+    const tense = new Map(Object.entries({ pres: 'Präsens', pret: 'Präteritum', perf: 'Perfekt', plup: 'Plusquamperfekt', fut1: 'Futur I' })).get(second!)
+    const index = persons.findIndex(key => key === rest.join('.'))
+    if (!tense || index < 0) return
+    const impersonal = index === 2 && (second === 'pres' || second === 'pret') &&
+      (word?.forms[features]?.length ? word.tags.includes('impersonal:' + second) : / · es(?: ___)?$/.test(storedPrompt))
+    const subject = impersonal ? 'es' : subjects[index]!
+    const reflexive = word && (word.tags.includes('reflexive-only') || (word.tags.includes('reflexive') && !word.tags.includes('plain-use')))
+    const lemma = reflexive ? 'sich ' + word.lemma : word?.lemma
+    return { lines: [tense, subject], subject, lemma }
+  }
+  const strength = new Map(Object.entries({ weak: 'Schwach', strong: 'Stark', mixed: 'Gemischt' })).get(first!)
+  const label = cases.find(([key]) => key === second)?.[1]
+  const column = new Map(Object.entries({ 'm.sg': ['Maskulinum', 'Singular'], 'f.sg': ['Femininum', 'Singular'],
+    'n.sg': ['Neutrum', 'Singular'], pl: ['Plural'] })).get(rest.join('.'))
+  if (strength && label && column) return { lines: [strength, label, ...column] }
+}

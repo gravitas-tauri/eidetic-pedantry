@@ -12,16 +12,22 @@ const screens = [
   { id: 'S01', name: 'Study', path: '/', ready: 'New learning objective' },
   { id: 'S02', name: 'Stats', path: '/study/stats', ready: 'Retention' },
   { id: 'S03', name: 'Library', path: '/library', ready: 'Bahnhof' },
-  { id: 'S04', name: 'Manage decks', path: '/library/decks', ready: 'German verbs' },
-  { id: 'S05', name: 'Link words', path: '/library/link-words', ready: 'Back to Library' },
+  { id: 'S04', name: 'Decks', path: '/library/decks', ready: 'German verbs' },
+  { id: 'S05', name: 'Review grammar', path: '/library/link-words', ready: 'Choose' },
   { id: 'S06', name: 'Add note', path: '/library/add', ready: 'Target text' },
   { id: 'S07', name: 'Edit note', path: '/library/demo-school-1/edit', route: '/library/:noteId/edit', ready: 'Target text' },
-  { id: 'S08', name: 'Data', path: '/data', ready: 'Your notes and review history stay on this device.' },
-  { id: 'S09', name: 'Settings', path: '/data/settings', ready: 'Theme' },
+  { id: 'S09', name: 'Settings', path: '/data', ready: 'Theme' },
   { id: 'S10', name: 'Import notes', path: '/data/import', ready: 'file' },
-  { id: 'S11', name: 'Back up data', path: '/data/backup', ready: 'Backup ready' },
-  { id: 'S12', name: 'Restore backup', path: '/data/restore', ready: 'backup' },
-  { id: 'S13', name: 'Purge local data', path: '/data/purge', ready: 'permanently' },
+  { id: 'S11', name: 'Back up data', dialog: true, path: '/data/backup', ready: 'Backup ready' },
+  { id: 'S12', name: 'Restore backup', dialog: true, path: '/data/restore', ready: 'backup' },
+  { id: 'S13', name: 'Purge local data', dialog: true, path: '/data/purge', ready: 'permanently' },
+  { id: 'S17', name: 'German verbs', path: '/library/decks/demo-verbs', route: '/library/decks/:deckId', ready: 'Everyday actions' },
+  { id: 'S18', name: 'Select a deck', path: '/study/decks', ready: 'German verbs' },
+  { id: 'S19', name: 'Saved filters', path: '/study/filters', ready: 'School' },
+  { id: 'S20', name: 'New learning objective', path: '/study/objective', ready: 'Word types' },
+  { id: 'S21', name: 'Suspended cards', path: '/study/suspended', ready: 'No suspended cards' },
+  { id: 'S22', name: 'Theme', dialog: true, path: '/data/theme', ready: 'Theme' },
+  { id: 'S23', name: 'Session defaults', dialog: true, path: '/data/session-defaults', ready: 'Minimum new' },
 ]
 
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', '4179', '--strictPort', '--bypass-lock'], {
@@ -90,25 +96,25 @@ async function generateOverview({ device, viewport, file }, other) {
   }
   for (const screen of screens) {
     await page.goto(`${base}#${screen.path}`, { waitUntil: 'networkidle' })
-    await expect(page.locator('h1')).toHaveText(screen.name)
-    await expect(page.getByText(screen.ready, { exact: false }).first()).toBeVisible()
+    await expect(page.locator('h1')).toHaveText(screen.dialog ? 'Settings' : screen.name)
+    const content = screen.dialog ? page.getByRole('dialog', { name: screen.name }) : page
+    await expect(content.getByText(screen.ready, { exact: false }).first()).toBeVisible()
     await expect(page.getByText(/^Loading .+…$/)).toHaveCount(0)
     if (screen.id === 'S06') await expect(page.getByLabel(/^Target text/)).toBeVisible()
     if (screen.id === 'S07') {
       await expect(page.locator('textarea').first()).toHaveValue('livre')
-      await expect(page.locator('.saved-word summary')).toBeVisible()
+      await expect(page.getByText(/Linked to livre/).first()).toBeVisible()
     }
     await capture(screen)
     if (screen.id === 'S05') {
-      const dialog = page.getByRole('dialog', { name: 'Choose a lexeme' })
-      if (!await dialog.isVisible()) await page.locator('main li button').first().click()
-      await expect(dialog).toBeVisible()
-      await capture({ id: 'S16', name: 'Review lexeme link' })
+      const choice = page.getByRole('button', { name: /Choose word/ }).first()
+      await choice.focus()
+      await capture({ id: 'S16', name: 'Review grammar — focused choice' })
     }
   }
 
   await page.goto(`${base}#/`, { waitUntil: 'networkidle' })
-  await page.getByRole('button', { name: 'New learning objective' }).click()
+  await page.getByRole('link', { name: 'New learning objective' }).click()
   await page.getByRole('button', { name: 'Start session', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Reveal answer' })).toBeVisible()
   await expect(page.locator('h1')).toHaveText(/^Card 1 of \d+$/)

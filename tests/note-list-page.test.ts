@@ -37,7 +37,7 @@ it('shows loading and empty states', async () => {
 it('reports read failures and retries without showing an empty list', async () => {
   const { container, storage } = await setup('/')
   // Let Study finish reading its material before failing the Library read.
-  await vi.waitFor(() => expect(container.querySelector('#session-size')).not.toBeNull())
+  await vi.waitFor(() => expect(container.querySelector('.practice')).not.toBeNull())
   const failure = new Error('private storage detail')
   vi.spyOn(storage, 'readLibrary').mockRejectedValueOnce(failure)
   const report = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -90,125 +90,11 @@ it('lists each note with its back and card count, and links to its edit page (J1
   await vi.waitFor(() => expect(container.textContent).toContain('2 notes'))
   const rows = [...container.querySelectorAll('li')].map(row => row.textContent?.replace(/\s+/g, ' ').trim())
   expect(rows).toEqual(['bonjourhello 1 card', 'mercithank you 2 cards'])
-  expect(container.querySelectorAll('li [aria-label^="Edit "] svg[aria-hidden="true"]')).toHaveLength(2)
-  expect(container.querySelectorAll('li [aria-label^="Delete "] svg[aria-hidden="true"]')).toHaveLength(2)
-  const edit = container.querySelector<HTMLAnchorElement>('a[aria-label="Edit bonjour"]')!
+  expect(container.querySelectorAll('li button, li svg')).toHaveLength(0)
+  const edit = container.querySelector<HTMLAnchorElement>('a[data-edit]')!
   expect(edit.getAttribute('href')).toBe('#/library/n/edit')
   edit.click()
   await vi.waitFor(() => expect(container.querySelector('form')).not.toBeNull())
-})
-
-it('deletes from the list in a dialog, keeping the place and announcing it (J3, E5)', async () => {
-  const { container, storage } = await setup('/')
-  await seed(storage)
-  await router.push({ name: 'library' })
-  await vi.waitFor(() => expect(container.textContent).toContain('2 notes'))
-  const remove = container.querySelector<HTMLButtonElement>('button[aria-label="Delete bonjour"]')!
-  remove.focus()
-  remove.click()
-  await vi.waitFor(() => expect(dialog(container).open).toBe(true))
-  expect(dialog(container).textContent).toContain('bonjour')
-  expect(dialog(container).textContent).toContain('This deletes the note and its 1 card.')
-  expect(document.activeElement).toBe(buttonIn(dialog(container), 'Cancel'))
-
-  dialog(container).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-  await vi.waitFor(() => expect(dialog(container).open).toBe(false))
-  expect(document.activeElement).toBe(remove)
-  expect(await storage.readNotes()).toHaveLength(2)
-
-  remove.click()
-  await vi.waitFor(() => expect(dialog(container).open).toBe(true))
-  buttonIn(dialog(container), 'Delete note').click()
-  await vi.waitFor(() => expect(container.textContent).toContain('1 note'))
-  expect(dialog(container).open).toBe(false)
-  expect(container.textContent).not.toContain('bonjour')
-  expect(container.querySelector('.visually-hidden[role="status"]')?.textContent?.trim()).toBe('Note deleted')
-  expect(document.activeElement).toBe(container.querySelector('a[aria-label="Edit merci"]'))
-  expect((await storage.readNotes()).map(item => item.id)).toEqual(['m'])
-  const events = await storage.readEvents()
-  expect(events).toContainEqual(card('c1', 'n'))
-  expect(events[events.length - 1]).toMatchObject({ type: 'noteDeleted', noteId: 'n' })
-})
-
-async function openFilteredDeletion(remainingMatches: number) {
-  const { container, storage } = await setup('/')
-  await seed(storage)
-  for (const targetText of ['merci beaucoup', 'mille mercis'].slice(0, remainingMatches)) {
-    await storage.appendEvent({
-      id: `add-${targetText}`, schemaVersion: 1, timestamp: time, type: 'noteAdded',
-      note: makeNote({ id: targetText, targetText, meaning: 'many thanks' }),
-    })
-  }
-  await router.push('/library')
-  await vi.waitFor(() => expect(container.querySelectorAll('li')).toHaveLength(2 + remainingMatches))
-  const search = container.querySelector('input')!
-  search.value = 'thank'
-  search.dispatchEvent(new Event('input'))
-  await vi.waitFor(() => expect(container.querySelectorAll('li')).toHaveLength(1 + remainingMatches))
-  container.querySelector<HTMLButtonElement>('[aria-label="Delete merci"]')!.click()
-  await vi.waitFor(() => expect(dialog(container).open).toBe(true))
-  return { container, storage }
-}
-
-it.each(['delete', 'stale reload'])('focuses the next visible match after %s with a hidden leading note', async outcome => {
-  // The full list index would skip merci beaucoup and focus mille mercis.
-  const { container, storage } = await openFilteredDeletion(2)
-  if (outcome === 'stale reload') {
-    await storage.appendNoteEdit(second, { ...second, meaning: 'cheers' }, 'other', time)
-  }
-  buttonIn(dialog(container), 'Delete note').click()
-  if (outcome === 'stale reload') {
-    await vi.waitFor(() => expect(dialog(container).textContent).toContain('Nothing was deleted'))
-    buttonIn(dialog(container), 'Cancel').click()
-  }
-  await vi.waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toBe('Edit merci beaucoup'))
-  expect(container.querySelector('input')?.value).toBe('thank')
-  expect(container.querySelectorAll('li')).toHaveLength(2)
-  expect(container.querySelector('[aria-label="Edit merci"]')).toBeNull()
-  expect(container.querySelector('[aria-label="Edit bonjour"]')).toBeNull()
-  expect(await storage.readNotes()).toHaveLength(outcome === 'delete' ? 3 : 4)
-})
-
-it('focuses the count after deleting the only match while a hidden note remains', async () => {
-  const { container, storage } = await openFilteredDeletion(0)
-  buttonIn(dialog(container), 'Delete note').click()
-  await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe('No matching notes. 0 of 1 note'))
-  expect(document.activeElement?.getAttribute('role')).toBe('status')
-  expect(container.querySelector('li')).toBeNull()
-  expect(container.querySelector('input')?.value).toBe('thank')
-  expect(await storage.readNotes()).toEqual([note])
-})
-
-it('reports a stale delete in the dialog and reloads the list on cancel (E6)', async () => {
-  const { container, storage } = await setup('/')
-  await seed(storage)
-  await router.push({ name: 'library' })
-  await vi.waitFor(() => expect(container.textContent).toContain('2 notes'))
-  container.querySelector<HTMLButtonElement>('button[aria-label="Delete merci"]')!.click()
-  await vi.waitFor(() => expect(dialog(container).open).toBe(true))
-  await storage.appendNoteEdit(second, { ...second, meaning: 'thanks' }, 'other', time)
-  buttonIn(dialog(container), 'Delete note').click()
-  await vi.waitFor(() => expect(dialog(container).textContent).toContain('changed or was deleted elsewhere. Nothing was deleted.'))
-  expect(buttonIn(dialog(container), 'Delete note').disabled).toBe(true)
-  buttonIn(dialog(container), 'Cancel').click()
-  await vi.waitFor(() => expect(container.textContent).toContain('thanks 2 cards'))
-  await vi.waitFor(() => expect(document.activeElement).toBe(container.querySelector('button[aria-label="Delete merci"]')))
-  expect(await storage.readNotes()).toHaveLength(2)
-})
-
-it('moves focus to the nearest row when a note deleted elsewhere is gone after reloading (E6)', async () => {
-  const { container, storage } = await setup('/')
-  await seed(storage)
-  await router.push({ name: 'library' })
-  await vi.waitFor(() => expect(container.textContent).toContain('2 notes'))
-  container.querySelector<HTMLButtonElement>('button[aria-label="Delete bonjour"]')!.click()
-  await vi.waitFor(() => expect(dialog(container).open).toBe(true))
-  await storage.appendNoteDeletion(note, 'elsewhere', time)
-  buttonIn(dialog(container), 'Delete note').click()
-  await vi.waitFor(() => expect(dialog(container).textContent).toContain('changed or was deleted elsewhere'))
-  buttonIn(dialog(container), 'Cancel').click()
-  await vi.waitFor(() => expect(container.textContent).toContain('1 note'))
-  await vi.waitFor(() => expect(document.activeElement).toBe(container.querySelector('a[aria-label="Edit merci"]')))
 })
 
 it('announces a deletion made on the edit page when returning to the list', async () => {
@@ -224,32 +110,22 @@ it('announces a deletion made on the edit page when returning to the list', asyn
   expect(container.querySelector('.visually-hidden[role="status"]')?.textContent?.trim()).toBe('Note deleted')
 })
 
-it('stays on the Library while a deletion is pending, so a failure can be seen and retried (E2, E6)', async () => {
+it('keeps filters and focuses the count after deleting the only matching note from Edit', async () => {
   const { container, storage } = await setup('/')
   await seed(storage)
-  await router.push({ name: 'library' })
+  await router.push('/library')
   await vi.waitFor(() => expect(container.textContent).toContain('2 notes'))
-  vi.spyOn(console, 'error').mockImplementation(() => {})
-  let fail!: (reason: Error) => void
-  vi.spyOn(storage, 'appendNoteDeletion').mockReturnValueOnce(new Promise<void>((_resolve, reject) => { fail = reject }))
-  container.querySelector<HTMLButtonElement>('button[aria-label="Delete bonjour"]')!.click()
+  const search = container.querySelector('input')!
+  search.value = 'merci'
+  search.dispatchEvent(new Event('input'))
+  await vi.waitFor(() => expect(container.querySelectorAll('[data-edit]')).toHaveLength(1))
+  container.querySelector<HTMLElement>('[data-edit]')!.click()
+  await vi.waitFor(() => expect(container.querySelector('form')).not.toBeNull())
+  buttonIn(container, 'Delete note').click()
   await vi.waitFor(() => expect(dialog(container).open).toBe(true))
   buttonIn(dialog(container), 'Delete note').click()
-  await vi.waitFor(() => expect(dialog(container).textContent).toContain('Deleting…'))
-
-  await router.push('/')
-  expect(router.currentRoute.value.name).toBe('library')
-  const unload = new Event('beforeunload', { cancelable: true })
-  window.dispatchEvent(unload)
-  expect(unload.defaultPrevented).toBe(true)
-
-  fail(new Error('disk'))
-  await vi.waitFor(() => expect(dialog(container).textContent).toContain('Could not delete your note. Nothing was deleted.'))
-  expect(dialog(container).open).toBe(true)
-  buttonIn(dialog(container), 'Delete note').click()
-  await vi.waitFor(() => expect(container.textContent).toContain('1 note'))
-  await router.push('/')
-  expect(router.currentRoute.value.name).toBe('study')
+  await vi.waitFor(() => expect(document.activeElement?.textContent).toContain('No matching notes'))
+  expect((await storage.readNotes()).map(item => item.id)).toEqual(['n'])
 })
 
 it('combines Library filters and restores rows and search focus on clear', async () => {

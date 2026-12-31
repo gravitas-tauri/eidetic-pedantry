@@ -5,6 +5,7 @@ import { calculateStats } from '../core/stats'
 import { servicesKey } from './providers'
 import { reportError } from '../shared/reportError'
 
+defineProps<{ suspendedOnly?: boolean }>()
 const emit = defineEmits<{ resumed: [] }>()
 const saving = ref(false)
 const feedback = ref('')
@@ -104,7 +105,7 @@ defineExpose({ refresh: refreshAfterCard, saving })
     <h2
       id="due-heading"
     >
-      Stats
+      {{ suspendedOnly ? 'Suspended cards' : 'Stats' }}
     </h2>
     <p
       v-if="loading"
@@ -126,15 +127,18 @@ defineExpose({ refresh: refreshAfterCard, saving })
       </button>
     </div>
     <p
-      v-else
+      v-else-if="!suspendedOnly"
       class="muted"
     >
       <span>{{ dueCount }} {{ dueCount === 1 ? 'card' : 'cards' }} due now</span> · <span>{{ newCount }} new {{ newCount === 1 ? 'card' : 'cards' }}</span> · <span>{{ learningCount }} learning</span> · <span>{{ totalCount }} total</span>
     </p>
-    <details v-if="suspended.length && !error">
-      <summary ref="listHeading">
-        Suspended cards ({{ suspended.length }})
-      </summary>
+    <div v-if="suspendedOnly && !error">
+      <p
+        ref="listHeading"
+        tabindex="-1"
+      >
+        {{ suspended.length ? suspended.length + ' suspended' : loading ? '' : 'No suspended cards.' }}
+      </p>
       <p
         v-for="card in suspended"
         :key="card.id"
@@ -149,7 +153,7 @@ defineExpose({ refresh: refreshAfterCard, saving })
           Resume
         </button>
       </p>
-    </details>
+    </div>
     <p
       v-if="feedback"
       role="status"

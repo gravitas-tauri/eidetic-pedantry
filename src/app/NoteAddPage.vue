@@ -6,7 +6,7 @@ import { addNote, captureDecks } from '../modules/capture'
 import type { CaptureInput } from '../modules/capture'
 import CaptureForm from '../modules/capture/CaptureForm.vue'
 import { DeckConflict, StaleDeckError } from '../core/storage'
-import { DEFAULT_DECK_ID, languageName, type Deck, type LanguagePair } from '../core/model'
+import { DEFAULT_DECK_ID, languageName, type Deck } from '../core/model'
 import { reportError } from '../shared/reportError'
 
 const services = inject(servicesKey)
@@ -20,8 +20,6 @@ const destination = computed(() => origin && decks.value.some(deck => deck.id ==
   ? { name: 'deck', params: { deckId: origin } }
   : { name: 'library' })
 const selected = computed(() => decks.value.find(deck => deck.id === deckId.value))
-const defaultPair = ref<LanguagePair | null>(null)
-const pair = computed(() => selected.value ?? defaultPair.value)
 const loading = ref(true)
 const loadError = ref(false)
 const busy = ref(false)
@@ -30,6 +28,7 @@ const saved = ref(false)
 const captureForm = ref<InstanceType<typeof CaptureForm> | null>(null)
 
 onBeforeRouteLeave(() => {
+  if (saved.value) return true
   if (busy.value) return false
   return !captureForm.value?.dirty || window.confirm('Discard your unsaved note?')
 })
@@ -64,16 +63,8 @@ async function save(input: CaptureInput) {
   error.value = null
   try {
     await addNote(input, services.value, selected.value)
-    if (!selected.value) {
-      defaultPair.value = { targetLanguageCode: input.targetLanguageCode, baseLanguageCode: input.baseLanguageCode }
-      try {
-        decks.value = await captureDecks(services.value)
-      } catch (cause) {
-        reportError('Refresh decks after saving note', cause)
-      }
-    }
     saved.value = true
-    if (destination.value.name === 'deck') void router.push(destination.value)
+    void router.push(destination.value)
   } catch (cause) {
     if (cause instanceof StaleDeckError) {
       try {
@@ -152,11 +143,10 @@ onMounted(load)
     </p>
     <CaptureForm
       ref="captureForm"
-      :pair="pair"
+      :pair="selected ?? null"
       :lexicon="services?.lexicon"
       :busy="busy"
       :error="error"
-      :saved="saved"
       @submit="save"
       @cancel="router.push(destination)"
     />

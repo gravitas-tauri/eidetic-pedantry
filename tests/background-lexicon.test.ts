@@ -106,7 +106,7 @@ it('captures, imports and grades offline and checks pending notes at the next on
   }
 })
 
-it('rechecks edits, drops old candidates for phrases and leaves the event log alone', async () => {
+it('rechecks edits, drops old candidates for phrases and links only once', async () => {
   const { services, storage, store, fetch, idle } = await setup()
   try {
     fetch.mockResolvedValueOnce(manifest(current)).mockResolvedValueOnce(Response.json([oasis]))
@@ -123,7 +123,7 @@ it('rechecks edits, drops old candidates for phrases and leaves the event log al
     await idle()
     expect((await store.checks()).get('n')?.candidateIds).toEqual([oasis.id])
     expect(fetch).toHaveBeenCalledTimes(2)
-    expect(await storage.readEvents()).toHaveLength(5)
+    expect((await storage.readEvents()).filter(event => event.type === 'noteLinked')).toHaveLength(1)
   } finally {
     services.closeStorage?.()
   }
@@ -190,8 +190,60 @@ it('combines newly matched notes from both sides of a failed download', async ()
       .mockResolvedValueOnce(Response.json([oasis]))
     await background.check()
     expect(background.statuses[0]?.message).toBe('Could not check for updates.')
+    expect((await store.checks()).get('n')?.candidates).toEqual([book])
+    expect((await storage.readLibrary()).links.get('n')).toMatchObject({ lexemeId: book.id })
     await background.check()
-    expect(background.statuses[0]?.message).toContain('2 more notes can be linked.')
+    expect(background.statuses[0]?.message).toContain('2 notes linked.')
+    expect((await storage.readEvents()).filter(event => event.type === 'noteLinked')).toHaveLength(2)
+  } finally {
+    services.closeStorage?.()
+  }
+})
+
+it('uses current checks from older versions on reconnect and batches links exactly once', async () => {
+  const window = new EventTarget()
+  vi.stubGlobal('window', window)
+  const { services, storage, store, background, fetch, idle } = await setup()
+  try {
+    vi.stubGlobal('navigator', { onLine: false })
+    await storage.appendEvents([makeDeckEvent(), ...makeNoteEvents({ note: { targetText: 'oasis' } }),
+      ...makeNoteEvents({ note: { id: 'm', targetText: 'oasis' }, card: { id: 'b' }, noteEventId: '3', cardEventId: '4' })])
+    await idle()
+    for (const id of ['n', 'm']) {
+      await store.saveCheck(id, { cleanedText: { kind: 'word', lemma: 'oasis', hints: {} }, version: current,
+        candidateIds: [oasis.id], candidates: [oasis] })
+    }
+    const write = vi.spyOn(store, 'linkBatch')
+    vi.stubGlobal('navigator', { onLine: true })
+    fetch.mockResolvedValueOnce(manifest(current)).mockResolvedValueOnce(manifest(current))
+    window.dispatchEvent(new Event('online'))
+    await idle()
+    expect((await storage.readLibrary()).links.size).toBe(2)
+    expect(background.statuses[0]?.message).toContain('2 notes linked')
+    await background.check()
+    expect(write).toHaveBeenCalledOnce()
+    expect(write.mock.calls[0]![0]).toHaveLength(2)
+    expect(fetch).toHaveBeenCalledTimes(2)
+  } finally {
+    services.closeStorage?.()
+  }
+})
+
+it('links a cached segment offline even after a missing segment in the same pass', async () => {
+  vi.stubGlobal('caches', { open: async () => ({
+    keys: async () => [],
+    match: async (url: string) => url.endsWith('manifest.json') ? manifest(old, { ma: 150, oa: 150 })
+      : url.endsWith('/oa.json') ? Response.json([oasis]) : undefined,
+  }) })
+  const { services, storage, fetch, idle, store } = await setup()
+  vi.stubGlobal('navigator', { onLine: false })
+  try {
+    await addNotes([makeCaptureInput({ targetText: 'maison' }), makeCaptureInput({ targetText: 'oasis' })], services)
+    await idle()
+    const { notes, links } = await storage.readLibrary()
+    expect(links.get(notes.find(item => item.targetText === 'oasis')!.id)).toMatchObject({ lexemeId: oasis.id })
+    expect((await store.checks()).has(notes.find(item => item.targetText === 'maison')!.id)).toBe(false)
+    expect(fetch).not.toHaveBeenCalled()
   } finally {
     services.closeStorage?.()
   }

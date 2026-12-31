@@ -31,7 +31,7 @@ it('indexes nominative plural separately from dative plural and matches die with
   })
   expect(result).toMatchObject({ kind: 'kept', lexeme: { id: 'de:Haus:noun:n', forms: { pl: ['Häuser'], 'dat.pl': ['Häusern'] } } })
   const query = german.clean('die Häuser')
-  expect(query).toEqual({ kind: 'word', lemma: 'Häuser', hints: { pos: 'noun', plural: true } })
+  expect(query).toEqual({ kind: 'word', lemma: 'Häuser', hints: { pos: 'noun', plural: true, alternatives: 'feminine-or-plural' } })
   if (result.kind === 'kept' && query.kind === 'word') expect(matchesWord(result.lexeme, german, query)).toBe(true)
   expect(german.fromWiktextract({ lang_code: 'de', word: 'Häuser', pos: 'noun', senses: [{ form_of: [{ word: 'Haus' }] }] }))
     .toEqual({ kind: 'skipped', reason: 'inflected-form' })

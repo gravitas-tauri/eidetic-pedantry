@@ -1,7 +1,7 @@
 import { validFilter, type Selection } from '../selection/saved'
 import { validFormCard } from '../model/formCard'
 import { orderedHistoryHeads, orderingTime, LogError, normalizeLog, validTime } from '../log'
-import { validGrammar, validLexemeId } from '../lexicon'
+import { sameGrammar, validGrammar, validLexemeId } from '../lexicon'
 import { DEFAULT_DECK_ID, validPair, samePair, validDeckDescription, validDefaultCardTypes } from '../model'
 import type { Card, CardRecord, Deck, Note, Review } from '../model'
 import type { Scheduler } from '../scheduler'
@@ -138,7 +138,7 @@ export function eventChange(event: Event) {
 }
 
 /** The visible snapshot follows replay order even after restoring out of append order. */
-export function visibleParent(log: readonly Event[], kind: 'note' | 'deck', id: string): string[] {
+export function visibleParent(log: readonly Event[], kind: 'note' | 'deck' | 'link', id: string): string[] {
   const key = kind + ':' + id
   let last: Event | undefined
   for (const event of log) {
@@ -237,6 +237,8 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler, option
         if ('grammar' in note && !validGrammar(note.grammar, decks.get(note.deckId)!.targetLanguageCode)) {
           throw new ReplayError('Invalid note grammar', 'invalidMetadata', event.id)
         }
+        if (current && links.get(note.id)?.type !== 'noteLinked' &&
+          (current.targetText !== note.targetText || !sameGrammar(current.grammar, note.grammar))) links.delete(note.id)
         used.add(note.deckId)
         notes.set(note.id, structuredClone(note))
         break

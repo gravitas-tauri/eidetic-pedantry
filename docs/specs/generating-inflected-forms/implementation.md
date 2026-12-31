@@ -1,6 +1,6 @@
 # Generating inflected forms and drill cards — implementation
 
-Status: planned. [Behaviour and acceptance examples](behaviour.md).
+Status: current. [Behaviour and acceptance examples](behaviour.md).
 
 ## Boundaries
 
@@ -49,7 +49,9 @@ Use the [extracted verb tags](../publishing-lexicons/implementation.md) on the s
 
 Return the **lexeme** ID, **drill** kind, grammatical features, prompt and accepted answers. Keep a structured selection separate from rendered text. Use `ind.pres.1.pl` for the plain present and `reflexive.ind.pres.1.pl` for its reflexive counterpart. Compound keys start with `ind.pc.` in French and `ind.perf.` in German. For example, the selection for *avons* identifies `fr:avoir:verb`, [**conjugation**](../../glossary.md#conjugation), indicative, present, first **person**, plural and plain use. The corresponding reflexive selection has a different identity. Exclude prompt text, answer spelling, array position and **lexicon version** from identity.
 
-This identifies a question within a **note**. **Drill** **card** creation must also distinguish two **notes** linked to the same **lexeme**. It owns persistent references, [**deck**](../../glossary.md#deck) membership and the **event** that creates a **card**. [CardRecord and cardSides](../../../src/core/model/index.ts) currently lack a grammatical selection and rendering for **drill** **cards**. The same-**deck** check also needs a decision for separate **drill** **decks**. Resolve these before persisting questions. Regeneration reconciles existing schedules.
+[Study](../../../src/modules/study/index.ts) combines the **note** ID with the **drill** kind, **lexeme** ID and **feature key**. Two **notes** linked to the same **lexeme** have separate schedules. At session start, `generateForStart` checks the stored history and appends a `cardAdded` **event** for each missing **card** in one transaction. Existing **cards** retain their schedules.
+
+[CardRecord](../../../src/core/model/index.ts) stores the **note** ID and type alongside `form`, which holds the **lexeme** ID, features, prompt and accepted answers. The **note** determines the [**deck**](../../glossary.md#deck). After checking that relationship, `cardSides` renders the supplied prompt and answers in the **target language**. For eligible **cards**, [Study planning](../../../src/core/selection/planForms.ts) supplies refreshed wording when it can reliably regenerate the form. Otherwise it keeps the stored wording. Neither path rewrites the original **event**.
 
 Keep the subject, grammatical features and accepted forms separate for [Study formatting](../study-session/implementation.md#grammar-practice). The **language pack** supplies the definite **article** for the requested case and number and applies elision when combining a subject with a verb. Display formatting never changes the generated alternatives or their shared identity.
 

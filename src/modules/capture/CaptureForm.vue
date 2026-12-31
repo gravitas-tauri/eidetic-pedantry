@@ -4,17 +4,16 @@ import { languages, languageName, validPair, type LanguagePair } from '../../cor
 import { parseNoteTags } from '../../core/model/noteTags'
 import FormHeaderActions from '../../shared/ui/FormHeaderActions.vue'
 import LanguageChoices from '../../shared/LanguageChoices.vue'
-import { languagePack, type NoteGrammar } from '../../core/grammar'
+import { languagePack, targetContent, type NoteGrammar } from '../../core/grammar'
 import type { Lexicon } from '../../core/ports/Lexicon'
-import { DraftWord } from '../lexicon'
-import { GrammarFields, NoteDetails } from '../note-edit'
+import { GrammarSection } from '../lexicon'
+import { NoteDetails } from '../note-edit'
 import type { ImportCheck, CaptureInput } from './index'
 
 const props = defineProps<{
   pair: LanguagePair | null
   busy: boolean
   error: string | null
-  saved: boolean
   lexicon?: Lexicon
 }>()
 
@@ -30,10 +29,10 @@ const source = ref('')
 const tags = ref('')
 const grammar = shallowRef<NoteGrammar>()
 const check = shallowRef<ImportCheck>()
-const word = computed(() => check.value?.candidates.find(item => item.id === check.value?.selectedId))
 const pack = computed(() => languagePack(selected.value.targetLanguageCode))
 const validationAttempted = ref(false)
-const targetInvalid = computed(() => validationAttempted.value && !targetText.value.trim())
+const hintError = computed(() => targetContent(selected.value.targetLanguageCode, targetText.value, grammar.value).error)
+const targetInvalid = computed(() => validationAttempted.value && (!targetText.value.trim() || hintError.value))
 const meaningInvalid = computed(() => validationAttempted.value && !meaning.value.trim())
 const dirty = computed(() => Boolean(targetText.value || meaning.value || context.value || source.value || tags.value ||
   (!props.pair && (choices.value.targetLanguageCode || choices.value.baseLanguageCode)) ||
@@ -50,20 +49,6 @@ watch(() => props.busy, busy => {
 
 defineExpose({ dirty })
 
-watch(() => props.saved, (saved, wasSaved) => {
-  if (saved && !wasSaved) {
-    void nextTick(() => target.value?.focus())
-    validationAttempted.value = false
-    targetText.value = ''
-    meaning.value = ''
-    context.value = ''
-    source.value = ''
-    tags.value = ''
-    grammar.value = undefined
-    check.value = undefined
-  }
-})
-
 function submit(event: Event) {
   const form = event.currentTarget as HTMLFormElement
   if (props.busy) return
@@ -73,8 +58,8 @@ function submit(event: Event) {
     form.querySelectorAll('select')[targetLanguageCode ? 1 : 0]?.focus()
     return
   }
-  if (!targetText.value.trim() || !meaning.value.trim()) {
-    form.querySelectorAll('textarea')[targetText.value.trim() ? 1 : 0]?.focus()
+  if (targetInvalid.value || !meaning.value.trim()) {
+    form.querySelectorAll('textarea')[targetInvalid.value ? 0 : 1]?.focus()
     return
   }
   emit('submit', { targetText: targetText.value, meaning: meaning.value, targetLanguageCode, baseLanguageCode, context: context.value, source: source.value, ...(tags.value && { tags: parseNoteTags(tags.value) }), cardTypes: ['recognition', 'production'], ...(grammar.value && { grammar: grammar.value }), ...(check.value && { check: check.value }) })
@@ -121,17 +106,8 @@ function submit(event: Event) {
         role="alert"
         class="field-error"
       >
-        Enter target text.
+        {{ hintError || 'Enter target text.' }}
       </p>
-      <DraftWord
-        v-if="pack && lexicon"
-        v-model="check"
-        :language="pack.code"
-        :text="targetText"
-        :meaning="meaning"
-        :grammar="grammar"
-        :lexicon="lexicon"
-      />
       <label>Meaning{{ selected.baseLanguageCode ? ' (' + languageName(selected.baseLanguageCode) + ')' : '' }} <textarea
         v-model="meaning"
         :lang="selected.baseLanguageCode || undefined"
@@ -147,13 +123,14 @@ function submit(event: Event) {
       >
         Enter a meaning.
       </p>
-      <GrammarFields
+      <GrammarSection
         v-if="pack"
-        v-model="grammar"
-        :pack="pack"
-        :word="word"
-        :evidence="word"
+        v-model="check"
+        :language="pack.code"
         :text="targetText"
+        :grammar="grammar"
+        :lexicon="lexicon"
+        @remove="grammar = $event"
       />
       <NoteDetails
         v-model:context="context"
@@ -177,13 +154,7 @@ function submit(event: Event) {
       {{ error }}
     </p>
     <p
-      v-if="saved && !error"
-      role="status"
-    >
-      Saved.
-    </p>
-    <p
-      v-else-if="busy"
+      v-if="busy"
       role="status"
     >
       Saving…

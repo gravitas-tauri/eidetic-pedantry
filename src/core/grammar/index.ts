@@ -1,6 +1,7 @@
 import { selectInflectedForms, type InflectedFormRequest } from './inflectedForms'
 import type { LanguagePack, NoteGrammar, TargetContent } from './LanguagePack'
 import { german } from './de'
+import { mergeHints } from './importHints'
 import { french } from './fr'
 
 export type * from './LanguagePack'
@@ -25,9 +26,11 @@ export function cleaningRules(code: string) {
 export function targetContent(code: string, text: string, explicit?: NoteGrammar): TargetContent {
   const targetText = text.trim()
   if (explicit?.literal) return { targetText, grammar: explicit }
-  const extracted = languagePack(code)?.extract(targetText) ?? { targetText }
-  if (!explicit) return extracted
-  return { targetText: extracted.targetText, grammar: { ...extracted.grammar, ...explicit } }
+  let error: string | undefined
+  const extracted = languagePack(code)?.extract(targetText, reason => { error = reason }) ?? { targetText }
+  const grammar = mergeHints(extracted.grammar, explicit)
+  if (error || typeof grammar === 'string') return { targetText, error: error ?? String(grammar) }
+  return Object.keys(grammar).length ? { targetText: extracted.targetText, grammar } : extracted
 }
 
 export function validGrammar(value: unknown, code?: string): value is NoteGrammar {

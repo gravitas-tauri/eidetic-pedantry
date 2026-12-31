@@ -1,6 +1,6 @@
 # Note import
 
-Status: planned. [Implementation](implementation.md).
+Status: current. [Implementation](implementation.md).
 
 ## Purpose
 
@@ -19,7 +19,7 @@ I can add [**notes**](../../glossary.md#note) from a local file without changing
 
 - A failed local read lets me retry with the same file or choose another. An invalid row blocks the whole batch. I see the location and reason so I can correct the file.
 - Changing the file, deck or delimiter rereads the input. Changing languages recalculates from loaded rows. Both discard superseded checks and ignore late replies.
-- When I am online and a dictionary is available, the preview checks words and shows which will link. Cancelling the check or losing the connection restores the local preview. I can still import, and the notes [link later](../linking-notes-to-lexemes/behaviour.md#link-later).
+- When the lexicon is available online or all required segments are cached, the preview checks words and shows which will link. Cancelling the check or losing the connection restores the local preview. I can still import, and the notes [link later](../linking-notes-to-lexemes/behaviour.md#link-later).
 - If another window chooses different languages, I see the saved pair and must confirm a fresh preview.
 - Leaving before confirmation discards the preview and saves nothing. A failed save keeps the preview for retry.
 
@@ -85,7 +85,7 @@ Apply annotations to the alternative they describe. Use these outcomes in the [*
 3. **Shared spelling.** Keep one **note** with both alternatives when either language shares a spelling. Preserve context unchanged for editing, flag shared context on expansion and never fabricate a sentence. Displaying context on the **prompt** is a separate Study issue.
 4. **Literal.** Preserve both complete expressions when correspondence or inflection cannot be established, including unavailable dictionary evidence. Flag uncertain interpretations as “Kept original text”. Never strip part of an uncertain expression or automatically link its first alternative. Ordinary [**phrases**](../../glossary.md#phrase) remain valid. Explicit column errors still block the file.
 
-The first preview uses local evidence only. The online check then runs by itself where possible and can change the planned outputs. Show the complete recalculated preview before confirmation. Cancelling or losing verification restores the local plan. No dictionary is required to save.
+The first preview uses local evidence only. The lexeme lookup then runs by itself where possible and can change the planned outputs. Show the complete recalculated preview before confirmation. Cancelling or losing verification restores the local plan. No dictionary is required to save.
 
 ### German and French word mapping
 
@@ -149,7 +149,7 @@ After reading the file, and before anything is saved, show:
 - Show source **rows**, resulting **notes**, ignored columns and lists of transformations, literal warnings and removed duplicates. Count each output separately.
 
 - [Tags](../../idle-design-musings.md#notes) combine with file tags once per new note. Keep internal spaces and clear the field for the next file.
-- Show [dictionary results](../linking-notes-to-lexemes/behaviour.md#import-counts) for retained notes only. Check online only for a complete pair and supported target language.
+- Show [dictionary results](../linking-notes-to-lexemes/behaviour.md#import-counts) for retained notes only. Check the lexicon only for a complete pair and supported target language.
 
 The actions are:
 

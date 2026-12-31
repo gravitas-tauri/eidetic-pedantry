@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
-import { onBeforeRouteLeave, useRouter } from 'vue-router'
+import { computed, inject, nextTick, onMounted, ref, shallowRef } from 'vue'
+import { useRouter } from 'vue-router'
 import { languageName, type Deck, type Note } from '../../core/model'
 import { reportError } from '../../shared/reportError'
 import NoteSummary from './NoteSummary.vue'
 import ListRow from '../../shared/ui/ListRow.vue'
+import AddNotes from '../../shared/ui/AddNotes.vue'
+import { headerActionTarget, pageHeaderKey } from '../../shared/ui/pageHeader'
 import AppIcon from '../../shared/ui/AppIcon.vue'
 import { LibraryLinks } from '../lexicon'
-import { DeleteNoteDialog } from '../note-edit'
 import type { NoteEditServices } from '../note-edit'
 import { filterNotes } from './filterNotes'
 
+const header = inject(pageHeaderKey, null)
 const props = defineProps<{ services: NoteEditServices | null }>()
 const router = useRouter()
 const decks = shallowRef(new Map<string, Deck>())
@@ -21,25 +23,17 @@ const cardCounts = shallowRef<ReadonlyMap<string, number>>(new Map())
 const loading = ref(true)
 const error = ref(false)
 const announcement = ref('')
-const deleting = shallowRef<Note | null>(null)
-const staleAfterConflict = ref(false)
-const deletionPending = ref(false)
-
-// Stay until a deletion finishes, so its result, or an error with a retry, is seen.
-onBeforeRouteLeave(() => !deletionPending.value)
-function beforeUnload(event: BeforeUnloadEvent) {
-  if (deletionPending.value) {
-    event.preventDefault()
-    event.returnValue = ''
-  }
-}
-onMounted(() => window.addEventListener('beforeunload', beforeUnload))
-onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
 const countLine = ref<HTMLElement | null>(null)
-const list = ref<HTMLElement | null>(null)
 const search = ref<HTMLInputElement | null>(null)
 const emptyFilters = { text: '', deckId: '', tag: '', language: '' }
 const filters = ref({ ...emptyFilters })
+const previous = router.options.history.state?.filters
+if (previous && typeof previous === 'object') {
+  for (const key of Object.keys(emptyFilters) as (keyof typeof emptyFilters)[]) {
+    const value = Reflect.get(previous, key)
+    if (typeof value === 'string') filters.value[key] = value
+  }
+}
 const hasFilters = computed(() => Object.values(filters.value).some(Boolean))
 const tags = computed(() => {
   const values = new Set(notes.value.flatMap(note => note.tags))
@@ -91,45 +85,26 @@ async function retry() {
   countLine.value?.focus()
 }
 
-/** Focus the control nearest to where a row was: its own Delete, the Edit at its position, or the count. */
-async function focusNear(noteId: string, index: number) {
-  await nextTick()
-  const own = [...list.value?.querySelectorAll<HTMLElement>('[data-delete]') ?? []].find(button => button.dataset.delete === noteId)
-  const edits = list.value?.querySelectorAll<HTMLElement>('[data-edit]') ?? []
-  const target = own ?? edits[Math.min(index, edits.length - 1)] ?? countLine.value
-  target?.focus()
-}
-
-async function deleted() {
-  const removed = deleting.value
-  if (!removed) return
-  const index = results.value.findIndex(note => note.id === removed.id)
-  deleting.value = null
-  notes.value = notes.value.filter(note => note.id !== removed.id)
-  announcement.value = 'Note deleted'
-  await focusNear(removed.id, index)
-}
-
-async function closeDialog() {
-  const closed = deleting.value
-  deleting.value = null
-  if (!staleAfterConflict.value || !closed) return
-  // Reloading replaces the rows, including the Delete that opened the dialog, so focus returns after loading.
-  staleAfterConflict.value = false
-  const index = results.value.findIndex(note => note.id === closed.id)
-  await load()
-  if (!error.value) await focusNear(closed.id, index)
-}
-
 onMounted(async () => {
   // The edit page reports a deletion it made before returning here.
   const notice = router.options.history.state?.notice
   await load()
-  if (notice === 'Note deleted') announcement.value = notice
+  if (notice === 'Note deleted') {
+    announcement.value = notice
+    await nextTick()
+    countLine.value?.focus()
+  }
 })
 </script>
 
 <template>
+  <Teleport
+    v-if="header && services"
+    defer
+    :to="headerActionTarget"
+  >
+    <AddNotes />
+  </Teleport>
   <div class="rows">
     <ListRow
       title="Decks"
@@ -137,8 +112,7 @@ onMounted(async () => {
       :detail="loading || error ? undefined : decks.size + (decks.size === 1 ? ' deck' : ' decks')"
       :to="{ name: 'decks' }"
     />
-  </div>
-  <div class="library-actions">
+
     <LibraryLinks
       v-if="services?.linking && notes.length"
       :service="services.linking"
@@ -248,7 +222,6 @@ onMounted(async () => {
     </p>
     <ul
       v-if="results.length"
-      ref="list"
       class="note-list"
       aria-label="Notes"
     >
@@ -257,47 +230,25 @@ onMounted(async () => {
         :key="note.id"
         class="note-row"
       >
-        <NoteSummary
-          :note="note"
-          :deck="decks.get(note.deckId)"
-          :count="cardCounts.get(note.id) ?? 0"
-          :linked="linkedWords.get(note.id)"
-          :conflict="grammarConflicts.has(note.id)"
-        />
         <RouterLink
-          class="row-action"
+          class="note-link"
           data-edit
-          :to="{ name: 'note-edit', params: { noteId: note.id } }"
-          :aria-label="`Edit ${note.targetText}`"
+          :to="{ name: 'note-edit', params: { noteId: note.id }, state: { filters: { ...filters } } }"
         >
-          <AppIcon name="edit" />
+          <NoteSummary
+            :note="note"
+            :deck="decks.get(note.deckId)"
+            :count="cardCounts.get(note.id) ?? 0"
+            :linked="linkedWords.get(note.id)"
+            :conflict="grammarConflicts.has(note.id)"
+          />
         </RouterLink>
-        <button
-          type="button"
-          class="row-action danger"
-          :data-delete="note.id"
-          :aria-label="`Delete ${note.targetText}`"
-          @click="deleting = note"
-        >
-          <AppIcon name="trash" />
-        </button>
       </li>
     </ul>
   </template>
-  <DeleteNoteDialog
-    :note="deleting"
-    :deck="deleting ? decks.get(deleting.deckId) : undefined"
-    :card-count="deleting ? (cardCounts.get(deleting.id) ?? 0) : 0"
-    :services="services"
-    @deleted="deleted"
-    @deleting="deletionPending = $event"
-    @conflict="staleAfterConflict = true"
-    @cancel="closeDialog"
-  />
 </template>
 
 <style scoped>
-.library-actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-4); }
 .filters {
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-3);
 }
@@ -312,10 +263,5 @@ onMounted(async () => {
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--color-line);
 }
-.row-action {
-  display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0;
-  border: 0; background: none; color: var(--color-ink); font-size: var(--text-sm); font-weight: 600; text-decoration: none;
-}
-.row-action.danger { color: var(--color-danger); }
-.muted:focus { outline: none; }
+.note-link { display: block; width: 100%; color: inherit; text-decoration: none; min-height: 44px; }
 </style>

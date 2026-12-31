@@ -1,6 +1,6 @@
 # Linking notes to lexemes
 
-Status: planned. [Implementation](implementation.md).
+Status: current. [Implementation](implementation.md).
 
 ## Purpose
 
@@ -15,13 +15,13 @@ The [deck’s target language](../managing-decks/behaviour.md#deck-languages) de
 - Choosing a word deletes any saved hints it contradicts. I see which ones before I save. Clearing that choice before saving brings them back. An article or other clue in the text stays as I wrote it.
 - Saved hints are read-only. I can delete them one at a time. To add one I type a label such as *(f.)* in the target text.
 - I can change the entry or keep the current word. I see [Clear choice](../../idle-design-musings.md#forms-and-page-layout) only while an entry is selected. Save commits the decision. Cancel discards it, including [during study](../study-session/behaviour.md#correct-a-note).
-- Changing lookup text clears pending suggestions. After 400 ms without changes the editor checks supported single words online. Late results cannot replace a newer choice. If I save before the check finishes, a [later check](#link-later) can link the note.
-- With no match, no supported dictionary or no connection I can still save. The note stays unlinked until a [later check](#link-later) or my own choice. Saved entries and completed choices work offline. If the note saves but linking fails, I see what succeeded and can retry the link.
+- Changing lookup text clears pending suggestions. After 400 ms without changes the editor checks supported single words using cached or online lexicon files. Late results cannot replace a newer choice. If I save before the check finishes, a [later check](#link-later) can link the note.
+- With no match, no supported dictionary or no connection I can still save. The note stays unlinked until a [later check](#link-later) or my own choice. Saved entries and completed choices work offline. If saving a link fails, I can retry with my draft and hints intact. If the note saves but its offline choices fail to save, I see what succeeded and can retry saving those choices.
 
 ## Review grammar
 
 - In Library I open **Review grammar**. I see the words needing attention, their meanings and the reasons, or “All caught up”.
-- The list holds every unlinked note with a dictionary match, including a single match, and links with a conflicting saved hint or a removed or mismatched entry.
+- Library counts each note requiring a decision once. Review grammar lists those same notes. Include ambiguous or conflicting candidates, explicitly unlinked notes with any candidate lexeme, and links with a conflicting saved hint or a missing, removed or mismatched lexeme. Exclude automatic links in progress, unchecked notes and notes with no candidates and no link.
 - I can resolve these directly in the list using the same choices as in the editor. For a conflict I can also delete the wrong hint. If exactly one word then matches, it links, as in the editor.
 - Choosing here saves immediately, updates the count and moves focus to the next unresolved word. Undo restores the previous decision and any deleted hints, so an unlinked word returns to the list. Clearing a link also returns it. I can leave a word for later.
 - A decision keeps the note text, cards and schedules intact. Only contradicted hints are deleted, together with the decision.
@@ -94,7 +94,7 @@ Check a shared-spelling pair once, without inferring a specific **gender** from 
 
 The [publication rules](../publishing-lexicons/behaviour.md) define **lexeme** IDs, forms and file grouping. The app reads the language manifest on online startup and **Check now**. It compares the **lexicon version** with saved copies and candidate checks. The Lexicons list in Settings credits Wiktionary contributors and shows the licence. It lists the [**source date**](../../glossary.md#source-date) separately when available. Date-only publications and offline copies remain usable.
 
-Fetch only the files needed for a **lookup**. Once *oasis* has loaded, a second word in the same file and version reuses the cached copy.
+Fetch only the files needed for a **lookup**. Once *oasis* has loaded, a second word in the same file and version reuses the cached copy, even offline. A lookup needs a validated manifest and all relevant segments of that version, including any needed for irregular plurals. Apply the same automatic linking rules offline. Without a complete lookup or a saved result for the same input, leave the note unchecked and count it separately.
 
 ### Cleaning rules
 
@@ -126,6 +126,8 @@ Before matching, the target text is cleaned. The rules for each language are par
 
 ## Decisions
 
+- Only the target side supports linking. Recording the side of each **link** leaves room for base-language practice without rewriting history.
+
 - **Fetch files on demand, not the whole lexicon.** What a person downloads grows with their vocabulary, not the language. Precaching 19 MB (2.2 MB compressed) per language would slow every install.
 - **Links are events. Saved lexemes and checks are not.** **Links** record the selected word, including automatic matches. **Lexemes** are published reference data, and checks can be recalculated.
 - **Saved lexemes go in backups anyway.** Without them, a **restore** after a **lexicon update** could leave a **link** with no grammar data. The cost is 1–2 kB per linked **note**.
@@ -143,7 +145,7 @@ Before matching, the target text is cleaned. The rules for each language are par
 - Choose *la tour* in Review grammar. The count falls by one. Undo restores both choices.
 - Change or clear a choice and cancel. The saved word remains. Save the same edit and verify one decision.
 - The four entries yield one link. Failure leaves no partial batch.
-- A saved entry still works. Unchecked words wait for a connection.
+- A saved entry still works. A new note with complete cached coverage links offline. If one required segment is absent, the note stays unchecked until a complete lookup succeeds. Other notes with complete coverage can still link.
 - The old copy remains usable until I choose a replacement or clear it.
 - A late result preserves my active choice. A stale write preserves the other window’s decision.
 - A refresh that fails part-way keeps old versions where not refreshed and finishes at the next online start. Retrying through **Check now** or reopening includes earlier changes once, even when the remaining words are unchanged.
@@ -165,7 +167,3 @@ Before matching, the target text is cleaned. The rules for each language are par
 - `anfangen` with `verb.separable` and `erinnern` with `verb.reflexive` use the German verb paradigm. A mixed-use verb remains eligible. Two otherwise matching verbs, one with unknown separability, remain ambiguous.
 - [French examples](../../../tests/fixtures/note-import/fr-de.csv). Verify `impériale` and `impériaux` against `impérial`. One adjective **link** can supply `impériales` even though the file omits it. The artisan pair checks each noun independently.
 - `se perdre (dans qc)`, suggests reflexive `perdre`. `des milliers de (personnes/choses)`, stays unlinked. An unverified slash pair never triggers first-word linking.
-
-## Open questions
-
-- **Base-language side.** Linking *die Oase* to the German **lexeme** would let **cards** show *die Oasen*. Proposed: link the target side only in this spec, but include the side in the **link** **event** so the base side can be added without migrating data.
