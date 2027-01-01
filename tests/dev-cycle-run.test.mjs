@@ -16,7 +16,8 @@ const args = process.argv.slice(2)
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
 const launches = process.env.FAKE_ROOT + '/launches'
 const count = existsSync(launches) ? readFileSync(launches, 'utf8').trim().split('\\n').length : 0
-if (args[0] === 'whoami') console.log('agent: claude\\nsession: local:caller')
+if (args[0] === 'whoami' && process.env.FAKE_WHOAMI) { console.error(process.env.FAKE_WHOAMI); process.exit(3) }
+else if (args[0] === 'whoami') console.log('agent: claude\\nsession: local:caller')
 else if (args[1] === 'list') console.log(JSON.stringify({ items: [{ resource: 'local:' + count, _meta: { 'x-air-ij': { activity: process.env.FAKE_ACTIVITY || 'PROCESSING' } } }] }))
 else {
   const kind = process.env.FAKE_SESSIONS.split(',')[count]
@@ -117,6 +118,23 @@ describe('dev-cycle-run', () => {
     git('switch', '-c', 'feat/other')
     expect(start([...plan, '01', '--dry-run'])).toMatchObject({ code: 1, problems: [expect.stringMatching(/not main/), expect.stringMatching(/not level/)] })
     expect(launches()).toEqual([])
+  }, 30_000)
+
+  it('says to use an Air session when air-ide is missing or has no access', () => {
+    const error = expect.stringMatching(/^Run this from an Air agent session/)
+    expect(start([...plan, '01'], 'merge', { FAKE_WHOAMI: 'AIR_CLI_ACCESS is not set (NO_ACCESS)' })).toMatchObject({ code: 2, outcome: 'error', error })
+    rmSync(join(root, 'bin', 'air-ide'))
+    // Leaves out the real air-ide, which is on the path in an Air session.
+    const PATH = `${join(root, 'bin')}:/usr/bin:/bin`
+    expect(start([...plan, '01', '--session', 'local:given', '--dry-run'], '', { PATH })).toMatchObject({ code: 2, outcome: 'error', error })
+    expect(launches()).toEqual([])
+  }, 30_000)
+
+  it('needs --session only when Air cannot tell which session is calling', () => {
+    const FAKE_WHOAMI = 'Several sessions match (AMBIGUOUS_SESSION)'
+    expect(start([...plan, '01'], 'merge', { FAKE_WHOAMI })).toMatchObject({ code: 2, error: expect.stringMatching(/AMBIGUOUS_SESSION/) })
+    expect(start([...plan, '01', '--session', 'local:given'], 'merge', { FAKE_WHOAMI })).toMatchObject({ code: 0 })
+    expect(launches()[0].join(' ')).toContain('--session local:given')
   }, 30_000)
 
   it.each([

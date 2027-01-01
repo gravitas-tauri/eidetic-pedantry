@@ -1,8 +1,8 @@
 /* global process, console */
 // Runs the development cycle over several plan steps or issues, each in a new Air agent session.
 //
-//   node scripts/dev-cycle-run.mjs --plan <file> --steps 04-08,10 [options]
-//   node scripts/dev-cycle-run.mjs --issues 206,207 [options]
+//   npm run dev-cycle:run -- --plan <file> --steps 04-08,10 [options]
+//   npm run dev-cycle:run -- --issues 206,207 [options]
 //
 //   --agent <name>       claude (default) or codex
 //   --model <name>       one of the agent's models in AGENTS below; the first is the default
@@ -30,14 +30,15 @@
 //    Nothing is retried, skipped, undone or cleaned up. A session may still be running after a
 //    time limit, so look at it in Air before starting again with the remaining items.
 //
-// Run it where air-ide works, which is inside an Air session. Do not use the checkout meanwhile.
-// Progress goes to stderr and one JSON result to stdout. Exit codes: 0 all merged, 1 stopped,
+// Run it from an Air agent session, because air-ide does not work in an ordinary terminal. Do not
+// use the checkout meanwhile. Progress goes to stderr and one JSON result to stdout. npm adds its
+// own lines to stdout unless given --silent. Exit codes: 0 all merged, 1 stopped,
 // 2 could not start. Result files are kept in the Git-ignored cycle-reports/runs folder.
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
-import { ghJson, git, localChanges, main, must, run, UsageError } from './dev-cycle-lib.mjs'
+import { ghJson, git, localChanges, main, run, UsageError } from './dev-cycle-lib.mjs'
 
 /** Claude models go by the name Air shows, Codex models by their id. Air refuses a name it does not offer, which stops the run. */
 const AGENTS = {
@@ -150,6 +151,18 @@ function isBusy(air, session) {
   }
 }
 
+/** The calling session's id. Named on every call, because Air cannot infer it once that session's turn ends. */
+function callingSession(given) {
+  const result = run('air-ide', ['whoami'])
+  const output = (result.stderr || result.stdout).trim()
+  // There is no exit status when the command is missing.
+  if (result.status === null || output.includes('NO_ACCESS')) throw new Error(`Run this from an Air agent session, for example by asking the agent to run it. It does not work in an ordinary terminal. (${output})`)
+  if (given) return given
+  const session = result.ok && result.stdout.match(/^session: (\S+)$/m)?.[1]
+  if (!session) throw new Error(`air-ide did not name this Air session: ${output}`)
+  return session
+}
+
 async function waitForResult(air, session, path, minutes) {
   const started = Date.now()
   let lastBusy = started
@@ -206,9 +219,7 @@ await main(async args => {
   const folder = join(RUNS, new Date().toISOString().slice(0, 19).replaceAll(':', ''))
   const resultFile = item => join(folder, `${item.id}.json`)
   const settings = { agent: options.agent, model: options.model, effort: options.effort }
-  // Name the calling session each time, because Air cannot infer it once that session's turn ends.
-  const air = options.session ?? must('air-ide', ['whoami']).match(/^session: (\S+)$/m)?.[1]
-  if (!air) throw new Error('air-ide did not name this Air session.')
+  const air = callingSession(options.session)
 
   if (options['dry-run']) {
     const problems = checkoutProblems()
