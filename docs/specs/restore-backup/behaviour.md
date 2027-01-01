@@ -39,6 +39,7 @@ Two devices can record distinct changes at the same time. Both survive, even wit
 | Events | An event is identified by its ID. A backup event whose ID and contents match an event on the device is already there and is skipped. A backup event whose ID is not on the device is added. An ID with different contents is a conflict. |
 | Event order | Added events keep their order in the backup file and follow the events already on the device. Rebuilding orders all events by time, then ID, so the order of addition does not change the result. |
 | Settings | Merge each preference and the complete study session pair independently. Preserve unrecognised keys, adding missing ones. |
+| Suspended and buried cards | Combine recorded changes as [sync does](../syncing-data/behaviour.md#r2--what-travels), without asking. If the backup holds only a state without history, it applies only to a card that has no state on this device. |
 | Settings history | Preview and restore missing records separately. Matching IDs with different contents stop restore. |
 | Nothing removed | Existing events and settings history remain intact. A confirmed choice can change the active value. A note deleted on the device stays deleted, even when the backup still has it, [unless a later decision kept it](../event-log/behaviour.md#r1--keep-earlier-actions). |
 | Deleted notes | If both sides deleted a note, or one deleted it and the other only reviewed it, added cards or changed its link, it stays deleted and every event is kept. If one side deleted it and the other changed its contents without knowing, the restore is refused whichever came first. |
@@ -143,6 +144,7 @@ The report never shows note text, tags or setting values. **Copy details** copie
 - A note deleted on the device after the backup stays deleted after restoring.
 - A backup that reviews a card of a note deleted on this device restores. The note stays deleted and the review is kept. So does a backup that deleted the same note.
 - A backup that changes the meaning of a note deleted on this device restores nothing. The report names the deletion on this device and the edit in the backup. The same happens with the sides swapped.
+- I suspend a card, back up, then make it active. Restoring that backup leaves it active. If I instead suspend it on another device and restore that later backup here, it is suspended.
 - Every event already present and one missing setting key gives **Restore 1 setting**, which adds that key and no events.
 - Dismissing the picker shows no message and reads nothing.
 - A failed file read shows the read message and writes nothing.

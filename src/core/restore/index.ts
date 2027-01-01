@@ -1,7 +1,7 @@
 import type { SavedLexeme } from '../ports/LexiconStore'
-import { mergeSettings, withLegacy, type Conflict, type Sources } from '../storage/history'
+import { isCardVisibility, mergeSettings, withLegacy, type Conflict, type Sources } from '../storage/history'
 import { canonical } from '../log'
-import { deckNameKey, DEFAULT_DECK_ID, samePair, type Deck } from '../model'
+import { deckNameKey, DEFAULT_DECK_ID, samePair, type Deck, type JsonValue } from '../model'
 import { mergeEvents, reduceEvents, ReplayError, visibleParent } from '../events'
 import type { Event, ReplayReason } from '../events'
 import { competingDeletion } from '../events/divergence'
@@ -194,7 +194,13 @@ function missingHistory(device: RestoreSource, backup: RestoreSource): SettingsH
   const stored = device.settingsHistory?.records ?? []
   const present = new Set(stored.map(record => record.id))
   const incoming = backup.settingsHistory?.records ?? []
-  return normalizeLog([...withLegacy(stored, device.settings), ...withLegacy(incoming, backup.settings)]).filter(record => !present.has(record.id))
+  // A plain card state has no time to compare, so it never replaces one on the device.
+  const restored = withLegacy(incoming, backup.settings).filter(({ data }, i) => {
+    if (i < incoming.length) return true
+    const { key, value } = data as { key: string, value: JsonValue }
+    return !isCardVisibility(key, value) || !Object.prototype.hasOwnProperty.call(device.settings, key)
+  })
+  return normalizeLog([...withLegacy(stored, device.settings), ...restored]).filter(record => !present.has(record.id))
 }
 
 /** Backup events whose IDs are not on the device, in backup order, and backup setting keys the device lacks. */

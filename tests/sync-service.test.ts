@@ -639,6 +639,31 @@ describe('resolving conflicts', () => {
     }
   })
 
+  it('carries card changes between devices without asking (examples 57 to 59 and 61)', async () => {
+    const key = 'cardVisibility:n-card' as const
+    const drive = simulatedDrive()
+    const phone = await open(drive, { events: shared })
+    await phone.storage.writeSettings({ [key]: 'suspended' })
+    await phone.sync.connect()
+    await phone.settled('confirmed')
+    const laptop = await open(drive, { events: shared })
+    await laptop.sync.connect()
+    await laptop.settled('joinUnconfirmed')
+    await laptop.sync.confirmJoin()
+    const converge = async (value: string) => {
+      for (const { sync } of [phone, laptop, phone]) expect((await sync.exchangeNow()).kind).toBe('confirmed')
+      for (const { storage } of [phone, laptop]) expect((await storage.readSettings())[key]).toBe(value)
+    }
+    await converge('suspended')
+    await phone.storage.updateSetting({ key, value: 'active' })
+    await converge('active')
+    await phone.storage.updateSetting({ key, value: 'suspended' })
+    await laptop.storage.updateSetting({ key, value: '2099-01-01T00:00:00.000Z' })
+    await converge('suspended')
+    await laptop.storage.updateSetting({ key, value: 'active' })
+    await converge('active')
+  })
+
   it('settles a setting and a note in one exchange (example 46)', async () => {
     const { phone, laptop } = await disagreeing()
     for (const each of [phone, laptop]) await each.storage.writeSettings(dark)

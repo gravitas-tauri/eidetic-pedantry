@@ -25,13 +25,31 @@ export function historyRecords(history?: SettingsHistory): readonly RecordItem[]
   return history.records
 }
 
+const visibilityPrefix = 'cardVisibility:'
+
+export function isCardVisibility(key: string, value: JsonValue | undefined): boolean {
+  return key.startsWith(visibilityPrefix) && key.length > visibilityPrefix.length
+    && (value === 'active' || value === 'suspended' || (typeof value === 'string' && validTime(value)))
+}
+
+/** Card visibility never asks for a choice, so its records cannot affect one. */
+export function choiceRecords(records: readonly RecordItem[]): readonly RecordItem[] {
+  return records.filter(({ data }) => {
+    const { format, key } = (data ?? {}) as Partial<Data>
+    return format !== 'setting-v1' || typeof key !== 'string' || !key.startsWith(visibilityPrefix)
+  })
+}
+
+/** Settings whose changes are recorded. Leaves out values this version cannot read. */
 function values(settings: Settings): Settings {
   return {
+    ...Object.fromEntries(Object.entries(settings).filter(([key, value]) => isCardVisibility(key, value))),
     ...(validPreferences(settings.preferences) ? settings.preferences : {}),
     ...(settings.studySession !== undefined ? { studySession: settings.studySession } : {}),
   }
 }
 
+/** The latest records of each setting, in order of time then ID. */
 function replay(records: readonly RecordItem[]) {
   const entries = []
   const options = new Map<string, Option>()
@@ -40,19 +58,36 @@ function replay(records: readonly RecordItem[]) {
     if (data?.format !== 'setting-v1') continue
     const { key, parents, reportedAt, value, selected, initial } = data
     const chosen = selected && options.get(selected)
-    if (typeof key !== 'string' || !Object.prototype.hasOwnProperty.call(defaults, key) || !Array.isArray(parents)
+    if (typeof key !== 'string' || !(Object.prototype.hasOwnProperty.call(defaults, key) || isCardVisibility(key, value)) || !Array.isArray(parents)
       || value === undefined || (reportedAt !== null && (!validTime(reportedAt) || reportedAt > record.timestamp))
       || (initial !== undefined && (typeof initial !== 'boolean' || (initial && parents.length)))
       || (record.kind === 'decision' ? !chosen || !parents.includes(selected!) || canonical(chosen.value) !== canonical(value) : selected !== undefined)
-      || (key !== 'studySession' && !validPreferences({ ...defaultPreferences(), [key]: value }))) {
+      || (Object.prototype.hasOwnProperty.call(defaultPreferences(), key) && !validPreferences({ ...defaultPreferences(), [key]: value }))) {
       throw new LogError('invalidMetadata', record.id)
     }
     const option = chosen || { id: record.id, timestamp: record.timestamp, value, reportedAt }
     options.set(record.id, option)
     entries.push({ id: record.id, timestamp: record.timestamp, history: key, parentIds: parents, initial, option })
   }
-  const heads = orderedHistoryHeads(entries)
-  return (key: string) => heads.filter(head => head.history === key)
+  const heads = new Map<string, typeof entries>()
+  for (const head of orderedHistoryHeads(entries)) {
+    const held = heads.get(head.history)
+    if (held) held.push(head)
+    else heads.set(head.history, [head])
+  }
+  return heads
+}
+
+/**
+ * Apply competing changes in order, as if made on one device, where burying never shortens a suspension.
+ * A state without a time gives way to any recorded change. Without one, prefer the state that hides the card longest.
+ */
+function resolveVisibility(heads: readonly { option: Option }[]): JsonValue {
+  const recorded = heads.filter(({ option }) => option.reportedAt !== null).map(({ option }) => option.value)
+  if (recorded.length) return recorded.reduce((current, next) => current === 'suspended' && next !== 'active' ? current : next)
+  // Every time sorts before "suspended".
+  const hidden = heads.map(({ option }) => String(option.value)).filter(value => value !== 'active').sort()
+  return hidden[hidden.length - 1] ?? 'active'
 }
 
 function entry(key: string, value: JsonValue, parents: readonly { id: string, timestamp: string }[], sources: Sources, initial = false): Item {
@@ -67,19 +102,29 @@ export function recordSettings(records: readonly RecordItem[], current: Settings
   const after = values(next)
   const result = [...records]
   for (const [key, fallback] of Object.entries(defaults)) {
-    let parents = heads(key)
+    let parents = heads.get(key) ?? []
     if (!parents.length) {
       const root = entry(key, fallback, [], sources, true)
       result.push(root)
-      parents = replay([root])(key)
+      parents = replay([root]).get(key)!
       if (before[key] !== undefined) {
         const prior = legacyEntry(key, before[key]!)
         result.push(prior)
-        parents = replay([root, prior])(key)
+        parents = replay([root, prior]).get(key)!
       }
     }
     if (before[key] === undefined && canonical(after[key]) === canonical(fallback)) continue
     if (canonical(before[key]) !== canonical(after[key])) result.push(entry(key, after[key] === undefined ? fallback : after[key], parents, sources))
+  }
+  for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    if (Object.prototype.hasOwnProperty.call(defaults, key)) continue
+    let parents: readonly { id: string, timestamp: string }[] = heads.get(key) ?? []
+    if (!parents.length && before[key] !== undefined) {
+      parents = [legacyEntry(key, before[key])]
+      result.push(legacyEntry(key, before[key]))
+    }
+    const value = after[key] ?? 'active'
+    if (canonical(before[key]) !== canonical(value)) result.push(entry(key, value, parents, sources))
   }
   replay(result)
   return { version: 1 as const, records: result }
@@ -97,8 +142,8 @@ export function withLegacy(records: readonly RecordItem[], settings: Settings): 
   const heads = replay(records)
   const result = [...records]
   for (const [key, value] of Object.entries(values(settings))) {
-    const existing = heads(key)
-    if (existing.length) {
+    const existing = heads.get(key)
+    if (existing) {
       // A snapshot that contradicts its own history cannot safely replace a choice.
       if (!existing.some(head => canonical(head.option.value) === canonical(value))) throw new LogError('invalidMetadata', key)
       continue
@@ -114,8 +159,8 @@ export function mergeSettings(records: readonly RecordItem[], base: Settings, ch
   const conflicts: Conflict[] = []
   const decisions: RecordItem[] = []
   for (const [key, fallback] of Object.entries(defaults)) {
-    const parents = heads(key)
-    if (!parents.length) continue
+    const parents = heads.get(key)
+    if (!parents) continue
     const edits = parents.filter(p => !p.initial)
     const candidates = (edits.length ? edits : parents).map(p => p.option)
     candidates.sort((a, b) => a.timestamp === b.timestamp ? (a.id < b.id ? -1 : 1) : a.timestamp < b.timestamp ? -1 : 1)
@@ -152,6 +197,7 @@ export function mergeSettings(records: readonly RecordItem[], base: Settings, ch
       settings.preferences = { ...(settings.preferences ?? defaultPreferences()), [key]: current.value }
     } else throw new LogError('invalidMetadata', key)
   }
+  for (const [key, parents] of heads) if (key.startsWith(visibilityPrefix)) settings[key] = resolveVisibility(parents)
   if (decisions.length) replay([...records, ...decisions])
   return { settings, conflicts, decisions }
 }

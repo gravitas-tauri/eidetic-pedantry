@@ -147,6 +147,19 @@ describe('commit', () => {
     expect(merge([after.history, laptop()]).settingsHistory.records).toHaveLength(after.history.settingsHistory.records.length)
   })
 
+  it('replaces a local copy of a removed word with the agreed one of the same version (example 62)', async () => {
+    const removed = (plural: string) => ({ lexeme: makeLexeme({ lemma: 'oasis', forms: { pl: [plural] } }), version: '2026-12-01', inLexicon: false })
+    for (const [local, other] of [['one', 'two'], ['two', 'one']] as const) {
+      const storage = await phone()
+      await storage.lexiconStore.saveLexeme(removed(local))
+      const captured = await capture(storage)
+      const merged = merge([captured.history, { ...laptop(), savedLexemes: [removed(other)] }])
+      expect(await storage.syncRecords.commit(captured, merged, pending('p'))).toBe('committed')
+      expect(await storage.lexiconStore.savedLexemes()).toEqual(expect.arrayContaining([removed('two')]))
+      expect(merge([(await capture(storage)).history])).toEqual(merged)
+    }
+  })
+
   const edits: [string, (storage: IndexedDbStorage) => Promise<unknown>][] = [
     ['a review', storage => storage.appendEvent(review('d', 'n', 7))],
     ['a setting', storage => storage.updateSetting({ key: 'cardVisibility:n-card', value: 'active' })],

@@ -48,6 +48,7 @@ function openOld(name: string, version: number) {
         db.createObjectStore('savedLexemes').put(word, 'word')
         db.createObjectStore('lexiconChecks').put(check, 'n')
       }
+      if (version >= 5) db.createObjectStore('sync')
     }
     request.onsuccess = () => { request.result.close(); resolve() }
     request.onerror = () => reject(request.error)
@@ -55,7 +56,7 @@ function openOld(name: string, version: number) {
 }
 
 describe('sync records', () => {
-  it.each([1, 2, 3, 4])('upgrades a populated version %i store without connecting or changing it', async version => {
+  it.each([1, 2, 3, 4, 5])('upgrades a populated version %i store without connecting or changing it', async version => {
     const name = `sync-upgrade-${version}`
     await openOld(name, version)
     const storage = await open(name)
