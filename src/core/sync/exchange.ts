@@ -1,4 +1,5 @@
 import type { Sync, SyncCopy } from '../ports/Sync'
+import type { SyncLock } from '../ports/SyncLock'
 import type { ExchangeRecord, LocalCapture, ObservedCopy, SyncConnection, SyncRecords } from '../ports/SyncRecords'
 import type { Scheduler } from '../scheduler'
 import type { Conflict, Sources } from '../storage/history'
@@ -14,6 +15,8 @@ export interface CopyCodec {
 export interface ExchangeServices {
   /** Must be bound to the connection being exchanged. */
   readonly sync: Sync
+  /** Must cover every window that shares `records`. */
+  readonly lock: SyncLock
   readonly records: Pick<SyncRecords, 'capture' | 'commit' | 'updateExchange'>
   readonly codec: CopyCodec
   readonly scheduler: Scheduler
@@ -34,6 +37,10 @@ export type ExchangeResult =
   | { readonly kind: 'unconfirmed' }
   /** The store is no longer bound to this connection. */
   | { readonly kind: 'disconnected' }
+  /** Another exchange of this store is running. This one did nothing. */
+  | { readonly kind: 'busy' }
+  /** This browser cannot prevent overlapping exchanges, so none was started. */
+  | { readonly kind: 'exclusionUnavailable' }
 
 const maxAttempts = 2
 const copyName = 'history.json'
@@ -43,9 +50,14 @@ const copyName = 'history.json'
  * Local additions and verified publications survive any later failure.
  * First settles a publication that an earlier exchange left pending.
  * Rejects if local storage fails or the local history cannot be encoded.
- * The caller must prevent overlapping exchanges of one store.
+ * Never waits for, or overlaps, another exchange of this store.
  */
 export async function exchangeHistory(services: ExchangeServices, connection: SyncConnection, choices?: SettingChoices): Promise<ExchangeResult> {
+  const outcome = await services.lock.tryRun(() => exchangeAlone(services, connection, choices))
+  return outcome.kind === 'ran' ? outcome.value : outcome
+}
+
+async function exchangeAlone(services: ExchangeServices, connection: SyncConnection, choices?: SettingChoices): Promise<ExchangeResult> {
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const result = await attemptExchange(services, connection, choices)
     if (result !== 'changed') return result
