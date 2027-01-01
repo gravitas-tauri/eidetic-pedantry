@@ -66,7 +66,7 @@ My devices can change decks separately before they [sync](../syncing-data/behavi
 
 Deleting only empty decks prevents accidental loss. [Study](../study-session/behaviour.md) combines decks and selects exercises independently.
 
-The app never names a deck for me. A name it chose would say nothing about the languages or topic.
+The app never names a new deck for me. A name it chose would say nothing about the languages or topic. It only tells apart decks that [came from different devices](#changes-from-another-device) with the same name.
 
 Decks called Default from earlier versions share one identity on every device. They keep it when renamed, so their notes, cards and reviews stay attached. Two of them with different languages cannot be one deck, so they are separated when the devices combine.
 

@@ -198,8 +198,8 @@ export function planMerge(histories: readonly PortableHistory[], scheduler: Sche
   let { merged } = combined
   const { conflicts } = merged
   if (conflicts.length || divergent.length) {
-    // Event contents are fixed by their IDs, which the combination has checked.
-    const basis = canonical([conflicts.length ? choiceRecords(records) : [], divergent.map(({ noteId, heads }) => [noteId, heads.map(event => event.id)])])
+    // Event contents are fixed by their IDs, which the combination has checked. Only a separation changes a note's deck.
+    const basis = canonical([conflicts.length ? choiceRecords(records) : [], divergent.map(({ noteId, heads }) => [noteId, heads.map(event => 'note' in event ? [event.id, event.note.deckId] : [event.id])])])
     const agreed = choices?.notes ?? []
     const answered = choices?.basis === basis
       && conflicts.every(({ options }, i) => options.some(option => option.id === choices.optionIds[i]))

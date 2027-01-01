@@ -192,7 +192,7 @@ async function copyDetails() {
         {{ message }}
       </p>
       <p>
-        {{ fileName }} · {{ count(plan.events.length + plan.alreadyPresent, 'event') }} · {{ plan.events.length.toLocaleString('en-US') }} to add · {{ plan.alreadyPresent.toLocaleString('en-US') }} already on this device
+        {{ fileName }} · {{ count(plan.backupEvents, 'event') }} · {{ plan.events.length.toLocaleString('en-US') }} to add · {{ plan.alreadyPresent.toLocaleString('en-US') }} already on this device
       </p>
       <p>Decks on this device: {{ plan.decksBefore.toLocaleString('en-US') }} now, {{ plan.decksAfter.toLocaleString('en-US') }} after restoring</p>
       <p v-if="plan.deckDeletions">

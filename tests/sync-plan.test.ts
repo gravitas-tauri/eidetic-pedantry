@@ -276,6 +276,17 @@ describe('competing note versions (example 32)', () => {
     expect(history.events.slice(-1)[0]).toMatchObject({ note: both })
   })
 
+  it('asks again if the deck of a note is separated while the question is open', () => {
+    const before = asked(plan([wording, meaning]))
+    const other = { ...phone, events: [deck('german', 2, 'de')] }
+    const choices = { basis: before.basis, optionIds: [], notes: [both] }
+    const question = asked(plan([wording, meaning, other], choices))
+    expect(question.notes[0]!.decks).toMatchObject([{ id: 'default-fr-en' }])
+    const agreed = { ...both, deckId: 'default-fr-en' }
+    const history = ready(plan([wording, meaning, other], { ...choices, basis: question.basis, notes: [agreed] }, source('agreed', 10)))
+    expect(reduceEvents(history.events, scheduler).notes).toEqual([agreed])
+  })
+
   it('leaves out a deck that was deleted after one version left it', () => {
     const travel: Event = { id: 'travel', schemaVersion: 1, timestamp: at(2), type: 'deckChanged', deck: { id: 'travel', schemaVersion: 2, name: 'Travel', targetLanguageCode: 'fr', baseLanguageCode: 'en' } }
     const start = [...base, travel, edit('moved', 3, { deckId: 'travel' })]

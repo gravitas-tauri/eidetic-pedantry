@@ -52,6 +52,8 @@ export interface RestorePlan {
   readonly settingKeys: readonly string[]
   readonly keptSettings: number
   readonly alreadyPresent: number
+  /** Events in the file. `events` can also hold separations, which no file contains. */
+  readonly backupEvents: number
   readonly decksBefore: number
   readonly decksAfter: number
   readonly deckDeletions: number
@@ -150,6 +152,7 @@ export function planRestore(device: RestoreSource, backup: RestoreSource, schedu
       settingKeys: additions.settingKeys,
       keptSettings: Object.keys(backup.settings).length - additions.settingKeys.length,
       alreadyPresent: backup.events.length - additions.events.length,
+      backupEvents: backup.events.length,
       decksBefore: before.decks.length,
       decksAfter: after.decks.length,
       deckDeletions: additions.events.filter(event => event.type === 'deckDeleted').length,

@@ -196,6 +196,16 @@ it('refuses a backup that cannot be combined (E6)', async () => {
   expect(await storage.readEvents()).toHaveLength(3)
 })
 
+it('counts the events in the file apart from those that separate decks', async () => {
+  const { container, storage } = await setup([deck('d-deck', 0, 'fr')])
+  select(container, writeJsonBackup([deck('b-deck', 1, 'de')], {}))
+  await vi.waitFor(() => expect(button(container, 'Restore 3 events')).toBeDefined())
+  expect(text(container)).toContain('1 event · 3 to add · 0 already on this device')
+  button(container, 'Restore 3 events')!.click()
+  await vi.waitFor(() => expect(text(container)).toContain('Backup restored'))
+  expect((await storage.readLibrary()).decks.map(item => item.name)).toEqual(['Default', 'German'])
+})
+
 it('finds nothing to restore the second time (E7)', async () => {
   const { container, storage } = await setup()
   select(container, backupFile)

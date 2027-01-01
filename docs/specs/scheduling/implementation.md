@@ -84,7 +84,7 @@ A successful union can still fail to replay:
 
 | Situation | Result today |
 | --- | --- |
-| The same deck ID has different language pairs on two devices | Restore rejects the conflict before writing |
+| The same deck ID has different language pairs on two devices | The decks are [separated](../event-log/implementation.md#decks-that-share-an-id-r1-r3), each with its own notes, cards and reviews |
 | Both reviewed the same card | Both apply in order of actual review time, then event ID |
 | One device deleted a note; another reviewed its card later | The note stays deleted and the review is kept |
 | Both deleted the same note | The note stays deleted |
