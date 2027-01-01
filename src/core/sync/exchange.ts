@@ -42,6 +42,8 @@ export type ExchangeResult =
   | { readonly kind: 'unconfirmed' }
   /** The store is no longer bound to this connection. */
   | { readonly kind: 'disconnected' }
+  /** Local events were repaired, and a merge could undo that. Nothing more was added locally. Retrying cannot help. */
+  | { readonly kind: 'repaired' }
   /** Another exchange of this store is running. This one did nothing. */
   | { readonly kind: 'busy' }
   /** This browser cannot prevent overlapping exchanges, so none was started. */
@@ -77,6 +79,7 @@ async function attemptExchange(services: ExchangeServices, connection: SyncConne
   const { sync, records, codec, scheduler, sources } = services
   const captured = await records.capture()
   if (!isBoundTo(captured, connection)) return { kind: 'disconnected' }
+  if (captured.repaired) return { kind: 'repaired' }
 
   const discovery = await discoverCopies(sync, codec.decode, connection, captured.exchange)
   if (discovery.kind === 'problem') return { kind: 'discoveryProblem', problem: discovery.problem }
@@ -117,6 +120,8 @@ async function attemptExchange(services: ExchangeServices, connection: SyncConne
 
   const final = await records.capture()
   if (!isBoundTo(final, connection)) return { kind: 'disconnected' }
+  // A repair can restore damaged records, which cannot be encoded.
+  if (final.repaired) return { kind: 'repaired' }
   if (encode(final.history) !== contents) return 'changed'
   const at = sources.now()
   // Nothing is left to add. The commit only proves that nothing changed since the capture.

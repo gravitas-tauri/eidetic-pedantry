@@ -48,7 +48,7 @@ Start with the person's task. Each behaviour spec describes a journey and its ex
 | [Restore a backup](restore-backup/behaviour.md) | Check replay, preview the merge and commit it atomically. | [modules/restore, core/restore](restore-backup/implementation.md) |
 | [Sync between devices](syncing-data/behaviour.md) | Combine histories through Google Drive (planned). | [Per-installation histories](syncing-data/implementation.md) |
 | [Purge local data](purge-local-data/behaviour.md) | Confirm permanent removal of this device's database. | [App.vue, infra/storage/indexeddb.ts](purge-local-data/implementation.md) |
-| [Repair local data](repair-local-data/behaviour.md) | Planned alternative to purge that would preserve recoverable data. | [Proposed recovery design](repair-local-data/implementation.md) · No dedicated module |
+| [Repair local data](repair-local-data/behaviour.md) | Planned alternative to purge that would preserve recoverable data. | [Proposed recovery design](repair-local-data/implementation.md) · Only the sync block exists |
 
 ## Technical reference
 

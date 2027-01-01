@@ -44,10 +44,12 @@ export interface LocalCapture {
   readonly history: PortableHistory
   /** Opaque. Changes with any stored part of `history`. */
   readonly marker: string
+  /** Set if stored events were ever replaced or removed. A merge could undo that, so never exchange this history. */
+  readonly repaired?: true
 }
 
-/** `changed` means the local history differs from the capture. Capture and merge again. */
-export type CommitResult = 'committed' | 'changed' | 'disconnected'
+/** `repaired` means the same as in the capture. `changed` means the local history differs from the capture. Capture and merge again. */
+export type CommitResult = 'committed' | 'changed' | 'disconnected' | 'repaired'
 
 /** Local records shared by every window of one store. Never part of a portable history. */
 export interface SyncRecords {
@@ -70,6 +72,7 @@ export interface SyncRecords {
   /**
    * Add what `merged` holds beyond the captured history and replace the exchange record, all or nothing.
    * `merged` must come from a validated plan that included the capture. Never removes local data.
+   * Refuses a repaired store.
    */
   commit(captured: Pick<LocalCapture, 'connection' | 'marker'>, merged: PortableHistory, update: (current: ExchangeRecord) => ExchangeRecord): Promise<CommitResult>
 }

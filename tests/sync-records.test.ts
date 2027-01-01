@@ -8,6 +8,7 @@ import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createIndexedDbStorage, purgeIndexedDbStorage } from '../src/infra/storage/indexeddb'
 import { prepareBackup } from '../src/modules/backup'
 import { makeDeckEvent, makeNoteEvents } from './fixtures'
+import { repairStore } from './repair-store'
 
 const scheduler = createFsrsScheduler()
 const events: Event[] = [makeDeckEvent(), ...makeNoteEvents()]
@@ -68,7 +69,13 @@ describe('sync records', () => {
       expect(await storage.lexiconStore.checks()).toEqual(new Map(version >= 2 ? [['n', check]] : []))
       const connection = await storage.syncRecords.connect('account')
       expect(await storage.syncRecords.read()).toEqual({ connection, exchange: { observed: [] } })
+      expect(await storage.syncRecords.capture()).not.toHaveProperty('repaired')
+      await repairStore(name, [])
     } finally { storage.close() }
+    const reopened = await open(name)
+    try {
+      expect(await reopened.syncRecords.capture()).toMatchObject({ repaired: true })
+    } finally { reopened.close() }
   })
 
   it('shares one identity, account and exchange between windows and across reopening', async () => {

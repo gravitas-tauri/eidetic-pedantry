@@ -675,3 +675,10 @@ saving.
 Both rated contrived and moderate.
 
 **Pre-PR check.** When changing how settings histories are written, confirm that every setting still gets a default record and that no saved history holds an unresolved conflict. Otherwise revisit both cases.
+
+## 2027-01-01 · Sync after a local repair · [CodeRabbit review](https://github.com/gravitas-tauri/eidetic-pedantry/pull/197)
+
+- Summary on checking the final capture for a repair — Valid. Restoring a local copy can bring back damaged records. Encoding them threw before the commit could report the repair. Check the block before encoding.
+- [Glossary emphasis](https://github.com/gravitas-tauri/eidetic-pedantry/pull/197#discussion_r5116726557) — Valid, accepted without change. The first mention links to the section on the sync block, which links to the glossary. Rated minor.
+
+**Pre-PR check.** When a guard looks redundant, try it with data that the steps before the next guard cannot process.
