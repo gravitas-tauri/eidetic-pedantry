@@ -9,7 +9,7 @@ I can capture a [**note**](../../glossary.md#note) offline, find it again and co
 ## Create a note
 
 - I choose **+ Add notes → Add a note** and check the destination and its [languages](../managing-decks/behaviour.md#deck-languages).
-- Opening the form from Travel selects Travel. From Library I start on Default if available, otherwise the first deck.
+- Opening the form from Travel selects Travel. From Library I start on the first deck.
 - I enter *bonjour* and *hello*. Both fields need more than whitespace. Missing values are identified without clearing anything.
 - I can check Grammar, add [tags](../../idle-design-musings.md#notes), context and a source. Tags are trimmed, blanks ignored and the first occurrence of each exact label kept.
 - Save trims the text, omits blank optional fields and returns me to the list. The note, both vocabulary cards and any first deck are saved together.
@@ -17,9 +17,10 @@ I can capture a [**note**](../../glossary.md#note) offline, find it again and co
 
 ## My first note
 
-- If I need to create Default, I choose its [languages](../managing-decks/behaviour.md#deck-languages) before saving. For German → French I enter *der Lehrer* as target text and *le professeur* as meaning. I check the languages myself. The app does not detect or translate the text.
+- With no decks, I enter a deck name and choose its [languages](../managing-decks/behaviour.md#deck-languages) before saving. For German → French I enter *der Lehrer* as target text and *le professeur* as meaning. I check the languages myself. The app does not detect or translate the text.
 - If the deck cannot load, I can retry before saving. Cancelling leaves no partial deck.
-- If another window creates Default with the same pair, my save uses that deck. If German → English wins instead, I see the saved languages and keep my draft to correct before submitting again.
+- Without a name, Save is blocked with “Enter a deck name.” My draft stays and the name gets focus.
+- If another window has just created a deck with the same name, nothing is saved. I see that deck selected with its languages and keep my draft to check before submitting again. A different name creates a separate deck.
 
 ## List notes
 
@@ -79,7 +80,8 @@ After the app shell has been successfully loaded and cached, these local operati
 ## Acceptance examples
 
 - Save the first note offline and submit twice. On reopening, one deck owns one note and both directions. Failure on the final write leaves none of them.
-- Save different first notes in two windows with the same pair. Both belong to one Default. With different pairs the second draft stays unsaved until checked.
+- With no decks, add a note from Library. Nothing is saved until I name the deck and choose its languages.
+- Save first notes in two windows, both naming the deck Travel. The second draft stays unsaved with Travel selected. Saving again adds it there. With different names each note has its own deck.
 - Search for HEL in Travel with the French and greetings filters. Only *bonjour · hello* matches. Clear its tags and check both schedules survive.
 - Save offline and reopen. A failed save keeps the draft and creates neither a note nor a card.
 - Open Edit note during study. Save is disabled. Change the meaning and Save becomes available. Restore the original meaning and Save is disabled again.

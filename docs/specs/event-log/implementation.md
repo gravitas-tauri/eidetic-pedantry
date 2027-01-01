@@ -17,7 +17,7 @@ Each row lists **all fields specific to that action**. They sit alongside the [c
 | Type | Payload | Replay |
 | --- | --- | --- |
 | `deckChanged` | `deck` | Create or replace the [**deck**](../../glossary.md#deck). Its language pair is fixed once it has held a [**note**](../../glossary.md#note). |
-| `deckDeleted` | `deckId` | Retire an existing empty **deck**. Reject Default and any reuse of a retired ID. |
+| `deckDeleted` | `deckId` | Retire an existing empty **deck**. Reject any reuse of a retired ID. |
 | `noteAdded` | `note` | Create a **note** in an existing **deck**. Reject an ID already in use. |
 | `noteEdited` | `note` | Replace an existing **note**. A move requires the same languages in the same direction. |
 | `noteDeleted` | `noteId` | Hide the **note**, its current link and its [**cards**](../../glossary.md#card) [until a change cites the deletion](#deletions-from-another-device-r1r3). Reject an unknown ID. Keep past **events**. |

@@ -17,10 +17,12 @@ const props = defineProps<{
   lexicon?: Lexicon
 }>()
 
-const emit = defineEmits<{ submit: [payload: CaptureInput], cancel: [] }>()
+const emit = defineEmits<{ submit: [payload: CaptureInput, deckName: string], cancel: [] }>()
 const formId = useId()
 const choices = ref({ targetLanguageCode: '', baseLanguageCode: '' })
 const selected = computed(() => props.pair ?? choices.value)
+const deckName = ref('')
+const nameInput = ref<HTMLInputElement>()
 const target = ref<HTMLTextAreaElement>()
 const targetText = ref('')
 const meaning = ref('')
@@ -32,10 +34,11 @@ const check = shallowRef<ImportCheck>()
 const pack = computed(() => languagePack(selected.value.targetLanguageCode))
 const validationAttempted = ref(false)
 const hintError = computed(() => targetContent(selected.value.targetLanguageCode, targetText.value, grammar.value).error)
+const nameInvalid = computed(() => validationAttempted.value && !props.pair && !deckName.value.trim())
 const targetInvalid = computed(() => validationAttempted.value && (!targetText.value.trim() || hintError.value))
 const meaningInvalid = computed(() => validationAttempted.value && !meaning.value.trim())
 const dirty = computed(() => Boolean(targetText.value || meaning.value || context.value || source.value || tags.value ||
-  (!props.pair && (choices.value.targetLanguageCode || choices.value.baseLanguageCode)) ||
+  (!props.pair && (deckName.value || choices.value.targetLanguageCode || choices.value.baseLanguageCode)) ||
   grammar.value || check.value))
 
 watch(() => selected.value.targetLanguageCode, () => {
@@ -54,6 +57,10 @@ function submit(event: Event) {
   if (props.busy) return
   validationAttempted.value = true
   const { targetLanguageCode, baseLanguageCode } = selected.value
+  if (nameInvalid.value) {
+    nameInput.value?.focus()
+    return
+  }
   if (!validPair(selected.value)) {
     form.querySelectorAll('select')[targetLanguageCode ? 1 : 0]?.focus()
     return
@@ -62,7 +69,7 @@ function submit(event: Event) {
     form.querySelectorAll('textarea')[targetInvalid.value ? 0 : 1]?.focus()
     return
   }
-  emit('submit', { targetText: targetText.value, meaning: meaning.value, targetLanguageCode, baseLanguageCode, context: context.value, source: source.value, ...(tags.value && { tags: parseNoteTags(tags.value) }), cardTypes: ['recognition', 'production'], ...(grammar.value && { grammar: grammar.value }), ...(check.value && { check: check.value }) })
+  emit('submit', { targetText: targetText.value, meaning: meaning.value, targetLanguageCode, baseLanguageCode, context: context.value, source: source.value, ...(tags.value && { tags: parseNoteTags(tags.value) }), cardTypes: ['recognition', 'production'], ...(grammar.value && { grammar: grammar.value }), ...(check.value && { check: check.value }) }, deckName.value)
 }
 </script>
 
@@ -80,7 +87,22 @@ function submit(event: Event) {
         Quick add
       </legend>
       <template v-if="!pair">
-        <p>Choose two different languages. They stay fixed after the first save.</p>
+        <p>Name your first deck and choose two different languages. The languages stay fixed after the first save.</p>
+        <label>Deck name <input
+          ref="nameInput"
+          v-model="deckName"
+          required
+          :aria-invalid="nameInvalid ? 'true' : undefined"
+          :aria-describedby="nameInvalid ? 'deckName-error' : undefined"
+        ></label>
+        <p
+          v-if="nameInvalid"
+          id="deckName-error"
+          role="alert"
+          class="field-error"
+        >
+          Enter a deck name.
+        </p>
         <LanguageChoices
           v-model="choices"
           :languages="languages"

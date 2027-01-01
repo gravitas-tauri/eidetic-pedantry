@@ -1,20 +1,23 @@
 import type { Event } from '../src/core/events'
-import { DEFAULT_DECK_ID, type CardRecord, type Deck, type Note, type Review } from '../src/core/model'
-import type { CaptureInput } from '../src/modules/capture'
+import type { CardRecord, Deck, Note, Review } from '../src/core/model'
+import { addNote, captureDecks, type CaptureInput, type CaptureServices } from '../src/modules/capture'
 import { lexemeId, type Lexeme } from '../src/core/lexicon'
+
+/** The ID every device gave its first deck in earlier versions of the app. */
+export const LEGACY_DECK_ID = 'default'
 
 const defaultTime = '2026-01-01T12:00:00.000Z'
 
 export function makeDeck(overrides: Partial<Deck> = {}): Deck {
   return {
-    id: DEFAULT_DECK_ID, schemaVersion: 2, name: 'Default',
+    id: LEGACY_DECK_ID, schemaVersion: 2, name: 'Default',
     targetLanguageCode: 'fr', baseLanguageCode: 'en', ...overrides,
   }
 }
 
 export function makeNote(overrides: Partial<Note> = {}): Note {
   return {
-    id: 'n', schemaVersion: 2, deckId: DEFAULT_DECK_ID, targetText: 'bonjour', meaning: 'hello',
+    id: 'n', schemaVersion: 2, deckId: LEGACY_DECK_ID, targetText: 'bonjour', meaning: 'hello',
     ...overrides, tags: [...(overrides.tags ?? [])],
   }
 }
@@ -33,6 +36,12 @@ export function makeCaptureInput(overrides: Partial<CaptureInput> = {}): Capture
   const { targetText, meaning } = makeNote()
   const { targetLanguageCode, baseLanguageCode } = makeDeck()
   return { targetText, meaning, targetLanguageCode, baseLanguageCode, context: '', source: '', ...fields, ...(tags && { tags: [...tags] }) }
+}
+
+/** Save a note in the first deck. With no decks, create one in the same write. */
+export async function captureNote(input: CaptureInput, services: CaptureServices) {
+  const [deck] = await captureDecks(services)
+  await addNote(input, services, deck ? { kind: 'existing', deck } : { kind: 'new', name: 'Default' })
 }
 
 export function makeDeckEvent(deck: Partial<Deck> = {}, id = '0-deck', timestamp = '2020-01-01T00:00:00.000Z') {

@@ -2,7 +2,7 @@ import { validFilter, type Selection } from '../selection/saved'
 import { validFormCard } from '../model/formCard'
 import { canonical, orderedHistoryHeads, orderingTime, LogError, normalizeLog, validTime } from '../log'
 import { sameGrammar, validGrammar, validLexemeId } from '../lexicon'
-import { DEFAULT_DECK_ID, validPair, samePair, validDeckDescription, validDefaultCardTypes } from '../model'
+import { validPair, samePair, validDeckDescription, validDefaultCardTypes } from '../model'
 import type { Card, CardRecord, Deck, Note, Review } from '../model'
 import type { Scheduler } from '../scheduler'
 
@@ -59,13 +59,10 @@ export type ReplayReason =
   | 'reviewMissingCard'
   | 'reviewTimeMismatch'
   | 'reviewRejected'
-  | 'deleteDefaultDeck'
   | 'deletePopulatedDeck'
   | 'deletedDeck'
   | 'deleteMissingDeck'
   | 'blankDeckName'
-  | 'reservedDeckName'
-  | 'renameDefaultDeck'
   | 'duplicateDeckName'
   | 'invalidDeck'
   | 'deckLanguageChange'
@@ -359,7 +356,6 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler, option
         break
       case 'deckDeleted': {
         const id = event.deckId
-        if (id === DEFAULT_DECK_ID) throw new ReplayError('Cannot delete Default', 'deleteDefaultDeck', event.id)
         const deck = decks.get(id)
         if (!deck) throw new ReplayError('Missing deck', 'deleteMissingDeck', event.id)
         if ([...notes.values()].some(note => note.deckId === id && !isDeleted(note.id))) {

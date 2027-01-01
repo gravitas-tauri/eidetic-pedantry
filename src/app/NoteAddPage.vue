@@ -5,8 +5,8 @@ import { servicesKey } from './providers'
 import { addNote, captureDecks } from '../modules/capture'
 import type { CaptureInput } from '../modules/capture'
 import CaptureForm from '../modules/capture/CaptureForm.vue'
-import { DeckConflict, StaleDeckError } from '../core/storage'
-import { DEFAULT_DECK_ID, languageName, type Deck } from '../core/model'
+import { DeckConflict, StaleDeckError, deckNameTaken } from '../core/storage'
+import { languageName, type Deck } from '../core/model'
 import { reportError } from '../shared/reportError'
 
 const { origin } = defineProps<{ origin?: string }>()
@@ -15,7 +15,8 @@ const services = inject(servicesKey)
 const router = useRouter()
 const decks = ref<readonly Deck[]>([])
 const missingOrigin = ref(false)
-const deckId = ref<string>(origin ?? DEFAULT_DECK_ID)
+// Empty while there are no decks. The form then asks for a name and languages.
+const deckId = ref(origin ?? '')
 const destination = computed(() => origin && decks.value.some(deck => deck.id === origin)
   ? { name: 'deck', params: { deckId: origin } }
   : { name: 'library' })
@@ -48,16 +49,17 @@ async function load() {
     if (origin && !selected.value) missingOrigin.value = true
     else if (!selected.value && decks.value.length) deckId.value = decks.value[0]!.id
   } catch (cause) {
-    reportError('Load default deck', cause)
+    reportError('Load decks', cause)
     loadError.value = true
   } finally {
     loading.value = false
   }
 }
 
-async function save(input: CaptureInput) {
+async function save(input: CaptureInput, name: string) {
   if (!services?.value || busy.value) return
-  if (deckId.value !== DEFAULT_DECK_ID && !selected.value) {
+  const deck = selected.value
+  if (deckId.value && !deck) {
     error.value = 'That deck is unavailable. Choose another deck before saving.'
     return
   }
@@ -65,20 +67,23 @@ async function save(input: CaptureInput) {
   saved.value = false
   error.value = null
   try {
-    await addNote(input, services.value, selected.value)
+    await addNote(input, services.value, deck ? { kind: 'existing', deck } : { kind: 'new', name })
     saved.value = true
     void router.push(destination.value)
   } catch (cause) {
     if (cause instanceof StaleDeckError) {
       try {
         decks.value = await captureDecks(services.value)
-        if (deckId.value !== DEFAULT_DECK_ID && !decks.value.some(deck => deck.id === deckId.value)) {
-          deckId.value = decks.value[0]?.id ?? DEFAULT_DECK_ID
+        if (!selected.value) {
+          const sameName = deck ? undefined : decks.value.find(item => deckNameTaken([item], name))
+          deckId.value = (sameName ?? decks.value[0])?.id ?? ''
         }
       } catch (refreshError) {
         reportError('Refresh decks', refreshError)
       }
-      error.value = 'That deck is unavailable or its defaults changed. Nothing was saved. Check the deck and languages before saving.'
+      error.value = deck
+        ? 'That deck is unavailable or its defaults changed. Nothing was saved. Check the deck and languages before saving.'
+        : 'Another window created a deck with that name. Nothing was saved. Check the deck and languages before saving.'
     } else if (cause instanceof DeckConflict) {
       decks.value = [...decks.value.filter(deck => deck.id !== cause.deck.id), cause.deck]
       error.value = `This deck uses ${languageName(cause.deck.targetLanguageCode)} and ${languageName(cause.deck.baseLanguageCode)}. Check your entries before saving.`

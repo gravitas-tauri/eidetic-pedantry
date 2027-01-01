@@ -5,6 +5,7 @@ for (const width of [390, 1024]) {
     await page.setViewportSize({ width, height: 800 })
     await page.goto('/eidetic-pedantry/#/library/add')
     const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await page.getByLabel('Deck name').fill('Travel')
     await page.getByLabel('Target language').selectOption('fr')
     await page.getByLabel('Base language').selectOption('de')
     await page.getByLabel(/Target text/).fill('livre')

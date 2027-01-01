@@ -1,11 +1,11 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import { cardSides, DEFAULT_DECK_ID } from '../src/core/model'
+import { cardSides } from '../src/core/model'
 import type { Card, Deck, Grade, Language, Note, Review, SchedulingState } from '../src/core/model'
 
 describe('domain model', () => {
   it('represents a French–English default deck and independently scheduled sibling cards', () => {
     const language: Language = { code: 'fr', name: 'French' }
-    const deck: Deck = { id: DEFAULT_DECK_ID, schemaVersion: 2, name: 'Default', baseLanguageCode: 'en', targetLanguageCode: language.code }
+    const deck: Deck = { id: 'default', schemaVersion: 2, name: 'Default', baseLanguageCode: 'en', targetLanguageCode: language.code }
     const note: Note = { id: 'note-1', schemaVersion: 2, targetText: 'bonjour', meaning: 'hello', deckId: deck.id, tags: [] }
     const state: SchedulingState = { scheduler: 'example', data: { due: '2026-01-01T00:00:00Z' } }
     const card: Card = { id: 'card-1', schemaVersion: 2, noteId: note.id, type: 'recognition', schedulingState: state }

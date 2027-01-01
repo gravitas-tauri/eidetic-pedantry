@@ -75,19 +75,44 @@ it('keeps retired identities separate across replay and name reuse', async () =>
   expect(() => reduceEvents([...events, makeDeckEvent(travel, 'later', '2027-01-01T00:00:00.000Z')], scheduler)).toThrow()
 })
 
-it.each(['capture', 'import'])('creates and protects Default on first %s after another deck', async method => {
+it.each(['capture', 'import'])('gives a deck created by %s its own ID on every device', async method => {
+  const ids: string[] = []
+  for (const device of ['phone', 'laptop']) {
+    const storage = createMemoryStorage(scheduler)
+    let id = 0
+    const services = { storage, scheduler, ids: { generate: () => `${device}-${String(++id).padStart(2, '0')}` }, clock: { now: () => now } }
+    const destination = { kind: 'new', name: 'Default' } as const
+    if (method === 'capture') await addNote(makeCaptureInput(), services, destination)
+    else await addNotes([makeCaptureInput()], services, destination)
+    const { decks, notes } = await storage.readLibrary()
+    expect(decks).toMatchObject([{ name: 'Default', cardTypes: ['recognition', 'production'] }])
+    expect(notes[0]?.deckId).toBe(decks[0]!.id)
+    ids.push(decks[0]!.id)
+  }
+  expect(ids.map(id => id.split('-')[0])).toEqual(['phone', 'laptop'])
+})
+
+it('accepts the name Default once', async () => {
   const storage = createMemoryStorage(scheduler)
-  await storage.appendEvent(makeDeckEvent(travel))
-  let id = 0
-  const services = { storage, scheduler, ids: { generate: () => String(++id) }, clock: { now: () => now } }
-  const input = makeCaptureInput({ targetLanguageCode: 'de', baseLanguageCode: 'fr' })
-  if (method === 'capture') await addNote(input, services)
-  else await addNotes([input], services)
-  const expected = makeDeck({ targetLanguageCode: 'de', baseLanguageCode: 'fr', cardTypes: ['recognition', 'production'] })
-  expect((await storage.readLibrary()).decks).toEqual([travel, expected])
-  expect((await storage.readNotes())[0]?.deckId).toBe('default')
-  await expect(storage.appendDeckChange({ kind: 'rename', expected, name: 'Other' }, 'x', now)).rejects.toBeInstanceOf(StaleDeckError)
-  await expect(storage.appendDeckChange({ kind: 'delete', expected }, 'y', now)).rejects.toBeInstanceOf(StaleDeckError)
+  await storage.appendDeckChange({ kind: 'create', deck: { ...travel, name: 'Default' } }, 'a', now)
+  await expect(storage.appendDeckChange({ kind: 'create', deck: { ...travel, id: 'b', name: ' default ' } }, 'b', now)).rejects.toBeInstanceOf(StaleDeckError)
+  expect((await storage.readLibrary()).decks).toEqual([{ ...travel, name: 'Default' }])
+})
+
+it('deletes a legacy Default deck only when empty and keeps it deleted after reopening', async () => {
+  const name = 'legacy-default-delete'
+  const storage = await createIndexedDbStorage(scheduler, name)
+  await storage.appendEvents([makeDeckEvent(), ...makeNoteEvents()])
+  const expected = makeDeck()
+  await expect(storage.appendDeckChange({ kind: 'delete', expected }, 'x', now)).rejects.toBeInstanceOf(StaleDeckError)
+  await storage.appendNoteDeletion((await storage.readNotes())[0]!, 'remove', now)
+  await storage.appendDeckChange({ kind: 'delete', expected }, 'y', now)
+  storage.close()
+  const reopened = await createIndexedDbStorage(scheduler, name)
+  try {
+    expect((await reopened.readLibrary()).decks).toEqual([])
+    expect(await reopened.readEvents()).toHaveLength(5)
+  } finally { reopened.close() }
 })
 
 it('commits only the winning named import across two IndexedDB connections', async () => {
@@ -122,7 +147,7 @@ it('changes only the description, preserves sources and schedules and clears it 
     let id = 0
     const services = { storage, scheduler, ids: { generate: () => 'desc-' + ++id }, clock: { now: () => now } }
     for (let i = 0; i < 8; i++) {
-      await addNote(makeCaptureInput({ cardTypes: ['recognition', 'production'], targetText: 'word ' + i, source: 'page ' + i, targetLanguageCode: deck.targetLanguageCode, baseLanguageCode: deck.baseLanguageCode }), services, deck)
+      await addNote(makeCaptureInput({ cardTypes: ['recognition', 'production'], targetText: 'word ' + i, source: 'page ' + i, targetLanguageCode: deck.targetLanguageCode, baseLanguageCode: deck.baseLanguageCode }), services, { kind: 'existing', deck })
     }
     const before = await storage.readLibrary()
     expect(before.cards).toHaveLength(16)

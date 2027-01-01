@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
-import { DEFAULT_DECK_ID, languages, languageName, type Deck, type Note } from '../../core/model'
+import { languages, languageName, type Deck, type Note } from '../../core/model'
 import type { Clock } from '../../core/ports/Clock'
 import type { IdGenerator } from '../../core/ports/IdGenerator'
 import { StaleDeckError, deckNameTaken, type DeckCommand, type Storage } from '../../core/storage'
@@ -101,7 +101,7 @@ async function load(focus = true) {
   if (retry.value) retry.value.focus()
   else if (notice.value === 'Note deleted') summary.value?.focus()
   else if (focus) {
-    const target = rename.value && !rename.value.disabled ? rename.value : summary.value ?? create.value
+    const target = rename.value ?? summary.value ?? create.value
     target?.focus()
   }
 }
@@ -264,7 +264,6 @@ async function submit() {
         <button
           ref="rename"
           aria-haspopup="dialog"
-          :disabled="deck.id === DEFAULT_DECK_ID"
           @click="start('rename')"
         >
           Rename deck
@@ -272,20 +271,14 @@ async function submit() {
         <button
           class="button-danger"
           aria-haspopup="dialog"
-          :disabled="deck.id === DEFAULT_DECK_ID || !!notes.length"
+          :disabled="!!notes.length"
           @click="start('delete')"
         >
           Delete deck
         </button>
       </div>
       <p
-        v-if="deck.id === DEFAULT_DECK_ID"
-        class="muted"
-      >
-        Default cannot be renamed or deleted.
-      </p>
-      <p
-        v-else-if="notes.length"
+        v-if="notes.length"
         class="muted"
       >
         Only empty decks can be deleted.

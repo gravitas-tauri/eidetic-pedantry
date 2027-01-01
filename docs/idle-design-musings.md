@@ -53,7 +53,7 @@ languages. Open the new deck after creation so the learner can add notes immedia
 Show the language pair and description above the notes. Keep **Rename deck** and **Delete deck**
 visible on the deck page. Rename lets the learner change the name or description while the language
 pair stays fixed. Disable Delete with an explanation while the deck contains notes. For an empty
-deck, name it in a confirmation dialog and focus Cancel. Keep the reserved Default deck protected.
+deck, name it in a confirmation dialog and focus Cancel.
 
 ### Adding notes
 

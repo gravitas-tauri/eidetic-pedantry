@@ -569,7 +569,7 @@ function deckDialog(i) {
   const nameInput = form.elements.deckName
   function validate() {
     const name = nameInput.value.trim().toLowerCase()
-    const taken = name === 'default' || decks.some((d,id)=>id !== i && d.name.toLowerCase() === name)
+    const taken = decks.some((d,id)=>id !== i && d.name.toLowerCase() === name)
     nameInput.setCustomValidity(!name ? 'Enter a deck name.' : taken ? 'Choose a different deck name.' : '')
     if (deck) {
       form.querySelector('button').disabled = nameInput.value.trim() === deck.name &&

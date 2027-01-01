@@ -144,7 +144,7 @@ describe.each(['memory', 'indexeddb'] as const)('%s note edit storage', kind => 
       const before = await first.readEvents()
       let id = 0
       const services = { storage: first, scheduler, clock: { now: () => time }, ids: { generate: () => `capture-${++id}` } }
-      await expect(addNote({ targetLanguageCode: deck.targetLanguageCode, baseLanguageCode: deck.baseLanguageCode, targetText: 'bonjour', meaning: 'hello', context: '', source: '' }, services, deck)).rejects.toThrow()
+      await expect(addNote({ targetLanguageCode: deck.targetLanguageCode, baseLanguageCode: deck.baseLanguageCode, targetText: 'bonjour', meaning: 'hello', context: '', source: '' }, services, { kind: 'existing', deck })).rejects.toThrow()
       expect(await first.readEvents()).toEqual(before)
     } finally { close() }
   })

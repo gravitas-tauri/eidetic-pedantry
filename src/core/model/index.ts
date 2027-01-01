@@ -4,8 +4,6 @@ export function deckNameKey(name: string): string {
   return name.trim().toLowerCase()
 }
 
-export const DEFAULT_DECK_ID = 'default' as const
-
 export type JsonValue = null | boolean | number | string | readonly JsonValue[] | { readonly [key: string]: JsonValue }
 
 /** Opaque scheduling state derived during replay. */

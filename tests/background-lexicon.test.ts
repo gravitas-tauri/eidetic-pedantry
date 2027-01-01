@@ -3,9 +3,9 @@ import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createServices } from '../src/app/providers'
 import type { IndexedDbStorage } from '../src/infra/storage/indexeddb'
-import { addNote, addNotes } from '../src/modules/capture'
+import { addNotes, captureDecks } from '../src/modules/capture'
 import { gradeCard, startSession } from '../src/modules/study'
-import { makeCaptureInput, makeDeckEvent, makeLexeme, makeNoteEvents } from './fixtures'
+import { captureNote, makeCaptureInput, makeDeckEvent, makeLexeme, makeNoteEvents } from './fixtures'
 
 const old = '2026-10-01'
 const current = '2027-04-01T10:20:30.000Z'
@@ -80,8 +80,8 @@ it('captures, imports and grades offline and checks pending notes at the next on
   let time = Date.parse('2026-12-01T10:00:00Z')
   services.clock = { now: () => new Date(time++).toISOString() }
   try {
-    await addNote(makeCaptureInput({ targetText: "l’oasis" }), services)
-    await addNotes([makeCaptureInput({ targetText: 'oasien' }), makeCaptureInput({ targetText: 'à la maison' })], services)
+    await captureNote(makeCaptureInput({ targetText: "l’oasis" }), services)
+    await addNotes([makeCaptureInput({ targetText: 'oasien' }), makeCaptureInput({ targetText: 'à la maison' })], services, { kind: 'existing', deck: (await captureDecks(services))[0]! })
     const cards = await startSession(services)
     await gradeCard(cards[0]!.id, 'good', services)
     await idle()
@@ -238,7 +238,7 @@ it('links a cached segment offline even after a missing segment in the same pass
   const { services, storage, fetch, idle, store } = await setup()
   vi.stubGlobal('navigator', { onLine: false })
   try {
-    await addNotes([makeCaptureInput({ targetText: 'maison' }), makeCaptureInput({ targetText: 'oasis' })], services)
+    await addNotes([makeCaptureInput({ targetText: 'maison' }), makeCaptureInput({ targetText: 'oasis' })], services, { kind: 'new', name: 'Travel' })
     await idle()
     const { notes, links } = await storage.readLibrary()
     expect(links.get(notes.find(item => item.targetText === 'oasis')!.id)).toMatchObject({ lexemeId: oasis.id })

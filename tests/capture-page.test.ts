@@ -6,8 +6,7 @@ import { router } from '../src/app/router'
 import { servicesKey } from '../src/app/providers'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createMemoryStorage } from '../src/infra/storage/memory'
-import { addNote, defaultDeck } from '../src/modules/capture'
-import { makeDeckEvent } from './fixtures'
+import { captureNote, makeDeckEvent } from './fixtures'
 
 let cleanup: (() => void) | undefined
 const routeView = { render: () => h(RouterView) }
@@ -19,8 +18,8 @@ it('adds both directions without card controls', async () => {
   const storage = createMemoryStorage(scheduler)
   let id = 0
   const services = { scheduler, storage, clock: { now: () => '2026-01-01T12:00:00.000Z' }, ids: { generate: () => `id-${String(++id).padStart(3, '0')}` } }
-  await addNote({ targetText: 'salut', meaning: 'hi', targetLanguageCode: 'fr', baseLanguageCode: 'en', context: '', source: '' }, services)
-  const deck = (await defaultDeck(services))!
+  await captureNote({ targetText: 'salut', meaning: 'hi', targetLanguageCode: 'fr', baseLanguageCode: 'en', context: '', source: '' }, services)
+  const deck = (await storage.readLibrary()).decks[0]!
   await storage.appendDeckChange({ kind: 'defaults', expected: deck, cardTypes: ['recognition', 'production'] }, services.ids.generate(), services.clock.now())
   const container = document.createElement('div')
   document.body.append(container)
@@ -91,7 +90,7 @@ it('retains the draft after stale defaults until a deliberate retry', async () =
   meaning!.value = 'hello'; meaning!.dispatchEvent(new Event('input', { bubbles: true }))
   context!.value = 'greeting'; context!.dispatchEvent(new Event('input', { bubbles: true }))
   await nextTick()
-  const deck = (await defaultDeck(services))!
+  const deck = (await storage.readLibrary()).decks[0]!
   await storage.appendDeckChange({ kind: 'defaults', expected: deck, cardTypes: ['production'] }, services.ids.generate(), services.clock.now())
   const before = await storage.readEvents()
   container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
@@ -120,6 +119,8 @@ it('saves through the page, retains failed entries, and reuses the deck language
   app.mount(container)
   cleanup = () => { app.unmount(); container.remove() }
   await vi.waitFor(() => expect(container.querySelector('form')).not.toBeNull())
+  const name = container.querySelector<HTMLInputElement>('form input')!
+  name.value = 'Travel'; name.dispatchEvent(new Event('input', { bubbles: true }))
   const select = container.querySelector('select')!
   select.value = 'fr'
   select.dispatchEvent(new Event('change', { bubbles: true }))
@@ -143,12 +144,12 @@ it('saves through the page, retains failed entries, and reuses the deck language
   await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'))
   expect(await storage.readNotes()).toHaveLength(1)
   expect((await storage.readCards()).map(card => card.type)).toEqual(['recognition', 'production'])
-  expect((await defaultDeck(services))?.cardTypes).toEqual(['recognition', 'production'])
+  expect((await storage.readLibrary()).decks).toMatchObject([{ id: expect.stringMatching(/^id-/), name: 'Travel', cardTypes: ['recognition', 'production'] }])
   expect(append).toHaveBeenCalledTimes(2)
   report.mockRestore()
 })
 
-it('reports default deck loading failures without exposing the error in the UI', async () => {
+it('reports deck loading failures without exposing the error in the UI', async () => {
   await router.push('/library/add')
   const scheduler = createFsrsScheduler()
   const storage = createMemoryStorage(scheduler)
@@ -163,7 +164,50 @@ it('reports default deck loading failures without exposing the error in the UI',
   app.mount(container)
   cleanup = () => { app.unmount(); container.remove() }
   await vi.waitFor(() => expect(container.textContent).toContain('Could not load deck'))
-  expect(report).toHaveBeenCalledWith('[Load default deck]', failure)
+  expect(report).toHaveBeenCalledWith('[Load decks]', failure)
   expect(container.textContent).not.toContain('storage detail')
   report.mockRestore()
+})
+it('selects a deck of the same name created in another window and saves the kept draft there', async () => {
+  await router.push('/library/add')
+  const scheduler = createFsrsScheduler()
+  const storage = createMemoryStorage(scheduler)
+  let id = 0
+  const services = { scheduler, storage, clock: { now: () => '2026-01-01T12:00:00.000Z' }, ids: { generate: () => `id-${String(++id).padStart(3, '0')}` } }
+  const container = document.createElement('div')
+  document.body.append(container)
+  const app = createApp(routeView).use(router)
+  app.provide(servicesKey, shallowRef(services))
+  app.mount(container)
+  cleanup = () => { app.unmount(); container.remove() }
+  await vi.waitFor(() => expect(container.querySelector('form')).not.toBeNull())
+  const fill = async (element: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, value: string) => {
+    element.value = value
+    element.dispatchEvent(new Event(element.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }))
+    await nextTick()
+  }
+  const submit = () => container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+  const [target, meaning] = container.querySelectorAll('textarea')
+  await fill(target!, 'bonjour')
+  await fill(meaning!, 'hello')
+  submit()
+  await vi.waitFor(() => expect(container.textContent).toContain('Enter a deck name.'))
+  expect(await storage.readEvents()).toEqual([])
+  await fill(container.querySelector<HTMLInputElement>('form input')!, ' travel ')
+  await fill(container.querySelectorAll('select')[0]!, 'fr')
+  await fill(container.querySelectorAll('select')[1]!, 'en')
+  // The matching deck is not the first one.
+  await storage.appendEvents([makeDeckEvent({ id: 'work', name: 'Work' }, 'work'), makeDeckEvent({ id: 'travel', name: 'Travel', baseLanguageCode: 'de' }, 'travel')])
+  submit()
+  await vi.waitFor(() => expect(container.textContent).toContain('Another window created a deck with that name. Nothing was saved.'))
+  expect(await storage.readNotes()).toEqual([])
+  expect(container.querySelector<HTMLSelectElement>('.deck select')!.value).toBe('travel')
+  expect(container.textContent).toContain('Meaning (German)')
+  expect(container.textContent).not.toContain('Deck name')
+  expect([target!.value, meaning!.value]).toEqual(['bonjour', 'hello'])
+  await vi.waitFor(() => expect(document.activeElement).toBe(target))
+  submit()
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'))
+  expect(await storage.readNotes()).toMatchObject([{ deckId: 'travel', targetText: 'bonjour' }])
+  expect((await storage.readLibrary()).decks).toHaveLength(2)
 })

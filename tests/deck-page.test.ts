@@ -54,9 +54,6 @@ it('validates, retries a failed write once, renames, cancels and confirms deleti
   await click('Save')
   await shown('Enter a deck name.')
   expect(document.activeElement).toBe(document.querySelector('input'))
-  await enter(' default ')
-  await click('Save')
-  await shown('Choose a different deck name.')
   await enter(' Travel ')
   await click('Save')
   const [target, base] = document.querySelectorAll('select')
@@ -124,7 +121,7 @@ it('creates decks with both defaults without exposing card defaults', async () =
   expect((await storage.readLibrary()).decks[0]?.cardTypes).toEqual(['recognition', 'production'])
 })
 
-it('reloads after a stale delete and protects Default and populated decks', async () => {
+it('reloads after a stale delete and protects populated decks', async () => {
   const storage = await setup()
   await storage.appendEvents([makeDeckEvent(), makeDeckEvent({ id: 'travel', name: 'Travel' }, 'travel')])
   await router.push('/library')
@@ -132,8 +129,13 @@ it('reloads after a stale delete and protects Default and populated decks', asyn
   await shown('Travel')
   await router.push('/library/decks/default')
   await shown('Rename deck')
-  expect(button('Rename deck').disabled).toBe(true)
-  expect(button('Delete deck').disabled).toBe(true)
+  expect(button('Rename deck').disabled).toBe(false)
+  expect(button('Delete deck').disabled).toBe(false)
+  await click('Rename deck')
+  await enter(' TRAVEL ')
+  await click('Save')
+  await shown('Choose a different deck name.')
+  await click('Cancel')
   await router.push('/library/decks/travel')
   await shown('Travel')
   expect(button('Delete deck').disabled).toBe(false)
@@ -149,6 +151,33 @@ it('reloads after a stale delete and protects Default and populated decks', asyn
   await enter('Discard')
   await router.push('/library')
   expect((await storage.readLibrary()).decks[1]?.name).toBe('Travel')
+})
+
+it('renames and deletes a legacy Default deck, then accepts its name for a new one', async () => {
+  const storage = await setup()
+  await storage.appendEvent(makeDeckEvent())
+  await router.push('/library')
+  await router.push('/library/decks/default')
+  await shown('Rename deck')
+  await click('Rename deck')
+  await enter('Travel')
+  await click('Save')
+  await shown('Deck renamed.')
+  expect((await storage.readLibrary()).decks).toMatchObject([{ id: 'default', name: 'Travel' }])
+  await vi.waitFor(() => expect(document.activeElement).toBe(button('Rename deck')))
+  await click('Delete deck')
+  await click('Delete deck')
+  await shown('Deck deleted.')
+  await click('New deck')
+  await enter('Default')
+  for (const [index, select] of document.querySelectorAll('select').entries()) {
+    select.value = index ? 'fr' : 'de'
+    select.dispatchEvent(new Event('change'))
+    await nextTick()
+  }
+  await click('Save')
+  await shown('Deck created.')
+  expect((await storage.readLibrary()).decks).toMatchObject([{ id: expect.stringMatching(/^ui-/), name: 'Default' }])
 })
 
 it('counts cards by their notes and preserves stored defaults when renaming', async () => {

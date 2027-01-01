@@ -35,6 +35,13 @@ async function selectFile(container: HTMLElement, text: string) {
   await vi.waitFor(() => expect(container.textContent).toContain('notes to add'))
 }
 
+async function nameDeck(container: HTMLElement, name = 'Travel') {
+  const input = container.querySelector<HTMLInputElement>('input[aria-describedby="deck-name-help"]')!
+  input.value = name
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  await nextTick()
+}
+
 it('previews valid and problem rows before saving', async () => {
   const { container, storage } = await setup()
   await selectFile(container, 'target,base\nbonjour,hello\n,missing')
@@ -48,6 +55,7 @@ it('previews valid and problem rows before saving', async () => {
   baseLanguage.value = 'en'
   baseLanguage.dispatchEvent(new Event('change', { bubbles: true }))
   await nextTick()
+  await nameDeck(container)
   const save = container.querySelector('button')!
   expect(save.disabled).toBe(true)
   save.click()
@@ -62,6 +70,7 @@ it('adds unique import tags and saves only the most complete grammar', async () 
   tags.dispatchEvent(new Event('input'))
   await nextTick()
   expect(container.textContent).toContain('Removed row 2')
+  await nameDeck(container)
   container.querySelector<HTMLButtonElement>('button.button-primary')!.click()
   await vi.waitFor(async () => expect(await storage.readNotes()).toMatchObject([{
     tags: ['Course Y', 'Module X'], grammar: { pos: 'verb', separable: 'yes' },
@@ -105,29 +114,45 @@ it('ignores older deck defaults', async () => {
   expect((await storage.readCards()).map(card => card.type)).toEqual(['recognition', 'production'])
 })
 
-it('creates both directions when creating Default through import', async () => {
+it('requires a name for the first deck and creates it with both directions', async () => {
   const { container, storage } = await setup()
   await selectFile(container, 'fr,en\nbonjour,hello')
   await nextTick()
-  container.querySelector<HTMLButtonElement>('.button-primary')!.click()
+  const select = container.querySelector<HTMLSelectElement>('select[aria-label="Deck"]')!
+  expect([...select.options].map(option => option.text)).toEqual(['New deck'])
+  const name = container.querySelector<HTMLInputElement>('input[aria-describedby="deck-name-help"]')!
+  expect(document.activeElement).toBe(name)
+  const save = container.querySelector<HTMLButtonElement>('.button-primary')!
+  expect(save.disabled).toBe(true)
+  save.click()
+  expect(await storage.readEvents()).toEqual([])
+  await nameDeck(container, ' Default ')
+  save.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Added 1 notes'))
   expect((await storage.readCards()).map(card => card.type)).toEqual(['recognition', 'production'])
-  expect((await storage.readLibrary()).decks[0]?.cardTypes).toEqual(['recognition', 'production'])
+  expect((await storage.readLibrary()).decks).toMatchObject([{ id: expect.stringMatching(/^id-/), name: 'Default', cardTypes: ['recognition', 'production'] }])
+  // Another file starts on the deck just created.
+  ;[...container.querySelectorAll('button')].find(item => item.textContent?.includes('Import another file'))!.click()
+  await nextTick()
+  await selectFile(container, 'fr,en\nmerci,thanks')
+  expect(container.querySelector<HTMLSelectElement>('select[aria-label="Deck"]')!.selectedOptions[0]!.text).toBe('Default')
 })
 
-it('refreshes the preview if Default is created in another window', async () => {
+it('keeps the file when another window takes the first deck name and can import into that deck', async () => {
   const { container, storage } = await setup()
   await selectFile(container, 'fr,en\nbonjour,hello')
-  await nextTick()
-  await storage.appendEvent(makeDeckEvent({ cardTypes: ['production'] }))
+  await nameDeck(container)
+  await storage.appendEvent(makeDeckEvent({ id: 'travel', name: 'Travel', cardTypes: ['production'] }))
   container.querySelector<HTMLButtonElement>('.button-primary')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Deck unavailable'))
   expect(await storage.readNotes()).toHaveLength(0)
-  expect(container.querySelector('input[value="production"]')).toBeNull()
+  expect(container.textContent).toContain('Choose a different deck name.')
+  await chooseDeck(container, 'travel')
+  await vi.waitFor(() => expect(container.querySelector('.button-primary')).not.toBeNull())
   container.querySelector<HTMLButtonElement>('.button-primary')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Added 1 notes'))
   expect((await storage.readCards()).map(card => card.type)).toEqual(['recognition', 'production'])
-  expect((await storage.readLibrary()).decks[0]?.cardTypes).toEqual(['production'])
+  expect((await storage.readLibrary()).decks).toMatchObject([{ id: 'travel', cardTypes: ['production'] }])
 })
 
 it('retains the preview after a failed save and permits retry', async () => {
@@ -142,6 +167,7 @@ it('retains the preview after a failed save and permits retry', async () => {
   const baseLanguage = container.querySelectorAll<HTMLSelectElement>('.panel select')[2]!
   baseLanguage.value = 'en'
   baseLanguage.dispatchEvent(new Event('change', { bubbles: true }))
+  await nameDeck(container)
   await vi.waitFor(() => expect(container.querySelector('button')!.disabled).toBe(false))
   container.querySelector('button')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Could not import notes'))
@@ -176,6 +202,7 @@ it('does not retry a previous file when reading a new selection fails', async ()
   const baseLanguage = container.querySelectorAll<HTMLSelectElement>('.panel select')[2]!
   baseLanguage.value = 'en'
   baseLanguage.dispatchEvent(new Event('change', { bubbles: true }))
+  await nameDeck(container)
   await vi.waitFor(() => expect(container.querySelector('button')!.disabled).toBe(false))
   container.querySelector('button')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Added 1 notes'))
@@ -184,18 +211,12 @@ it('does not retry a previous file when reading a new selection fails', async ()
 
 it('recalculates the preview if another window chooses a deck language', async () => {
   const { container, storage } = await setup()
+  await storage.appendEvent(makeDeckEvent())
   await selectFile(container, 'target,base\na,b')
-  const language = container.querySelectorAll<HTMLSelectElement>('.panel select')[1]!
-  language.value = 'fr'
-  language.dispatchEvent(new Event('change', { bubbles: true }))
-  await nextTick()
-  const baseLanguage = container.querySelectorAll<HTMLSelectElement>('.panel select')[2]!
-  baseLanguage.value = 'en'
-  baseLanguage.dispatchEvent(new Event('change', { bubbles: true }))
   await storage.appendEvent(makeDeckEvent({ targetLanguageCode: 'de' }, 'outside', '2026-01-01T12:00:00.000Z'))
   await vi.waitFor(() => expect(container.querySelector('button')!.disabled).toBe(false))
   container.querySelector('button')!.click()
-  await vi.waitFor(() => expect(container.textContent).toContain('Deck unavailable'))
+  await vi.waitFor(() => expect(container.textContent).toContain('Deck languages were chosen in another window'))
   expect(container.textContent).toContain('Target language: German')
   expect(await storage.readNotes()).toHaveLength(0)
   container.querySelector('button')!.click()
@@ -205,15 +226,9 @@ it('recalculates the preview if another window chooses a deck language', async (
 
 it('preserves refresh errors after a deck language conflict and allows retry', async () => {
   const { container, storage } = await setup()
+  await storage.appendEvent(makeDeckEvent())
   vi.spyOn(console, 'error').mockImplementation(() => {})
   await selectFile(container, 'target,base\na,b')
-  const language = container.querySelectorAll<HTMLSelectElement>('.panel select')[1]!
-  language.value = 'fr'
-  language.dispatchEvent(new Event('change', { bubbles: true }))
-  await nextTick()
-  const baseLanguage = container.querySelectorAll<HTMLSelectElement>('.panel select')[2]!
-  baseLanguage.value = 'en'
-  baseLanguage.dispatchEvent(new Event('change', { bubbles: true }))
   await storage.appendEvent(makeDeckEvent({ targetLanguageCode: 'de' }, 'outside', '2026-01-01T12:00:00.000Z'))
   vi.spyOn(storage, 'readLibrary').mockRejectedValueOnce(new Error('storage unavailable'))
   await vi.waitFor(() => expect(container.querySelector('button')!.disabled).toBe(false))
@@ -307,7 +322,7 @@ it('checks again after changing languages or rereading the file', async () => {
     select.dispatchEvent(new Event('change', { bubbles: true }))
     await nextTick()
   }
-  expect(document.activeElement).toBe(container.querySelector('.panel select'))
+  expect(document.activeElement).toBe(container.querySelector('input[aria-describedby="deck-name-help"]'))
   await change(1, 'fr')
   await change(2, 'de')
   await vi.waitFor(() => expect(container.textContent).toContain('1 will be linked'))
@@ -389,6 +404,7 @@ it('previews language headers, cancels without writing and saves the swapped dir
   await nextTick()
   expect(document.activeElement).toBe(swap)
   expect(container.textContent).toContain('Target language: French · Base language: German')
+  await nameDeck(container)
   container.querySelector<HTMLButtonElement>('.button-primary')!.click()
   await vi.waitFor(async () => expect(await storage.readNotes()).toMatchObject([{ targetText: 'le livre', meaning: 'das Buch', context: 'example', source: 'book' }]))
   expect((await storage.readLibrary()).decks).toMatchObject([{ targetLanguageCode: 'fr', baseLanguageCode: 'de' }])
@@ -396,8 +412,9 @@ it('previews language headers, cancels without writing and saves the swapped dir
 
 it('rejects a mismatched file on conflict and retry without writing', async () => {
   const { container, storage } = await setup()
+  await storage.appendEvent(makeDeckEvent())
   await selectFile(container, 'fr,en\nle livre,book')
-  await storage.appendEvent(makeDeckEvent({ targetLanguageCode: 'fr', baseLanguageCode: 'de' }))
+  await storage.appendEvent(makeDeckEvent({ targetLanguageCode: 'fr', baseLanguageCode: 'de' }, 'outside', '2026-01-01T12:00:00.000Z'))
   const before = await storage.readLibrary()
   container.querySelector<HTMLButtonElement>('.button-primary')!.click()
   await vi.waitFor(() => expect(container.textContent).toContain('Expected French and German. Found French and English.'))
@@ -461,7 +478,7 @@ it.each([false, true])('infers a named deck and handles a concurrent name collis
   expect(notes).toMatchObject([{ deckId: deck!.id, targetText: 'book' }])
 })
 
-it('does not recreate a deck deleted during preview or save into Default', async () => {
+it('does not recreate a deck deleted during preview or save elsewhere', async () => {
   const { container, storage } = await setup()
   const event = makeDeckEvent({ id: 'travel', name: 'Travel' })
   await storage.appendEvent(event)
@@ -476,6 +493,7 @@ it('does not recreate a deck deleted during preview or save into Default', async
 it('requires explicit exclusion of compact hints when reversing the file languages', async () => {
   const { container, storage } = await setup()
   await selectFile(container, 'de,en,grammar\nessen,to eat,verb')
+  await nameDeck(container)
   const swap = Array.from(container.querySelectorAll('button')).find(button => button.textContent?.includes('Swap languages'))!
   swap.click()
   await nextTick()
