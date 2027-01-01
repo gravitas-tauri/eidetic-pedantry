@@ -58,6 +58,8 @@ The laptop receives B on its next **sync**.
 - A trigger during a **session** includes committed work so far. Keep the active [**queue**](../../glossary.md#queue) stable and never interrupt study for sign-in or conflict resolution.
 - Skip periodic checks while idle. After an unexpected close, the next opening includes all locally committed work.
 - Combine overlapping triggers in the same window. Run one follow-up exchange for changes committed during a transfer and still pending at its end.
+  - During a **session**, leave those changes for its end, unless another trigger arrives after them.
+  - Changes committed during the follow-up wait for the usual 30 seconds or 5 minutes, unless another trigger arrives after them.
 - If another window sharing local storage is exchanging data, abandon the competing attempt immediately. A manual request reports that **sync** is already running. Local edits remain available. No automatic retry is required for the abandoned request.
 - If the browser cannot keep windows from exchanging at the same time, never start an exchange. Explain that **sync** is unavailable in this browser. Local work is unaffected.
 - Success confirms that this device and its Drive copy contain the same merged history through the checked exchange boundary. Other devices can still be offline or behind.
@@ -65,6 +67,8 @@ The laptop receives B on its next **sync**.
 - Offline, quota exhaustion, cancellation or lost confirmation leaves the last success unchanged. Explain whether to reconnect, free space or retry.
 - Each completed write survives interruption. A lost response can mean Drive already has the data. Retry reads both sides again and applies R3.
 - Never roll back local work. Offline changes wait for connectivity or the next online opening. Pause on permission or conflict problems until the person resolves them.
+  - While a conflict or other problem needs the person, local changes and the end of a **session** start no exchange. Opening, returning, reconnecting or **Sync now** checks again, because the problem can also be resolved on another device.
+  - After any other unsuccessful exchange, keep the changes pending for the next trigger or local change.
 
 ### R5 — Administrative removal
 
