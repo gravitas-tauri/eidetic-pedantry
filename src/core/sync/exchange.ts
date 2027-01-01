@@ -28,6 +28,11 @@ export type ExchangeResult =
   | { readonly kind: 'confirmed'; readonly at: string }
   /** Nothing from this attempt was written. Exchange again with the choices. */
   | { readonly kind: 'choices'; readonly basis: string; readonly conflicts: readonly Conflict[] }
+  /**
+   * The account already has history that this store has not agreed to add. Nothing was read or written.
+   * Record `joined` and exchange again, or decline the join.
+   */
+  | { readonly kind: 'joinUnconfirmed' }
   | { readonly kind: 'discoveryProblem'; readonly problem: DiscoveryProblem }
   /** Source 0 in the problem is this store. Source n is `copyIds[n - 1]`. */
   | { readonly kind: 'mergeProblem'; readonly problem: MergeProblem; readonly copyIds: readonly string[] }
@@ -49,7 +54,9 @@ const copyName = 'history.json'
  * Merge every copy into this store, publish the result to its own copy if that differs, and verify both.
  * Local additions and verified publications survive any later failure.
  * First settles a publication that an earlier exchange left pending.
- * Rejects if local storage fails or the local history cannot be encoded.
+ * Rejects if local storage fails or the local history cannot be encoded. Once the store is removed or closed,
+ * the next local step rejects, so nothing more is uploaded. A provider failure can still end the exchange
+ * with an ordinary result first, so rejection is not a signal of removal.
  * Never waits for, or overlaps, another exchange of this store.
  */
 export async function exchangeHistory(services: ExchangeServices, connection: SyncConnection, choices?: SettingChoices): Promise<ExchangeResult> {
@@ -89,7 +96,7 @@ async function attemptExchange(services: ExchangeServices, connection: SyncConne
 
   const observed = copies.map(copy => copy.observed)
   const committed = await records.commit(captured, merged, current => ({
-    ...current, observed, activeCopyId: targetId,
+    ...current, joined: true, observed, activeCopyId: targetId,
     pending: publishes ? { publicationId, ...(targetId !== undefined && { targetId }) } : undefined,
   }))
   if (committed !== 'committed') return committed === 'changed' ? committed : { kind: committed }

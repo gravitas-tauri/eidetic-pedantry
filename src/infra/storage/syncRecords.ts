@@ -92,6 +92,19 @@ export function createSyncRecords(db: IDBDatabase, ids: IdGenerator, names: Hist
       })
       return connection!
     },
+    declineJoin(expected) {
+      return withConnection('readwrite', false, (store, connection, finish, attempt) => {
+        if (!sameConnection(connection, expected)) return
+        const key = exchangeKey(expected.accountId)
+        const current = store.get(key)
+        current.onsuccess = () => attempt(() => {
+          if ((current.result as ExchangeRecord | undefined)?.joined) return
+          store.delete(key)
+          store.delete(CONNECTION)
+          finish(true)
+        })
+      })
+    },
     updateExchange(expected, update) {
       return withConnection('readwrite', false, (store, connection, finish, attempt) => {
         if (!sameConnection(connection, expected)) return

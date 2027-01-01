@@ -20,6 +20,11 @@ export interface ObservedCopy extends Pick<SyncCopy, 'id' | 'owner' | 'revision'
 }
 
 export interface ExchangeRecord {
+  /**
+   * Set when the person confirms adding the account's existing history, or by the first commit.
+   * Until then, existing copies are neither read nor merged.
+   */
+  readonly joined?: true
   /** The owned copy that later publications replace. Absent before the first one and after retirement. */
   readonly activeCopyId?: string
   /**
@@ -53,6 +58,11 @@ export interface SyncRecords {
    * unchanged if there is one, so compare its account before exchanging anything.
    */
   connect(accountId: string): Promise<SyncConnection>
+  /**
+   * Remove a connection that has not joined its collection, leaving the store as if it never connected.
+   * False, with nothing removed, if it has joined or is not the current connection.
+   */
+  declineJoin(connection: SyncConnection): Promise<boolean>
   /** Replace the exchange record atomically. False means this is not the current connection. */
   updateExchange(connection: SyncConnection, update: (current: ExchangeRecord) => ExchangeRecord): Promise<boolean>
   /** Undefined until an account is connected. */
