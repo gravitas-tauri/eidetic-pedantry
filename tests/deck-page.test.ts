@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, shallowRef } from 'vue'
 import { RouterView } from 'vue-router'
 import { router } from '../src/app/router'
 import { servicesKey } from '../src/app/providers'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createMemoryStorage } from '../src/infra/storage/memory'
-import { makeDeckEvent, makeNoteEvents } from './fixtures'
+import { makeDeckEvent, makeNote, makeNoteEvents } from './fixtures'
 
 let cleanup: () => void
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
@@ -241,4 +241,40 @@ it('selects the originating deck and returns there even if the draft destination
   await click('Cancel')
   await shown('Rename deck')
   expect(router.currentRoute.value.path).toBe('/library/decks/travel')
+})
+
+describe('a note with the ID decks and a deck with the ID edit', () => {
+  const note = makeNoteEvents({ note: makeNote({ id: 'decks', targetText: 'colliding note' }) })
+  const deck = makeDeckEvent({ id: 'edit', name: 'Colliding deck' }, 'edit-deck')
+  const shownNote = () => vi.waitFor(() => expect(document.querySelector('textarea')?.value).toBe('colliding note'))
+
+  it('opens each from its own address and changes neither', async () => {
+    const storage = await setup()
+    await storage.appendEvents([makeDeckEvent(), ...note, deck])
+    const before = await storage.readEvents()
+    await router.push(router.resolve({ name: 'note-edit', params: { noteId: 'decks' } }).fullPath)
+    await shownNote()
+    await router.push(router.resolve({ name: 'deck', params: { deckId: 'edit' } }).fullPath)
+    await shown('Rename deck')
+    expect(router.currentRoute.value).toMatchObject({ name: 'deck', params: { deckId: 'edit' } })
+    expect(await storage.readEvents()).toEqual(before)
+  })
+
+  it('opens the note from the shared earlier address when the deck is missing', async () => {
+    const storage = await setup()
+    await storage.appendEvents([makeDeckEvent(), ...note])
+    await router.push('/library/decks/edit?fromDeck=default')
+    await shownNote()
+    expect(router.currentRoute.value.fullPath).toBe('/library/notes/decks/edit?fromDeck=default')
+  })
+
+  it('reports an unavailable deck at the shared address without either record, and at other deck addresses', async () => {
+    const storage = await setup()
+    await router.push('/library/decks/edit')
+    await shown('This deck is unavailable.')
+    await storage.appendEvents([makeDeckEvent(), ...note])
+    await router.push('/library/decks/missing')
+    await shown('This deck is unavailable.')
+    expect(router.currentRoute.value.path).toBe('/library/decks/missing')
+  })
 })

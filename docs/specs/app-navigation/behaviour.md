@@ -66,7 +66,7 @@ Existing addresses still open the corresponding destination. Data operations ope
 | A deck | `#/library/decks/<deck>` | – |
 | Add note | `#/library/add`, or `#/library/add?fromDeck=<deck>` to start from a **deck** | – |
 | Review grammar | `#/library/link-words` | – |
-| Edit note | `#/library/<note>/edit` | `#/notes/<note>/edit` |
+| Edit note | `#/library/notes/<note>/edit` | `#/library/<note>/edit`, `#/notes/<note>/edit` |
 | Settings | `#/data` | `#/data/settings` |
 | Theme | `#/data/theme` | |
 | Session defaults | `#/data/session-defaults` | |
@@ -75,6 +75,8 @@ Existing addresses still open the corresponding destination. Data operations ope
 | Restore backup | `#/data/restore` | `#/restore` |
 | Purge local data | `#/data/purge` | `#/purge` |
 
+The earlier address `#/library/decks/edit` can mean the **note** with the ID `decks` or the **deck** with the ID `edit`. It opens the **deck** if there is one, otherwise the **note**.
+
 An unrecognised address opens Study. An address for a missing deck says so and offers a return to Decks.
 
 ## Decisions
@@ -82,6 +84,8 @@ An unrecognised address opens Study. An address for a missing deck says so and o
 I can open a destination independently. Starting a session can create **cards**, so it uses a button even when it also changes the screen. A dialog depends on the page beneath it and returns focus there when closed.
 
 Predictable parents let me return even after a reload. Keeping old addresses protects installed shortcuts and bookmarks.
+
+Edit note and deck addresses have separate forms, so restored **notes** and **decks** stay distinct whatever their IDs. Where an earlier Edit note address is also a deck address, the **deck** takes precedence because that is its only address.
 
 ## Acceptance examples
 
@@ -93,6 +97,8 @@ Predictable parents let me return even after a reload. Keeping old addresses pro
 - From Settings, finish purging and open Study or Import notes. Browser Back returns to Settings without asking me to purge again.
 - From Settings, finish restoring and open Library. Browser Back returns to Settings without reopening the file picker.
 - If a preference dialog cannot load or reload, I return to Settings with focus on **Try again**. I can still use the data tools.
+- Restore a **note** with the ID `decks` and a **deck** with the ID `edit`. Bookmark each page, then open and reload both bookmarks. Each opens its own record. The records and review history stay unchanged.
+- Open `#/library/decks/edit` with that **note** but no such **deck**. Edit note opens for the **note**. Without either, I see that the **deck** is unavailable.
 - Open Restore backup from a bookmark and close it. Settings is current.
 - Open the Study deck list and use browser Back. Study is current.
 - Navigate by keyboard. Focus moves to the destination heading or the current study card. Back names its destination.

@@ -15,7 +15,7 @@ const screens = [
   { id: 'S04', name: 'Decks', path: '/library/decks', ready: 'German verbs' },
   { id: 'S05', name: 'Review grammar', path: '/library/link-words', ready: 'Choose' },
   { id: 'S06', name: 'Add note', path: '/library/add', ready: 'Target text' },
-  { id: 'S07', name: 'Edit note', path: '/library/demo-school-1/edit', route: '/library/:noteId/edit', ready: 'Target text' },
+  { id: 'S07', name: 'Edit note', path: '/library/notes/demo-school-1/edit', route: '/library/notes/:noteId/edit', ready: 'Target text' },
   { id: 'S09', name: 'Settings', path: '/data', ready: 'Theme' },
   { id: 'S10', name: 'Import notes', path: '/data/import', ready: 'file' },
   { id: 'S11', name: 'Back up data', dialog: true, path: '/data/backup', ready: 'Backup ready' },

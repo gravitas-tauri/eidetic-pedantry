@@ -44,7 +44,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/library/decks/:deckId', name: 'deck', component: DeckRoute, meta: { area: 'library', title: 'Deck', back: 'decks' } },
   { path: '/library/link-words', name: 'link-words', component: LinkWordsRoute, meta: { area: 'library', title: 'Review grammar', back: 'library' } },
   { path: '/library/add', name: 'note-add', component: NoteAddRoute, meta: { area: 'library', title: 'Add note', back: 'library', hideTabs: true } },
-  { path: '/library/:noteId/edit', name: 'note-edit', component: NoteEditRoute, meta: { area: 'library', title: 'Edit note', back: 'library', hideTabs: true } },
+  { path: '/library/notes/:noteId/edit', name: 'note-edit', component: NoteEditRoute, meta: { area: 'library', title: 'Edit note', back: 'library', hideTabs: true } },
   { path: '/data', name: 'data', component: SettingsPage, meta: { area: 'data', title: 'Settings' } },
   { path: '/data/settings', redirect: { name: 'data' } },
   { path: '/data/import', name: 'note-import', component: NoteImportRoute, meta: { area: 'library', title: 'Import notes', back: 'library' } },
@@ -52,7 +52,8 @@ export const routes: RouteRecordRaw[] = [
     path: `/data/${dialog}`, name: dialog, component: SettingsPage,
     meta: { area: 'data', title: 'Settings', dialog } as const,
   })),
-  // Addresses used before the app had areas, kept for bookmarks and installed apps.
+  // Earlier addresses, kept for bookmarks and installed apps. DeckRoute handles the one that is also a deck's.
+  { path: '/library/:noteId/edit', redirect: to => ({ name: 'note-edit', params: { noteId: to.params.noteId } }) },
   { path: '/notes', redirect: { name: 'library' } },
   { path: '/notes/import', redirect: { name: 'note-import' } },
   { path: '/notes/:noteId/edit', redirect: to => ({ name: 'note-edit', params: { noteId: to.params.noteId } }) },
