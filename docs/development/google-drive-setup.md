@@ -92,7 +92,7 @@ Prepare each device:
 
 Do not use the [sample history](../../data/backups/README.md) for these checks. It holds two conflicting edits of one note, “le bateau”, so the first exchange stops with a conflict and publishes nothing.
 
-Then check each row on an iPhone and an iPad:
+Then check each row in order on an iPhone and an iPad. The conflict near the end blocks the second device until its local data is removed:
 
 | Check | Expected |
 | --- | --- |
@@ -100,12 +100,12 @@ Then check each row on an iPhone and an iPad:
 | Connect the first device, then an empty second one | The second asks before adding the history, then shows the same notes |
 | Connect two devices that each have different notes | Both end with all the notes |
 | Edit a different note on each device offline, then reconnect | Both changes reach both devices |
-| Edit the same note differently on each device offline, then reconnect | Sync stops with a conflict before writing. Each device keeps its own version |
 | End a session after a few reviews | The reviews reach the other device |
 | Leave the app for longer than an hour, then return | Sync pauses without opening a window. Study still works |
 | Reconnect, cancel, then reconnect again | Cancelling keeps the changes. Reconnecting sends them |
 | Refuse permission, and later remove the app's access in the Google account | Sync stops and local work stays |
 | Reconnect with a different account | Nothing is transferred to it |
-| Remove local data, then connect again | The device asks before adding the history |
+| Edit the same note differently on each device offline, then reconnect one after the other | The first sends its edit. The second stops with a conflict and writes nothing. Each keeps its own version |
+| On that second device, remove local data, then connect again | It asks before adding the history, then shows the first device's version |
 
 Record the date, device, OS version, whether the app was installed or in Safari, and each result. Leave out addresses, account IDs, tokens and console output. Keep these results separate from simulated ones. To finish, purge local data in the test app and remove it. Drive copies stay in the account's hidden app data until you delete them from Drive's **Manage apps** settings.

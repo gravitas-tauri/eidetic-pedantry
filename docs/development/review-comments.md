@@ -701,7 +701,7 @@ Both rated contrived and moderate.
 
 ## 2027-01-01 · Sync test configuration · [CodeRabbit review](https://github.com/gravitas-tauri/eidetic-pedantry/pull/202)
 
-- [Offline edits in the device checks](https://github.com/gravitas-tauri/eidetic-pedantry/pull/202#discussion_r5117171769) — Valid, fixed. Edits to the same note on both devices conflict, so the expected result was wrong for them. The checks now cover different notes and the same note separately.
+- [Offline edits in the device checks](https://github.com/gravitas-tauri/eidetic-pedantry/pull/202#discussion_r5117171769) — Valid, fixed. Edits to the same note on both devices conflict, so the expected result was wrong for them. The checks now cover different notes and the same note separately. The conflict comes near the end, because it blocks that device until it is cleared.
 - [Glossary markup in the PWA spec](https://github.com/gravitas-tauri/eidetic-pedantry/pull/202#discussion_r5117171776) — Valid, accepted without change. The sentence is clear without it. Rated minor.
 - Summary on a saved-filter write still pending at the end of a session — Valid, accepted without change. The person must start and end a session without a review before one local write commits. The filter stays saved and is sent after 30 quiet seconds. Rated contrived and minor.
 
