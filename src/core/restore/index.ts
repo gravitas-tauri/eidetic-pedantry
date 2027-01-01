@@ -4,6 +4,7 @@ import { canonical } from '../log'
 import { deckNameKey, DEFAULT_DECK_ID, samePair, type Deck } from '../model'
 import { mergeEvents, reduceEvents, ReplayError, visibleParent } from '../events'
 import type { Event, ReplayReason } from '../events'
+import { competingDeletion } from '../events/divergence'
 import type { Scheduler } from '../scheduler'
 import { normalizeLog, LogError } from '../log'
 import type { Settings, SettingsHistory, SettingsHistoryRecord } from '../storage'
@@ -24,12 +25,18 @@ export interface EventLocation {
   readonly event: Event
 }
 
+export interface SourceLocation extends EventLocation {
+  readonly source: 'backup' | 'device'
+}
+
 export type RestoreProblem =
   | { readonly kind: 'historyConflict' }
   /** The backup cannot be rebuilt on its own. */
   | { readonly kind: 'backup'; readonly reason: ReplayReason; readonly detail?: ReplayError['detail']; readonly backup?: EventLocation }
   /** One event ID has different contents in the backup and on the device. */
   | { readonly kind: 'conflict'; readonly backup: EventLocation; readonly device: EventLocation }
+  /** One side deleted a note and the other changed it without knowing. */
+  | { readonly kind: 'deletedNote'; readonly deletion: SourceLocation; readonly edit: SourceLocation }
   /** Each source rebuilds alone, but their combination does not. */
   | { readonly kind: 'combined'; readonly reason: ReplayReason; readonly detail?: ReplayError['detail']; readonly backup?: EventLocation; readonly device?: EventLocation }
 
@@ -115,6 +122,15 @@ export function planRestore(device: RestoreSource, backup: RestoreSource, schedu
   } catch (error) {
     if (!(error instanceof ReplayError) || error.reason !== 'conflictingId') throw error
     return { ok: false, problem: { kind: 'conflict', backup: inBackup(error.eventId)!, device: onDevice(error.eventId)! } }
+  }
+  const competing = competingDeletion(merged, [device.events, backup.events])
+  if (competing) {
+    // Neither source holds both, so each event is in exactly one of them.
+    const locate = ({ id }: Event): SourceLocation => {
+      const location = inBackup(id)
+      return location ? { ...location, source: 'backup' } : { ...onDevice(id)!, source: 'device' }
+    }
+    return { ok: false, problem: { kind: 'deletedNote', deletion: locate(competing.deletion), edit: locate(competing.edit) } }
   }
   let after: ReturnType<typeof reduceEvents>
   try {
@@ -217,6 +233,7 @@ export function verifyRestore(device: RestoreSource, backup: RestoreSource, expe
     const history = missingHistory(device, backup)
     if (!same(history.map(item => item.id), expected.historyIds)) return null
     const merged = mergeEvents(device.events, backup.events)
+    if (competingDeletion(merged, [device.events, backup.events])) return null
     checkDeckPairs(merged, [device.events, backup.events])
     replayRestore(merged, scheduler)
     const base = restoredSettings(device.settings, backup.settings, additions.settingKeys)

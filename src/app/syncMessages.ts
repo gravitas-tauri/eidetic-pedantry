@@ -65,16 +65,8 @@ function describeEvents(problem: CombineProblem): string {
       ? 'The history on this device has a problem.'
       : 'A copy of your history in Google Drive has a problem.'
     case 'conflict': return 'Two copies of your history disagree about the same event.'
+    // Different notes are a question, so this is not reached for them.
+    case 'divergentNotes':
     case 'combined': return 'The history on this device and in Google Drive cannot be combined.'
-    case 'divergentNotes': {
-      // Only a deletion leaves the person without a choice.
-      const deleted = problem.notes.filter(({ heads }) => heads.some(event => event.type === 'noteDeleted'))
-      const names = deleted.flatMap(({ heads }) => {
-        const named = heads.find(event => 'note' in event)
-        return named && 'note' in named ? [`“${named.note.targetText}”`] : []
-      })
-      const list = names.length ? `: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}` : ''
-      return `A note was deleted on one device and changed on another${list}. The app cannot combine these yet, so both are kept.`
-    }
   }
 }

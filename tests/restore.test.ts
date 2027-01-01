@@ -70,6 +70,45 @@ describe('planRestore', () => {
     })
   })
 
+  describe('with a note deleted on one side', () => {
+    const shared = backupEvents(1)
+    const v2 = (id: string, minute: number) => ({ id, schemaVersion: 2 as const, timestamp: at(minute), reportedAt: at(minute), parentIds: ['b0-a'] })
+    const gone = (id: string, minute: number): Event => ({ ...v2(id, minute), type: 'noteDeleted', noteId: 'b0' })
+    const edit = (minute: number): Event => ({ ...v2('edit', minute), type: 'noteEdited', note: makeNote({ id: 'b0', targetText: 'secret', meaning: 'secret' }) })
+
+    it.each([[5], [9]])('keeps it deleted after a later deletion or review (minute %i)', minute => {
+      const local = [...shared, gone('gone', 7)]
+      for (const event of [gone('again', minute), review('late', 'b0', minute)]) {
+        const result = plan(local, [...shared, event])
+        expect(result).toMatchObject({ events: [event], notesBefore: 0, notesAfter: 0 })
+        const source = device([...shared, event])
+        expect(verifyRestore(device(local), source, expectationOf(result), scheduler)).toMatchObject({ events: [event] })
+      }
+    })
+
+    it.each([[5], [9]])('refuses a competing edit and names both events (minute %i)', minute => {
+      const deleted = [...shared, gone('gone', 7)]
+      const changed = [...shared, edit(minute)]
+      const found = problem(deleted, changed)
+      expect(found).toMatchObject({ kind: 'deletedNote', deletion: { source: 'device', index: 4, total: 5 }, edit: { source: 'backup', index: 4, total: 5 } })
+      const { report, details } = describeProblem(found)
+      expect(report).toMatch(/^A note was deleted by event 5 of 5 on this device \(note deleted, .+\) and changed by event 5 of 5 in the backup \(note edited, .+\)\. Restoring cannot choose between them\. Nothing was restored\.$/)
+      expect(details).not.toContain('secret')
+      expect(problem(changed, deleted)).toMatchObject({ kind: 'deletedNote', deletion: { source: 'backup' }, edit: { source: 'device' } })
+      // The edit can arrive between the preview and the write.
+      const expected = { ...expectationOf(plan(shared, changed)), deviceEvents: 5 }
+      expect(verifyRestore(device(deleted), device(changed), expected, scheduler)).toBeNull()
+    })
+
+    it('accepts a decision that followed both, and a history that already held both', () => {
+      const kept: Event = { ...v2('kept', 10), parentIds: ['gone', 'edit'], type: 'noteEdited', note: makeNote({ id: 'b0', meaning: 'kept' }) }
+      expect(plan([...shared, gone('gone', 7)], [...shared, gone('gone', 7), edit(6), kept])).toMatchObject({ notesBefore: 0, notesAfter: 1 })
+      const settled = [...shared, edit(6), gone('gone', 7)]
+      expect(plan([], settled)).toMatchObject({ notesAfter: 0 })
+      expect(plan(settled, backupEvents(1, 'other'))).toMatchObject({ notesAfter: 1 })
+    })
+  })
+
   it('offers settings alone when every event is present', () => {
     const backup = backupEvents(1)
     const result = plan(backup, backup, { theme: 'dark' }, { theme: 'light', goal: 1 })

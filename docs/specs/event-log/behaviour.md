@@ -20,6 +20,14 @@ Each saved change appends an [**event**](../../glossary.md#event). Creating or e
 
 Deleting a **note** removes it, its link and its **cards** from current use. Earlier content and **reviews** remain in the history and in subsequent [**backups**](../backup-data/behaviour.md). Ordinary deletion therefore offers no guarantee of erasure.
 
+One device can delete a **note** while another still uses it. When their histories combine:
+
+- Two deletions agree, and the **note** stays deleted.
+- The **note** also stays deleted if the other device only **reviewed** it, added **cards** to it or changed its link. Those actions stay in the history.
+- A deletion and an edit compete until a later decision follows both of them.
+  - Keeping the edited **note** brings back its link, **cards**, schedules and **reviews**, as if it had never been deleted.
+  - Keeping the deletion leaves the edit in the history.
+
 ## R2 — Keep progress with the card
 
 Editing a **note** preserves each **card**’s identity, even when the learner replaces the target text or meaning. For an unrelated word, create a new **note** to start fresh.
@@ -44,6 +52,8 @@ Keeping earlier actions makes undo and repeated **restore** possible. It also me
 | R1 | Decline a link, later accept it, then delete the **note**. | Both decisions remain in history. No active link or **card** remains. |
 | R2 | Study a plural through two different filters. | The same **card** resumes its schedule. |
 | R2 | Undo the first of two **reviews** in the history. | Scheduling uses only the second **grade** from the initial state. |
+| R1, R3 | Combine a deletion with a **review** made elsewhere, in either order. | The **note** stays deleted. The **review** remains in history. |
+| R1, R2, R3 | Combine a deletion with an edit and a **review** made elsewhere, then keep the edit. | The edited **note** returns with its **cards**, and the **review** counts. |
 | R1, R3 | Save two filters, delete one and **restore** twice. | Only the surviving **saved filter** appears, once. |
 | R3 | **Restore** the same two distinct **reviews** twice. | Both count exactly once. |
 | R3 | **Restore** conflicting copies of one **event** or a **review** with no **card**. | Neither case writes any changes. |

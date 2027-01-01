@@ -363,9 +363,6 @@ describe('Sync now', () => {
     expect(page.buttons()).toEqual(['Cancel', 'Continue'])
   })
 
-  const note = { id: 'n', schemaVersion: 1, targetText: 'maison', meaning: 'house', deckId: 'd', tags: [] }
-  const edit = { id: 'e', schemaVersion: 1, type: 'noteEdited', timestamp: at, note } as unknown as Event
-  const removed = { id: 'd', schemaVersion: 1, type: 'noteDeleted', timestamp: at, noteId: 'n' } as Event
   const error = new ReplayError('secret', 'unknownType', 'secret')
   it.each<[string, SyncOutcome, string]>([
     ['no connection', { kind: 'unavailable' }, 'Check your connection'],
@@ -379,7 +376,7 @@ describe('Sync now', () => {
     ['a repair', { kind: 'repaired' }, 'merging could undo the repair'],
     ['a missing copy', { kind: 'discoveryProblem', problem: { kind: 'missing', copyIds: ['secret'] } }, 'missing from Google Drive'],
     ['an unreadable copy', { kind: 'discoveryProblem', problem: { kind: 'unreadable', copyId: 'secret', error: new Error('secret') } }, 'cannot be read'],
-    ['different notes', { kind: 'mergeProblem', copyIds: ['secret'], problem: { kind: 'events', problem: { kind: 'divergentNotes', notes: [{ noteId: 'secret', heads: [edit, removed] }] } } }, 'deleted on one device and changed on another: “maison”'],
+    ['an impossible combination', { kind: 'mergeProblem', copyIds: ['secret'], problem: { kind: 'events', problem: { kind: 'combined', sources: [1], error } } }, 'cannot be combined'],
     ['damaged local history', { kind: 'mergeProblem', copyIds: ['secret'], problem: { kind: 'events', problem: { kind: 'source', source: 0, error } } }, 'The history on this device has a problem'],
     ['a damaged copy', { kind: 'mergeProblem', copyIds: ['secret'], problem: { kind: 'events', problem: { kind: 'source', source: 1, error } } }, 'in Google Drive has a problem'],
   ])('explains %s and keeps the last time', async (_, outcome, text) => {
@@ -713,5 +710,59 @@ describe('conflicts', () => {
     await nextTick()
     await page.press('Save and sync')
     expect(sync.resolve.mock.calls[0]![0].notes).toEqual([imported])
+  })
+  describe('with a deletion (example 51)', () => {
+    const removed: NoteConflict = { ...note, versions: [note.versions[0]!], deletion: { changedAt: '2026-02-02T09:00:00.000Z', sources: [0] } }
+    const checked = (page: Awaited<ReturnType<typeof opened>>) => page.dialog()!.querySelector<HTMLInputElement>('input[type=radio]:checked')?.value
+
+    it('needs an explicit choice, then offers the note for editing', async () => {
+      const sync = asked({ conflicts: [], notes: [removed] })
+      sync.resolve.mockResolvedValue({ kind: 'unavailable' })
+      const page = await opened(sync)
+      expect(page.dialog()!.textContent).toMatch(/On this device\s*· Deleted/)
+      expect(checked(page)).toBeUndefined()
+      expect(page.dialog()!.querySelector('textarea')).toBeNull()
+      expect(page.versions()[0]!.querySelector('button')!.getAttribute('aria-pressed')).toBe('false')
+      await page.press('Save and sync')
+      await vi.waitFor(() => expect((document.activeElement as HTMLInputElement).value).toBe('keep'))
+      expect(page.dialog()!.textContent).toContain('Choose whether to keep this note.')
+      expect(sync.resolve).not.toHaveBeenCalled()
+
+      await page.pick('keep')
+      await page.type('Meaning', 'home, house')
+      await page.press('Save and sync')
+      expect(sync.resolve.mock.calls[0]![0].notes).toEqual([{ ...laptopNote, meaning: 'home, house' }])
+    })
+
+    it('sends the deletion, without checking hidden text', async () => {
+      const sync = asked({ conflicts: [], notes: [removed] })
+      sync.resolve.mockResolvedValue({ kind: 'unavailable' })
+      const page = await opened(sync)
+      await page.pick('keep')
+      await page.type('Meaning', ' ')
+      await page.pick('delete')
+      expect(page.dialog()!.querySelector('textarea')).toBeNull()
+      await page.press('Save and sync')
+      expect(sync.resolve.mock.calls[0]![0]).toEqual({ basis: 'first', optionIds: [], notes: [null] })
+    })
+
+    it('keeps the note when a version is picked, and the choice while it still applies', async () => {
+      const sync = asked({ conflicts: [], notes: [removed] })
+      const page = await opened(sync)
+      page.versions()[0]!.querySelector('button')!.click()
+      await nextTick()
+      expect(checked(page)).toBe('keep')
+      expect(page.versions()[0]!.querySelector('button')!.getAttribute('aria-pressed')).toBe('true')
+      await page.pick('delete')
+      sync.state.question = { ...sync.state.question!, basis: 'second', notes: [{ ...removed, versions: note.versions }] }
+      await nextTick()
+      expect(checked(page)).toBe('delete')
+      sync.state.question = { ...sync.state.question!, basis: 'third', notes: [note] }
+      await nextTick()
+      expect(page.field('Meaning').value).toBe('house')
+      sync.state.question = { ...sync.state.question!, basis: 'fourth', notes: [removed] }
+      await nextTick()
+      expect(checked(page)).toBeUndefined()
+    })
   })
 })

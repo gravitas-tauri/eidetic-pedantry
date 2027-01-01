@@ -85,10 +85,11 @@ A successful union can still fail to replay:
 | Situation | Result today |
 | --- | --- |
 | The same deck ID has different language pairs on two devices | Restore rejects the conflict before writing |
-| One device deleted a note; another reviewed its card later | Rejected: invalid card review |
-| Both deleted the same note, or one edited it after the other deleted it | Rejected: note does not exist |
 | Both reviewed the same card | Both apply in order of actual review time, then event ID |
-| Both edited the same note | The later timestamp wins silently |
+| One device deleted a note; another reviewed its card later | The note stays deleted and the review is kept |
+| Both deleted the same note | The note stays deleted |
+| One device deleted a note; another edited it | Restore rejects it before writing. Sync asks which to keep |
+| Both edited the same note | In restore the later timestamp wins silently. Sync asks |
 
 Clock differences between devices can affect merge order.
 

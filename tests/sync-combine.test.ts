@@ -147,6 +147,29 @@ describe('competing note versions', () => {
     expect(notes(combined(phone, [...base, edit('same', 6, { targetText: 'salut' }, ['n-a'])]))).toMatchObject([{ targetText: 'salut' }])
   })
 
+  it('reports a deck conflict if keeping the note would need a deleted deck (example 56)', () => {
+    const travel: Event = { id: 'travel', schemaVersion: 1, timestamp: at(0), type: 'deckChanged', deck: { id: 'travel', schemaVersion: 2, name: 'Travel', targetLanguageCode: 'fr', baseLanguageCode: 'en' } }
+    const start = [...base, travel, edit('moved', 2, { deckId: 'travel' }, ['n-a'])]
+    const gone: Event = { id: 'gone', schemaVersion: 2, timestamp: at(5), reportedAt: at(5), parentIds: ['moved'], type: 'noteDeleted', noteId: 'n' }
+    const closed: Event = { id: 'closed', schemaVersion: 2, timestamp: at(6), reportedAt: at(6), parentIds: ['travel'], type: 'deckDeleted', deckId: 'travel' }
+    for (const minute of [4, 8]) {
+      const here = [...start, edit('here', minute, { deckId: 'travel', meaning: 'hi' }, ['moved'])]
+      for (const order of permutations([here, [...start, gone, closed]])) {
+        expect(problem(...order)).toMatchObject({ kind: 'combined', error: { reason: 'deletedDeck', eventId: 'here' } })
+      }
+      // A review needs no deck.
+      expect(notes(combined([...start, review('r', 'n', minute)], [...start, gone, closed]))).toEqual([])
+    }
+  })
+
+  it('never lets a version 1 edit replace a deletion', () => {
+    const gone: Event = { id: 'gone', schemaVersion: 1, timestamp: at(4), type: 'noteDeleted', noteId: 'n' }
+    const late = edit('late', 5, { meaning: 'hi' })
+    expect(competing([...base, gone], [...base, late])).toEqual(['gone', 'late'])
+    expect(competing([...base, gone, late])).toEqual(['gone', 'late'])
+    expect(notes(combined([...base, edit('early', 3, { meaning: 'hi' }), gone], base))).toEqual([])
+  })
+
   it('shows a deletion alongside a competing edit on either side of it', () => {
     expect(competing([...base, remove('gone', 4)], phone)).toEqual(['gone', 'wording'])
     expect(competing([...base, remove('gone', 8)], phone)).toEqual(['wording', 'gone'])

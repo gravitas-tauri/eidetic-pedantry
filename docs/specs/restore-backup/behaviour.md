@@ -19,6 +19,7 @@ I can recover my progress from a [backup](../backup-data/behaviour.md) while kee
 
 - An unreadable file can be selected again. Invalid UTF-8, JSON or format shows the reason. A history that fails to rebuild on its own identifies the offending event.
 - If the same event ID has different contents I see both positions. If each history works separately but the combination fails, the report identifies the conflict. Neither case writes anything.
+- If I deleted a note on this device and the backup changes it, or the other way round, the report names both events. Restoring has no way to choose between them, so it writes nothing.
 - Settings history records with the same ID and different contents block restoration without revealing values. For independent conflicting choices I see each complete value and latest reported time or “Time unknown”. I choose one per conflict or cancel by choosing another file.
 - Confirmation covers all branches. Keep a strictly later chosen entry. For earlier or tied choices append the decision at the later of the current time and one millisecond after the latest competitor.
 - If nothing needs adding, including dictionary copies, I can choose another file. Closing before confirmation discards the preview and pending results.
@@ -39,7 +40,8 @@ Two devices can record distinct changes at the same time. Both survive, even wit
 | Event order | Added events keep their order in the backup file and follow the events already on the device. Rebuilding orders all events by time, then ID, so the order of addition does not change the result. |
 | Settings | Merge each preference and the complete study session pair independently. Preserve unrecognised keys, adding missing ones. |
 | Settings history | Preview and restore missing records separately. Matching IDs with different contents stop restore. |
-| Nothing removed | Existing events and settings history remain intact. A confirmed choice can change the active value. A note deleted on the device stays deleted, even when the backup still has it. |
+| Nothing removed | Existing events and settings history remain intact. A confirmed choice can change the active value. A note deleted on the device stays deleted, even when the backup still has it, [unless a later decision kept it](../event-log/behaviour.md#r1--keep-earlier-actions). |
+| Deleted notes | If both sides deleted a note, or one deleted it and the other only reviewed it, added cards or changed its link, it stays deleted and every event is kept. If one side deleted it and the other changed its contents without knowing, the restore is refused whichever came first. |
 | All or nothing | A restore adds every missing event and setting, or nothing. A partial restore is never offered. |
 | Repeat | Restoring the same file again finds nothing new. |
 
@@ -71,6 +73,8 @@ The format error names the first problem found and where it is, counting events 
 ### Problem reports
 
 A **card** ID remains in use after its **note** is deleted. Preview identifies the second **card** creation in replay order and says the ID was already used in the **backup** or the combined history. Identical copies of one **event** count once.
+
+For a note deleted on one side and changed on the other, the report gives the position, kind, time and short ID of both events and says that the app cannot choose between them.
 
 History errors show which event caused the problem and where it is, so the person can tell whether the fault lies in the backup, on this device, or only in the combination.
 
@@ -125,6 +129,7 @@ The report never shows note text, tags or setting values. **Copy details** copie
 - **Check the backup alone first.** Rebuilding the backup on its own before combining it costs one more pass, but it separates a damaged file from a clash with this device. The device's own log is already checked whenever an event is added to it.
 - **Check again when writing.** Another window can add events between the preview and the write. Re-checking inside the write keeps the restore atomic. Showing a new preview, rather than writing the new numbers silently, keeps the counts the person confirmed truthful.
 - **Report a backup that cannot be rebuilt as an app fault.** A backup made by this app comes from a log that was checked as each event was added, so a failed rebuild means an app bug or a damaged file. The report holds event kinds and positions only, without content. Format and merge errors describe the file or this device's data and are not reported.
+- **No choice between note versions.** Choosing between a deletion and an edit needs a form that only [sync](../syncing-data/behaviour.md) has. Keeping either one silently could lose work. A single history that already holds both is accepted with the note deleted, because its device already shows it that way.
 - **Restoring alongside a study session.** Restoring is allowed while another window has a study session open. That window's next read or write sees the restored events. A review it appends between the preview and the write requires a fresh preview, so the counts the person confirmed stay true.
 - **Separate dialog from Back up data.** That dialog prepares a backup file as soon as it opens, which a person who only wants to restore does not need.
 
@@ -136,6 +141,8 @@ The report never shows note text, tags or setting values. **Copy details** copie
 - Restoring a backup on an empty device reproduces exactly the notes, cards, decks, schedules, reviews and settings rebuilt from the backup.
 - A backup sharing 1,000 identical events with the device adds only the other 284. The preview says "284 to add · 1,000 already on this device".
 - A note deleted on the device after the backup stays deleted after restoring.
+- A backup that reviews a card of a note deleted on this device restores. The note stays deleted and the review is kept. So does a backup that deleted the same note.
+- A backup that changes the meaning of a note deleted on this device restores nothing. The report names the deletion on this device and the edit in the backup. The same happens with the sides swapped.
 - Every event already present and one missing setting key gives **Restore 1 setting**, which adds that key and no events.
 - Dismissing the picker shows no message and reads nothing.
 - A failed file read shows the read message and writes nothing.

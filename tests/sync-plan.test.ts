@@ -288,9 +288,44 @@ describe('competing note versions (example 32)', () => {
     expect(ready(plan([here, there], answer(plan([here, there]), { ...original, meaning: 'hi' }), source('agreed', 9))).events).toHaveLength(9)
   })
 
-  it('offers no choice when a deletion competes (example 51)', () => {
-    const removed: Event = { id: 'gone', schemaVersion: 2, timestamp: at(7), reportedAt: at(7), parentIds: ['n-a'], type: 'noteDeleted', noteId: 'n' }
-    expect(plan([wording, { ...phone, events: [...base, removed] }])).toMatchObject({ kind: 'problem', problem: { kind: 'events', problem: { kind: 'divergentNotes' } } })
+  describe('with a deletion (example 51)', () => {
+    const gone = (minute: number): Event => ({ id: 'gone', schemaVersion: 2, timestamp: at(minute), reportedAt: at(minute), parentIds: ['n-a'], type: 'noteDeleted', noteId: 'n' })
+    const removed = { ...phone, events: [...base, gone(7)] }
+
+    it('describes the deletion apart from the versions, in either order', () => {
+      expect(asked(plan([removed, wording])).notes).toEqual([{
+        noteId: 'n', decks: [expect.objectContaining({ id: 'default' })], deletion: { changedAt: at(7), sources: [0] },
+        versions: [{ note: { ...original, targetText: 'salut' }, changedAt: at(5), sources: [1] }],
+      }])
+      const again = { ...phone, events: [...base, { ...gone(9), id: 'again' }] }
+      const [note] = asked(plan([wording, meaning, removed, again])).notes
+      expect(note!.versions).toHaveLength(2)
+      expect(note!.deletion).toEqual({ changedAt: at(9), sources: [2, 3] })
+    })
+
+    it.each([[3], [7]])('keeps the note or the deletion and never asks again (deleted at minute %i)', minute => {
+      const other = { ...phone, events: [...base, gone(minute)] }
+      const question = plan([wording, other])
+      for (const answered of [{ ...original, targetText: 'salut', meaning: 'hi' }, null]) {
+        const choices = { basis: asked(question).basis, optionIds: [], notes: [answered] }
+        const history = ready(plan([wording, other], choices, source('agreed', 10)))
+        const last = history.events.slice(-1)[0]!
+        expect(last).toMatchObject(answered ? { type: 'noteEdited', note: answered } : { type: 'noteDeleted', noteId: 'n' })
+        expect('parentIds' in last && [...last.parentIds].sort()).toEqual(['gone', 'wording'])
+        expect(history.events).toHaveLength(base.length + 3)
+        for (const order of [[history, wording, other], [other, history], [wording, history]]) expect(text(ready(plan(order)))).toBe(text(history))
+      }
+    })
+
+    it('accepts a deletion only as an answer to a question that showed one', () => {
+      const question = plan([wording, meaning])
+      expect(plan([wording, meaning], { basis: asked(question).basis, optionIds: [], notes: [null] })).toEqual(question)
+    })
+
+    it('asks nothing when both deleted the note', () => {
+      const again = { ...phone, events: [...base, { ...gone(9), id: 'again' }] }
+      expect(ready(plan([removed, again])).events).toHaveLength(base.length + 2)
+    })
   })
 
   it('reports other problems before asking', () => {
