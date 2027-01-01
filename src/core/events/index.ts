@@ -4,7 +4,7 @@ import { canonical, orderedHistoryHeads, orderingTime, LogError, normalizeLog, v
 import { sameGrammar, validGrammar, validLexemeId } from '../lexicon'
 import { validPair, samePair, validDeckDescription, validDefaultCardTypes } from '../model'
 import type { Card, CardRecord, Deck, Note, Review } from '../model'
-import { applySeparations, deckIdsOf, deckRecords, numberNames } from './decks'
+import { applySeparations, deckIdsOf, deckRecords, shownDecks } from './decks'
 import type { Scheduler } from '../scheduler'
 
 type Envelope<T> = {
@@ -417,6 +417,6 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler, option
     links.delete(noteId)
   }
   const populated = new Set([...notes.values()].map(note => note.deckId))
-  const live = [...deckRecords(events)].flatMap(([id, { deck, deletions }]) => !deletions.size || populated.has(id) ? [deck] : [])
-  return { links, notes: [...notes.values()], cards: [...cards.values()].filter(card => notes.has(card.noteId)), decks: numberNames(live), reviews }
+  const live = [...deckRecords(events)].flatMap(([id, record]) => !record.deletions.size || populated.has(id) ? [record] : [])
+  return { links, notes: [...notes.values()], cards: [...cards.values()].filter(card => notes.has(card.noteId)), decks: shownDecks(live), reviews }
 }

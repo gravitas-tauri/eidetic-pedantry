@@ -40,8 +40,8 @@ My devices can change decks separately before they [sync](../syncing-data/behavi
 - **Deleted on both devices.** It stays deleted.
 - **Different details.** A new name, description and choice of card types all apply. If both devices change the same detail, the later change wins.
 - **Default decks from earlier versions.** If two devices each have one with different languages, both stay with their own notes, cards and reviews.
-  - The one created first stays as it is. The other becomes a separate deck named after its target language, such as “Italian”. If I had already renamed it, it keeps my name.
-  - Its saved filters follow it. **Repeat** is kept only on the device, so it can select the other deck until I start a different session.
+  - The one created first keeps its name. The other becomes a separate deck named after its target language, such as “Italian”. If I had already renamed it, it keeps my name.
+  - Saved filters follow their own deck. **Repeat** is kept only on the device, so a **Repeat** limited to either deck finds nothing until I start a different session.
 
 ## If a change cannot be saved
 

@@ -273,8 +273,8 @@ describe('earlier Default decks with different languages', () => {
 
   it('keeps the first and names the other after its language', async () => {
     const { decks, notes } = await converge(phone, laptop)
-    expect(decks).toEqual([german.deck, { ...italian.deck, id: 'default-it-en', name: 'Italian' }])
-    expect(places(notes)).toEqual({ p: 'default', l: 'default-it-en' })
+    expect(decks).toEqual([{ ...german.deck, id: 'default-de-fr' }, { ...italian.deck, id: 'default-it-en', name: 'Italian' }])
+    expect(places(notes)).toEqual({ p: 'default-de-fr', l: 'default-it-en' })
   })
 
   it('keeps links and grammar cards, which depend on the language', async () => {
@@ -286,19 +286,54 @@ describe('earlier Default decks with different languages', () => {
       id: 'plural-card', schemaVersion: 2, noteId: 'l', type: 'plural', form: { lexemeId: 'fr:maison:noun:f', features: 'pl', prompt: 'maison', answers: ['maisons'] },
     } }
     const { decks, cards, links } = await converge(phone, [french, ...added, link, plural])
-    expect(names(decks)).toEqual([['default', 'Default'], ['default-fr-en', 'French']])
+    expect(names(decks)).toEqual([['default-de-fr', 'Default'], ['default-fr-en', 'French']])
     expect(links.get('l')).toMatchObject({ lexemeId: 'fr:maison:noun:f' })
     expect(cards.map(card => card.id)).toContain('plural-card')
   })
 
   it('separates empty decks too', async () => {
-    expect(names((await converge([german], [italian])).decks)).toEqual([['default', 'Default'], ['default-it-en', 'Italian']])
+    expect(names((await converge([german], [italian])).decks)).toEqual([['default-de-fr', 'Default'], ['default-it-en', 'Italian']])
   })
 
   it('reaches the same decks when three devices meet in any order', async () => {
     const { decks, notes } = await converge(laptop, [spanish, ...noteIn('s', 'default', 6)], phone)
-    expect(names(decks)).toEqual([['default', 'Default'], ['default-es-en', 'Spanish'], ['default-it-en', 'Italian']])
-    expect(places(notes)).toEqual({ p: 'default', s: 'default-es-en', l: 'default-it-en' })
+    expect(names(decks)).toEqual([['default-de-fr', 'Default'], ['default-es-en', 'Spanish'], ['default-it-en', 'Italian']])
+    expect(places(notes)).toEqual({ p: 'default-de-fr', s: 'default-es-en', l: 'default-it-en' })
+  })
+
+  describe('when two of three share languages', () => {
+    const second = makeDeckEvent({ targetLanguageCode: 'de', baseLanguageCode: 'fr' }, 'second', at(4))
+    const tablet = [second, ...noteIn('t', 'default', 6)]
+    const expected = { p: 'default-de-fr', t: 'default-de-fr', l: 'default-it-en' }
+
+    it('reaches the same decks in any order', async () => {
+      const { decks, notes } = await converge(phone, laptop, tablet)
+      expect(names(decks)).toEqual([['default-de-fr', 'Default'], ['default-it-en', 'Italian']])
+      expect(places(notes)).toEqual(expected)
+    })
+
+    it.each(['rename', 'card types', 'delete'])('accepts a change (%s) made before the device saw the separation', async change => {
+      const partial = (await converge(laptop, tablet)).events
+      expect(names(reduceEvents(partial, scheduler).decks)).toEqual([['default-it-en', 'Default'], ['default-de-fr', 'German']])
+      // One device knows only its own deck, and another has already combined with the phone.
+      for (const start of [change === 'delete' ? [second] : tablet, (await converge(phone, tablet)).events]) {
+        const behind = await device(start)
+        if (change === 'rename') await behind.rename('default', 'Reise', 20)
+        else if (change === 'card types') await behind.cardTypes('default', ['production'], 20)
+        else if (start.length === 1) await behind.remove('default', 20)
+        const { decks, notes } = await converge(phone, partial, await behind.log())
+        expect(places(notes)).toEqual(expected)
+        expect(names(decks)).toEqual([['default-de-fr', change === 'rename' ? 'Reise' : 'Default'], ['default-it-en', 'Italian']])
+        if (change === 'card types') expect(decks[0]!.cardTypes).toEqual(['production'])
+      }
+    })
+
+    it('never saves the language as a name the person entered', async () => {
+      const merged = await device((await converge(laptop, tablet)).events)
+      await merged.cardTypes('default-de-fr', ['production'], 20)
+      expect(await merged.find('default-de-fr')).toMatchObject({ name: 'German', cardTypes: ['production'] })
+      expect(names((await converge(phone, await merged.log())).decks)).toEqual([['default-de-fr', 'Default'], ['default-it-en', 'Italian']])
+    })
   })
 
   it('keeps later work with its own deck before and after the devices combine', async () => {
@@ -312,18 +347,18 @@ describe('earlier Default decks with different languages', () => {
     await behind.add('late', 'default', 23)
     await behind.rename('default', 'Viaggi', 24)
     const { decks, notes } = await converge(await merged.log(), await behind.log())
-    expect(decks).toEqual([german.deck, { ...italian.deck, id: 'default-it-en', name: 'Viaggi', cardTypes: ['production'] }])
-    expect(places(notes)).toEqual({ p: 'default', l: 'default-it-en', m: 'default-it-en', late: 'default-it-en' })
+    expect(decks).toEqual([{ ...german.deck, id: 'default-de-fr' }, { ...italian.deck, id: 'default-it-en', name: 'Viaggi', cardTypes: ['production'] }])
+    expect(places(notes)).toEqual({ p: 'default-de-fr', l: 'default-it-en', m: 'default-it-en', late: 'default-it-en' })
     expect(notes.find(item => item.id === 'l')!.meaning).toBe('house')
   })
 
   it('keeps a name the person chose, and a deletion with the right deck', async () => {
     const named = await device(laptop)
     await named.rename('default', 'Travel', 9)
-    expect(names((await converge(phone, await named.log())).decks)).toEqual([['default', 'Default'], ['default-it-en', 'Travel']])
+    expect(names((await converge(phone, await named.log())).decks)).toEqual([['default-de-fr', 'Default'], ['default-it-en', 'Travel']])
     const emptied = await device([italian])
     await emptied.remove('default', 9)
-    expect(names((await converge(phone, await emptied.log())).decks)).toEqual([['default', 'Default']])
+    expect(names((await converge(phone, await emptied.log())).decks)).toEqual([['default-de-fr', 'Default']])
   })
 
   it('compares edits of one note whichever ID the deck had at the time', async () => {
@@ -348,7 +383,7 @@ describe('earlier Default decks with different languages', () => {
     globalThis.localStorage = { getItem: (key: string) => local.get(key) ?? null, setItem: (key: string, value: string) => { local.set(key, value) } } as Storage
     try {
       const { saved } = await loggedFilters(() => ({ storage, clock: { now: () => at(9) }, ids: { generate: () => 'unused' } })).update(data => data)
-      expect(saved.map(item => [item.name, item.practice.decks])).toEqual([['Deutsch', ['default']], ['Italiano', ['default-it-en']]])
+      expect(saved.map(item => [item.name, item.practice.decks])).toEqual([['Deutsch', ['default-de-fr']], ['Italiano', ['default-it-en']]])
     } finally {
       globalThis.localStorage = previous
     }
@@ -358,7 +393,7 @@ describe('earlier Default decks with different languages', () => {
   it('round-trips the separation and rejects one without its event', async () => {
     const { events } = await converge(phone, laptop)
     expect(readJsonBackup(writeJsonBackup([...events], {})).events).toEqual(events)
-    const separation = events.find(event => event.type === 'deckSeparated')!
+    const separation = events.find(event => event.type === 'deckSeparated' && event.eventId === 'italian')!
     expect(() => reduceEvents([german, separation], scheduler)).toThrow('Invalid event ancestry')
     for (const broken of [{ ...separation, newDeckId: '' }, { ...separation, eventId: undefined }, { ...separation, schemaVersion: 1 }]) {
       expect(() => readJsonBackup(JSON.stringify({ version: 2, events: [...phone, ...laptop, broken], settings: {}, settingsHistory: { version: 1, records: [] } }))).toThrow()

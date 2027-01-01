@@ -129,7 +129,7 @@ export function prepareDeckChange(log: readonly Event[], command: DeckCommand, i
     reportedAt: now, parentIds: visibleDeckParents(log, original.id),
   }
   const current = decks.find(deck => deck.id === original.id)
-  // A number that replay added to the name is never saved as if the person had chosen it.
+  // A name or number that replay chose is never saved as if the person had entered it.
   const stored = storedDecks(log).get(original.id)?.deck
   if (command.kind === 'create') {
     if (!original.id || 'languageCode' in original || original.schemaVersion !== 2 || !validPair(original) || ('cardTypes' in original && !validDefaultCardTypes(original.cardTypes))) throw new Error('Invalid deck')

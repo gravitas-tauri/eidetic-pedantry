@@ -54,10 +54,12 @@ Replay works out each **deck** from all of its changes, and never rejects a comb
 
 Every device once gave its first **deck** the ID `default`, so two histories can use it for different languages. A **note** records only the **deck** ID, so the combined history alone cannot show which **deck** it meant.
 
-- When histories combine, compare the languages that each gives the ID. The languages with the earliest `deckChanged` keep it.
-- For each other pair, add one `deckSeparated` for every `deckChanged`, `deckDeleted`, `noteAdded`, `noteEdited`, `filterSaved` and `filterDeleted` in those histories that names the ID. The new ID is the old one followed by both language codes, such as `default-it-en`.
+- When histories combine, compare the languages that each gives the ID. The ID is disputed if they differ, or if any history already holds a separation of it.
+- For every pair, including the earliest, add one `deckSeparated` for every `deckChanged`, `deckDeleted`, `noteAdded`, `noteEdited`, `filterSaved` and `filterDeleted` that names the ID in the histories using that pair. The new ID is the old one followed by both language codes, such as `default-it-en`.
 - Derive the record’s ID from the new **deck** ID and the **event** ID, and copy that **event**’s time. Any device then records the same separation.
-- Apply separations before checking ancestry or replaying. The original **events** never change. A separated **deck** called Default takes the name of its [**target language**](../../glossary.md#target-language).
+- Apply separations before checking ancestry or replaying. The original **events** never change.
+- The new ID depends only on the old one and the languages. If the earliest **deck** kept the old ID, a third device could change which one that is after another had recorded its answer.
+- The first **deck** separated from an ID keeps the name Default. Show any other that is still called Default under the name of its [**target language**](../../glossary.md#target-language), then number equal names. Like a number, this name is never stored.
 - A device that has not combined yet keeps using the old ID. Its later **events** are separated the next time.
 - Code that reads **deck** IDs from stored **events** must apply separations first.
 

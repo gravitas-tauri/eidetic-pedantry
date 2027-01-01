@@ -41,13 +41,7 @@ export function applySeparations(log: readonly Event[]): readonly Event[] {
 
 function moveEvent(event: Event, moved: (deckId: string) => string): Event {
   switch (event.type) {
-    case 'deckChanged': {
-      const id = moved(event.deck.id)
-      if (id === event.deck.id) return event
-      // Earlier versions of the app chose the name Default. Any other name is the person's own.
-      const name = deckNameKey(event.deck.name) === 'default' ? languageName(event.deck.targetLanguageCode) : undefined
-      return { ...event, deck: { ...event.deck, id, name: name ?? event.deck.name } }
-    }
+    case 'deckChanged': return { ...event, deck: { ...event.deck, id: moved(event.deck.id) } }
     case 'deckDeleted': return { ...event, deckId: moved(event.deckId) }
     case 'noteAdded':
     case 'noteEdited': return { ...event, note: { ...event.note, deckId: moved(event.note.deckId) } }
@@ -60,49 +54,33 @@ function moveEvent(event: Event, moved: (deckId: string) => string): Event {
   }
 }
 
-/** One log's use of a deck ID for one pair of languages. */
-interface Claim {
-  readonly deck: Deck
-  /** Its first event with these languages. */
-  readonly created: Event
-  readonly events: readonly Event[]
-}
-
 /**
  * The events to add so that decks sharing an ID with different languages become separate decks.
  * Only the separate logs show which notes belong to which deck, so this has to be recorded when they combine.
- * The result depends only on the events, so devices that combine independently record the same.
+ * Once an ID is disputed, every event that names it is separated, including those of the first deck and any
+ * that arrive later. Each new ID depends only on the languages, so the order in which devices meet never matters.
  * Each log must replay on its own.
  */
 export function separateDecks(logs: readonly (readonly Event[])[]): SeparationEvent[] {
-  const claims = new Map<string, Claim[]>()
+  const claims = new Map<string, { readonly deck: Deck; readonly events: readonly Event[] }[]>()
   for (const log of logs) {
     const events = applySeparations(normalizeLog(log))
-    const changes = new Map<string, Extract<Event, { type: 'deckChanged' }>[]>()
-    for (const event of events) if (event.type === 'deckChanged') {
-      const held = changes.get(event.deck.id)
-      if (held) held.push(event)
-      else changes.set(event.deck.id, [event])
-    }
-    for (const [id, held] of changes) {
-      const { deck } = held[held.length - 1]!
-      const claim = { deck, created: held.find(event => samePair(event.deck, deck))!, events }
-      claims.set(id, [...claims.get(id) ?? [], claim])
-    }
+    const latest = new Map<string, Deck>()
+    for (const event of events) if (event.type === 'deckChanged') latest.set(event.deck.id, event.deck)
+    for (const [id, deck] of latest) claims.set(id, [...claims.get(id) ?? [], { deck, events }])
   }
 
-  const recorded = new Set(logs.flat().map(event => event.id))
+  const recorded = new Set<string>()
+  const disputed = new Set<string>()
+  for (const event of logs.flat()) if (event.type === 'deckSeparated') {
+    recorded.add(event.id)
+    disputed.add(event.deckId)
+  }
   const separations = new Map<string, SeparationEvent>()
-  for (const [deckId, competing] of claims) {
-    if (competing.every(({ deck }) => samePair(deck, competing[0]!.deck))) continue
-    const ordered = [...competing].sort(({ created: a }, { created: b }) =>
-      a.timestamp === b.timestamp ? (a.id < b.id ? -1 : 1) : a.timestamp < b.timestamp ? -1 : 1)
-    const keeper = ordered[0]!.deck
-    const settled = new Set<string>()
-    for (const { deck, events } of ordered) for (const event of events) {
-      if (settled.has(event.id) || !deckIdsOf(event).includes(deckId)) continue
-      settled.add(event.id)
-      if (samePair(deck, keeper)) continue
+  for (const [deckId, held] of claims) {
+    if (!disputed.has(deckId) && held.every(({ deck }) => samePair(deck, held[0]!.deck))) continue
+    for (const { deck, events } of held) for (const event of events) {
+      if (!deckIdsOf(event).includes(deckId)) continue
       const newDeckId = `${deckId}-${deck.targetLanguageCode}-${deck.baseLanguageCode}`
       const id = `separated:${newDeckId}:${event.id}`
       if (recorded.has(id)) continue
@@ -121,6 +99,8 @@ export interface DeckRecord {
   readonly deck: Deck
   /** Deletions that no later change cites. */
   readonly deletions: ReadonlySet<string>
+  /** Called Default by an earlier version of the app, and separated from an older deck of that name. */
+  readonly displaced: boolean
 }
 
 /**
@@ -136,13 +116,18 @@ export function deckRecords(events: readonly Event[]): Map<string, DeckRecord> {
     if (history) history.push(event)
     else histories.set(id, [event])
   }
+  const origins = new Map(events.flatMap(event => event.type === 'deckSeparated' ? [[event.newDeckId, event.deckId]] : []))
+  const first = new Set<string>()
   const records = new Map<string, DeckRecord>()
   for (const [id, history] of histories) {
     const deck = combineChanges(history)
     if (!deck) continue
     const cited = new Set(history.flatMap(parentsOf))
     const deletions = new Set(history.flatMap(event => event.type === 'deckDeleted' && !cited.has(event.id) ? [event.id] : []))
-    records.set(id, { deck, deletions })
+    const origin = origins.get(id)
+    const displaced = origin !== undefined && first.has(origin) && deckNameKey(deck.name) === 'default'
+    if (origin !== undefined) first.add(origin)
+    records.set(id, { deck, deletions, displaced })
   }
   return records
 }
@@ -201,8 +186,12 @@ function ancestors(event: Event, byId: ReadonlyMap<string, DeckEvent>, history: 
   return history.filter(item => found.has(item.id))
 }
 
-/** Number every deck but the first of each name. `decks` must be in order of creation. */
-export function numberNames(decks: readonly Deck[]): Deck[] {
+/**
+ * Give each deck a distinct name to show. Name displaced decks after their language, then number every
+ * deck but the first of each name. Must be in order of creation. These names are never stored.
+ */
+export function shownDecks(records: readonly DeckRecord[]): Deck[] {
+  const decks = records.map(({ deck, displaced }) => displaced ? { ...deck, name: languageName(deck.targetLanguageCode)! } : deck)
   const entered = new Set(decks.map(deck => deckNameKey(deck.name)))
   const used = new Set<string>()
   return decks.map(deck => {

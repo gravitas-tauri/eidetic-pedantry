@@ -708,9 +708,9 @@ describe('decks changed on two devices', () => {
     const library = await phone.storage.readLibrary()
     expect(library).toEqual(await laptop.storage.readLibrary())
     expect(library.decks.map(({ id, name }) => [id, name])).toEqual([
-      ['default', 'Default'], ['default-it-en', 'Italian'], ['spare', 'Spare'], ['p', 'Travel'], ['l', 'Travel 2'],
+      ['default-fr-en', 'Default'], ['default-it-en', 'Italian'], ['spare', 'Spare'], ['p', 'Travel'], ['l', 'Travel 2'],
     ])
-    expect(library.notes.map(note => [note.id, note.deckId])).toEqual([['n', 'default'], ['l', 'default-it-en'], ['late', 'spare']])
+    expect(library.notes.map(note => [note.id, note.deckId])).toEqual([['n', 'default-fr-en'], ['l', 'default-it-en'], ['late', 'spare']])
     expect(library.reviews).toHaveLength(1)
   })
 })
