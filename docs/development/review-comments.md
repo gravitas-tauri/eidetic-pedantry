@@ -730,3 +730,13 @@ Both rated contrived and moderate.
 - [Closing the dialog while an answer is saved](https://github.com/gravitas-tauri/eidetic-pedantry/pull/203#discussion_r5117300114) — Valid, accepted without change. The dialog must close within one short local write that then fails. The question stays available from the row. Rated contrived and moderate.
 
 **Pre-PR check.** When adding a route, run `npm run screen:overview`. CI does not run it.
+
+## 2027-01-01 · Sync conflicts · [CodeRabbit review](https://github.com/gravitas-tauri/eidetic-pedantry/pull/205)
+
+- [Save ending before an automatic repeat](https://github.com/gravitas-tauri/eidetic-pedantry/pull/205#discussion_r5117597891) — Valid, fixed. Saving could join a check that then failed and was repeated at once with the answers. The dialog could be closed while that repeat still stored them. Saving now waits for it. Rated plausible and moderate.
+- [Unedited text interpreted again](https://github.com/gravitas-tauri/eidetic-pedantry/pull/205#discussion_r5117597898) — Valid, fixed. Saving a version as it was could still turn annotations kept by an import into grammar hints. An unedited version is now sent exactly as stored. An edited one follows the same rules as the note editor.
+- [Picked local version replaced](https://github.com/gravitas-tauri/eidetic-pedantry/pull/205#discussion_r5117597897) — Valid, accepted without change. Another window on the same device must edit that note while the form is open. The form then shows the newer text and says that something changed. Rated contrived and moderate.
+- [Deck deleted while the form is open](https://github.com/gravitas-tauri/eidetic-pedantry/pull/205#discussion_r5117597901) — Valid, accepted without change. The versions must be in different decks, and the app has no control that moves a note between decks. Stored data is unaffected and the next exchange asks again. Rated contrived and moderate. Add the decks to the basis if notes can be moved.
+- [Glossary markup for “meaning”](https://github.com/gravitas-tauri/eidetic-pedantry/pull/205#discussion_r5117597887) — Accepted without change. The sentence is clear without it. Rated minor.
+
+**Pre-PR check.** When an action waits for an exchange, hold a repeat that starts by itself and check that the action is still pending.

@@ -703,4 +703,15 @@ describe('conflicts', () => {
     await page.press('Save and sync')
     expect(sync.resolve.mock.calls[0]![0].notes).toEqual([phoneNote])
   })
+
+  it('sends an unedited version exactly as it was stored', async () => {
+    const imported = makeNote({ targetText: 'les Touaregs (m./f. pl.)', meaning: 'the Tuareg' })
+    const sync = asked({ conflicts: [], notes: [{ ...note, versions: [note.versions[1]!, { ...note.versions[0]!, note: imported }] }] })
+    sync.resolve.mockResolvedValue({ kind: 'unavailable' })
+    const page = await opened(sync)
+    page.versions()[1]!.querySelector('button')!.click()
+    await nextTick()
+    await page.press('Save and sync')
+    expect(sync.resolve.mock.calls[0]![0].notes).toEqual([imported])
+  })
 })

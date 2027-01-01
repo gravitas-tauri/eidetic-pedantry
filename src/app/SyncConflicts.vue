@@ -54,7 +54,11 @@ watch(() => props.question, (question, previous) => {
 }, { immediate: true })
 
 /** The agreed note, or what the person has to correct first. */
-function agree({ versions, decks }: NoteConflict, draft: NoteDraft): { note: Note } | { problem: NoteProblem } {
+function agree(conflict: NoteConflict, draft: NoteDraft): { note: Note } | { problem: NoteProblem } {
+  const { versions, decks } = conflict
+  // Interpreting text that nobody edited could change it, such as annotations kept by an import.
+  const picked = versions.find(({ note }) => note.deckId === draft.deckId && sameDraft(draftOf(note, conflict), draft))
+  if (picked) return { note: picked.note }
   if (!draft.targetText.trim()) return { problem: { field: 'targetText', text: 'Enter target text.' } }
   if (!draft.meaning.trim()) return { problem: { field: 'meaning', text: 'Enter a meaning.' } }
   // Text that matches a version keeps the way that version was written.

@@ -522,6 +522,26 @@ describe('resolving conflicts', () => {
     expect(await phone.storage.readNotes()).toEqual([both])
   })
 
+  it('waits for an automatic repeat that carries the answers', async () => {
+    const { drive, phone, answer } = await disagreeing()
+    const gates: (() => void)[] = []
+    const wait = () => new Promise<void>(resolve => { gates.push(resolve) })
+    phone.fetch.mockImplementationOnce(async () => { await wait(); throw new TypeError('offline') })
+      .mockImplementationOnce(async (url, init) => { await wait(); return drive.respond(url, init) })
+    void phone.sync.exchangeNow()
+    await vi.waitFor(() => expect(gates).toHaveLength(1))
+    const settled = vi.fn()
+    const resolved = phone.sync.resolve(answer())
+    void resolved.then(settled)
+    gates[0]!()
+    await vi.waitFor(() => expect(gates).toHaveLength(2))
+    await new Promise(resolve => { setTimeout(resolve, 20) })
+    expect(settled).not.toHaveBeenCalled()
+    gates[1]!()
+    expect((await resolved).kind).toBe('confirmed')
+    expect(await phone.storage.readNotes()).toEqual([both])
+  })
+
   it('does not ask again once the decision is stored, even if publishing it fails', async () => {
     const { drive, phone, answer } = await disagreeing()
     phone.fetch.mockImplementation(async (url, init) => init.method === 'PUT' ? driveError(403, 'storageQuotaExceeded') : drive.respond(url, init))

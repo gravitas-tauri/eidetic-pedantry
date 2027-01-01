@@ -89,6 +89,8 @@ export async function createSyncService({
   let outcomeAt = ''
   /** The answers being sent, and whether an exchange has started with them. */
   let answer: { readonly choices: MergeChoices; used: boolean } | undefined
+  /** Receives the next outcome. */
+  let nextOutcome: ((outcome: SyncOutcome) => void) | undefined
 
   function checkAccess() {
     state.paused = !!state.connection && !access.hasAccess(state.connection.accountId)
@@ -161,6 +163,7 @@ export async function createSyncService({
       outcomeAt = clock.now()
       if (outcome.kind === 'confirmed') state.lastConfirmedAt = outcome.at
       updateQuestion(outcome)
+      nextOutcome?.(outcome)
       if (outcome.kind === 'failed') reportError('Exchange sync history', outcome.error)
     },
   })
@@ -206,11 +209,14 @@ export async function createSyncService({
     async resolve(choices) {
       const sent = answer = { choices, used: false }
       try {
-        const outcome = await triggers.exchangeNow()
+        let outcome = await triggers.exchangeNow()
         // That may have joined an exchange which began without the answers.
-        return sent.used || outcome.kind === 'notReady' ? outcome : await triggers.exchangeNow()
+        if (!sent.used && outcome.kind !== 'notReady') outcome = await triggers.exchangeNow()
+        // A failed exchange can be repeated at once, and that one can still store them.
+        while (state.exchanging && state.question) outcome = await new Promise<SyncOutcome>(resolve => { nextOutcome = resolve })
+        return outcome
       } finally {
-        if (answer === sent) answer = undefined
+        if (answer === sent) answer = nextOutcome = undefined
       }
     },
     stop() {
