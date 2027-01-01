@@ -2,7 +2,7 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 import LinkWordsRoute from './LinkWordsRoute'
 import DeckRoute from './DeckRoute'
-import NoteAddPage from './NoteAddPage.vue'
+import NoteAddRoute from './NoteAddRoute'
 import NoteEditRoute from './NoteEditRoute'
 import NoteListRoute from './NoteListRoute'
 import SettingsPage from './SettingsPage.vue'
@@ -43,7 +43,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/library/decks', name: 'decks', component: DeckRoute, meta: { area: 'library', title: 'Decks', back: 'library' } },
   { path: '/library/decks/:deckId', name: 'deck', component: DeckRoute, meta: { area: 'library', title: 'Deck', back: 'decks' } },
   { path: '/library/link-words', name: 'link-words', component: LinkWordsRoute, meta: { area: 'library', title: 'Review grammar', back: 'library' } },
-  { path: '/library/add', name: 'note-add', component: NoteAddPage, meta: { area: 'library', title: 'Add note', back: 'library', hideTabs: true } },
+  { path: '/library/add', name: 'note-add', component: NoteAddRoute, meta: { area: 'library', title: 'Add note', back: 'library', hideTabs: true } },
   { path: '/library/:noteId/edit', name: 'note-edit', component: NoteEditRoute, meta: { area: 'library', title: 'Edit note', back: 'library', hideTabs: true } },
   { path: '/data', name: 'data', component: SettingsPage, meta: { area: 'data', title: 'Settings' } },
   { path: '/data/settings', redirect: { name: 'data' } },
