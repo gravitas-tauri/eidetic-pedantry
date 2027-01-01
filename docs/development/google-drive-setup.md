@@ -33,3 +33,11 @@ The app identifies an account by `user.permissionId` from Drive's [about.get](ht
 3. Connect a second disposable account. The ID must differ.
 
 Record only whether each check passed. Keep IDs, addresses and tokens out of the record. If any check fails, keep transfers disabled. A broader permission needs separate agreement.
+
+## Check reads
+
+Tests simulate Drive's [file listing](https://developers.google.com/workspace/drive/api/reference/rest/v3/files/list) and contents. Once the app can publish copies, confirm these with a disposable account and synthetic data.
+
+1. List the app folder and note whether each copy returns its `appProperties` and `version`.
+2. Read an unchanged copy several times. Its `version` should stay the same, or exchanges will repeat reads and can end unconfirmed.
+3. Replace its contents from a second device. The next read must return the new contents and a higher `version`.
