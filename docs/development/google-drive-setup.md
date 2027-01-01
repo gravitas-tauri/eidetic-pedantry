@@ -36,18 +36,12 @@ The test app is installed separately as **Eidetic Pedantry Sync Test**. It has i
 
 `npm run test:browser` makes its own build and simulates Google and Drive. It needs no client ID or account.
 
-The app has no sync controls yet. Use `eideticSyncTest` in the browser console:
+Connect, answer the question about existing history and reconnect under **Settings → Sync**. The app has no control to request an exchange and shows few details of a failure yet. Use `eideticSyncTest` in the browser console for those:
 
 | Call | Effect |
 | --- | --- |
-| `await eideticSyncTest.prepare()` | Loads Google's script. Run it first after each launch |
-| `await eideticSyncTest.connect()` | Opens Google, then connects or renews access and starts an exchange |
-| `await eideticSyncTest.confirmJoin()` | Adds the account's existing history after the outcome `joinUnconfirmed` |
-| `await eideticSyncTest.declineJoin()` | Disconnects instead |
 | `await eideticSyncTest.exchangeNow()` | Exchanges now and returns the outcome |
 | `eideticSyncTest.state` | Shows the connection and latest outcome. It includes the account ID, so leave it out of records |
-
-The browser can block Google's window when `connect()` runs from the console. Allow pop-ups for the site on a computer.
 
 ## Check account identity
 
@@ -80,10 +74,7 @@ Tests simulate Drive's [resumable uploads](https://developers.google.com/workspa
 
 Simulations cannot show how an installed iPhone or iPad handles Google's window or suspends the app. Run these checks before sync is released.
 
-They need two things that are not in place yet:
-
-- **Sync controls in the app.** An installed app only opens Google's window from a tap.
-- **An HTTPS address for the test app.** Serve `dist-sync-test` at the path `/eidetic-pedantry-sync-test/` and register its origin with the client. A separate GitHub Pages site named `eidetic-pedantry-sync-test` under the same owner would use the origin already registered. Never copy the test build into the ordinary app's site. Anyone with the address can open the test app, but only test users can connect.
+They need an HTTPS address for the test app, which is not in place yet. Serve `dist-sync-test` at the path `/eidetic-pedantry-sync-test/` and register its origin with the client. A separate GitHub Pages site named `eidetic-pedantry-sync-test` under the same owner would use the origin already registered. Never copy the test build into the ordinary app's site. Anyone with the address can open the test app, but only test users can connect.
 
 Prepare each device:
 

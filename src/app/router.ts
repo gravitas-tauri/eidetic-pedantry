@@ -22,7 +22,7 @@ declare module 'vue-router' {
     back?: string
     /** Leaves the tabs out, so a form is left through Cancel or Save. */
     hideTabs?: boolean
-    dialog?: 'theme' | 'session-defaults' | 'backup' | 'restore' | 'purge'
+    dialog?: 'theme' | 'session-defaults' | 'backup' | 'restore' | 'purge' | 'sync'
   }
 }
 
@@ -48,7 +48,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/data', name: 'data', component: SettingsPage, meta: { area: 'data', title: 'Settings' } },
   { path: '/data/settings', redirect: { name: 'data' } },
   { path: '/data/import', name: 'note-import', component: NoteImportRoute, meta: { area: 'library', title: 'Import notes', back: 'library' } },
-  ...(['theme', 'session-defaults', 'backup', 'restore', 'purge'] as const).map(dialog => ({
+  ...(['theme', 'session-defaults', 'backup', 'restore', 'purge', 'sync'] as const).map(dialog => ({
     path: `/data/${dialog}`, name: dialog, component: SettingsPage,
     meta: { area: 'data', title: 'Settings', dialog } as const,
   })),

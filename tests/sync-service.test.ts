@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { watch } from 'vue'
 import { createSyncService } from '../src/app/sync'
 import type { Event } from '../src/core/events'
 import type { AccessResult } from '../src/core/ports/SyncAccess'
@@ -11,7 +12,7 @@ import { reportError } from '../src/shared/reportError'
 import { makeLexeme } from './fixtures'
 import { memoryLocks } from './memory-locks'
 import { deck, noteWithCard, review, scheduler } from './restore-fixtures'
-import { simulatedDrive, type Respond } from './simulated-drive'
+import { driveError, simulatedDrive, type Respond } from './simulated-drive'
 
 vi.mock('../src/shared/reportError', () => ({ reportError: vi.fn() }))
 
@@ -112,7 +113,7 @@ describe('connecting', () => {
     phone.storage.close()
 
     const reopened = await open(drive, { name: phone.name })
-    expect(reopened.sync.state).toEqual({ connection })
+    expect(reopened.sync.state).toEqual({ connection, paused: true, joinNeeded: false, exchanging: false })
     expect(reopened.fetch).not.toHaveBeenCalled()
     reopened.device.account = 'someone else'
     expect(await reopened.sync.connect()).toEqual({ kind: 'differentAccount' })
@@ -188,6 +189,83 @@ describe('joining existing history', () => {
     await other.sync.declineJoin()
     expect((await laptop.sync.exchangeNow()).kind).toBe('disconnected')
     expect(laptop.sync.state.connection).toBeUndefined()
+    expect(laptop.sync.state.joinNeeded).toBe(false)
+  })
+
+  it('keeps the question through an exchange that says nothing about it', async () => {
+    const { laptop } = await laptopBesidePhone()
+    expect(laptop.sync.state.joinNeeded).toBe(true)
+    laptop.fetch.mockRejectedValueOnce(new TypeError('offline'))
+    expect((await laptop.sync.exchangeNow()).kind).toBe('unavailable')
+    expect(laptop.sync.state.joinNeeded).toBe(true)
+    laptop.device.access = undefined
+    expect(await laptop.sync.confirmJoin()).toEqual({ kind: 'notReady' })
+    expect(laptop.sync.state).toMatchObject({ joinNeeded: false, paused: true })
+    await laptop.sync.connect()
+    await laptop.settled('confirmed')
+    expect(await laptop.eventIds()).toContain('p')
+  })
+
+  it('drops the question if another window added the history', async () => {
+    const { drive, laptop } = await laptopBesidePhone()
+    const other = await open(drive, { name: laptop.name, locks: laptop.locks })
+    await other.sync.confirmJoin()
+    expect(await laptop.sync.declineJoin()).toBe(false)
+    expect(laptop.sync.state.joinNeeded).toBe(false)
+  })
+
+  it('does not ask again when an exchange from before the answer ends', async () => {
+    const { drive, laptop } = await laptopBesidePhone()
+    let release: (() => void) | undefined
+    laptop.fetch.mockImplementationOnce(async (url, init) => {
+      await new Promise<void>(resolve => { release = resolve })
+      return drive.respond(url, init)
+    })
+    void laptop.sync.exchangeNow()
+    await vi.waitFor(() => expect(release).toBeDefined())
+    const asked: boolean[] = []
+    const confirmed = laptop.sync.confirmJoin()
+    await vi.waitFor(() => expect(laptop.sync.state.joinNeeded).toBe(false))
+    const stop = watch(() => laptop.sync.state.joinNeeded, value => { asked.push(value) }, { flush: 'sync' })
+    release!()
+    await confirmed
+    stop()
+    expect(asked).toEqual([])
+  })
+})
+
+describe('access', () => {
+  it('pauses when access expires or Drive rejects it, and resumes after reconnecting', async () => {
+    const drive = simulatedDrive()
+    const phone = await open(drive, { events: shared })
+    await phone.sync.connect()
+    expect(phone.sync.state).toMatchObject({ paused: false, exchanging: true })
+    await phone.settled('confirmed')
+    expect(phone.sync.state.exchanging).toBe(false)
+
+    phone.device.access = undefined
+    await phone.sync.refresh()
+    expect(phone.sync.state.paused).toBe(true)
+    await phone.storage.appendEvent(review('waiting', 'n', 5))
+    await phone.sync.connect()
+    expect(phone.sync.state.paused).toBe(false)
+    await vi.waitFor(() => expect([...drive.files.values()][0]!.contents).toContain('"waiting"'))
+    await vi.waitFor(() => expect(phone.sync.state.exchanging).toBe(false))
+
+    phone.access.discard.mockImplementation(() => { phone.device.access = undefined })
+    phone.fetch.mockResolvedValueOnce(driveError(401, 'authError'))
+    await phone.sync.exchangeNow()
+    expect(phone.sync.state).toMatchObject({ paused: true, exchanging: false })
+  })
+
+  it('notices a connection made in another window', async () => {
+    const drive = simulatedDrive()
+    const first = await open(drive)
+    const second = await open(drive, { name: first.name, locks: first.locks })
+    await first.sync.connect()
+    await first.settled('confirmed')
+    await second.sync.refresh()
+    expect(second.sync.state).toMatchObject({ connection: first.sync.state.connection, paused: true })
   })
 })
 

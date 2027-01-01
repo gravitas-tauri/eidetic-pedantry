@@ -6,8 +6,8 @@ Status: planned. [Implementation](implementation.md).
 
 A person studies offline on an iPhone and a laptop and wants both devices to keep the work done on each.
 [**Sync**](../../glossary.md#sync) is optional.
-These rules cover automatic and manual exchanges with Google Drive.
-The controls for first connecting and displaying the last successful exchange are a separate design.
+These rules cover connecting a device and automatic and manual exchanges with Google Drive.
+The controls for requesting an exchange and displaying the last successful one are a separate design.
 
 ## Inputs and scope
 
@@ -93,11 +93,31 @@ The laptop receives B on its next **sync**.
 - On the next successful exchange that sees both contributions, either device obtains A through E. A replacement device can recover the same history without the originals.
 - Leave old copies intact. An unchanged exchange needs no rewrite. Keep the entire **review** history without summarising or discarding older **events**.
 
+### R7 — Connection controls
+
+- Settings has a **Sync** row. It says “Not connected”, “Choose whether to add existing history”, “Sync paused. Reconnect to continue.” or “Connected to Google Drive”. Selecting it opens the **Sync** dialog.
+- On a disconnected device the dialog explains what **sync** does and where the data goes. Opening it contacts nobody.
+  - **Continue** loads Google’s sign-in and then becomes **Choose Google account**, which opens Google.
+  - These are two steps because Google has to load before the tap that opens its window, and nothing contacts Google before the person asks for it.
+- On a paused device the dialog loads Google’s sign-in and offers **Reconnect**. It says that changes stay on this device until then.
+- While Google’s window is open, the dialog says that it is waiting and ignores repeated requests. Cancel, Escape or leaving Settings abandons the request, so a later answer from Google is ignored.
+- If connecting fails, say whether it was cancelled, permission was refused, the browser blocked the window, Google could not be reached or Google did not identify the account. Say that nothing was transferred, and allow another attempt in the same place.
+- After a different account, say that this device is connected to another one and offer **Choose another account**. The connection stays as it was.
+- If the account already has history, the dialog asks whether to add it under R5, with **Stay disconnected** and **Add history**.
+  - Closing the dialog answers nothing. The question remains available from the row. After a relaunch it returns once the person reconnects, because only Google Drive shows whether there is history to add.
+  - **Stay disconnected** closes the dialog and the row says “Not connected”.
+  - If another window has already added the history, this device stays connected and the dialog says so.
+- Once connected, the dialog says whether this device is still exchanging. If the latest exchange did not finish, it says so and that changes stay on this device.
+- Focus stays on the control just used while it remains. If it disappears, focus moves to the message that explains the result. Closing the dialog returns focus to the row.
+- Screen readers announce the question, a pause and each result when they appear, even if focus does not move.
+- Every other screen stays free of **sync** prompts. Study never shows one.
+
 ## Decisions
 
 - Keep [**backup**](../../glossary.md#backup) independent. An exchange propagates edits and deletions and offers no point-in-time recovery.
 - The installed iPhone [**PWA**](../../glossary.md#pwa) can block automatic Google windows. A deliberate tap to reconnect keeps study uninterrupted and allows the app to run without an authorisation server.
 - Separate copies prevent one device overwriting work another device has just published. This trades extra storage and transfer time for recovery without a central coordinator.
+- A joined device disconnects only by removing its local data. Disconnecting while keeping the data, and moving a device to another account, are deferred.
 
 ## Acceptance examples
 
@@ -138,3 +158,9 @@ The laptop receives B on its next **sync**.
 | 33 | R5 | Removal fails with changes pending | Keep the data, connection and pending changes. The next exchange sends them |
 | 34 | R5 | After the repair in example 12, relaunch, disconnect and connect again | Still blocked, with no Drive contact |
 | 35 | R4, R5 | A repair removes B while an exchange waits for a response | B stays removed. Report the repair or an unconfirmed exchange, never success |
+| 36 | R1, R7 | Open the **Sync** dialog on a disconnected device, then close it | No contact with Google. Focus returns to the row, which says “Not connected” |
+| 37 | R1, R7 | Cancel Google’s window, or close the dialog while it is open | Explain the cancellation or close. Nothing connected or transferred, and a late answer changes nothing |
+| 38 | R1, R7 | Reconnect with another account, then choose the original one | Name the problem without transferring anything. The second attempt resumes the exchange |
+| 39 | R5, R7 | Close the question about existing history, reopen it and choose **Stay disconnected** | The question returns unanswered. Declining leaves local data and Drive unchanged |
+| 40 | R5, R7 | The connection drops while the question is open | The question stays. Adding the history later still works |
+| 41 | R1, R7 | Google cannot be reached when the dialog opens on a paused device | Explain it and offer another attempt. Changes stay pending |

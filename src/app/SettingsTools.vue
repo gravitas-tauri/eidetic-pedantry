@@ -6,7 +6,9 @@ import ListRow from '../shared/ui/ListRow.vue'
 /* global __BUILD_TIMESTAMP__, __APP_VERSION__ */
 const version = __APP_VERSION__
 const buildTimestamp = __BUILD_TIMESTAMP__
-const lexicons = inject(servicesKey)?.value?.lexicons
+const services = inject(servicesKey)?.value
+const lexicons = services?.lexicons
+const sync = services?.sync
 const tools = [
   { to: 'backup', title: 'Back up data', detail: 'Save your notes, history and settings to a file.' },
   { to: 'restore', title: 'Restore backup', detail: 'Merge a backup with your existing data.' },
@@ -17,7 +19,7 @@ const tools = [
 <template>
   <h2>Data</h2>
   <p class="muted">
-    Your notes and review history stay on this device.
+    Your notes and review history {{ sync?.state.connection ? 'are saved on this device. Sync can also keep a copy in your Google Drive.' : 'stay on this device.' }}
   </p>
   <div class="rows">
     <ListRow

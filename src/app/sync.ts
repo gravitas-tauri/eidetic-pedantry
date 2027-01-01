@@ -33,9 +33,22 @@ interface Options {
 
 type ExchangeOutcome = Awaited<ReturnType<SyncTriggers['exchangeNow']>>
 
+interface SyncState {
+  /** As this window last saw it. */
+  connection?: SyncConnection
+  /** Connected, but without access when last checked. */
+  paused: boolean
+  /** The account has history that the person has neither agreed to add nor declined. */
+  joinNeeded: boolean
+  exchanging: boolean
+  /** Of this window's latest exchange. */
+  outcome?: SyncOutcome
+}
+
 export interface SyncService extends Pick<SyncTriggers, 'exchangeNow' | 'sessionStarted' | 'sessionEnded'> {
-  /** The connection as this window last saw it, and the outcome of its latest exchange. */
-  readonly state: { readonly connection?: SyncConnection; readonly outcome?: SyncOutcome }
+  readonly state: Readonly<SyncState>
+  /** Check the stored connection and access again. Either can change without notice. Contacts nobody. Rejects if local storage fails. */
+  refresh(): Promise<void>
   /** Load what `connect` needs. This contacts Google, so call it only once the person opts in. */
   prepare(): Promise<boolean>
   /**
@@ -43,7 +56,9 @@ export interface SyncService extends Pick<SyncTriggers, 'exchangeNow' | 'session
    * Call directly from a tap or click, with nothing awaited first. Rejects if local storage fails.
    */
   connect(options?: { readonly chooseAccount?: boolean }): Promise<AuthoriseResult>
-  /** Agree to add the account's existing history, then exchange. Call after the outcome `joinUnconfirmed`. */
+  /** Abandon a pending `connect` and drop access. Its late answer is ignored. */
+  cancelConnect(): void
+  /** Agree to add the account's existing history, then exchange. Call while `state.joinNeeded`. */
   confirmJoin(): Promise<ExchangeOutcome>
   /** Disconnect instead. False if this store has already joined, so it stays connected. */
   declineJoin(): Promise<boolean>
@@ -56,10 +71,28 @@ export async function createSyncService({
   storage, scheduler, access, lock, clock, ids, timers, lifecycle, online, fetch, collection,
 }: Options): Promise<SyncService> {
   const records = storage.syncRecords
-  const state = shallowReactive<{ connection?: SyncConnection; outcome?: SyncOutcome }>({})
+  const state = shallowReactive<SyncState>({ paused: false, joinNeeded: false, exchanging: false })
+  /** The installation that agreed to join. An exchange from before the answer can still report the question. */
+  let agreed: string | undefined
+
+  function checkAccess() {
+    state.paused = !!state.connection && !access.hasAccess(state.connection.accountId)
+  }
+
+  function setConnection(connection: SyncConnection | undefined) {
+    if (connection?.installationId !== state.connection?.installationId) state.joinNeeded = false
+    state.connection = connection
+    checkAccess()
+  }
 
   async function readConnection() {
-    state.connection = (await records.read())?.connection
+    setConnection((await records.read())?.connection)
+  }
+
+  function updateQuestion({ kind }: SyncOutcome) {
+    if (kind === 'joinUnconfirmed') state.joinNeeded = !!state.connection && state.connection.installationId !== agreed
+    // These can end before the account's history was listed, so they say nothing about the question.
+    else if (kind !== 'unavailable' && kind !== 'incomplete' && kind !== 'busy' && kind !== 'failed') state.joinNeeded = false
   }
   await readConnection()
 
@@ -67,18 +100,28 @@ export async function createSyncService({
     async exchange() {
       // `ready` has just found a connection.
       const connection = state.connection!
-      const result = await exchangeHistory({
-        sync: createDriveSync({ ...connection, access, fetch, collection }),
-        lock, records, codec: syncCodec, scheduler, sources: { now: clock.now, generate: ids.generate },
-      }, connection)
-      // Another window ended or replaced the connection.
-      if (result.kind === 'disconnected') await readConnection()
-      return result
+      state.exchanging = true
+      try {
+        const result = await exchangeHistory({
+          sync: createDriveSync({ ...connection, access, fetch, collection }),
+          lock, records, codec: syncCodec, scheduler, sources: { now: clock.now, generate: ids.generate },
+        }, connection)
+        // Another window ended or replaced the connection.
+        if (result.kind === 'disconnected') await readConnection()
+        return result
+      } finally {
+        state.exchanging = false
+        checkAccess()
+      }
     },
-    ready: () => !!state.connection && online() && access.hasAccess(state.connection.accountId),
+    ready() {
+      checkAccess()
+      return !!state.connection && !state.paused && online()
+    },
     clock, timers, lifecycle,
     onOutcome(outcome) {
       state.outcome = outcome
+      updateQuestion(outcome)
       if (outcome.kind === 'failed') reportError('Exchange sync history', outcome.error)
     },
   })
@@ -90,11 +133,13 @@ export async function createSyncService({
     exchangeNow: triggers.exchangeNow,
     sessionStarted: triggers.sessionStarted,
     sessionEnded: triggers.sessionEnded,
+    refresh: readConnection,
     prepare: access.prepare,
+    cancelConnect: access.forget,
     async connect({ chooseAccount } = {}) {
       const result = await authoriseAccount(access, records, { connection: state.connection, chooseAccount })
       if (result.kind === 'connected') {
-        state.connection = result.connection
+        setConnection(result.connection)
         void triggers.exchangeNow()
       } else if (result.kind === 'differentAccount' || result.kind === 'disconnected') {
         await readConnection()
@@ -107,6 +152,8 @@ export async function createSyncService({
         await readConnection()
         return { kind: 'disconnected' }
       }
+      agreed = connection.installationId
+      state.joinNeeded = false
       const outcome = await triggers.exchangeNow()
       // That may have joined an exchange which began before the answer was stored.
       return outcome.kind === 'joinUnconfirmed' ? triggers.exchangeNow() : outcome
@@ -116,6 +163,8 @@ export async function createSyncService({
       if (!connection) return true
       const declined = await records.declineJoin(connection)
       if (declined) access.forget()
+      // If it had joined, another window answered the question.
+      else state.joinNeeded = false
       await readConnection()
       return declined || !state.connection
     },
