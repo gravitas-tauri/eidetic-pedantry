@@ -4,6 +4,7 @@ import type { AuthoriseResult } from '../core/sync/access'
 import { reportError } from '../shared/reportError'
 import AppDialog from '../shared/ui/AppDialog.vue'
 import type { SyncService } from './sync'
+import { describeFailure, lastSynced, offlineMessage } from './syncMessages'
 import { useCloseSettingsDialog } from './useCloseSettingsDialog'
 
 const props = defineProps<{ sync: SyncService }>()
@@ -12,6 +13,8 @@ const google = ref<'idle' | 'loading' | 'ready'>('idle')
 const waiting = ref(false)
 const answering = ref(false)
 const chooseAnother = ref(false)
+/** The last request here could not start because the device was offline. */
+const offline = ref(false)
 /** What went wrong with the last action here. */
 const problem = ref('')
 const message = ref<HTMLElement>()
@@ -31,12 +34,12 @@ const connectLabel = computed(() => {
 })
 const progress = computed(() => {
   if (waiting.value) return 'Waiting for Google…'
+  const { exchanging, outcome, lastConfirmedAt } = props.sync.state
+  if (view.value === 'paused') return lastSynced(lastConfirmedAt)
   if (view.value !== 'connected') return ''
-  const { exchanging, outcome } = props.sync.state
   if (exchanging) return 'Connected to Google Drive. Syncing…'
-  return outcome?.kind === 'confirmed'
-    ? 'Connected to Google Drive.'
-    : 'Connected to Google Drive. Syncing has not finished. Your changes stay on this device.'
+  const failure = offline.value ? offlineMessage : describeFailure(outcome)
+  return `${failure ?? 'Connected to Google Drive.'} ${lastSynced(lastConfirmedAt)}`
 })
 
 const nothingSent = 'Nothing was transferred.'
@@ -77,6 +80,17 @@ async function connect() {
     waiting.value = false
   }
 }
+
+/** A request during an exchange is useful too, because it can repeat one that fails or pick up later changes. */
+async function syncNow() {
+  problem.value = ''
+  offline.value = false
+  const { kind } = await props.sync.exchangeNow()
+  // Lost access changes the view, which explains itself.
+  if (kind === 'notReady') offline.value = true
+  else if (kind === 'disconnected' && view.value === 'connect') problem.value = 'This device was disconnected in another window.'
+}
+watch(() => props.sync.state.exchanging, exchanging => { if (exchanging) offline.value = false })
 
 async function answer(add: boolean) {
   if (answering.value) return
@@ -184,6 +198,14 @@ onBeforeUnmount(() => {
         @click="connect"
       >
         {{ connectLabel }}
+      </button>
+      <button
+        v-else
+        type="button"
+        class="button-primary"
+        @click="syncNow"
+      >
+        Sync now
       </button>
     </div>
   </AppDialog>

@@ -191,7 +191,7 @@ test('Settings connects, asks about existing history, pauses and reconnects', as
   await choose('Continue').click()
   await choose('Choose Google account').click()
   await choose('Add history').click()
-  await expect(dialog.locator('p[role=status]')).toHaveText('Connected to Google Drive.')
+  await expect(dialog.locator('p[role=status]')).toHaveText(/^Connected to Google Drive\. Last synced .+\.$/)
   expect(published(drive)).toContain('jardin')
 
   // A relaunch has no access. Nothing opens or contacts Google until the person asks.
@@ -214,10 +214,55 @@ test('Settings connects, asks about existing history, pauses and reconnects', as
   expect(published(drive)).not.toContain('arbre')
   gate.account = undefined
   await choose('Choose another account').click()
-  await expect(dialog.locator('p[role=status]')).toHaveText('Connected to Google Drive.')
+  await expect(dialog.locator('p[role=status]')).toHaveText(/^Connected to Google Drive\. Last synced .+\.$/)
   expect(published(drive)).toContain('arbre')
   await choose('Close').click()
   await expect(row).toBeFocused()
+  await context.close()
+})
+
+test('Sync now shows progress, explains failures and keeps the last time after a relaunch', async ({ browser }) => {
+  const drive = simulatedDrive()
+  const { page, context, gate } = await install(browser, drive)
+  await page.setViewportSize({ width: 320, height: 640 })
+  await addNote(page, 'maison', 'house')
+  await page.getByRole('link', { name: 'Settings', exact: true }).click()
+  await connect(page)
+  await expect.poll(() => outcome(page)).toBe('confirmed')
+  const row = page.getByRole('button', { name: 'Sync', exact: true })
+  const dialog = page.getByRole('dialog', { name: 'Sync' })
+  const status = dialog.locator('p[role=status]')
+  const syncNow = dialog.getByRole('button', { name: 'Sync now', exact: true })
+  await expect(row).toContainText('Last synced')
+  await row.click()
+  const second = await openWindow(context)
+  await connect(second)
+  await expect.poll(() => outcome(second)).toBe('confirmed')
+  await second.goto(`${appUrl}#/data/sync`)
+
+  let release = () => {}
+  gate.held = new Promise(resolve => { release = resolve })
+  await syncNow.focus()
+  await page.keyboard.press('Enter')
+  await expect(status).toHaveText('Connected to Google Drive. Syncing…')
+  // A second window cannot compete, and says why.
+  await second.getByRole('dialog').getByRole('button', { name: 'Sync now', exact: true }).click()
+  await expect(second.getByRole('dialog').locator('p[role=status]')).toContainText('Another window was already syncing')
+  await second.close()
+  gate.held = undefined
+  release()
+  await expect(status).toHaveText(/^Connected to Google Drive\. Last synced /)
+  await expect(syncNow).toBeFocused()
+
+  const time = (await status.textContent())!.replace('Connected to Google Drive. ', '')
+  await context.setOffline(true)
+  await syncNow.click()
+  await expect(status).toContainText('This device is offline.')
+  await expect(status).toContainText(time)
+  expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+  await page.reload()
+  await expect(status).toHaveText(time)
+  await expect(dialog).toContainText('Sync paused')
   await context.close()
 })
 

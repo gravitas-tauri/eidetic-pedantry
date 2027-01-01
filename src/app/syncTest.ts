@@ -9,7 +9,7 @@ import { createSyncService, type SyncService } from './sync'
 import SyncControls from './SyncControls.vue'
 
 declare global {
-  /** Drives sync from a console or browser test until the app has controls for all of it. */
+  /** Shows exact outcomes to a console or browser test. */
   var eideticSyncTest: SyncService | undefined
 }
 

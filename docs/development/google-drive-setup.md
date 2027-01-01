@@ -36,7 +36,7 @@ The test app is installed separately as **Eidetic Pedantry Sync Test**. It has i
 
 `npm run test:browser` makes its own build and simulates Google and Drive. It needs no client ID or account.
 
-Connect, answer the question about existing history and reconnect under **Settings → Sync**. The app has no control to request an exchange and shows few details of a failure yet. Use `eideticSyncTest` in the browser console for those:
+Connect, answer the question about existing history, reconnect and sync under **Settings → Sync**. It shows the last confirmed time and explains a failure. The app cannot resolve conflicts yet. For exact outcomes, use `eideticSyncTest` in the browser console:
 
 | Call | Effect |
 | --- | --- |
