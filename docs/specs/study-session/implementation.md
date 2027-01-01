@@ -49,7 +49,17 @@ The due count is due **now**, not by end of today. Re-read before starting rathe
 
 Replay and sorting cost grow with event and card counts; count refreshes and session starts must not introduce per-card storage reads.
 
-For [corrections](behaviour.md#correct-a-note), embed the note editor with an explicit note ID and return the fixed deck with the saved note. Update the session maps before closing the editor. Track skipped question IDs for the retired word on that note and report their total separately in the summary. For burial and suspension, store one opaque setting per card ID so independent writes share the existing atomic settings update and backup path. A suspension lasts until an explicit active value replaces it. Burial stores the next local midnight as an absolute instant. Expiry needs no write. Restore keeps existing device values for these keys, outside preference history. Keys for deleted cards are inert. Filtering costs one lookup per card. Test return to the same prompt or revealed answer, summary totals, failed writes, independent cards, resume and midnight expiry.
+For [corrections](behaviour.md#correct-a-note), embed the note editor with an explicit note ID and return the fixed deck with the saved note. Update the session maps before closing the editor. Track skipped question IDs for the retired word on that note and report their total separately in the summary. Test return to the same prompt or revealed answer, summary totals, failed writes, independent cards, resume and midnight expiry.
+
+## Card visibility
+
+- Store one setting per card, `cardVisibility:<card ID>`, so independent writes share the atomic settings update and backup path. The value is `suspended`, `active` or the instant when a [**burial**](../../glossary.md#bury) ends. Filtering costs one lookup per card.
+- A [**suspension**](../../glossary.md#suspend) lasts until an explicit `active` value replaces it. **Burial** stores the next local midnight as an absolute instant. Expiry needs no write. Keys for deleted cards are inert.
+- Record each change in the [settings history](../restore-backup/implementation.md#common-log-conventions) in the same transaction, under the same key. Cite every [**head**](../../glossary.md#head) for that card. Cards need no default entry.
+- Give a value without history the stable entry used for other plain settings, with an unknown time. Startup records it. It has no effect once a change with a time competes with it.
+- Resolve several **heads** by applying them in order of time, then ID, and skipping a **burial** while the card is **suspended**. Compare **heads** only, so a change that someone already replaced has no influence. Without any recorded time, prefer `suspended`, then the latest instant, then `active`.
+- The result depends only on the combined records, so [**sync**](../syncing-data/behaviour.md#r2--what-travels) and [**restore**](../restore-backup/behaviour.md#combining-rules) write no decision.
+- Each change adds one small record that is never removed.
 
 ## Documents
 

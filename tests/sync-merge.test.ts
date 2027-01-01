@@ -48,6 +48,17 @@ describe('saved lexemes', () => {
     expect(mergeSavedLexemes(sources)).toEqual(conflict({ id: id('oasis'), sources: [0, 2] }, { id: id('zoo'), sources: [0, 2] }))
     expect(sources).toEqual(before)
   })
+
+  it('picks the same copy of a word that left the lexicon, whatever the order (example 62)', () => {
+    const copies = ['one', 'two', 'three'].map(plural => [saved('oasis', '2026-10-02', plural, false)])
+    const [one, two, three] = copies as [SavedLexeme[], SavedLexeme[], SavedLexeme[]]
+    const older = [saved('oasis', '2026-10-01', 'zzz')]
+    for (const order of [[one, two, three, older], [two, three, one], [older, three, one, two, one]]) {
+      expect(mergeSavedLexemes(order)).toEqual({ ok: true, value: two })
+    }
+    // Still published at that version according to one copy.
+    expect(mergeSavedLexemes([one, two, [saved('oasis', '2026-10-02', 'two')]])).toEqual(conflict({ id: id('oasis'), sources: [0, 1, 2] }))
+  })
 })
 
 describe('opaque settings', () => {
@@ -68,6 +79,12 @@ describe('opaque settings', () => {
     const unread: Settings = { preferences: { theme: 'sepia' } }
     expect(mergeOpaqueSettings([unread, {}])).toEqual({ ok: true, value: unread })
     expect(mergeOpaqueSettings([{ preferences: defaultPreferences() }, unread])).toEqual(conflict({ id: 'preferences', sources: [0, 1] }))
+  })
+
+  it('leaves out card states, unless one cannot be read', () => {
+    const key = 'cardVisibility:n-card'
+    expect(mergeOpaqueSettings([{ [key]: 'suspended' }, { [key]: 'active' }, { [key]: '2026-01-02T00:00:00.000Z' }])).toEqual({ ok: true, value: {} })
+    expect(mergeOpaqueSettings([{ [key]: 'suspended' }, { [key]: 'later' }])).toEqual(conflict({ id: key, sources: [0, 1] }))
   })
 
   it('treats a __proto__ key as an ordinary setting', () => {

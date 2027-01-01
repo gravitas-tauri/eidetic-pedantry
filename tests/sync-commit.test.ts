@@ -1,12 +1,14 @@
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Event } from '../src/core/events'
+import type { Lexicon } from '../src/core/ports/Lexicon'
 import type { ExchangeRecord, LocalCapture } from '../src/core/ports/SyncRecords'
 import { defaultPreferences, type Preferences } from '../src/core/preferences'
 import type { Settings } from '../src/core/storage'
 import { recordSettings } from '../src/core/storage/history'
 import { planMerge, type PortableHistory, type MergeChoices } from '../src/core/sync'
 import { createIndexedDbStorage, purgeIndexedDbStorage, type IndexedDbStorage } from '../src/infra/storage/indexeddb'
+import { refreshLexicon } from '../src/modules/lexicon/refresh'
 import { makeLexeme } from './fixtures'
 import { repairStore } from './repair-store'
 import { at, deck, noteWithCard, review, scheduler } from './restore-fixtures'
@@ -145,6 +147,25 @@ describe('commit', () => {
     expect(after.history.settings).toMatchObject(theme('dark'))
     expect(after.history.settingsHistory.records.filter(record => record.kind === 'decision')).toHaveLength(1)
     expect(merge([after.history, laptop()]).settingsHistory.records).toHaveLength(after.history.settingsHistory.records.length)
+  })
+
+  it('replaces a local copy of a removed word with the agreed one of the same version (example 62)', async () => {
+    const removed = (plural: string) => ({ lexeme: makeLexeme({ lemma: 'oasis', forms: { pl: [plural] } }), version: '2026-12-01', inLexicon: false })
+    for (const [local, other] of [['one', 'two'], ['two', 'one']] as const) {
+      const storage = await phone()
+      await storage.lexiconStore.saveLexeme(removed(local))
+      const captured = await capture(storage)
+      const merged = merge([captured.history, { ...laptop(), savedLexemes: [removed(other)] }])
+      expect(await storage.syncRecords.commit(captured, merged, pending('p'))).toBe('committed')
+      expect(await storage.lexiconStore.savedLexemes()).toEqual(expect.arrayContaining([removed('two')]))
+      expect(merge([(await capture(storage)).history])).toEqual(merged)
+
+      // The word is still missing from the next lexicon version.
+      const version = '2026-12-02'
+      const lexicon = { lexeme: async () => ({ kind: 'ok', value: null, version }) } as unknown as Lexicon
+      expect((await refreshLexicon('fr', version, [], lexicon, storage.lexiconStore)).complete).toBe(true)
+      expect(await storage.lexiconStore.savedLexemes()).toEqual(expect.arrayContaining([{ ...removed('two'), version }]))
+    }
   })
 
   const edits: [string, (storage: IndexedDbStorage) => Promise<unknown>][] = [

@@ -38,7 +38,7 @@ Each [**saved lexeme**](glossary.md#saved-lexeme) entry contains three fields.
 
 `settingsHistory` contains `version: 1` and a `records` array. Each record has an immutable ID, a UTC ordering timestamp, a kind (`entry` or `decision`) and opaque JSON `data`.
 
-Preserve untagged payloads unchanged. For `format: setting-v1`, [**restore**](glossary.md#restore) interprets the setting key, complete value, parent IDs, reported time and initial flag. A decision also identifies the selected parent.
+Preserve untagged payloads unchanged. For `format: setting-v1`, [**restore**](glossary.md#restore) interprets the setting key, complete value, parent IDs, reported time and initial flag. A decision also identifies the selected parent. The key is a preference, `studySession` or `cardVisibility:` followed by a [**card**](glossary.md#card) ID.
 
 ### Reading and validation
 
@@ -51,7 +51,7 @@ Preserve untagged payloads unchanged. For `format: setting-v1`, [**restore**](gl
 
 ### Compatibility and replay
 
-Version 1 readers reject version 2 **backups**. Older readers also reject unfamiliar fields or **events**, even within a supported file version. This includes a **deck** with a `description` and a **saved filter** with `wordTypes`. A **backup** using either cannot be restored in an app version that predates them. Current readers accept **backups** without these fields.
+Version 1 readers reject version 2 **backups**. Older readers also reject unfamiliar fields or **events**, even within a supported file version. This includes a **deck** with a `description` and a **saved filter** with `wordTypes`. Versions that predate recorded **card** visibility refuse to restore a history that contains it. A **backup** using any of these cannot be restored in an app version that predates them. Current readers accept **backups** without them.
 
 After structural validation, [restore checks](specs/restore-backup/implementation.md) apply the [replay rules](specs/event-log/implementation.md#replay-and-restore) to the combined history before writing any changes.
 

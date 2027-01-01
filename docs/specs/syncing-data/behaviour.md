@@ -34,6 +34,10 @@ The laptop receives B on its next **sync**.
 - Rebuild [**cards**](../../glossary.md#card) and their schedules from history.
 - Include all settings and their full history. Apply the [settings conflict rules](../restore-backup/behaviour.md#combining-rules) before writing either side.
 - Combine independent changes to different settings. For incompatible concurrent choices on one setting, ask the person to choose. Preserve both histories and record the resolution so the next exchange does not ask again. Cancelling leaves both sides untouched.
+- Include every [**suspension**](../../glossary.md#suspend), [**burial**](../../glossary.md#bury) and reactivation of a **card**, with its time. If devices change the same **card** independently, never ask.
+  - **Suspending** wins over **burying**, whichever came first, as it does on one device. Otherwise the later change wins.
+  - With three or more competing changes, apply them in order of time under the same rule.
+  - A state saved without a time gives way to any recorded change. If no device has a recorded change, a **suspension** wins, then the **burial** that ends last.
 - Include [**saved lexemes**](../../glossary.md#saved-lexeme) so linked entries work offline. Fill missing copies and keep the newer version on both devices.
 - Exclude the published [**lexicon**](../../glossary.md#lexicon), caches, unsaved drafts and device credentials. These are outside the person's saved history.
 - For a confirmed first connection, an empty side contributes nothing. Two empty sides succeed without creating learning data.
@@ -54,7 +58,8 @@ The laptop receives B on its next **sync**.
 - If one device deleted a **note** and another changed its contents, pause as for different versions. The person keeps the **note**, with its **cards**, schedules and **reviews**, or keeps it deleted. Record that decision once, so no device asks again.
 - If every version of such a **note** belongs to a deleted [**deck**](../../glossary.md#deck), the **decks** conflict as well. Stop without writing and offer no choice, even for other conflicts, because keeping the **note** could not complete the exchange.
 - Given the same inputs and recorded decisions, every device produces the same ordered history regardless of discovery order or repeated exchanges.
-- Stop before writing if equally recent copies of a **saved lexeme** disagree or an unrecognised setting has incompatible values. Identify the conflict without choosing the local copy.
+- If equally recent copies of a **saved lexeme** differ and all say that the word has left the **lexicon**, keep the same one on every device without asking.
+- Stop before writing if equally recent copies of a **saved lexeme** disagree in any other way or an unrecognised setting has incompatible values. Identify the conflict without choosing the local copy.
 
 ### R4 — Timing, completion and interruption
 
@@ -148,6 +153,8 @@ The laptop receives B on its next **sync**.
 - Keep [**backup**](../../glossary.md#backup) independent. An exchange propagates edits and deletions and offers no point-in-time recovery.
 - The installed iPhone [**PWA**](../../glossary.md#pwa) can block automatic Google windows. A deliberate tap to reconnect keeps study uninterrupted and allows the app to run without an authorisation server.
 - Separate copies prevent one device overwriting work another device has just published. This trades extra storage and transfer time for recovery without a central coordinator.
+- Hiding a **card** is easy to reverse, so a question about it would cost more than an occasional wrong guess.
+- Once a word leaves the **lexicon**, no published entry can show which copy is right. Agreeing on one matters more than which it is.
 - A joined device disconnects only by removing its local data. Disconnecting while keeping the data, and moving a device to another account, are deferred.
 
 - A later edit records every identical edit it follows. Inferring this from matching wording while combining could mistake a deliberate return to earlier wording for an outdated copy. An edit made before the identical edits were combined therefore still needs a choice.
@@ -183,7 +190,7 @@ The laptop receives B on its next **sync**.
 | 24 | R3, R6 | Three copies arrive in different orders, one twice | Identical resolved history with each **event** once. Repeating the exchange writes nothing |
 | 25 | R4 | Another window sharing storage selects **Sync now** during a transfer | Report busy, no competing transfer, queued retry or success update. Local editing continues |
 | 26 | R4, R6 | An update times out, a later exchange adds F, then the old upload lands | F survives. Rechecking includes each change once |
-| 27 | R3 | Equal-version **saved lexemes** differ or an unknown setting disagrees | Explain the conflict. No write |
+| 27 | R3 | Equal-version **saved lexemes** differ for a word still in the **lexicon**, or only one says that it has left, or an unknown setting disagrees | Explain the conflict. No write |
 | 28 | R2, R6 | One of three known copies disappears or loses earlier **events** | Stop even if the remaining copies look complete |
 | 29 | R5, R6 | After removal, confirm joining the account again | Recover all histories under a new installation. Preserve old copies |
 | 30 | R4, R5 | Removal completes in any window while an old response is outstanding | Stay empty and disconnected on reload. The old exchange sends nothing further |
@@ -213,3 +220,9 @@ The laptop receives B on its next **sync**.
 | 54 | R3 | Both devices delete the same **note** offline | Both finish without a question and the **note** is gone |
 | 55 | R3 | The phone deletes a **note** and the laptop **reviews** its **card**, before or after | Both finish without a question. The **note** is gone and the **review** stays in history |
 | 56 | R3, R7 | The phone deletes a **note** and then its **deck**, and the laptop changes the **note** | Explain that the histories cannot be combined. Neither side written |
+| 57 | R2 | **Suspend** a **card**, **sync**, make it active and **sync** again | Both finish without a question. The **card** is active on both devices |
+| 58 | R2 | The phone **suspends** a **card** and the laptop **buries** it, before or after | **Suspended** on both |
+| 59 | R2 | Both devices have a **card** **suspended** independently. The laptop makes it active later | Active on both |
+| 60 | R2 | The phone **buries** a **card** and the laptop makes it active later, or the other way round | The later change applies on both |
+| 61 | R2 | A **card** was **suspended** before changes were recorded. The laptop then makes it active | It stays **suspended** until then. Active on both after **sync** |
+| 62 | R3 | Two devices hold different contents for a word that has left the **lexicon**, at the same version | Both finish without a question and hold the same contents, including after later **lexicon** updates |

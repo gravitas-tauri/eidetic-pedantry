@@ -46,7 +46,8 @@ The lists, New learning objective and Suspended cards have [separate addresses](
 - On the answer I choose Again, Hard, Good or Easy. Each grade saves once before I advance. [Session controls](../../idle-design-musings.md#session-cards) keep flipping separate from grading.
 - If saving fails, the answer stays visible with focus on my grade. I can retry or end. A [clock problem](../scheduling/behaviour.md#when-the-clock-moves-back) explains what to check. Failed attempts never count.
 - If the note has context, I see it as the last line of the answer.
-- I can bury this card until local midnight or suspend it until I resume it. A successful skip advances without replacement or grading. Failure keeps the same side for retry.
+- I can [**bury**](../../glossary.md#bury) this card until local midnight or [**suspend**](../../glossary.md#suspend) it until I resume it. A successful skip advances without replacement or grading. Failure keeps the same side for retry.
+- **Burying** never shortens a **suspension**. Each change is kept in my history with its time, so [**sync**](../syncing-data/behaviour.md#r2--what-travels) can carry it to my other devices.
 - Hidden cards are excluded from Study counts and later sessions. Empty results explain exclusions. Stats retains their schedules. In Suspended cards, Resume refreshes counts and preview without changing criteria. A failed resume can be retried.
 - I can save the filter during study, on the summary or after ending without grading.
 

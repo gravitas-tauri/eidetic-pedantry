@@ -15,7 +15,7 @@ import type { ImportLexiconData, Settings, SettingsHistory, SettingsRecoveryEntr
 
 // The version gate excludes cached writers which write settings without history.
 // No stored events are rewritten during the upgrade.
-const DATABASE_VERSION = 5
+const DATABASE_VERSION = 6
 const SETTINGS_HISTORY = 'history'
 const EVENTS = 'events'
 const SETTINGS = 'settings'

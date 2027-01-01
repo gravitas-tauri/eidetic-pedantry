@@ -7,7 +7,7 @@ import { defaultPreferences, defaultSession, validPreferences } from '../prefere
 import { checkDeckPairs, replayRestore } from '../restore'
 import type { Scheduler } from '../scheduler'
 import type { Settings, SettingsHistory, SettingsHistoryRecord } from '../storage'
-import { mergeSettings, withLegacy, type Conflict, type Sources } from '../storage/history'
+import { choiceRecords, isCardVisibility, mergeSettings, withLegacy, type Conflict, type Sources } from '../storage/history'
 
 /** `source` and `sources` are positions in the combined logs. */
 export type CombineProblem =
@@ -76,7 +76,10 @@ export type CopyMerge<T> =
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly conflicts: readonly CopyConflict[] }
 
-/** Keep the newest version of each saved lexeme, in ID order. Older versions may differ freely. */
+/**
+ * Keep the newest version of each saved lexeme, in ID order. Older versions may differ freely.
+ * Each device stamps its own last copy of a word that left the lexicon, so settle those by their contents.
+ */
 export function mergeSavedLexemes(sources: readonly (readonly SavedLexeme[])[]): CopyMerge<readonly SavedLexeme[]> {
   const newest = new Map<string, Copy<SavedLexeme>[]>()
   for (const [source, items] of sources.entries()) for (const value of items) {
@@ -86,13 +89,17 @@ export function mergeSavedLexemes(sources: readonly (readonly SavedLexeme[])[]):
     if (!copies || value.version > version!) newest.set(id, [{ source, value }])
     else if (value.version === version) copies.push({ source, value })
   }
+  for (const [id, copies] of newest) {
+    if (copies.some(({ value }) => value.inLexicon)) continue
+    newest.set(id, [copies.reduce((kept, copy) => canonical(copy.value) > canonical(kept.value) ? copy : kept)])
+  }
   const merged = agreed(newest)
   return merged.ok ? { ok: true, value: merged.value.map(([, item]) => item) } : merged
 }
 
 /**
- * Union the settings that carry no history. Leaves out the study session and valid preferences,
- * which are reconciled from their histories.
+ * Union the settings that carry no history. Leaves out the study session, valid preferences and valid
+ * card visibility, which are reconciled from their histories.
  */
 export function mergeOpaqueSettings(sources: readonly Settings[]): CopyMerge<Settings> {
   const copies = new Map<string, Copy<Settings[string]>[]>()
@@ -102,7 +109,9 @@ export function mergeOpaqueSettings(sources: readonly Settings[]): CopyMerge<Set
     if (held) held.push({ source, value })
     else copies.set(key, [{ source, value }])
   }
-  if (copies.get('preferences')?.every(copy => validPreferences(copy.value))) copies.delete('preferences')
+  for (const [key, held] of copies) {
+    if (held.every(({ value }) => key === 'preferences' ? validPreferences(value) : isCardVisibility(key, value))) copies.delete(key)
+  }
   const merged = agreed(copies)
   // fromEntries defines own properties, so a "__proto__" key stays an ordinary setting.
   return merged.ok ? { ok: true, value: Object.fromEntries(merged.value) } : merged
@@ -198,7 +207,7 @@ export function planMerge(histories: readonly PortableHistory[], scheduler: Sche
   const { conflicts } = merged
   if (conflicts.length || divergent.length) {
     // Event contents are fixed by their IDs, which the combination has checked.
-    const basis = canonical([conflicts.length ? records : [], divergent.map(({ noteId, heads }) => [noteId, heads.map(event => event.id)])])
+    const basis = canonical([conflicts.length ? choiceRecords(records) : [], divergent.map(({ noteId, heads }) => [noteId, heads.map(event => event.id)])])
     const agreed = choices?.notes ?? []
     const answered = choices?.basis === basis
       && conflicts.every(({ options }, i) => options.some(option => option.id === choices.optionIds[i]))
@@ -297,22 +306,19 @@ function knownDefaults(histories: readonly PortableHistory[]): Settings {
  */
 export function mergeAdditions(local: PortableHistory, merged: PortableHistory) {
   const settings = canonical(local.settings) === canonical(merged.settings) ? undefined : merged.settings
-  const versions = new Map(local.savedLexemes.map(item => [item.lexeme.id, item.version]))
+  const held = new Map(local.savedLexemes.map(item => [item.lexeme.id, item]))
   const mergedVersions = new Map(merged.savedLexemes.map(item => [item.lexeme.id, item.version]))
   if (missing(merged.events, local.events).length
     || missing(merged.settingsHistory.records, local.settingsHistory.records).length
     || Object.keys(local.settings).some(key => !Object.prototype.hasOwnProperty.call(merged.settings, key))
-    || [...versions].some(([id, version]) => !(mergedVersions.get(id)! >= version))) {
+    || [...held].some(([id, { version }]) => !(mergedVersions.get(id)! >= version))) {
     throw new Error('Merged history omits local data')
   }
   return {
     events: missing(local.events, merged.events),
     records: missing(local.settingsHistory.records, merged.settingsHistory.records),
     settings,
-    savedLexemes: merged.savedLexemes.filter(({ lexeme, version }) => {
-      const held = versions.get(lexeme.id)
-      return held === undefined || version > held
-    }),
+    savedLexemes: merged.savedLexemes.filter(item => canonical(item) !== canonical(held.get(item.lexeme.id))),
   }
 }
 

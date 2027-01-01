@@ -30,7 +30,7 @@ Use the later of reported time and one millisecond after the latest direct depen
 | Lexeme links | Link, unlink and decline concern the same note's link choice, independently of its text. |
 | Cards and reviews | Card creation requires its note. During [**restore**](../../glossary.md#restore) replay, track all created [**card**](../../glossary.md#card) IDs after [**event**](../../glossary.md#event) deduplication, including deleted ones. This costs O(c) space for c distinct IDs. Startup keeps ordinary replay so existing histories remain accessible. A review requires its card. Preserve independent reviews and rebuild scheduling by replay, applying each card's reviews in order of [actual review time](../scheduling/implementation.md#review-times). |
 | Undo | Reference the review being undone and retain the original review. |
-| Settings | Keep a separate log with one history per setting, including a complete session pair. |
+| Settings | Keep a separate log with one history per setting, including a complete session pair and the [visibility of each card](../study-session/implementation.md#card-visibility). Card visibility resolves without choices. Leave out a plain card state from the backup if the device already has one. |
 
 Union sorts unique entries in O(n log n) time with O(n) space, plus duplicate content comparisons. Checking ordered dependencies takes linear time in entries and references. [Log tests](../../../tests/log.test.ts) cover union laws, branches and clocks. [Event tests](../../../tests/events.test.ts) cover version 1 compatibility. Keep the [glossary](../../glossary.md) aligned.
 
