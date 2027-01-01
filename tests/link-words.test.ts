@@ -570,3 +570,128 @@ it('rejects a link-only save when another window has edited the meaning', async 
   expect(root.querySelectorAll('textarea')[1]?.value).toBe(note.meaning)
   expect(await storage.readEvents()).toEqual(history)
 })
+
+/** Open Edit note for a linked livre with its choices showing and a later dictionary refresh ready to store. */
+async function editLinkedBook() {
+  const context = await setup('livre')
+  const { storage, store, root, see, click } = context
+  await storage.appendEvent({ id: 'linked', type: 'noteLinked', noteId: 'm', lexemeId: pound.id, side: 'target', via: 'person',
+    schemaVersion: 1, timestamp: '2026-02-02T00:00:00.000Z' })
+  await store.saveLexeme({ lexeme: pound, version, inLexicon: true })
+  await router.push('/library/m/edit')
+  await see('Change')
+  click('Change')
+  await nextTick()
+  const row = (gender: string) => [...root.querySelectorAll<HTMLElement>('.list-row-choose')]
+    .find(item => item.textContent?.includes(gender))!
+  const check = (await store.checks()).get('m')!
+  const refresh = async (candidates: typeof check.candidates & object) => {
+    await store.saveLexeme({ lexeme: pound, version: '2027-01-01', inLexicon: true })
+    await store.saveCheck('m', { ...check, version: '2027-01-01', candidates, candidateIds: candidates.map(item => item.id) })
+  }
+  const history = await storage.readEvents()
+  return { ...context, row, refresh, check, history }
+}
+
+it.each(['Save', 'Cancel'])('keeps a choice made before a dictionary refresh finishes on %s', async action => {
+  const { storage, row, refresh, click, history } = await editLinkedBook()
+  row(', masculine').click()
+  await refresh([book, pound])
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  click(action)
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'))
+  expect((await storage.readEvents()).length - history.length).toBe(action === 'Save' ? 1 : 0)
+  expect((await storage.readLibrary()).links.get('m')).toMatchObject({ lexemeId: action === 'Save' ? book.id : pound.id })
+})
+
+it.each([
+  { remaining: [pound], next: 'Choose' },
+  { remaining: [], next: 'Clear choice' },
+])('asks for a new choice when a refresh removes the chosen word and $remaining.length remain', async ({ remaining, next }) => {
+  const { storage, root, row, refresh, click, see, history } = await editLinkedBook()
+  row(', masculine').click()
+  const meaning = root.querySelectorAll('textarea')[1]!
+  meaning.value = 'book'
+  meaning.dispatchEvent(new Event('input'))
+  await refresh(remaining)
+  for (let attempt = 0; attempt < 2; attempt++) {
+    click('Save')
+    await nextTick()
+    await vi.waitFor(() => expect(root.querySelector('button[type=submit]')?.hasAttribute('aria-disabled')).toBe(false))
+    await see('Nothing was saved. Choose another word')
+    const target = next === 'Choose' ? row(', feminine')
+      : [...root.querySelectorAll('button')].find(item => item.textContent?.trim() === next)
+    await vi.waitFor(() => expect(document.activeElement).toBe(target))
+    expect(root.querySelector('.grammar')?.textContent).not.toContain('Linked to')
+    expect(root.querySelectorAll('.list-row-choose')).toHaveLength(remaining.length)
+    expect(meaning.value).toBe('book')
+    expect(await storage.readEvents()).toEqual(history)
+  }
+  click(next)
+  await nextTick()
+  click('Save')
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'))
+  const library = await storage.readLibrary()
+  expect(library.links.get('m')).toMatchObject(remaining.length ? { lexemeId: pound.id } : { type: 'noteUnlinked' })
+  expect(library.notes.find(item => item.id === 'm')?.meaning).toBe('book')
+})
+
+it('looks the word up again on Save when only the manifest is newer', async () => {
+  const { services, storage, store, row, click, check } = await editLinkedBook()
+  const newer = '2027-01-01'
+  await store.saveLexeme({ lexeme: book, version: newer, inLexicon: true })
+  vi.spyOn(services.lexicon!, 'currentManifest').mockReturnValue({ version: newer } as never)
+  const lookup = vi.spyOn(services.lexicon!, 'candidates').mockResolvedValue({ kind: 'ok', value: [book, pound], version: newer })
+  row(', masculine').click()
+  await nextTick()
+  click('Save')
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'))
+  expect(lookup).toHaveBeenCalledExactlyOnceWith('fr', check.cleanedText)
+  expect((await storage.readLibrary()).links.get('m')).toMatchObject({ lexemeId: book.id })
+  expect((await store.checks()).get('m')?.version).toBe(newer)
+})
+
+it('saves against the draft matches when the lookup on Save never answers', async () => {
+  const { services, storage, row, click } = await editLinkedBook()
+  vi.spyOn(services.lexicon!, 'currentManifest').mockReturnValue({ version: '2027-01-01' } as never)
+  const lookup = vi.spyOn(services.lexicon!, 'candidates').mockReturnValue(new Promise(() => {}))
+  row(', masculine').click()
+  await nextTick()
+  click('Save')
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'), { timeout: 3500 })
+  expect(lookup).toHaveBeenCalledOnce()
+  expect((await storage.readLibrary()).links.get('m')).toMatchObject({ lexemeId: book.id })
+})
+
+it.each(['feminine', 'masculine', 'removed'])('keeps focus in Edit note when refreshed matches change around the %s choice', async focused => {
+  const { storage, root, row, refresh, click } = await editLinkedBook()
+  const read = storage.readLibrary.bind(storage)
+  let release = () => {}
+  const delay = new Promise<void>(resolve => { release = resolve })
+  vi.spyOn(storage, 'readLibrary').mockImplementation(async () => { await delay; return read() })
+  click('View inflected forms')
+  const choice = row(focused === 'feminine' ? ', feminine' : ', masculine')
+  const first = root.querySelector('.list-row-choose')
+  choice.focus()
+  // Swapped genders reverse the ranking for the feminine article while the IDs stay the same.
+  await refresh(focused === 'removed' ? [pound] : [{ ...book, gender: 'f' }, { ...pound, gender: 'm' }])
+  release()
+  await vi.waitFor(() => focused === 'removed'
+    ? expect(root.querySelectorAll('.list-row-choose')).toHaveLength(1)
+    : expect(root.querySelector('.list-row-choose')).not.toBe(first))
+  await vi.waitFor(() => expect(document.activeElement).toBe(focused === 'removed' ? first : choice))
+})
+
+it.each([0, 1])('keeps focus on choice %i when a background check reorders Review grammar', async index => {
+  const { root, store, background, see } = await setup('livre')
+  await see('Choose')
+  const rows = root.querySelectorAll<HTMLElement>('.list-row-choose')
+  rows[index]!.focus()
+  const check = (await store.checks()).get('m')!
+  const candidates = [...check.candidates!].reverse()
+  await store.saveCheck('m', { ...check, version: '2027-01-01', candidates, candidateIds: candidates.map(item => item.id) })
+  background.busy = false
+  await vi.waitFor(() => expect(root.querySelector('.list-row-choose')).toBe(rows[1]))
+  await nextTick()
+  expect(document.activeElement).toBe(rows[index])
+})

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUpdate, onUpdated, ref } from 'vue'
 import { languagePack, type NoteGrammar } from '../../core/grammar'
 import { contradictedHints } from '../../core/lexicon/decision'
 import type { Lexeme } from '../../core/lexicon'
@@ -13,6 +13,18 @@ const props = defineProps<{
 const emit = defineEmits<{ choose: [id: string], remove: [grammar?: NoteGrammar] }>()
 const pack = computed(() => languagePack(props.language)!)
 const fields = computed(() => pack.value.fields.filter(field => props.hints?.[field.key]))
+
+// Reordering moves the focused row in the document, which drops its focus.
+const rows = ref<HTMLElement>()
+let focused: HTMLElement | undefined
+onBeforeUpdate(() => {
+  const active = document.activeElement
+  focused = active instanceof HTMLElement && rows.value?.contains(active) ? active : undefined
+})
+onUpdated(() => {
+  if (focused?.isConnected && document.activeElement === document.body) focused.focus({ preventScroll: true })
+  focused = undefined
+})
 
 function removed(word: Lexeme) {
   const keys = contradictedHints(pack.value, { targetText: props.text, grammar: props.grammar }, word)
@@ -52,6 +64,7 @@ function remove(key: keyof NoteGrammar) {
   </p>
   <div
     v-if="choices.length"
+    ref="rows"
     class="rows"
   >
     <ListRow

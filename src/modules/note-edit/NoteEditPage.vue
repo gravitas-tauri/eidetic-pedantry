@@ -11,7 +11,7 @@ import { pageHeaderKey } from '../../shared/ui/pageHeader'
 import { StaleDeckError, StaleNoteError } from '../../core/storage'
 import type { ImportCheck } from '../capture'
 import { GrammarSection, type Word } from '../lexicon'
-import { loadNote, saveNote } from './index'
+import { loadNote, newestCheck, saveNote } from './index'
 import DeleteNoteDialog from './DeleteNoteDialog.vue'
 import type { NoteEditInput, NoteEditServices, NoteSnapshot } from './index'
 
@@ -29,6 +29,7 @@ const destination = computed(() => deck.value && route.query.fromDeck === deck.v
 const baseline = shallowRef<NoteSnapshot | null>(null)
 const check = shallowRef<ImportCheck>()
 const word = shallowRef<Word>()
+const grammarSection = ref<InstanceType<typeof GrammarSection>>()
 const cleared = ref(false)
 const retryCheck = ref(false)
 let decisionId: string | undefined
@@ -133,8 +134,17 @@ async function save() {
   busy.value = true
   error.value = null
   saved.value = false
+  let choiceLost = false
   try {
-    const completed = check.value
+    let completed = check.value
+    if (completed?.link && pack.value) {
+      completed = check.value = await newestCheck(baseline.value.id, completed, content.value, pack.value, props.services)
+      if (!completed.candidates.some(item => item.id === completed?.selectedId)) {
+        choiceLost = true
+        error.value = 'The word you chose is no longer in the dictionary. Nothing was saved. Choose another word or clear the choice before saving again.'
+        return
+      }
+    }
     const decision = decisionChanged.value && props.services.linking
       ? { check: completed, expectedId: decisionId, id: props.services.ids.generate() } : undefined
     const note = await saveNote(baseline.value, { ...draft }, props.services, deck.value?.targetLanguageCode, undefined, decision)
@@ -180,6 +190,7 @@ async function save() {
     if (!props.sessionNoteId || !saved.value) busy.value = false
     // A conflict disables Save, so focus moves to the way forward.
     if (conflict.value) void nextTick(() => reloadButton.value?.focus())
+    if (choiceLost) void nextTick(() => grammarSection.value?.focusChoice())
   }
 }
 
@@ -337,6 +348,7 @@ watch(() => props.sessionNoteId ?? route.params.noteId, () => {
         <GrammarSection
           v-if="pack"
           :key="linkVersion"
+          ref="grammarSection"
           v-model="check"
           v-model:cleared="cleared"
           editing
