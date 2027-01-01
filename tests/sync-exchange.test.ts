@@ -10,6 +10,7 @@ import { canonicalPayloadBytes, readSyncEnvelope, syncCodec, writeSyncEnvelope }
 import { createSyncLock } from '../src/infra/storage/syncLock'
 import { createIndexedDbStorage, purgeIndexedDbStorage, type IndexedDbStorage } from '../src/infra/storage/indexeddb'
 import { makeLexeme, makeReview } from './fixtures'
+import { memoryDrive, driveError } from './memory-drive'
 import { memoryLocks } from './memory-locks'
 import { memorySyncCollection } from './memory-sync'
 import { repairStore } from './repair-store'
@@ -358,7 +359,7 @@ describe('local changes during an exchange', () => {
 })
 
 describe('failed and uncertain writes', () => {
-  it.each(['rejected', 'unavailable'] as const)('clears a %s publication so it can be retried', async kind => {
+  it.each(['rejected', 'unavailable', 'storageFull'] as const)('clears a %s publication so it can be retried', async kind => {
     const collection = memorySyncCollection()
     const phone = await device(collection, shared)
     phone.sync.create.mockResolvedValueOnce({ kind })
@@ -600,6 +601,89 @@ describe('recovering a pending publication', () => {
     expect(phone.writes()).toBe(1)
     expect(await phone.record()).toEqual(record)
     expect(await phone.exchange()).toEqual(confirmed)
+  })
+})
+
+describe('exchanging through Drive', () => {
+  /** Devices that use the Drive adapter, and a way to answer a phone's next contents upload differently. */
+  function driveCollection() {
+    const drive = memoryDrive()
+    const connections = new Map<string, ReturnType<typeof drive.connect>>()
+    const collection = ((owner: string) => {
+      const connected = drive.connect(owner)
+      connections.set(owner, connected)
+      const { enumerate, read, create, replace } = connected.sync
+      return { enumerate: vi.fn(enumerate), read: vi.fn(read), create: vi.fn(create), replace: vi.fn(replace) }
+    }) satisfies Collection
+    function onUpload({ connection }: Device, answer: (land: () => Promise<Response>) => Promise<Response>) {
+      const { fetch, respond } = connections.get(connection.installationId)!
+      let answered = false
+      fetch.mockImplementation((url, init) => {
+        if (init.method !== 'PUT' || answered) return respond(url, init)
+        answered = true
+        return answer(() => respond(url, init))
+      })
+    }
+    return { collection, onUpload }
+  }
+
+  it('brings two first publications and a new device to the same history (example 23)', async () => {
+    const { collection } = driveCollection()
+    const phone = await device(collection, [...shared, d])
+    const laptop = await device(collection, [...shared, e])
+    await Promise.all([phone.exchange(), laptop.exchange()])
+    const fresh = await device(collection)
+    for (const each of [phone, laptop, fresh]) {
+      expect(await each.exchange()).toEqual(confirmed)
+      expect(await each.eventIds()).toEqual(ids(...shared, d, e))
+    }
+    expect(await published(collection)).toHaveLength(3)
+  })
+
+  it('keeps one copy of the work when the response to an accepted upload is lost (example 9)', async () => {
+    const { collection, onUpload } = driveCollection()
+    const phone = await device(collection, shared)
+    onUpload(phone, async land => {
+      await land()
+      throw new TypeError('dropped')
+    })
+    expect(await phone.exchange()).toEqual({ kind: 'unconfirmed' })
+    expect((await phone.record()).lastConfirmedAt).toBeUndefined()
+    expect(await phone.exchange()).toEqual(confirmed)
+    expect(phone.writes()).toBe(1)
+    expect(await published(collection)).toMatchObject([{ events: shared.map(event => event.id) }])
+  })
+
+  it('keeps local work and can retry after Drive runs out of space (example 10)', async () => {
+    const { collection, onUpload } = driveCollection()
+    const phone = await established(collection)
+    const { lastConfirmedAt } = await phone.record()
+    await phone.storage.appendEvents([d])
+    onUpload(phone, async () => driveError(403, 'storageQuotaExceeded'))
+    expect(await phone.exchange()).toEqual({ kind: 'storageFull' })
+    expect(await phone.record()).toMatchObject({ lastConfirmedAt })
+    expect((await phone.record()).pending).toBeUndefined()
+    expect(await phone.eventIds()).toEqual(ids(...shared, d))
+    expect(await phone.exchange()).toEqual(confirmed)
+    expect(phone.sync.create).not.toHaveBeenCalled()
+  })
+
+  it('keeps newer work when an old upload lands late (example 26)', async () => {
+    const { collection, onUpload } = driveCollection()
+    const phone = await established(collection)
+    await phone.storage.appendEvents([d])
+    let land: () => Promise<unknown> = () => Promise.reject(new Error('Nothing was sent'))
+    onUpload(phone, async send => {
+      land = send
+      throw new DOMException('Timed out', 'TimeoutError')
+    })
+    expect(await phone.exchange()).toEqual({ kind: 'unconfirmed' })
+    await phone.storage.appendEvents([f])
+    expect(await phone.exchange()).toEqual(confirmed)
+    await land()
+    expect(await phone.exchange()).toEqual(confirmed)
+    expect(await phone.eventIds()).toEqual(ids(...shared, d, f))
+    expect((await published(collection)).map(copy => [...copy.events].sort())).toEqual([ids(...shared, d), ids(...shared, d, f)])
   })
 })
 

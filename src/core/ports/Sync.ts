@@ -11,7 +11,8 @@ type ReadResult<T> = { kind: 'ok'; value: T } | { kind: 'unavailable' | 'incompl
 /** An uncertain write may still take effect. Never retry it blindly. Any other failure wrote nothing. */
 export type SyncWriteResult =
   | { kind: 'ok'; value: SyncCopy }
-  | { kind: 'unavailable' | 'rejected' | 'uncertain' }
+  /** `storageFull` means the person's provider account has no space left. */
+  | { kind: 'unavailable' | 'rejected' | 'storageFull' | 'uncertain' }
 
 /** Bound to one installation and one verified account's private collection. */
 export interface Sync {
