@@ -8,7 +8,7 @@ import type { SettingChoices } from '../src/core/sync'
 import { exchangeHistory } from '../src/core/sync/exchange'
 import { canonicalPayloadBytes, readSyncEnvelope, syncCodec, writeSyncEnvelope } from '../src/infra/importExport/sync'
 import { createIndexedDbStorage, purgeIndexedDbStorage, type IndexedDbStorage } from '../src/infra/storage/indexeddb'
-import { makeReview } from './fixtures'
+import { makeLexeme, makeReview } from './fixtures'
 import { memorySyncCollection } from './memory-sync'
 import { at, deck, noteWithCard, review, scheduler } from './restore-fixtures'
 
@@ -16,6 +16,7 @@ const shared = [deck('deck', 0), ...noteWithCard('n', 1), review('c', 'n', 3)]
 const d = review('d', 'n', 5)
 const e = review('e', 'n', 6)
 const f = review('f', 'n', 7)
+const word = { lexeme: makeLexeme({ lemma: 'oasis' }), version: '2026-10-01', inLexicon: true }
 const theme = (value: Preferences['theme']): Settings => ({ preferences: { ...defaultPreferences(), theme: value } })
 
 let sequence = 0
@@ -123,6 +124,38 @@ describe('publication', () => {
     expect(pending).toEqual({ publicationId: after[1]!.publicationId, targetId: before[1]!.id })
     expect(phone.sync.create).not.toHaveBeenCalled()
     expect(laptop.writes()).toBe(0)
+  })
+
+  it.each<[string, (phone: Device) => Promise<unknown>, object]>([
+    ['default settings records', phone => phone.storage.initializeSettings(), { settings: {}, savedLexemes: [] }],
+    ['a saved lexeme', phone => phone.storage.lexiconStore.saveLexeme(word), { settings: {}, savedLexemes: [word] }],
+    ['a setting without history', phone => phone.storage.writeSettings({ custom: 1 }), { settings: { custom: 1 }, savedLexemes: [] }],
+  ])('publishes %s without any events', async (_, prepare, expected) => {
+    const collection = memorySyncCollection()
+    const phone = await device(collection)
+    await prepare(phone)
+    expect(await phone.exchange()).toEqual(confirmed)
+    const [copy] = await published(collection)
+    expect(JSON.parse(copy!.payload)).toMatchObject({ events: [], ...expected })
+    expect(await phone.exchange()).toEqual(confirmed)
+    expect(phone.writes()).toBe(1)
+  })
+
+  it('records what a peer gained when it has nothing to publish, so a later loss is noticed (example 28)', async () => {
+    const collection = memorySyncCollection()
+    const laptop = await established(collection)
+    const phone = await established(collection, [...shared, d])
+    expect(await laptop.exchange()).toEqual(confirmed)
+    expect(await phone.exchange()).toEqual(confirmed)
+    expect(phone.writes()).toBe(0)
+    const copies = await published(collection)
+    expect((await phone.record()).observed.map(({ id, revision, holds }) => ({ id, revision, events: holds.eventIds })))
+      .toEqual(copies.map(({ id, revision, events }) => ({ id, revision, events })))
+
+    const payload = { version: 2 as const, events: shared, settings: {}, settingsHistory: { version: 1 as const, records: [] }, savedLexemes: [] }
+    const { installationId } = laptop.connection
+    await laptop.sync.replace(copies[0]!.id, writeSyncEnvelope({ version: 1, installationId, publicationId: 'loss', payload }))
+    expect(await phone.exchange()).toEqual({ kind: 'discoveryProblem', problem: { kind: 'regressed', copyIds: [copies[0]!.id] } })
   })
 
   it('confirms two empty sides without creating a copy (example 3)', async () => {
@@ -310,6 +343,17 @@ describe('failed and uncertain writes', () => {
     })
     expect(await phone.exchange()).toEqual({ kind: 'unconfirmed' })
     expect(await phone.record()).toEqual({ ...before, pending: { publicationId: expect.any(String), targetId: before.activeCopyId } })
+  })
+
+  it.each(['unavailable', 'incomplete'] as const)('keeps a first publication pending if its readback is %s', async kind => {
+    const collection = memorySyncCollection()
+    const phone = await device(collection, shared)
+    phone.sync.read.mockResolvedValueOnce({ kind })
+    expect(await phone.exchange()).toEqual({ kind })
+    const [copy] = await published(collection)
+    expect(await phone.record()).toEqual({ observed: [], pending: { publicationId: copy!.publicationId } })
+    expect(await phone.exchange()).toEqual({ kind: 'unconfirmed' })
+    expect(phone.writes()).toBe(1)
   })
 
   it.each(['unavailable', 'incomplete'] as const)('keeps additions but not success if the final listing is %s', async kind => {
