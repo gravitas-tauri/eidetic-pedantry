@@ -68,7 +68,7 @@ Under Grammar I see saved hints separately from the dictionary entry. Hints help
 
 ## Decisions
 
-- Cross-device restoration of individual **card** choices requires a policy for conflicting visibility decisions.
+- If devices hide or show the same **card** independently, [sync settles it](../syncing-data/behaviour.md#r2--what-travels) without asking.
 
 Choose exercises in [Study](../study-session/behaviour.md). Manual capture creates recognition and production regardless of historical deck defaults. [Import](../note-importing/behaviour.md) creates the same pair. Study can supply a missing direction for older notes. Use a new note for a different word.
 
