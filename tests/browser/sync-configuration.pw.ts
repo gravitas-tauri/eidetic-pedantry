@@ -191,7 +191,7 @@ test('Settings connects, asks about existing history, pauses and reconnects', as
   await choose('Continue').click()
   await choose('Choose Google account').click()
   await choose('Add history').click()
-  await expect(dialog.getByRole('status')).toHaveText('Connected to Google Drive.')
+  await expect(dialog.locator('p[role=status]')).toHaveText('Connected to Google Drive.')
   expect(published(drive)).toContain('jardin')
 
   // A relaunch has no access. Nothing opens or contacts Google until the person asks.
@@ -214,7 +214,7 @@ test('Settings connects, asks about existing history, pauses and reconnects', as
   expect(published(drive)).not.toContain('arbre')
   gate.account = undefined
   await choose('Choose another account').click()
-  await expect(dialog.getByRole('status')).toHaveText('Connected to Google Drive.')
+  await expect(dialog.locator('p[role=status]')).toHaveText('Connected to Google Drive.')
   expect(published(drive)).toContain('arbre')
   await choose('Close').click()
   await expect(row).toBeFocused()

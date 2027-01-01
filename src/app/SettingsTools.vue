@@ -19,7 +19,7 @@ const tools = [
 <template>
   <h2>Data</h2>
   <p class="muted">
-    Your notes and review history {{ sync?.state.connection && !sync.state.joinNeeded ? 'are saved on this device. Sync copies them to your Google Drive.' : 'stay on this device.' }}
+    Your notes and review history {{ sync?.state.connection ? 'are saved on this device. Sync can also keep a copy in your Google Drive.' : 'stay on this device.' }}
   </p>
   <div class="rows">
     <ListRow

@@ -63,7 +63,7 @@ async function mount(sync?: ReturnType<typeof fakeSync>, path = '/data') {
     root, router, row, dialog, buttons,
     detail: () => row().querySelector('.list-row-detail')!.textContent,
     problem: () => dialog()!.querySelector('[role=alert]')!.textContent,
-    status: () => dialog()!.querySelector('[role=status]')!.textContent,
+    status: () => dialog()!.querySelector('p[role=status]')!.textContent,
     message: () => dialog()!.querySelector('.sync-message'),
     async open() {
       row().focus()
@@ -266,6 +266,30 @@ describe('existing history', () => {
     await vi.waitFor(() => expect(page.problem()).toContain('Could not save your choice'))
     expect(add.getAttribute('aria-disabled')).toBe('false')
     expect(document.activeElement).toBe(add)
+  })
+})
+
+describe('announcements', () => {
+  it('announces a question or pause that arrives while focus stays on the message', async () => {
+    const sync = fakeSync({ connection, exchanging: true })
+    const page = await mount(sync)
+    await page.open()
+    page.dialog()!.querySelector<HTMLElement>('.sync-message')!.focus()
+    const region = page.dialog()!.querySelector('div[role=status]')!
+    expect(region.textContent).toBe('')
+    Object.assign(sync.state, { exchanging: false, joinNeeded: true })
+    await nextTick()
+    expect(region.textContent).toContain('already has learning history')
+    expect(document.activeElement).toBe(page.message())
+    Object.assign(sync.state, { joinNeeded: false, paused: true })
+    await nextTick()
+    expect(region.textContent).toContain('Sync paused')
+    expect(page.dialog()!.contains(region)).toBe(true)
+  })
+
+  it('never claims that data is in Drive before the question is answered', async () => {
+    const page = await mount(fakeSync({ connection, paused: true }))
+    expect(page.root.textContent).toContain('Sync can also keep a copy in your Google Drive.')
   })
 })
 

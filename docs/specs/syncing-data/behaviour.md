@@ -104,11 +104,12 @@ The laptop receives B on its next **sync**.
 - If connecting fails, say whether it was cancelled, permission was refused, the browser blocked the window, Google could not be reached or Google did not identify the account. Say that nothing was transferred, and allow another attempt in the same place.
 - After a different account, say that this device is connected to another one and offer **Choose another account**. The connection stays as it was.
 - If the account already has history, the dialog asks whether to add it under R5, with **Stay disconnected** and **Add history**.
-  - Closing the dialog answers nothing. The question remains available from the row.
+  - Closing the dialog answers nothing. The question remains available from the row. After a relaunch it returns once the person reconnects, because only Google Drive shows whether there is history to add.
   - **Stay disconnected** closes the dialog and the row says “Not connected”.
   - If another window has already added the history, this device stays connected and the dialog says so.
 - Once connected, the dialog says whether this device is still exchanging. If the latest exchange did not finish, it says so and that changes stay on this device.
 - Focus stays on the control just used while it remains. If it disappears, focus moves to the message that explains the result. Closing the dialog returns focus to the row.
+- Screen readers announce the question, a pause and each result when they appear, even if focus does not move.
 - Every other screen stays free of **sync** prompts. Study never shows one.
 
 ## Decisions

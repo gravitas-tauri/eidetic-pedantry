@@ -123,17 +123,20 @@ onBeforeUnmount(() => {
       class="sync-message"
       tabindex="-1"
     >
-      <template v-if="view === 'connect'">
-        <p>Keep your notes, reviews and settings the same on all your devices. Sync stores a copy in a hidden folder in your Google Drive.</p>
-        <p>The app cannot see your other files. Everything still works offline and without an account.</p>
-      </template>
-      <p v-else-if="view === 'paused'">
-        Sync paused. Your changes stay on this device until you reconnect to Google.
-      </p>
-      <template v-else-if="view === 'join'">
-        <p>This Google account already has learning history. Add it to this device?</p>
-        <p>It will be combined with everything on this device and sent to your other devices. Until you choose, nothing is added or sent.</p>
-      </template>
+      <!-- The question and the paused state can arrive while focus is already here, so announce them. -->
+      <div role="status">
+        <template v-if="view === 'connect'">
+          <p>Keep your notes, reviews and settings the same on all your devices. Sync stores a copy in a hidden folder in your Google Drive.</p>
+          <p>The app cannot see your other files. Everything still works offline and without an account.</p>
+        </template>
+        <p v-else-if="view === 'paused'">
+          Sync paused. Your changes stay on this device until you reconnect to Google.
+        </p>
+        <template v-else-if="view === 'join'">
+          <p>This Google account already has learning history. Add it to this device?</p>
+          <p>It will be combined with everything on this device and sent to your other devices. Until you choose, nothing is added or sent.</p>
+        </template>
+      </div>
       <p role="status">
         {{ progress }}
       </p>
@@ -188,6 +191,6 @@ onBeforeUnmount(() => {
 
 <style scoped>
 /* The live regions stay in place while empty, without taking up space. */
-.sync-message > :not(:first-child, :empty) { margin-top: var(--space-3); }
+.sync-message > :not(:first-child, :empty), .sync-message > div > p + p { margin-top: var(--space-3); }
 .sync-message:focus { outline: none; }
 </style>
