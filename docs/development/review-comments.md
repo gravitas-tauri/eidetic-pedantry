@@ -689,3 +689,12 @@ Both rated contrived and moderate.
 - Summary on expiry during verification — Valid, accepted without change. Verification stops after 20 seconds and Google's tokens last about an hour. An expired token is never released. Rated contrived and minor.
 
 **Pre-PR check.** If a control can request access while it is still valid, keep the earlier access until the new account is accepted.
+
+## 2027-01-01 · Sync timing · [CodeRabbit review](https://github.com/gravitas-tauri/eidetic-pedantry/pull/201)
+
+- [Conflict pause lost after a busy or unavailable recheck](https://github.com/gravitas-tauri/eidetic-pedantry/pull/201#discussion_r5117060269) — Valid, accepted without change. The next local change can start one extra check, which finds the same conflict, writes nothing and pauses again. Rated contrived and minor.
+- [Timers left after a busy or failed attempt](https://github.com/gravitas-tauri/eidetic-pedantry/pull/201#discussion_r5117060277) — Rejected. The timer belongs to a change saved during that attempt. R4 sends each change after 30 quiet seconds, so cancelling it would leave the change waiting for an unrelated trigger.
+- [Follow-up for a review saved after the last trigger](https://github.com/gravitas-tauri/eidetic-pedantry/pull/201#discussion_r5117060281) — Valid, accepted without change. The review must be saved in the moment between confirmation and its result. The cost is one extra exchange. Rated contrived and minor.
+- Summary on clock rollback — Valid, accepted without change. The clock must move backwards in that same moment. The change stays saved and travels with the next exchange. Rated contrived and moderate.
+
+**Pre-PR check.** When changing how pending changes are cleared, trace a change saved between the exchange's last commit and its result.
