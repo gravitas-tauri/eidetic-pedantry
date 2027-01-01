@@ -30,6 +30,9 @@ const screens = [
   { id: 'S23', name: 'Session defaults', dialog: true, path: '/data/session-defaults', ready: 'Minimum new' },
 ]
 
+/** Shown only in the sync test configuration. Elsewhere this address closes to Settings. */
+const unavailable = ['/data/sync']
+
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', '4179', '--strictPort', '--bypass-lock'], {
   cwd: root, env: { ...process.env, VITE_DEMO_DATA: '1' }, stdio: ['ignore', 'pipe', 'pipe'],
 })
@@ -77,10 +80,10 @@ async function generateOverview({ device, viewport, file }, other) {
   const page = await context.newPage()
   await page.goto(base)
   await expect(page.getByRole('heading', { level: 1, name: 'Study', exact: true })).toBeVisible()
-  const routes = await page.evaluate(async () => {
+  const routes = (await page.evaluate(async () => {
     const { routes } = await import('/eidetic-pedantry/src/app/router.ts')
     return routes.filter(route => !route.redirect).map(route => route.path)
-  })
+  })).filter(path => !unavailable.includes(path))
   const inventory = screens.map(screen => screen.route ?? screen.path)
   if (new Set(screens.map(screen => screen.id)).size !== screens.length || new Set(inventory).size !== screens.length || routes.length !== inventory.length || routes.some(route => !inventory.includes(route))) {
     throw new Error(`Screen inventory does not match router: ${JSON.stringify({ routes, inventory })}`)

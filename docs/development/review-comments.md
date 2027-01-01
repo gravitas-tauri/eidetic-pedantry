@@ -706,3 +706,11 @@ Both rated contrived and moderate.
 - Summary on a saved-filter write still pending at the end of a session — Valid, accepted without change. The person must start and end a session without a review before one local write commits. The filter stays saved and is sent after 30 quiet seconds. Rated contrived and minor.
 
 **Pre-PR check.** When writing a manual sync check, say whether the devices change the same note, and check the expected result against the conflict rules.
+
+## 2027-01-01 · Sync connection controls · [CodeRabbit review](https://github.com/gravitas-tauri/eidetic-pedantry/pull/203)
+
+- [Screen overview inventory](https://github.com/gravitas-tauri/eidetic-pedantry/pull/203#discussion_r5117300105) — Valid, fixed. The new address was missing from the inventory, so `npm run screen:overview` stopped with an error. The script leaves it out, because the demo app has no Sync dialog.
+- [Question returning after another window answers](https://github.com/gravitas-tauri/eidetic-pedantry/pull/203#discussion_r5117300110) — Valid, accepted without change. The other window must answer while this one waits for a Drive listing, and the person must decline here before it arrives. The stored answer stands and the next exchange clears the question. Rated contrived and moderate.
+- [Closing the dialog while an answer is saved](https://github.com/gravitas-tauri/eidetic-pedantry/pull/203#discussion_r5117300114) — Valid, accepted without change. The dialog must close within one short local write that then fails. The question stays available from the row. Rated contrived and moderate.
+
+**Pre-PR check.** When adding a route, run `npm run screen:overview`. CI does not run it.
