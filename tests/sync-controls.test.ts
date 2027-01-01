@@ -5,14 +5,16 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import App from '../src/App.vue'
 import { createServices, type Services } from '../src/app/providers'
 import { routes } from '../src/app/router'
-import type { SyncService } from '../src/app/sync'
+import type { SyncQuestion, SyncService } from '../src/app/sync'
 import SyncControls from '../src/app/SyncControls.vue'
 import { ReplayError, type Event } from '../src/core/events'
 import type { AuthoriseResult } from '../src/core/sync/access'
+import type { NoteConflict } from '../src/core/sync'
 import type { SyncOutcome } from '../src/core/sync/triggers'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createMemoryStorage } from '../src/infra/storage/memory'
 import { reportError } from '../src/shared/reportError'
+import { makeDeck, makeNote } from './fixtures'
 
 vi.mock('../src/app/providers', async original => ({
   ...await original<typeof import('../src/app/providers')>(),
@@ -38,6 +40,7 @@ function fakeSync(initial: Partial<SyncService['state']> = {}) {
     cancelConnect: vi.fn(),
     confirmJoin: vi.fn<SyncService['confirmJoin']>(),
     declineJoin: vi.fn<SyncService['declineJoin']>(),
+    resolve: vi.fn<SyncService['resolve']>(),
     exchangeNow: vi.fn<SyncService['exchangeNow']>(), sessionStarted: vi.fn(), sessionEnded: vi.fn(), stop: vi.fn(),
   } satisfies SyncService
   return sync
@@ -362,6 +365,7 @@ describe('Sync now', () => {
 
   const note = { id: 'n', schemaVersion: 1, targetText: 'maison', meaning: 'house', deckId: 'd', tags: [] }
   const edit = { id: 'e', schemaVersion: 1, type: 'noteEdited', timestamp: at, note } as unknown as Event
+  const removed = { id: 'd', schemaVersion: 1, type: 'noteDeleted', timestamp: at, noteId: 'n' } as Event
   const error = new ReplayError('secret', 'unknownType', 'secret')
   it.each<[string, SyncOutcome, string]>([
     ['no connection', { kind: 'unavailable' }, 'Check your connection'],
@@ -373,10 +377,9 @@ describe('Sync now', () => {
     ['a local failure', { kind: 'failed', error: new Error('secret') }, 'Reload the app'],
     ['no exclusion', { kind: 'exclusionUnavailable' }, 'unavailable in this browser'],
     ['a repair', { kind: 'repaired' }, 'merging could undo the repair'],
-    ['conflicting settings', { kind: 'choices', basis: 'secret', conflicts: [] }, 'different choices for the same setting'],
     ['a missing copy', { kind: 'discoveryProblem', problem: { kind: 'missing', copyIds: ['secret'] } }, 'missing from Google Drive'],
     ['an unreadable copy', { kind: 'discoveryProblem', problem: { kind: 'unreadable', copyId: 'secret', error: new Error('secret') } }, 'cannot be read'],
-    ['different notes', { kind: 'mergeProblem', copyIds: ['secret'], problem: { kind: 'events', problem: { kind: 'divergentNotes', notes: [{ noteId: 'secret', heads: [edit] }] } } }, 'different versions of the same note: “maison”'],
+    ['different notes', { kind: 'mergeProblem', copyIds: ['secret'], problem: { kind: 'events', problem: { kind: 'divergentNotes', notes: [{ noteId: 'secret', heads: [edit, removed] }] } } }, 'deleted on one device and changed on another: “maison”'],
     ['damaged local history', { kind: 'mergeProblem', copyIds: ['secret'], problem: { kind: 'events', problem: { kind: 'source', source: 0, error } } }, 'The history on this device has a problem'],
     ['a damaged copy', { kind: 'mergeProblem', copyIds: ['secret'], problem: { kind: 'events', problem: { kind: 'source', source: 1, error } } }, 'in Google Drive has a problem'],
   ])('explains %s and keeps the last time', async (_, outcome, text) => {
@@ -455,5 +458,260 @@ describe('paused', () => {
     sync.refresh.mockImplementationOnce(async () => { sync.state.paused = true })
     await page.open()
     await vi.waitFor(() => expect(page.buttons()).toEqual(['Cancel', 'Reconnect']))
+  })
+})
+
+describe('conflicts', () => {
+  const phoneNote = makeNote({ targetText: 'maison', meaning: 'house', grammar: { gender: 'f', pos: 'noun' }, tags: ['home'] })
+  const laptopNote = makeNote({ targetText: 'maison', meaning: 'home', context: 'à la maison' })
+  const note: NoteConflict = {
+    noteId: 'n', decks: [makeDeck()],
+    versions: [{ note: laptopNote, changedAt: '2026-02-01T09:00:00.000Z', sources: [1] }, { note: phoneNote, changedAt: '2026-02-02T09:00:00.000Z', sources: [0] }],
+  }
+  const theme = { key: 'theme', options: [
+    { id: 'dark-id', value: 'dark', reportedAt: '2026-02-01T09:00:00.000Z', timestamp: '2026-02-01T09:00:00.000Z' },
+    { id: 'light-id', value: 'light', reportedAt: null, timestamp: '2026-02-01T09:00:00.000Z' },
+  ] }
+  const question: SyncQuestion = { kind: 'choices', basis: 'first', conflicts: [theme], notes: [note] }
+  const asked = (changes: Partial<SyncQuestion> = {}) => {
+    const shown = { ...question, ...changes }
+    return fakeSync({ connection, lastConfirmedAt: at, question: shown, outcome: shown })
+  }
+
+  async function opened(sync: ReturnType<typeof fakeSync>) {
+    const page = await mount(sync)
+    await page.open()
+    const field = (label: string) => [...page.dialog()!.querySelectorAll('label')].find(item => item.textContent!.trim().startsWith(label))!
+      .querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('input, textarea, select')!
+    return {
+      ...page, field,
+      async type(label: string, text: string) {
+        const input = field(label)
+        input.value = text
+        input.dispatchEvent(new Event(input.tagName === 'SELECT' ? 'change' : 'input'))
+        await nextTick()
+      },
+      cancel: () => page.dialog()!.dispatchEvent(new Event('cancel', { cancelable: true })),
+      versions: () => [...page.dialog()!.querySelectorAll<HTMLElement>('.version')],
+      pick: async (id: string) => {
+        page.dialog()!.querySelector<HTMLInputElement>(`input[value="${id}"]`)!.click()
+        await nextTick()
+      },
+    }
+  }
+  afterEach(() => { vi.restoreAllMocks() })
+
+  it('compares every version and starts from the one on this device', async () => {
+    const page = await opened(asked())
+    expect(page.buttons().filter(label => label === 'Sync now')).toEqual([])
+    expect(page.status()).toBe('')
+    const [laptop, phone] = page.versions()
+    expect(laptop!.textContent).toContain('From another device')
+    expect(phone!.textContent).toContain('On this device')
+    const rows = (version: HTMLElement) => [...version.querySelectorAll('dt')].map(term => [term.textContent, term.nextElementSibling!.textContent!.trim()])
+    expect(rows(laptop!)).toEqual([['Target text', 'maison'], ['Meaning', 'home'], ['Grammar', 'None'], ['Context', 'à la maison'], ['Note tags', 'None']])
+    expect(rows(phone!)).toEqual([['Target text', 'maison'], ['Meaning', 'house'], ['Grammar', 'Part of speech: Noun, Gender: Feminine'], ['Context', 'None'], ['Note tags', 'home']])
+    expect(page.field('Meaning').value).toBe('house')
+    expect([...page.dialog()!.querySelectorAll<HTMLInputElement>('input[type=radio]')].map(input => input.checked)).toEqual([false, false])
+    expect(page.dialog()!.textContent).toContain('light · Time unknown')
+    expect([...page.dialog()!.querySelectorAll('select')]).toHaveLength(1)
+  })
+
+  it('requires every answer, moves to the first problem, then sends the combined note', async () => {
+    const sync = asked()
+    sync.resolve.mockImplementation(async () => {
+      Object.assign(sync.state, { question: undefined, outcome: { kind: 'confirmed', at } })
+      return { kind: 'confirmed', at }
+    })
+    const page = await opened(sync)
+    await page.type('Meaning', ' ')
+    await page.press('Save and sync')
+    await vi.waitFor(() => expect((document.activeElement as HTMLInputElement).value).toBe('dark-id'))
+    await page.pick('light-id')
+    await page.press('Save and sync')
+    await vi.waitFor(() => expect(document.activeElement).toBe(page.field('Meaning')))
+    expect(page.dialog()!.textContent).toContain('Enter a meaning.')
+    expect(sync.resolve).not.toHaveBeenCalled()
+
+    await page.type('Meaning', 'house, home')
+    await page.type('Context', 'à la maison')
+    await page.press('Save and sync')
+    expect(sync.resolve.mock.calls).toEqual([[{
+      basis: 'first', optionIds: ['light-id'], notes: [{ ...phoneNote, meaning: 'house, home', context: 'à la maison' }],
+    }]])
+    await vi.waitFor(() => expect(page.buttons()).toEqual(['Close', 'Sync now']))
+    expect(document.activeElement).toBe(page.message())
+  })
+
+  it('takes another version whole, and asks before replacing typed text', async () => {
+    const sync = asked({ conflicts: [] })
+    sync.resolve.mockResolvedValue({ kind: 'unavailable' })
+    const page = await opened(sync)
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const use = page.versions()[0]!.querySelector('button')!
+    await page.type('Meaning', 'typed')
+    use.click()
+    await nextTick()
+    expect(page.field('Meaning').value).toBe('typed')
+    confirm.mockReturnValue(true)
+    use.click()
+    await nextTick()
+    expect(use.getAttribute('aria-pressed')).toBe('true')
+    await page.press('Save and sync')
+    expect(sync.resolve.mock.calls[0]![0].notes).toEqual([laptopNote])
+  })
+
+  it('reports contradictory grammar on the text', async () => {
+    const page = await opened(asked({ conflicts: [] }))
+    await page.type('Target text', 'maison (m.)')
+    await page.press('Save and sync')
+    await vi.waitFor(() => expect(document.activeElement).toBe(page.field('Target text')))
+    expect(page.dialog()!.querySelector('.field-error')!.textContent!.trim()).not.toBe('')
+  })
+
+  it('offers the decks and grammar of the versions', async () => {
+    const travel = makeDeck({ id: 'travel', name: 'Travel' })
+    const moved = { ...note, decks: [travel, makeDeck()], versions: [{ ...note.versions[0]!, note: { ...laptopNote, deckId: 'travel' } }, note.versions[1]!] }
+    const sync = asked({ conflicts: [], notes: [moved] })
+    sync.resolve.mockResolvedValue({ kind: 'unavailable' })
+    const page = await opened(sync)
+    await page.type('Deck', 'travel')
+    await page.type('Grammar', 'null')
+    await page.press('Save and sync')
+    expect(sync.resolve.mock.calls[0]![0].notes).toEqual([{ ...phoneNote, grammar: undefined, deckId: 'travel' }])
+  })
+
+  it('shows changed versions, keeping typed text and choices that still apply (example 47)', async () => {
+    const sync = asked()
+    const page = await opened(sync)
+    await page.pick('dark-id')
+    await page.type('Meaning', 'typed')
+    sync.resolve.mockImplementationOnce(async () => {
+      const later = { ...note, versions: [{ ...note.versions[0]!, note: { ...laptopNote, meaning: 'dwelling' } }, note.versions[1]!] }
+      const next: SyncQuestion = { ...question, basis: 'second', notes: [later] }
+      Object.assign(sync.state, { question: next, outcome: next })
+      return next
+    })
+    await page.press('Save and sync')
+    await vi.waitFor(() => expect(page.status()).toContain('Something changed while you were deciding.'))
+    expect(document.activeElement).toBe(page.message())
+    expect(page.versions()[0]!.textContent).toContain('dwelling')
+    expect(page.field('Meaning').value).toBe('typed')
+    sync.resolve.mockResolvedValueOnce({ kind: 'unavailable' })
+    await page.press('Save and sync')
+    expect(sync.resolve.mock.lastCall![0]).toMatchObject({ basis: 'second', optionIds: ['dark-id'], notes: [{ meaning: 'typed' }] })
+  })
+
+  it('keeps everything through being offline and reconnecting (example 48)', async () => {
+    const sync = asked({ conflicts: [] })
+    const page = await opened(sync)
+    await page.type('Meaning', 'typed')
+    sync.resolve.mockResolvedValueOnce({ kind: 'notReady' })
+    await page.press('Save and sync')
+    await vi.waitFor(() => expect(page.status()).toBe('This device is offline. Your choices here are not saved yet.'))
+    expect(document.activeElement).toBe(page.message())
+
+    sync.resolve.mockImplementationOnce(async () => { sync.state.paused = true; return { kind: 'notReady' } })
+    await page.press('Save and sync')
+    const form = page.dialog()!.querySelector('form')!
+    await vi.waitFor(() => expect(form.hidden).toBe(true))
+    await vi.waitFor(() => expect(document.activeElement).toBe(page.message()))
+    sync.state.paused = false
+    await nextTick()
+    expect(form.hidden).toBe(false)
+    expect(page.field('Meaning').value).toBe('typed')
+  })
+
+  it('asks before discarding an edited note, and keeps the question (example 49)', async () => {
+    const sync = asked()
+    const page = await opened(sync)
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    await page.type('Meaning', 'typed')
+    page.cancel()
+    await vi.waitFor(() => expect(confirm).toHaveBeenCalledTimes(1))
+    await nextTick()
+    expect(page.field('Meaning').value).toBe('typed')
+    confirm.mockReturnValue(true)
+    page.cancel()
+    await page.closed()
+    expect(sync.resolve).not.toHaveBeenCalled()
+    expect(page.detail()).toBe('Your devices disagree. Choose what to keep.')
+
+    // Nothing typed, nothing to lose.
+    confirm.mockClear()
+    await page.open()
+    await page.press('Cancel')
+    await page.closed()
+    expect(confirm).not.toHaveBeenCalled()
+  })
+
+  it('keeps a picked version when the same question is asked again, or another version changes', async () => {
+    const sync = asked({ conflicts: [] })
+    sync.resolve.mockResolvedValue({ kind: 'unavailable' })
+    const page = await opened(sync)
+    page.versions()[0]!.querySelector('button')!.click()
+    await nextTick()
+    // Returning to the app exchanges again and finds the same conflict.
+    sync.state.question = { ...sync.state.question! }
+    await nextTick()
+    expect(page.field('Meaning').value).toBe('home')
+    const changed = { ...note, versions: [note.versions[0]!, { ...note.versions[1]!, note: { ...phoneNote, meaning: 'building' } }] }
+    sync.state.question = { ...sync.state.question!, basis: 'second', notes: [changed] }
+    await nextTick()
+    expect(page.field('Meaning').value).toBe('home')
+    await page.press('Save and sync')
+    expect(sync.resolve.mock.calls[0]![0].notes).toEqual([laptopNote])
+  })
+
+  it('shows the latest version here if nothing was picked or typed', async () => {
+    const sync = asked({ conflicts: [] })
+    const page = await opened(sync)
+    const changed = { ...note, versions: [note.versions[0]!, { ...note.versions[1]!, note: { ...phoneNote, meaning: 'building' } }] }
+    sync.state.question = { ...sync.state.question!, basis: 'second', notes: [changed] }
+    await nextTick()
+    expect(page.field('Meaning').value).toBe('building')
+  })
+
+  it('stays open while saving, and keeps the text if that fails', async () => {
+    const sync = asked({ conflicts: [] })
+    const transfer = held<Awaited<ReturnType<SyncService['resolve']>>>()
+    sync.resolve.mockReturnValue(transfer.promise)
+    const page = await opened(sync)
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    await page.type('Meaning', 'typed')
+    await page.press('Save and sync')
+    page.cancel()
+    await page.press('Cancel')
+    await page.router.push('/data')
+    expect(page.router.currentRoute.value.name).toBe('sync')
+    expect(confirm).not.toHaveBeenCalled()
+    Object.assign(sync.state, { outcome: { kind: 'unavailable' } })
+    transfer.settle({ kind: 'unavailable' })
+    await vi.waitFor(() => expect(page.status()).toContain('Google Drive could not be used.'))
+    expect(page.field('Meaning').value).toBe('typed')
+    page.cancel()
+    await vi.waitFor(() => expect(confirm).toHaveBeenCalledTimes(1))
+  })
+
+  it('names a deleted deck but saves into a live one', async () => {
+    const gone = { ...note, versions: [note.versions[0]!, { ...note.versions[1]!, note: { ...phoneNote, deckId: 'travel' } }] }
+    const sync = asked({ conflicts: [], notes: [gone] })
+    sync.resolve.mockResolvedValue({ kind: 'unavailable' })
+    const page = await opened(sync)
+    expect(page.versions()[1]!.textContent).toContain('Deleted deck')
+    expect([...page.field('Deck').querySelectorAll('option')].map(option => option.value)).toEqual(['default'])
+    await page.press('Save and sync')
+    expect(sync.resolve.mock.calls[0]![0].notes).toEqual([phoneNote])
+  })
+
+  it('sends an unedited version exactly as it was stored', async () => {
+    const imported = makeNote({ targetText: 'les Touaregs (m./f. pl.)', meaning: 'the Tuareg' })
+    const sync = asked({ conflicts: [], notes: [{ ...note, versions: [note.versions[1]!, { ...note.versions[0]!, note: imported }] }] })
+    sync.resolve.mockResolvedValue({ kind: 'unavailable' })
+    const page = await opened(sync)
+    page.versions()[1]!.querySelector('button')!.click()
+    await nextTick()
+    await page.press('Save and sync')
+    expect(sync.resolve.mock.calls[0]![0].notes).toEqual([imported])
   })
 })

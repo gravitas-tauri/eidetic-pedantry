@@ -2,9 +2,9 @@ import type { Sync, SyncCopy } from '../ports/Sync'
 import type { SyncLock } from '../ports/SyncLock'
 import type { ExchangeRecord, LocalCapture, ObservedCopy, SyncConnection, SyncRecords } from '../ports/SyncRecords'
 import type { Scheduler } from '../scheduler'
-import type { Conflict, Sources } from '../storage/history'
+import type { Sources } from '../storage/history'
 import { contentsOf, discoverCopies, type DecodeCopy, type DiscoveredCopy, type DiscoveryProblem } from './discovery'
-import { planMerge, type MergeProblem, type PortableHistory, type SettingChoices } from './index'
+import { planMerge, type MergePlan, type MergeProblem, type PortableHistory, type MergeChoices } from './index'
 
 export interface CopyCodec {
   readonly decode: DecodeCopy
@@ -26,8 +26,8 @@ export interface ExchangeServices {
 export type ExchangeResult =
   /** This store and its own copy held the same merged history at the final checks. */
   | { readonly kind: 'confirmed'; readonly at: string }
-  /** Nothing from this attempt was written. Exchange again with the choices. */
-  | { readonly kind: 'choices'; readonly basis: string; readonly conflicts: readonly Conflict[] }
+  /** Nothing from this attempt was written. Exchange again with the choices. Source 0 is this store. */
+  | Extract<MergePlan, { kind: 'choices' }>
   /**
    * The account already has history that this store has not agreed to add. Nothing was read or written.
    * Record `joined` and exchange again, or decline the join.
@@ -63,12 +63,12 @@ const copyName = 'history.json'
  * with an ordinary result first, so rejection is not a signal of removal.
  * Never waits for, or overlaps, another exchange of this store.
  */
-export async function exchangeHistory(services: ExchangeServices, connection: SyncConnection, choices?: SettingChoices): Promise<ExchangeResult> {
+export async function exchangeHistory(services: ExchangeServices, connection: SyncConnection, choices?: MergeChoices): Promise<ExchangeResult> {
   const outcome = await services.lock.tryRun(() => exchangeAlone(services, connection, choices))
   return outcome.kind === 'ran' ? outcome.value : outcome
 }
 
-async function exchangeAlone(services: ExchangeServices, connection: SyncConnection, choices?: SettingChoices): Promise<ExchangeResult> {
+async function exchangeAlone(services: ExchangeServices, connection: SyncConnection, choices?: MergeChoices): Promise<ExchangeResult> {
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const result = await attemptExchange(services, connection, choices)
     if (result !== 'changed') return result
@@ -77,7 +77,7 @@ async function exchangeAlone(services: ExchangeServices, connection: SyncConnect
 }
 
 /** `changed` means either side moved on, so the merge must start again. */
-async function attemptExchange(services: ExchangeServices, connection: SyncConnection, choices?: SettingChoices): Promise<ExchangeResult | 'changed'> {
+async function attemptExchange(services: ExchangeServices, connection: SyncConnection, choices?: MergeChoices): Promise<ExchangeResult | 'changed'> {
   const { sync, records, codec, scheduler, sources } = services
   const captured = await records.capture()
   if (!isBoundTo(captured, connection)) return { kind: 'disconnected' }

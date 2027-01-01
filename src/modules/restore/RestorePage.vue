@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
-import { checkBackup, count, decodeBackup, describeFormatProblem, describeProblem, diagnoseBackupProblem } from './index'
+import { checkBackup, count, decodeBackup, describeFormatProblem, describeProblem, describeSettingValue, diagnoseBackupProblem, settingNames } from './index'
 import type { BackupReader, ProblemText, RestoreServices } from './index'
 import { expectationOf, StaleRestoreError } from '../../core/restore'
 import type { RestorePlan, RestoreProblem, RestoreSource } from '../../core/restore'
@@ -12,21 +12,6 @@ const emit = defineEmits<{ writing: [boolean], restored: [Settings | undefined] 
 const props = defineProps<{ services: RestoreServices; read: BackupReader }>()
 
 type State = 'idle' | 'checking' | 'preview' | 'nothing' | 'problem' | 'failed' | 'writing' | 'restored'
-const settingNames: Record<string, string> = {
-  activeLanguages: 'Active languages',
-  enabledCardTypes: 'Card types',
-  studySession: 'Study session',
-  theme: 'Theme',
-  strictness: 'Strictness',
-}
-
-function describeValue(value: unknown) {
-  if (value && typeof value === 'object' && 'size' in value && 'minimumNew' in value && Object.keys(value).length === 2) {
-    return `${value.size} cards · minimum new cards: ${value.minimumNew}`
-  }
-  if (Array.isArray(value)) return value.join(', ')
-  return typeof value === 'string' ? value : JSON.stringify(value)
-}
 
 const choices = ref<string[]>([])
 const state = ref<State>('idle')
@@ -239,7 +224,7 @@ async function copyDetails() {
             :name="conflict.key"
             :value="option.id"
           >
-          {{ describeValue(option.value) }} · {{ option.reportedAt ?? 'Time unknown' }}
+          {{ describeSettingValue(option.value) }} · {{ option.reportedAt ?? 'Time unknown' }}
         </label>
       </fieldset>
       <button

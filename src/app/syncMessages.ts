@@ -8,8 +8,12 @@ const blocked = `${kept} You can keep using the app, and sync checks again each 
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
+export function formatTime(at: string): string {
+  return timeFormat.format(new Date(at))
+}
+
 export function lastSynced(at: string | undefined): string {
-  return at === undefined ? 'Not synced yet.' : `Last synced ${timeFormat.format(new Date(at))}.`
+  return at === undefined ? 'Not synced yet.' : `Last synced ${formatTime(at)}.`
 }
 
 export const offlineMessage = `This device is offline. ${kept} They will sync once you are back online.`
@@ -28,7 +32,7 @@ export function describeFailure(outcome: SyncOutcome | undefined): string | unde
     case 'failed': return 'Sync could not read or save the data on this device. Changes you already saved stay here. Reload the app, then sync again.'
     case 'exclusionUnavailable': return `Sync is unavailable in this browser because it cannot stop two windows from syncing at once. ${kept} Everything else still works.`
     case 'repaired': return `Sync is blocked because local data was repaired, and merging could undo the repair. ${kept} Everything else still works.`
-    case 'choices': return `Your devices have different choices for the same setting. ${blocked}`
+    case 'choices': return `Your devices disagree about a setting or a note. ${blocked}`
     case 'joinUnconfirmed': return `The existing history has not been added to this device yet. ${kept} Sync again to add it.`
     case 'disconnected': return `The connection changed in another window. ${kept} Sync again.`
     case 'discoveryProblem': return describeDiscovery(outcome.problem)
@@ -63,12 +67,14 @@ function describeEvents(problem: CombineProblem): string {
     case 'conflict': return 'Two copies of your history disagree about the same event.'
     case 'combined': return 'The history on this device and in Google Drive cannot be combined.'
     case 'divergentNotes': {
-      const names = problem.notes.flatMap(({ heads }) => {
+      // Only a deletion leaves the person without a choice.
+      const deleted = problem.notes.filter(({ heads }) => heads.some(event => event.type === 'noteDeleted'))
+      const names = deleted.flatMap(({ heads }) => {
         const named = heads.find(event => 'note' in event)
         return named && 'note' in named ? [`“${named.note.targetText}”`] : []
       })
       const list = names.length ? `: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}` : ''
-      return `Your devices have different versions of the same note${list}. Both versions are kept and need to be reconciled.`
+      return `A note was deleted on one device and changed on another${list}. The app cannot combine these yet, so both are kept.`
     }
   }
 }

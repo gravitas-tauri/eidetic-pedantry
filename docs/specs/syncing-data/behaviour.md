@@ -47,6 +47,7 @@ The laptop receives B on its next **sync**.
 - Never discard a concurrent edit to make the histories fit.
 - If independent edits leave different versions of the same [**note**](../../glossary.md#note), pause before writing either side. Identify the **note** and explain that both versions need reconciliation. Preserve both originals. Automatic field merging is outside scope.
 - Outside study, show all competing versions together. Let the person edit a combined **note** and confirm it or cancel without writing. If a version changes before confirmation, show the updated choices again. On confirmation, keep the originals in history and resume the exchange with the agreed version.
+- If one device deleted a **note** and another changed it, identify the **note**, explain that the app cannot combine them and write nothing. Offer no choice, even for other conflicts, because none could complete the exchange.
 - Given the same inputs and recorded decisions, every device produces the same ordered history regardless of discovery order or repeated exchanges.
 - Stop before writing if equally recent copies of a **saved lexeme** disagree or an unrecognised setting has incompatible values. Identify the conflict without choosing the local copy.
 
@@ -95,7 +96,7 @@ The laptop receives B on its next **sync**.
 
 ### R7 — Connection controls
 
-- Settings has a **Sync** row. It says “Not connected”, “Choose whether to add existing history”, “Sync paused. Reconnect to continue.” or when this device last synced. Selecting it opens the **Sync** dialog.
+- Settings has a **Sync** row. It says “Not connected”, “Choose whether to add existing history”, “Sync paused. Reconnect to continue.”, “Your devices disagree. Choose what to keep.” or when this device last synced. Selecting it opens the **Sync** dialog.
   - If the latest exchange did not finish, the row says so beside that time.
 - On a disconnected device the dialog explains what **sync** does and where the data goes. Opening it contacts nobody.
   - **Continue** loads Google’s sign-in and then becomes **Choose Google account**, which opens Google.
@@ -117,8 +118,20 @@ The laptop receives B on its next **sync**.
   - another window already exchanging
   - a browser that cannot run **sync** safely, and repaired local data
   - a missing, incomplete or unreadable copy in Google Drive
-  - a conflict that needs the person, naming each **note** with different versions where possible
+  - a conflict that the person cannot resolve here, naming each **note** that was both deleted and changed
   - a failure of this device’s own storage.
+- If devices disagree about a setting or a **note** under R2 or R3, the dialog asks for every such decision together, in place of **Sync now**.
+  - For a setting, show each complete value with the time it was chosen. Nothing is preselected.
+  - For a **note**, show every version with the time it was changed and whether it is on this device. Always show the wording and meaning, and every other detail that differs.
+  - Below the versions, offer the whole **note** for editing, starting from a version on this device. **Use this version** fills it from another one. A [**deck**](../../glossary.md#deck) or grammar that differs is chosen from the versions. Leave out a deleted **deck**.
+  - **Save and sync** checks that every setting has a choice and every **note** has wording and a meaning. Otherwise focus moves to the first problem.
+  - If anything that was shown has changed, show the updated versions, say so and write nothing. Keep choices that still exist, and the **note** as the person edited or picked it. Checking again without a change leaves the form alone.
+  - If the exchange does not start, or stops before the decisions are stored, move focus to the explanation above the versions and keep them for another attempt while the dialog stays open. If a new problem means that no choice can complete the exchange, explain that instead.
+  - While saving, the dialog stays open until the decisions are stored or the exchange stops.
+  - Otherwise **Cancel**, Escape or leaving Settings writes nothing. Confirm before discarding an edited **note**. The question remains available from the row, and after a relaunch it returns with the next exchange.
+  - A chosen setting applies to this device as soon as it is stored, including the theme.
+  - Once the decisions are stored, a later failure is explained like any other and does not ask again.
+  - If another device or window resolves the conflict first, the question disappears with the next exchange that sees it.
 - A later success in any window replaces that explanation the next time Settings or the dialog opens.
 - Focus stays on the control just used while it remains. If it disappears, focus moves to the message that explains the result. Closing the dialog returns focus to the row.
 - Screen readers announce the question, a pause and each result when they appear, even if focus does not move.
@@ -130,6 +143,8 @@ The laptop receives B on its next **sync**.
 - The installed iPhone [**PWA**](../../glossary.md#pwa) can block automatic Google windows. A deliberate tap to reconnect keeps study uninterrupted and allows the app to run without an authorisation server.
 - Separate copies prevent one device overwriting work another device has just published. This trades extra storage and transfer time for recovery without a central coordinator.
 - A joined device disconnects only by removing its local data. Disconnecting while keeping the data, and moving a device to another account, are deferred.
+
+- Combining a deletion with a change needs rules for keeping or restoring the **note** that **restore** and the **event log** must share. It is deferred, so **sync** stops and keeps both.
 
 ## Acceptance examples
 
@@ -180,3 +195,9 @@ The laptop receives B on its next **sync**.
 | 43 | R4, R7 | The response to an upload is lost after an earlier success | Say that the result is unconfirmed and to sync again. The earlier time stays |
 | 44 | R4, R7 | Select **Sync now** offline, or while Google storage is full | Explain the cause and that changes stay on this device. The time stays |
 | 45 | R4, R7 | Another window is exchanging when **Sync now** is selected, and later succeeds | Say that another window is syncing. Reopening the dialog shows its time and no failure |
+| 46 | R2, R3, R7 | The phone and laptop disagree about the theme and about one **note** | One dialog asks for both. **Save and sync** stores both decisions together and neither device asks again |
+| 47 | R3, R7 | The laptop publishes another version of the **note** while the phone’s dialog is open, then the phone confirms | Nothing is written. Show all the versions, say that they changed and keep the phone’s edited text |
+| 48 | R4, R7 | Confirm decisions offline, or lose access first | Nothing is written. The decisions stay in the dialog and can be confirmed again after reconnecting |
+| 49 | R3, R7 | Edit a combined **note**, then press Escape | Ask before discarding. Keeping it returns to the edited text. Discarding writes nothing and the row still asks |
+| 50 | R4, R7 | A conflict is found during a **session** | Study shows nothing and keeps its **queue**. **Reviews** are saved and stay pending. Settings asks afterwards |
+| 51 | R3, R7 | The phone deletes a **note** and the laptop changes it | Name the **note** and explain that the app cannot combine them. Neither side written |

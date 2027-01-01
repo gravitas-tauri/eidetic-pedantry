@@ -141,6 +141,7 @@ onBeforeUnmount(() => { loadRequest++ })
     :is="services.syncControls"
     v-if="services.sync && services.syncControls"
     :sync="services.sync"
+    @settled="load"
   />
   <SettingsTools />
   <AppDialog

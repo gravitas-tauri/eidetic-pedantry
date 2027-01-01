@@ -4,7 +4,7 @@ import type { Event } from '../src/core/events'
 import type { ExchangeRecord } from '../src/core/ports/SyncRecords'
 import { defaultPreferences, type Preferences } from '../src/core/preferences'
 import type { Settings } from '../src/core/storage'
-import type { SettingChoices } from '../src/core/sync'
+import type { MergeChoices } from '../src/core/sync'
 import { exchangeHistory } from '../src/core/sync/exchange'
 import { canonicalPayloadBytes, readSyncEnvelope, syncCodec, writeSyncEnvelope } from '../src/infra/importExport/sync'
 import { createSyncLock } from '../src/infra/storage/syncLock'
@@ -57,7 +57,7 @@ async function unjoined(collection: Collection, events: readonly Event[] = [], n
   }
   return {
     name, storage, connection, sync, services,
-    exchange: (choices?: SettingChoices) => exchangeHistory(services, connection, choices),
+    exchange: (choices?: MergeChoices) => exchangeHistory(services, connection, choices),
     eventIds: async () => (await storage.readEvents()).map(event => event.id).sort(),
     record: async (): Promise<ExchangeRecord> => (await storage.syncRecords.read())!.exchange,
     writes: () => sync.create.mock.calls.length + sync.replace.mock.calls.length,

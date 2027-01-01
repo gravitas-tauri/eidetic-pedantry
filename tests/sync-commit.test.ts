@@ -5,7 +5,7 @@ import type { ExchangeRecord, LocalCapture } from '../src/core/ports/SyncRecords
 import { defaultPreferences, type Preferences } from '../src/core/preferences'
 import type { Settings } from '../src/core/storage'
 import { recordSettings } from '../src/core/storage/history'
-import { planMerge, type PortableHistory, type SettingChoices } from '../src/core/sync'
+import { planMerge, type PortableHistory, type MergeChoices } from '../src/core/sync'
 import { createIndexedDbStorage, purgeIndexedDbStorage, type IndexedDbStorage } from '../src/infra/storage/indexeddb'
 import { makeLexeme } from './fixtures'
 import { repairStore } from './repair-store'
@@ -52,7 +52,7 @@ async function capture(storage: IndexedDbStorage): Promise<LocalCapture> {
   return (await storage.syncRecords.capture())!
 }
 
-function merge(histories: readonly PortableHistory[], choices?: SettingChoices) {
+function merge(histories: readonly PortableHistory[], choices?: MergeChoices) {
   let id = 0
   const plan = planMerge(histories, scheduler, { now: () => at(9), generate: () => `decision-${++id}` }, choices)
   if (plan.kind !== 'ready') throw new Error(`Unexpected ${plan.kind}`)
