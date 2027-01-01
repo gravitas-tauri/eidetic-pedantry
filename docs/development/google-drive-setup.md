@@ -1,0 +1,35 @@
+# Google Drive setup
+
+[Sync](../specs/syncing-data/behaviour.md) needs a Google OAuth client. Nothing in the app uses one yet. These settings are for connecting the main app once sync is wired in. Use a disposable Google account and synthetic data until the identity check below passes.
+
+## Create the project
+
+Use a new Google Cloud project, separate from the prototype's. Drive keeps one hidden app folder per project and person, so a shared project would mix the prototype's samples with learning data.
+
+1. Enable the **Google Drive API**.
+2. In [Google Auth Platform](https://console.cloud.google.com/auth/overview), set the app name and contact addresses under **Branding**.
+3. Under **Audience** choose **External**, keep **Testing** and add each participating account as a test user. Keep addresses out of Git.
+4. Under **Data Access** add only `https://www.googleapis.com/auth/drive.appdata`.
+5. Under **Clients** create a **Web application** with these JavaScript origins. Omit paths and trailing slashes. Leave redirect URIs empty.
+
+| Environment | Origin |
+| --- | --- |
+| GitHub Pages | `https://gravitas-tauri.github.io` |
+| `npm run dev` | `http://localhost:5173` |
+| `npm run preview` | `http://localhost:4173` |
+
+Every Pages site on that hostname shares the origin.
+
+## Supply the client ID
+
+Pass the client ID to `createGoogleAccess` in [googleAccess.ts](../../src/infra/drive/googleAccess.ts). No build setting supplies it yet. The ID is public. Never commit or publish a client secret, which this flow does not use, or an access token.
+
+## Check account identity
+
+The app identifies an account by `user.permissionId` from Drive's [about.get](https://developers.google.com/workspace/drive/api/reference/rest/v3/about/get). Google documents that request as available with `drive.appdata` alone. Tests use simulated responses, so confirm it with real accounts before transferring learning data.
+
+1. Connect a disposable account from the registered HTTPS origin and note whether an ID is returned.
+2. Repeat after relaunch and on a second device. The ID must be the same.
+3. Connect a second disposable account. The ID must differ.
+
+Record only whether each check passed. Keep IDs, addresses and tokens out of the record. If any check fails, keep transfers disabled. A broader permission needs separate agreement.

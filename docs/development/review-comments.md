@@ -682,3 +682,10 @@ Both rated contrived and moderate.
 - [Glossary emphasis](https://github.com/gravitas-tauri/eidetic-pedantry/pull/197#discussion_r5116726557) — Valid, accepted without change. The first mention links to the section on the sync block, which links to the glossary. Rated minor.
 
 **Pre-PR check.** When a guard looks redundant, try it with data that the steps before the next guard cannot process.
+
+## 2027-01-01 · Google access · [CodeRabbit review](https://github.com/gravitas-tauri/eidetic-pedantry/pull/198)
+
+- [Earlier access lost to a different account](https://github.com/gravitas-tauri/eidetic-pedantry/pull/198#discussion_r5116803116) — Valid, accepted without change. Choosing another account while access is still valid replaces that access before the binding refuses the new account. Reconnect is offered only once access is missing, so there is normally nothing to lose. The connection is unchanged and reconnecting recovers. Rated contrived and moderate.
+- Summary on expiry during verification — Valid, accepted without change. Verification stops after 20 seconds and Google's tokens last about an hour. An expired token is never released. Rated contrived and minor.
+
+**Pre-PR check.** If a control can request access while it is still valid, keep the earlier access until the new account is accepted.
