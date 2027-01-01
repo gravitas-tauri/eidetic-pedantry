@@ -51,7 +51,7 @@ Preserve untagged payloads unchanged. For `format: setting-v1`, [**restore**](gl
 
 ### Compatibility and replay
 
-Version 1 readers reject version 2 **backups**. Older readers also reject unfamiliar fields or **events**, even within a supported file version. This includes a **deck** with a `description` and a **saved filter** with `wordTypes`. Versions that predate recorded **card** visibility refuse to restore a history that contains it. Versions that reserve the name Default refuse a history that renames or deletes that **deck**, or gives its name to another. A **backup** using any of these cannot be restored in an app version that predates them. Current readers accept **backups** without them.
+Version 1 readers reject version 2 **backups**. Older readers also reject unfamiliar fields or **events**, even within a supported file version. This includes a **deck** with a `description` and a **saved filter** with `wordTypes`. Versions that predate recorded **card** visibility refuse to restore a history that contains it. Versions that reserve the name Default refuse a history that renames or deletes that **deck**, or gives its name to another. Versions that predate `deckSeparated` refuse a history that contains it. A **backup** using any of these cannot be restored in an app version that predates them. Current readers accept **backups** without them.
 
 After structural validation, [restore checks](specs/restore-backup/implementation.md) apply the [replay rules](specs/event-log/implementation.md#replay-and-restore) to the combined history before writing any changes.
 

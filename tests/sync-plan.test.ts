@@ -288,6 +288,25 @@ describe('competing note versions (example 32)', () => {
     expect(ready(plan([here, there], answer(plan([here, there]), { ...original, meaning: 'hi' }), source('agreed', 9))).events).toHaveLength(9)
   })
 
+  it.each([[4], [8]])('offers a note deleted with its deck, which returns with it (example 56, minute %i)', minute => {
+    const travel: Event = { id: 'travel', schemaVersion: 1, timestamp: at(2), type: 'deckChanged', deck: { id: 'travel', schemaVersion: 2, name: 'Travel', targetLanguageCode: 'fr', baseLanguageCode: 'en' } }
+    const start = [...base, travel, edit('moved', 3, { deckId: 'travel' })]
+    const gone: Event = { id: 'gone', schemaVersion: 2, timestamp: at(5), reportedAt: at(5), parentIds: ['moved'], type: 'noteDeleted', noteId: 'n' }
+    const closed: Event = { id: 'closed', schemaVersion: 2, timestamp: at(6), reportedAt: at(6), parentIds: ['travel'], type: 'deckDeleted', deckId: 'travel' }
+    const here = { ...phone, events: [...start, gone, closed] }
+    const kept = { ...original, deckId: 'travel', meaning: 'hi' }
+    const there = { ...phone, events: [...start, edit('there', minute, kept, ['moved'])] }
+    const question = plan([here, there])
+    expect(asked(question).notes).toMatchObject([{ decks: [{ id: 'travel', name: 'Travel' }], deletion: {}, versions: [{ note: kept }] }])
+    for (const answered of [kept, null]) {
+      const history = ready(plan([here, there], { basis: asked(question).basis, optionIds: [], notes: [answered] }, source('agreed', 10)))
+      const { notes, decks } = reduceEvents(history.events, scheduler)
+      expect(notes).toEqual(answered ? [kept] : [])
+      expect(decks.map(deck => deck.id)).toEqual(answered ? ['default', 'travel'] : ['default'])
+      for (const order of [[history, here], [there, history]]) expect(text(ready(plan(order)))).toBe(text(history))
+    }
+  })
+
   describe('with a deletion (example 51)', () => {
     const gone = (minute: number): Event => ({ id: 'gone', schemaVersion: 2, timestamp: at(minute), reportedAt: at(minute), parentIds: ['n-a'], type: 'noteDeleted', noteId: 'n' })
     const removed = { ...phone, events: [...base, gone(7)] }

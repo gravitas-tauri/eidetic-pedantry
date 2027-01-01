@@ -42,6 +42,7 @@ Two devices can record distinct changes at the same time. Both survive, even wit
 | Suspended and buried cards | Combine recorded changes as [sync does](../syncing-data/behaviour.md#r2--what-travels), without asking. If the backup holds only a state without history, it applies only to a card that has no state on this device. |
 | Settings history | Preview and restore missing records separately. Matching IDs with different contents stop restore. |
 | Nothing removed | Existing events and settings history remain intact. A confirmed choice can change the active value. A note deleted on the device stays deleted, even when the backup still has it, [unless a later decision kept it](../event-log/behaviour.md#r1--keep-earlier-actions). |
+| Decks | Combine independent changes as the [deck rules](../managing-decks/behaviour.md#changes-from-another-device) say, without asking. The result matches what [sync](../syncing-data/behaviour.md) would produce. |
 | Deleted notes | If both sides deleted a note, or one deleted it and the other only reviewed it, added cards or changed its link, it stays deleted and every event is kept. If one side deleted it and the other changed its contents without knowing, the restore is refused whichever came first. |
 | All or nothing | A restore adds every missing event and setting, or nothing. A partial restore is never offered. |
 | Repeat | Restoring the same file again finds nothing new. |
@@ -53,7 +54,7 @@ Two devices can record distinct changes at the same time. Both survive, even wit
 | File | The file name and the number of events in the backup. |
 | Events | The number of events to add and the number already on this device. |
 | Notes | Current notes on this device now and after restoring. |
-| Decks | Show live counts before and after restore and the number of new deletion events. Include empty decks. Preserve identity, language pairs and note ownership. Reject different final pairs for the same deck at preview and confirmation, even if the combined history replays. A retired ID stays retired even after restoring an older file. A replacement can reuse its name with a fresh ID. |
+| Decks | Show live counts before and after restore and the number of new deletion events. Include empty decks. Preserve identity, language pairs and note ownership. Separating two Default decks adds events of its own, which the number to add includes. A deleted deck stays deleted after restoring an older file. A replacement can reuse its name with a fresh ID. |
 | Dictionary entries | Count missing and strictly newer copies to restore, even when all events are present. |
 | Settings | Show additions and any choices needed before confirmation. |
 | Action | **Restore N events**, **Restore N settings** when only settings and their history are new, or **Restore N settings history records** for history alone. |
@@ -83,7 +84,7 @@ History errors show which event caused the problem and where it is, so the perso
 | --- | --- |
 | Where | "In the backup", "On this device", or both for conflicting IDs. |
 | Position | "event N of T", counting from 1 in backup file order or in the order events were added to this device. |
-| Event | The kind of event in words (note added, note edited, note deleted, card added, review, review undone, deck changed, deck deleted), its date and time in the person's time zone, and the first 4 characters of its ID followed by "…". |
+| Event | The kind of event in words (note added, note edited, note deleted, card added, review, review undone, deck changed, deck deleted, deck separated), its date and time in the person's time zone, and the first 4 characters of its ID followed by "…". |
 | Reason | One of the reasons below. |
 
 | Reason shown |
@@ -98,10 +99,7 @@ History errors show which event caused the problem and where it is, so the perso
 | "undoes a review that does not exist" |
 | "changes a deck language from L1 to L2" |
 | "has invalid deck languages or note ownership" |
-| "deletes a deck that still contains notes" |
-| "refers to a deleted deck" |
 | "deletes a deck that does not exist" |
-| "gives two live decks the same name" |
 | "uses a blank deck name" |
 | "has the same ID as another event with different contents" (two events within the backup) |
 | "has an invalid ID, time or kind" |
@@ -151,8 +149,9 @@ The report never shows note text, tags or setting values. **Copy details** copie
 - Round-trip an empty deck and a renamed deck with notes, cards and reviews. A version 1 file preserves Default’s non-English base language.
 - Delete an empty deck and reuse its name. Repeated restores and a pre-deletion backup leave only the replacement visible and both identities in history.
 - Restore a backup in which a Default deck from an earlier version was renamed or deleted while empty. The result matches the backup.
-- Reject a deletion conflicting with a note, blank names and duplicate live names after trimming and lowercasing. Explain the conflict and write nothing.
-- A German default deck in the backup and a French one on the device show the deck language reason with the backup event's position, and write nothing.
+- Reject a blank deck name. Explain the problem and write nothing.
+- A backup that deletes a deck where this device added a note leaves the deck and its note in place. A backup with another deck called Travel leaves both, the later one as Travel 2.
+- A German Default deck in the backup and a later French one on the device give Default and French, each with its own notes, cards and reviews. Restoring the same file again finds nothing new.
 - Restoring the same file twice writes nothing the second time and shows the already restored message.
 - A failed write leaves stored events and settings unchanged, keeps the preview, and lets the person try again.
 - An event added in another window after the preview causes a new preview with new counts and no write. A conflicting event added there blocks the merge. Another window restoring the same file first leaves nothing to restore.

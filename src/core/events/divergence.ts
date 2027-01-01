@@ -1,4 +1,5 @@
 import { canonical } from '../log'
+import { applySeparations } from './decks'
 import type { Event } from './index'
 
 /** Competing latest changes to one note, in replay order. A deletion can be one of them. */
@@ -10,7 +11,7 @@ export interface DivergentNote {
 /** Notes that the combination of `logs` leaves with different latest contents. `events` is that combination in replay order. */
 export function divergentNotes(events: readonly Event[], logs: readonly (readonly Event[])[]): DivergentNote[] {
   const histories = new Map<string, Event[]>()
-  for (const event of events) {
+  for (const event of applySeparations(events)) {
     const id = event.type === 'noteAdded' || event.type === 'noteEdited' ? event.note.id
       : event.type === 'noteDeleted' ? event.noteId : undefined
     if (id === undefined) continue

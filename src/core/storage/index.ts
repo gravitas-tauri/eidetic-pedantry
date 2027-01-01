@@ -1,6 +1,7 @@
-import { orderingTime } from '../log'
+import { normalizeLog, orderingTime } from '../log'
 import type { LexiconStore, LexiconCheck, SavedLexeme } from '../ports/LexiconStore'
-import { reduceEvents, visibleNoteParents, visibleParent } from '../events'
+import { reduceEvents, visibleDeckParents, visibleNoteParents } from '../events'
+import { applySeparations, deckRecords } from '../events/decks'
 import type { Event, LinkEvent } from '../events'
 import { deckNameKey, samePair, validPair, validDefaultCardTypes } from '../model'
 import type { Card, Deck, DefaultCardType, JsonValue, LanguagePair, Note } from '../model'
@@ -115,24 +116,30 @@ export function deckNameTaken(decks: readonly Deck[], name: string, except?: str
   return decks.some(deck => deck.id !== except && deckNameKey(deck.name) === key)
 }
 
+function storedDecks(log: readonly Event[]) {
+  return deckRecords(applySeparations(normalizeLog(log)))
+}
+
 /** Recheck the visible snapshot and constraints inside the append transaction. */
 export function prepareDeckChange(log: readonly Event[], command: DeckCommand, id: string, now: string, scheduler: Scheduler): Event {
   const { decks, notes } = reduceEvents(log, scheduler)
   const original = command.kind === 'create' ? command.deck : command.expected
   const base = {
     id, schemaVersion: 2 as const, timestamp: nextTimestamp(log, id, now),
-    reportedAt: now, parentIds: visibleParent(log, 'deck', original.id),
+    reportedAt: now, parentIds: visibleDeckParents(log, original.id),
   }
   const current = decks.find(deck => deck.id === original.id)
+  // A number that replay added to the name is never saved as if the person had chosen it.
+  const stored = storedDecks(log).get(original.id)?.deck
   if (command.kind === 'create') {
     if (!original.id || 'languageCode' in original || original.schemaVersion !== 2 || !validPair(original) || ('cardTypes' in original && !validDefaultCardTypes(original.cardTypes))) throw new Error('Invalid deck')
-    if (current || log.some(event => event.type === 'deckDeleted' && event.deckId === original.id)) throw new StaleDeckError()
-  } else if (!current || canonical(current) !== canonical(original)) {
+    if (stored) throw new StaleDeckError()
+  } else if (!current || !stored || canonical(current) !== canonical(original)) {
     throw new StaleDeckError()
   }
   if (command.kind === 'defaults') {
     if (!validDefaultCardTypes(command.cardTypes)) throw new Error('Invalid card defaults')
-    return { ...base, type: 'deckChanged', deck: { ...original, cardTypes: [...command.cardTypes] } }
+    return { ...base, type: 'deckChanged', deck: { ...stored!, cardTypes: [...command.cardTypes] } }
   }
   if (command.kind === 'delete') {
     if (notes.some(note => note.deckId === original.id)) throw new StaleDeckError()
@@ -141,7 +148,7 @@ export function prepareDeckChange(log: readonly Event[], command: DeckCommand, i
   const name = (command.kind === 'create' ? original.name : command.name).trim()
   const description = (command.kind === 'rename' ? command.description ?? original.description : original.description)?.trim() || undefined
   if (!name || (name === current?.name && description === current.description) || deckNameTaken(decks, name, current?.id)) throw new StaleDeckError()
-  const deck = { ...original, name }
+  const deck = stored ? { ...stored, name: name === current?.name ? stored.name : name } : { ...original, name }
   if (description) deck.description = description
   else delete deck.description
   return { ...base, type: 'deckChanged', deck }
@@ -286,5 +293,20 @@ export function prepareAppend(log: readonly Event[], batch: readonly Event[], sc
     }
   }
   reduceEvents([...log, ...pending], scheduler, { appended: pending })
+  // Capture has compared its deck above.
+  if (!pair) checkDecksInUse(log, pending, scheduler)
   return pending
+}
+
+/** Replay accepts these from another device. Here they mean that a screen was out of date. */
+function checkDecksInUse(log: readonly Event[], pending: readonly Event[], scheduler: Scheduler) {
+  const changes = pending.filter(event => event.type === 'noteAdded' || event.type === 'noteEdited' || event.type === 'deckChanged' || event.type === 'deckDeleted')
+  if (!changes.length) return
+  const known = storedDecks(log)
+  const { decks, notes } = reduceEvents(log, scheduler)
+  for (const event of changes) {
+    const id = event.type === 'deckDeleted' ? event.deckId : event.type === 'deckChanged' ? event.deck.id : event.note.deckId
+    if (!known.has(id)) continue
+    if (!decks.some(deck => deck.id === id) || (event.type === 'deckDeleted' && notes.some(note => note.deckId === id))) throw new StaleDeckError()
+  }
 }

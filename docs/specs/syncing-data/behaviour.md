@@ -56,7 +56,8 @@ The laptop receives B on its next **sync**.
 - Outside study, show all competing versions together. Let the person edit a combined **note** and confirm it or cancel without writing. If a version changes before confirmation, show the updated choices again. On confirmation, keep the originals in history and resume the exchange with the agreed version.
 - If two devices deleted the same **note**, or one deleted it and the other only used it, combine them without asking. The **note** stays deleted and its **reviews** stay in history, under the [deletion rules](../event-log/behaviour.md#r1--keep-earlier-actions).
 - If one device deleted a **note** and another changed its contents, pause as for different versions. The person keeps the **note**, with its **cards**, schedules and **reviews**, or keeps it deleted. Record that decision once, so no device asks again.
-- If every version of such a **note** belongs to a deleted [**deck**](../../glossary.md#deck), the **decks** conflict as well. Stop without writing and offer no choice, even for other conflicts, because keeping the **note** could not complete the exchange.
+- If every version of such a **note** belongs to a deleted [**deck**](../../glossary.md#deck), keeping the **note** keeps the **deck** too.
+- If devices change **decks** independently, combine them under the [rules for decks](../managing-decks/behaviour.md#changes-from-another-device) without asking.
 - Given the same inputs and recorded decisions, every device produces the same ordered history regardless of discovery order or repeated exchanges.
 - If equally recent copies of a **saved lexeme** differ and all say that the word has left the **lexicon**, keep the same one on every device without asking.
 - Stop before writing if equally recent copies of a **saved lexeme** disagree in any other way or an unrecognised setting has incompatible values. Identify the conflict without choosing the local copy.
@@ -133,7 +134,7 @@ The laptop receives B on its next **sync**.
 - If devices disagree about a setting or a **note** under R2 or R3, the dialog asks for every such decision together, in place of **Sync now**.
   - For a setting, show each complete value with the time it was chosen. Nothing is preselected.
   - For a **note**, show every version with the time it was changed and whether it is on this device. Always show the wording and meaning, and every other detail that differs.
-  - Below the versions, offer the whole **note** for editing, starting from a version on this device. **Use this version** fills it from another one. A **deck** or grammar that differs is chosen from the versions. Leave out a deleted **deck**.
+  - Below the versions, offer the whole **note** for editing, starting from a version on this device. **Use this version** fills it from another one. A **deck** or grammar that differs is chosen from the versions. Leave out a deleted **deck**, unless every version is in one.
   - If a **note** was also deleted, show when, and whether that was on this device. Ask whether to keep the **note** or leave it deleted, with nothing preselected. Offer the **note** for editing only once the person keeps it. **Use this version** also keeps it.
   - **Save and sync** checks that every setting and every deleted **note** has a choice, and that every **note** to keep has wording and a meaning. Otherwise focus moves to the first problem.
   - If anything that was shown has changed, show the updated versions, say so and write nothing. Keep choices that still exist, and the **note** as the person edited or picked it. Checking again without a change leaves the form alone.
@@ -153,6 +154,7 @@ The laptop receives B on its next **sync**.
 - Keep [**backup**](../../glossary.md#backup) independent. An exchange propagates edits and deletions and offers no point-in-time recovery.
 - The installed iPhone [**PWA**](../../glossary.md#pwa) can block automatic Google windows. A deliberate tap to reconnect keeps study uninterrupted and allows the app to run without an authorisation server.
 - Separate copies prevent one device overwriting work another device has just published. This trades extra storage and transfer time for recovery without a central coordinator.
+- **Decks** are combined without asking, because every outcome keeps the **notes** and a name is easy to change.
 - Hiding a **card** is easy to reverse, so a question about it would cost more than an occasional wrong guess.
 - Once a word leaves the **lexicon**, no published entry can show which copy is right. Agreeing on one matters more than which it is.
 - A joined device disconnects only by removing its local data. Disconnecting while keeping the data, and moving a device to another account, are deferred.
@@ -219,10 +221,15 @@ The laptop receives B on its next **sync**.
 | 53 | R3 | The phone changes “bonjour” to “salut” and back while the laptop changes it to “coucou” | Pause before writing and show “bonjour” and “coucou” |
 | 54 | R3 | Both devices delete the same **note** offline | Both finish without a question and the **note** is gone |
 | 55 | R3 | The phone deletes a **note** and the laptop **reviews** its **card**, before or after | Both finish without a question. The **note** is gone and the **review** stays in history |
-| 56 | R3, R7 | The phone deletes a **note** and then its **deck**, and the laptop changes the **note** | Explain that the histories cannot be combined. Neither side written |
+| 56 | R3, R7 | The phone deletes a **note** and then its **deck**, and the laptop changes the **note** | Ask whether to keep the **note**. Keeping it brings back the **deck** on both devices. Leaving it deleted removes both |
 | 57 | R2 | **Suspend** a **card**, **sync**, make it active and **sync** again | Both finish without a question. The **card** is active on both devices |
 | 58 | R2 | The phone **suspends** a **card** and the laptop **buries** it, before or after | **Suspended** on both |
 | 59 | R2 | Both devices have a **card** **suspended** independently. The laptop makes it active later | Active on both |
 | 60 | R2 | The phone **buries** a **card** and the laptop makes it active later, or the other way round | The later change applies on both |
 | 61 | R2 | A **card** was **suspended** before changes were recorded. The laptop then makes it active | It stays **suspended** until then. Active on both after **sync** |
 | 62 | R3 | Two devices hold different contents for a word that has left the **lexicon**, at the same version | Both finish without a question and hold the same contents, including after later **lexicon** updates |
+| 63 | R3 | The phone creates Travel for German → French. The laptop later creates Travel for Italian → English | Both finish without a question and have Travel and Travel 2, each with its own languages and **notes** |
+| 64 | R3 | The phone deletes empty Travel and the laptop adds a **note** to it, before or after | Travel and its **note** are on both |
+| 65 | R3 | The phone deletes empty Travel. The laptop deletes it too, or only renames it | Travel is deleted on both |
+| 66 | R3 | Each device has a Default **deck** from an earlier version, the phone’s for German → French and the laptop’s later one for Italian → English | Both have Default and Italian, with the right **notes**, **cards** and **reviews** |
+| 67 | R3 | The phone renames a **deck** and the laptop later changes its **card** types | Both changes apply on both devices |

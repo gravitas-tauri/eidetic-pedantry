@@ -55,26 +55,6 @@ it('restores a legacy Default with a non-English base language', async () => {
   expect((await target.readLibrary()).decks).toEqual([original.deck])
 })
 
-it.each([3, 5])('protects a note added at minute %i against a concurrent deck deletion', async minute => {
-  const target = createMemoryStorage(scheduler)
-  const local = [travel, ...makeNoteEvents({ note: { deckId: 'travel' }, timestamp: at(minute) })]
-  await target.appendEvents(local)
-  const backup = { ...source([travel, removed]), settings: { goal: 4 } }
-  const check = planRestore(source(local), backup, scheduler)
-  if (check.ok) throw new Error('Expected a conflict')
-  expect(describeProblem(check.problem).report).toContain(minute === 3 ? 'still contains notes' : 'deleted deck')
-  await expect(target.restoreBackup(backup, { deviceEvents: local.length, eventIds: ['remove'], historyIds: [], settingKeys: ['goal'] })).rejects.toThrow()
-  expect(await target.readEvents()).toEqual(local)
-  expect(await target.readSettings()).toEqual({})
-})
-
-it('explains distinct live decks with the same name', () => {
-  const duplicate = makeDeckEvent({ id: 'another', name: ' TRAVEL ' }, 'other', at(2))
-  const conflict = planRestore(source([travel]), source([duplicate]), scheduler)
-  if (conflict.ok) throw new Error('Expected duplicate deck names')
-  expect(describeProblem(conflict.problem).report).toContain('two live decks the same name')
-})
-
 it('rejects a blank restored name before writing', async () => {
   const target = createMemoryStorage(scheduler)
   const backup = readJsonBackup(writeJsonBackup([makeDeckEvent({ id: 'travel', name: '   ' }, 'change', at(3))], {}))

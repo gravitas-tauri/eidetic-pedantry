@@ -9,7 +9,7 @@ import { systemClock } from '../src/infra/platform/sources'
 import { createIndexedDbStorage, type IndexedDbStorage } from '../src/infra/storage/indexeddb'
 import { createSyncLock } from '../src/infra/storage/syncLock'
 import { reportError } from '../src/shared/reportError'
-import { makeLexeme, makeNote } from './fixtures'
+import { makeDeck, makeLexeme, makeNote } from './fixtures'
 import { memoryLocks } from './memory-locks'
 import { deck, noteWithCard, review, scheduler } from './restore-fixtures'
 import { driveError, simulatedDrive, type Respond } from './simulated-drive'
@@ -679,5 +679,38 @@ describe('resolving conflicts', () => {
       expect(await storage.readSettings()).toMatchObject({ preferences: { theme: 'light' } })
       expect(await storage.readNotes()).toEqual([both])
     }
+  })
+})
+
+describe('decks changed on two devices', () => {
+  it('finishes without a question and shows the same decks on both (examples 63 to 66)', async () => {
+    const drive = simulatedDrive()
+    const time = (minute: number) => `2026-02-01T00:${String(minute).padStart(2, '0')}:00.000Z`
+    const spare = makeDeck({ id: 'spare', name: 'Spare' })
+    const phone = await open(drive, { events: shared })
+    await phone.storage.appendDeckChange({ kind: 'create', deck: spare }, 'spare', time(1))
+    await phone.sync.connect()
+    await phone.settled('confirmed')
+    // Its own Default has other languages.
+    const laptop = await open(drive, { events: [deck('italian', 2, 'it'), ...noteWithCard('l', 3), review('l-review', 'l', 4)] })
+    await laptop.sync.connect()
+    await laptop.settled('joinUnconfirmed')
+    expect((await laptop.sync.confirmJoin())).toBeDefined()
+    await laptop.settled('confirmed')
+    await phone.sync.exchangeNow()
+    expect(await phone.storage.readLibrary()).toEqual(await laptop.storage.readLibrary())
+
+    await phone.storage.appendDeckChange({ kind: 'delete', expected: spare }, 'delete', time(5))
+    await phone.storage.appendDeckChange({ kind: 'create', deck: makeDeck({ id: 'p', name: 'Travel' }) }, 'p', time(6))
+    await laptop.storage.appendEvent({ id: 'late', schemaVersion: 1, timestamp: time(7), type: 'noteAdded', note: makeNote({ id: 'late', deckId: 'spare' }) })
+    await laptop.storage.appendDeckChange({ kind: 'create', deck: makeDeck({ id: 'l', name: 'Travel' }) }, 'l', time(8))
+    for (const each of [phone, laptop, phone]) expect(await each.sync.exchangeNow()).toMatchObject({ kind: 'confirmed' })
+    const library = await phone.storage.readLibrary()
+    expect(library).toEqual(await laptop.storage.readLibrary())
+    expect(library.decks.map(({ id, name }) => [id, name])).toEqual([
+      ['default', 'Default'], ['default-it-en', 'Italian'], ['spare', 'Spare'], ['p', 'Travel'], ['l', 'Travel 2'],
+    ])
+    expect(library.notes.map(note => [note.id, note.deckId])).toEqual([['n', 'default'], ['l', 'default-it-en'], ['late', 'spare']])
+    expect(library.reviews).toHaveLength(1)
   })
 })

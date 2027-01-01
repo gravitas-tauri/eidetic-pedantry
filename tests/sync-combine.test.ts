@@ -4,7 +4,7 @@ import type { Note } from '../src/core/model'
 import { prepareNoteDeletion, prepareNoteEdit } from '../src/core/storage'
 import { combineLogs, type CombineProblem } from '../src/core/sync'
 import { makeNote } from './fixtures'
-import { at, deck, noteWithCard, review, scheduler } from './restore-fixtures'
+import { at, deck, noteWithCard, review, scheduler, withSharedCard } from './restore-fixtures'
 
 const base = [deck('deck', 0), ...noteWithCard('n', 1)]
 const original = { id: 'n', targetText: 'front n', meaning: 'back n' }
@@ -92,23 +92,7 @@ describe('combining histories', () => {
   })
 
   it('identifies an invalid combination of valid histories (example 7)', () => {
-    const named = (id: string, minute: number): Event => {
-      const event = deck(id, minute)
-      return event.type === 'deckChanged' ? { ...event, deck: { ...event.deck, id, name: 'Travel' } } : event
-    }
-    expect(problem(base, [named('a', 1)], [named('b', 2)])).toMatchObject({ kind: 'combined', sources: [2], error: { reason: 'duplicateDeckName', eventId: 'b' } })
-  })
-
-  it('rejects different final deck languages that would replay together, in every order', () => {
-    // Both decks precede the first note, so replay alone accepts the change.
-    const logs = [[deck('early', -1, 'de')], [deck('early', -1, 'de')], base]
-    expect(() => reduceEvents(logs.flat(), scheduler)).not.toThrow()
-    for (const order of permutations(logs)) {
-      expect(problem(...order)).toMatchObject({
-        kind: 'combined', sources: [order.indexOf(base)],
-        error: { reason: 'deckLanguageChange', eventId: 'deck', detail: { from: 'de', to: 'fr' } },
-      })
-    }
+    expect(problem(base, withSharedCard('a', 1), withSharedCard('b', 2))).toMatchObject({ kind: 'combined', sources: [2], error: { reason: 'reusedCardId', eventId: 'b-b' } })
   })
 })
 
@@ -147,17 +131,14 @@ describe('competing note versions', () => {
     expect(notes(combined(phone, [...base, edit('same', 6, { targetText: 'salut' }, ['n-a'])]))).toMatchObject([{ targetText: 'salut' }])
   })
 
-  it('reports a deck conflict if keeping the note would need a deleted deck (example 56)', () => {
+  it('asks about a note deleted with its deck (example 56)', () => {
     const travel: Event = { id: 'travel', schemaVersion: 1, timestamp: at(0), type: 'deckChanged', deck: { id: 'travel', schemaVersion: 2, name: 'Travel', targetLanguageCode: 'fr', baseLanguageCode: 'en' } }
     const start = [...base, travel, edit('moved', 2, { deckId: 'travel' }, ['n-a'])]
     const gone: Event = { id: 'gone', schemaVersion: 2, timestamp: at(5), reportedAt: at(5), parentIds: ['moved'], type: 'noteDeleted', noteId: 'n' }
     const closed: Event = { id: 'closed', schemaVersion: 2, timestamp: at(6), reportedAt: at(6), parentIds: ['travel'], type: 'deckDeleted', deckId: 'travel' }
     for (const minute of [4, 8]) {
       const here = [...start, edit('here', minute, { deckId: 'travel', meaning: 'hi' }, ['moved'])]
-      for (const order of permutations([here, [...start, gone, closed]])) {
-        expect(problem(...order)).toMatchObject({ kind: 'combined', error: { reason: 'deletedDeck', eventId: 'here' } })
-      }
-      // A review needs no deck.
+      expect(competing(here, [...start, gone, closed]).sort()).toEqual(['gone', 'here'])
       expect(notes(combined([...start, review('r', 'n', minute)], [...start, gone, closed]))).toEqual([])
     }
   })
@@ -176,10 +157,8 @@ describe('competing note versions', () => {
   })
 
   it('reports a fault that no resolution can fix before asking about versions', () => {
-    const other: Event = { ...deck('other-deck', 2), type: 'deckChanged', deck: { id: 'other', schemaVersion: 2, name: 'Other', targetLanguageCode: 'fr', baseLanguageCode: 'en' } } as Event
-    const moved = [...base, other, edit('moved', 4, { deckId: 'other' }, ['n-a'])]
-    const closed: Event = { id: 'closed', schemaVersion: 2, timestamp: at(8), reportedAt: at(8), parentIds: ['other-deck'], type: 'deckDeleted', deckId: 'other' }
-    expect(problem(moved, [...base, other, edit('meaning', 3, { meaning: 'hi' }, ['n-a']), closed])).toMatchObject({ kind: 'combined', error: { reason: 'deletePopulatedDeck', eventId: 'closed' } })
+    const shared = (log: Event[], id: string) => [...log, ...withSharedCard(id, 8).slice(1)]
+    expect(problem(shared(phone, 'x'), shared(laptop, 'y'))).toMatchObject({ kind: 'combined', error: { reason: 'reusedCardId', eventId: 'y-b' } })
   })
 
   it('accepts the single continuation of a version 1 history', () => {

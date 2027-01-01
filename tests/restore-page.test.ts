@@ -9,7 +9,7 @@ import { servicesKey } from '../src/app/providers'
 import { router } from '../src/app/router'
 import { writeJsonBackup } from '../src/infra/importExport/json'
 import { createMemoryStorage } from '../src/infra/storage/memory'
-import { backupEvents, deck, noteWithCard, review, scheduler } from './restore-fixtures'
+import { backupEvents, deck, noteWithCard, review, scheduler, withSharedCard } from './restore-fixtures'
 
 let cleanup: (() => void) | undefined
 afterEach(() => {
@@ -189,11 +189,11 @@ it('refuses a conflicting backup and writes none of its events (E5)', async () =
 })
 
 it('refuses a backup that cannot be combined (E6)', async () => {
-  const { container, storage } = await setup([deck('d-deck', 0, 'fr')])
-  select(container, writeJsonBackup([deck('b-deck', 1, 'de')], {}))
+  const { container, storage } = await setup(withSharedCard('d', 2))
+  select(container, writeJsonBackup(withSharedCard('b', 3), {}))
   await vi.waitFor(() => expect(text(container)).toContain('This backup cannot be combined with the data on this device.'))
-  expect(text(container)).toContain('changes a deck language from French to German.')
-  expect(await storage.readEvents()).toHaveLength(1)
+  expect(text(container)).toContain('uses a card ID already used in the combined history.')
+  expect(await storage.readEvents()).toHaveLength(3)
 })
 
 it('finds nothing to restore the second time (E7)', async () => {

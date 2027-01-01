@@ -1,4 +1,5 @@
 import { mergeEvents, type Event } from '../../core/events'
+import { applySeparations } from '../../core/events/decks'
 import { nextTimestamp, type Storage } from '../../core/storage'
 import type { Clock } from '../../core/ports/Clock'
 import type { IdGenerator } from '../../core/ports/IdGenerator'
@@ -89,7 +90,7 @@ export function loggedFilters(source: () => { storage: Storage, clock: Clock, id
         }
         const current = new Map<string, Selection>()
         const seen = new Set<string>()
-        const changes = history.filter(event => event.type === 'filterSaved' || event.type === 'filterDeleted')
+        const changes = applySeparations(history).filter(event => event.type === 'filterSaved' || event.type === 'filterDeleted')
         for (const event of mergeEvents(changes, [])) {
           if (event.type !== 'filterSaved' && event.type !== 'filterDeleted') continue
           const key = identity(event.filter)

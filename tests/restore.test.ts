@@ -6,7 +6,7 @@ import { BackupFormatError, expectationOf, planRestore, restoredSettings, verify
 import type { RestoreProblem } from '../src/core/restore'
 import { readJsonBackup, writeJsonBackup } from '../src/infra/importExport/json'
 import { describeFormatProblem, describeProblem, diagnoseBackupProblem } from '../src/modules/restore'
-import { at, backupEvents, deck, noteWithCard, review, scheduler } from './restore-fixtures'
+import { at, backupEvents, deck, noteWithCard, review, scheduler, withSharedCard } from './restore-fixtures'
 
 const device = (events: Event[], settings = {}) => ({ events, settings })
 
@@ -135,15 +135,15 @@ describe('planRestore', () => {
   })
 
   it('locates a combination that cannot be rebuilt (E6)', () => {
-    const found = problem([deck('d-deck', 0, 'fr')], [deck('b-deck', 1, 'de')])
-    expect(found).toMatchObject({ kind: 'combined', reason: 'deckLanguageChange', detail: { from: 'fr', to: 'de' }, backup: { index: 0, total: 1 } })
-    expect(describeProblem(found).report).toMatch(/^In the backup, event 1 of 1 \(deck changed, .+, ID b-de…\): changes a deck language from French to German\.$/)
+    const found = problem(withSharedCard('d', 2), withSharedCard('b', 3))
+    expect(found).toMatchObject({ kind: 'combined', reason: 'reusedCardId', backup: { index: 2, total: 3 } })
+    expect(describeProblem(found).report).toMatch(/^In the backup, event 3 of 3 \(card added, .+, ID b-b…\): uses a card ID already used in the combined history\.$/)
   })
 
   it('attributes a combination fault to the device when the event is only there', () => {
-    const found = problem([deck('d-deck', 5, 'de')], [deck('b-deck', 1, 'fr')])
-    expect(found).toMatchObject({ kind: 'combined', device: { index: 0 } })
-    expect(describeProblem(found).report).toMatch(/^On this device, event 1 of 1 .*from French to German\.$/)
+    const found = problem(withSharedCard('d', 3), withSharedCard('b', 2))
+    expect(found).toMatchObject({ kind: 'combined', device: { index: 2 } })
+    expect(describeProblem(found).report).toMatch(/^On this device, event 3 of 3 .*already used in the combined history\.$/)
   })
 
   it('locates a review the scheduler rejects in the backup (E4)', () => {
@@ -273,15 +273,4 @@ describe('problem reports', () => {
       expect(text).not.toContain('front b0')
     }
   })
-})
-
-it('detects an interleaved base language conflict before either first note', () => {
-  const other = deck('other', 1)
-  if (other.type !== 'deckChanged') throw new Error('Expected deck fixture')
-  other.deck.baseLanguageCode = 'de'
-  const result = planRestore(
-    { events: [deck('local', 0), ...noteWithCard('a', 2)], settings: {} },
-    { events: [other, ...noteWithCard('b', 3)], settings: {} }, scheduler,
-  )
-  expect(result).toMatchObject({ ok: false, problem: { kind: 'combined', reason: 'deckLanguageChange', detail: { from: 'en', to: 'de' } } })
 })
