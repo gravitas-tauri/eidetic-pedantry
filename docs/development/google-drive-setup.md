@@ -88,7 +88,9 @@ They need two things that are not in place yet:
 Prepare each device:
 
 1. Open the address in Safari and add the app to the Home Screen. Check that it is named **Sync Test**.
-2. Open it from the Home Screen. Load a [sample history](../../data/backups/README.md) through **Settings → Restore backup** on the first device only. Never restore a real backup here.
+2. Open it from the Home Screen. On the first device only, add a few invented notes and study some of them. Never restore a real backup here.
+
+Do not use the [sample history](../../data/backups/README.md) for these checks. It holds two conflicting edits of one note, “le bateau”, so the first exchange stops with a conflict and publishes nothing.
 
 Then check each row on an iPhone and an iPad:
 
