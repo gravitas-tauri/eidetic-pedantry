@@ -1,5 +1,6 @@
 import { canonical, normalizeLog } from '../../core/log'
 import { BackupFormatError } from '../../core/restore'
+import type { CopyCodec } from '../../core/sync/exchange'
 import { fields, rejectDuplicateKeys, validateJsonBackup, type JsonBackup } from './json'
 
 type Payload = Required<Extract<JsonBackup, { version: 2 }>>
@@ -47,4 +48,9 @@ export function readSyncEnvelope(source: string): SyncEnvelope {
   const value: unknown = JSON.parse(source)
   rejectDuplicateKeys(source)
   return envelope(value)
+}
+
+export const syncCodec: CopyCodec = {
+  decode: readSyncEnvelope,
+  encode: (ids, history) => writeSyncEnvelope({ version: 1, ...ids, payload: { version: 2, ...history } }),
 }
