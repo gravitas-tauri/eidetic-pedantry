@@ -2,7 +2,7 @@ import type { Lexicon } from '../core/ports/Lexicon'
 import { fetchLexicon } from '../infra/lexicon/fetchLexicon'
 import { backgroundChecks, type Linking } from '../modules/lexicon'
 import { reportError } from '../shared/reportError'
-import type { InjectionKey, Ref } from 'vue'
+import type { Component, InjectionKey, Ref } from 'vue'
 import type { Clock } from '../core/ports/Clock'
 import type { IdGenerator } from '../core/ports/IdGenerator'
 import type { Scheduler } from '../core/scheduler'
@@ -24,6 +24,8 @@ export interface Services {
   lexicons?: ReturnType<typeof backgroundChecks>
   /** Present only in the sync test configuration. */
   sync?: SyncService
+  /** Settings controls for `sync`, supplied with it so that other builds leave them out. */
+  syncControls?: Component<{ sync: SyncService }>
   closeStorage?: () => void
 }
 
@@ -36,7 +38,7 @@ export class IncompatibleData extends Error {}
 export async function createServices(onInvalidated?: () => void): Promise<Services> {
   const scheduler = createFsrsScheduler()
   const storage = await createIndexedDbStorage(scheduler, databaseName, onInvalidated)
-  let sync: SyncService | undefined
+  let connected: Pick<Services, 'sync' | 'syncControls'> = {}
   try {
     const log = await storage.readEvents()
     const incompatible = log.some(event => {
@@ -58,7 +60,7 @@ export async function createServices(onInvalidated?: () => void): Promise<Servic
     // Compare the mode here, so that other builds drop the import.
     if (import.meta.env.MODE === 'sync-test') {
       const { openTestSync } = await import('./syncTest')
-      sync = await openTestSync(storage, scheduler)
+      connected = await openTestSync(storage, scheduler)
     }
   } catch (error) {
     storage.close()
@@ -74,12 +76,12 @@ export async function createServices(onInvalidated?: () => void): Promise<Servic
   globalThis.window?.addEventListener('online', reconnect)
   storage.onLibraryChange(() => { void lexicons.check(false) })
   return {
-    clock: systemClock, ids: cryptoIdGenerator, scheduler, storage, lexicon, lexicons, sync,
+    clock: systemClock, ids: cryptoIdGenerator, scheduler, storage, lexicon, lexicons, ...connected,
     linking: { storage, store: storage.lexiconStore, clock: systemClock, ids: cryptoIdGenerator, background: lexicons },
     closeStorage() {
       globalThis.window?.removeEventListener('online', reconnect)
       lexicons.stop()
-      sync?.stop()
+      connected.sync?.stop()
       storage.close()
     },
   }

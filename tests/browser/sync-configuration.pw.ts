@@ -34,9 +34,11 @@ test.afterAll(async () => {
   if (folder) await rm(folder, { recursive: true })
 })
 
-/** Grants access at once, as if the person had chosen the account. */
-const googleScript = `globalThis.google = { accounts: { oauth2: { initTokenClient: ({ scope, callback }) => ({
-  requestAccessToken: () => callback({ access_token: 'token-1', expires_in: 3600, scope }),
+/** Grants access at once, as if the person had chosen the account, unless the page sets `closeGoogle`. */
+const googleScript = `globalThis.google = { accounts: { oauth2: { initTokenClient: ({ scope, callback, error_callback }) => ({
+  requestAccessToken: () => globalThis.closeGoogle
+    ? error_callback({ type: 'popup_closed' })
+    : callback({ access_token: 'token-1', expires_in: 3600, scope }),
 }) } } }`
 
 type Drive = ReturnType<typeof simulatedDrive>
@@ -45,12 +47,16 @@ type Drive = ReturnType<typeof simulatedDrive>
 async function install(browser: Browser, drive: Drive) {
   const context = await browser.newContext()
   const contacted: string[] = []
-  const gate = { held: undefined as Promise<void> | undefined }
+  /** `account` signs in someone other than the simulated Drive's owner. */
+  const gate = { held: undefined as Promise<void> | undefined, account: undefined as string | undefined }
   await context.route(url => url.origin !== origin, async route => {
     const request = route.request()
     contacted.push(request.url())
     if (request.url() === 'https://accounts.google.com/gsi/client') return route.fulfill({ contentType: 'text/javascript', body: googleScript })
     await gate.held
+    if (gate.account && request.url().includes('/drive/v3/about')) {
+      return route.fulfill({ json: { user: { permissionId: gate.account } }, headers: { 'Access-Control-Allow-Origin': '*' } })
+    }
     const response = await drive.respond(request.url(), { method: request.method(), headers: request.headers(), body: request.postData() })
     return route.fulfill({
       status: response.status, body: await response.text(),
@@ -137,6 +143,84 @@ test('two installations converge through a simulated Drive', async ({ browser })
   await laptop.context.close()
 })
 
+test('Settings connects, asks about existing history, pauses and reconnects', async ({ browser }) => {
+  test.setTimeout(60_000)
+  const drive = simulatedDrive()
+  const phone = await install(browser, drive)
+  await addNote(phone.page, 'maison', 'house')
+  await connect(phone.page)
+  await expect.poll(() => outcome(phone.page)).toBe('confirmed')
+  await phone.context.close()
+
+  const { page, context, contacted, gate } = await install(browser, drive)
+  await page.setViewportSize({ width: 320, height: 640 })
+  await addNote(page, 'jardin', 'garden')
+  await page.getByRole('link', { name: 'Settings', exact: true }).click()
+  const row = page.getByRole('button', { name: 'Sync', exact: true })
+  const dialog = page.getByRole('dialog', { name: 'Sync' })
+  const choose = (name: string) => dialog.getByRole('button', { name, exact: true })
+  await expect(row).toContainText('Not connected')
+  await row.click()
+  await choose('Cancel').click()
+  await expect(row).toBeFocused()
+  expect(contacted).toEqual([])
+
+  // Keyboard only, from the row to the question.
+  await page.keyboard.press('Enter')
+  await choose('Continue').focus()
+  await page.keyboard.press('Enter')
+  await expect(choose('Choose Google account')).toBeFocused()
+  expect(contacted).toEqual(['https://accounts.google.com/gsi/client'])
+  await page.keyboard.press('Enter')
+  await expect(dialog).toContainText('already has learning history')
+  await expect(dialog.locator('.sync-message')).toBeFocused()
+  expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+
+  // Closing answers nothing. Declining leaves both sides alone.
+  await page.keyboard.press('Escape')
+  await expect(row).toBeFocused()
+  await expect(row).toContainText('Choose whether to add existing history')
+  await row.click()
+  await choose('Stay disconnected').click()
+  await expect(row).toContainText('Not connected')
+  await expect(row).toBeFocused()
+  expect(drive.files.size).toBe(1)
+  expect(published(drive)).not.toContain('jardin')
+
+  await row.click()
+  await choose('Continue').click()
+  await choose('Choose Google account').click()
+  await choose('Add history').click()
+  await expect(dialog.getByRole('status')).toHaveText('Connected to Google Drive.')
+  expect(published(drive)).toContain('jardin')
+
+  // A relaunch has no access. Nothing opens or contacts Google until the person asks.
+  await page.goto(`${appUrl}#/data`)
+  await page.reload()
+  await expect(row).toContainText('Sync paused')
+  const before = contacted.length
+  await addNote(page, 'arbre', 'tree')
+  await page.getByRole('link', { name: 'Settings', exact: true }).click()
+  expect(contacted).toHaveLength(before)
+  await row.click()
+  await page.evaluate(() => { Object.assign(globalThis, { closeGoogle: true }) })
+  await choose('Reconnect').click()
+  await expect(dialog.getByRole('alert')).toContainText('cancelled')
+  await page.evaluate(() => { Object.assign(globalThis, { closeGoogle: false }) })
+  gate.account = 'someone else'
+  await choose('Reconnect').click()
+  await expect(dialog.getByRole('alert')).toContainText('different Google account')
+  expect(contacted.filter(url => url.includes('/files')).length).toBe(contacted.slice(0, before).filter(url => url.includes('/files')).length)
+  expect(published(drive)).not.toContain('arbre')
+  gate.account = undefined
+  await choose('Choose another account').click()
+  await expect(dialog.getByRole('status')).toHaveText('Connected to Google Drive.')
+  expect(published(drive)).toContain('arbre')
+  await choose('Close').click()
+  await expect(row).toBeFocused()
+  await context.close()
+})
+
 test('reviews are sent at the end of a session', async ({ browser }) => {
   const drive = simulatedDrive()
   const { page, context, contacted } = await install(browser, drive)
@@ -193,7 +277,7 @@ test('the ordinary build leaves sync out', async () => {
   await build('production')
   const ordinary = await files('production')
   const connected = await files('sync-test')
-  for (const marker of ['accounts.google.com', 'googleapis.com', 'eideticSyncTest', 'simulated-client', 'history-test', 'eidetic-pedantry-sync-test']) {
+  for (const marker of ['accounts.google.com', 'googleapis.com', 'eideticSyncTest', 'simulated-client', 'history-test', 'Choose Google account', 'eidetic-pedantry-sync-test']) {
     expect(connected, marker).toContain(marker)
     expect(ordinary, marker).not.toContain(marker)
   }

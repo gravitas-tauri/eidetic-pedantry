@@ -88,7 +88,18 @@ Build mode `sync-test` connects the app to **sync** for checks with synthetic hi
 
 - It has its own base path and app name, so both can be installed. It uses its own database and repeat-selection key. It marks Drive copies with `collection` set to `history-test`, and each configuration ignores the other's copies.
 - The build requires a Google client ID and fails without one. It never uses demo data.
-- Until the app has **sync** controls, the page exposes the service as `eideticSyncTest` for a developer console and browser tests. It never exposes the access token.
+- The Settings page includes the [connection controls](#connection-controls-r7). Until controls exist to request an exchange, the page also exposes the service as `eideticSyncTest` for a developer console and browser tests. It never exposes the access token.
+
+## Connection controls (R7)
+
+- The controls are one component in `src/app`, with the row and the dialog. The service supplies it alongside itself, so a build without **sync** contains neither. The Settings page places it between Preferences and Data.
+- The dialog has the address `#/data/sync`. Without the service, that address closes to Settings.
+- The service exposes reactive state for the controls: the connection, whether access is missing, whether the question about existing history is open, whether an exchange is running and the latest outcome.
+  - Access can expire without any signal. Check it when Settings or the dialog opens, when a trigger fires and when an exchange ends. Keep no timer for it, so an open page can show a stale status until the next of these.
+  - Read the stored connection again when Settings or the dialog opens, because another window can connect or decline.
+  - Keep the question open through an exchange that says nothing about it, such as one that was busy or offline. Close it once the person answers, another exchange gets past it or the connection ends.
+- Request access directly in the tap, before anything is awaited. Load Google’s script first, on **Continue** for a new connection and on opening the dialog for a paused one.
+- Abandon a pending request when the dialog goes away. Google can still answer after the connection was stored but before the dialog reports it. The device is then connected without access, so it shows as paused and has transferred nothing.
 
 ## Cost, verification and documentation
 
@@ -101,6 +112,7 @@ Full publication costs scale with total history. Each capture and commit reads a
 | 8–10, 23, 26, 28, 31 | Inject stale listings, simultaneous creates, interrupted commits, late writes, quota failures and missing copies through a fake **port**. Repeat discovery and convergence with disposable Drive data |
 | 11–12, 29–30, 34–35 | Exercise removal, rejoining and repair across windows, failed transactions and reloads |
 | 16–20, 25 | Advance a controlled clock, overlap lifecycle signals and exercise two windows sharing storage in the built **PWA** |
+| 1–3, 11, 21–22, 29, 36–41 | Mount the controls with a simulated service. Check each message, control and focus target. Exercise connecting, answering the question and reconnecting in the built test app |
 | 1, 3, 16–17, 23, 25 | Build the test configuration and connect two independent stores to a simulated Drive through the service worker. Check that the ordinary build contains no Google or **sync** wiring |
 
 Follow the [Google Drive setup](../../development/google-drive-setup.md) to configure the OAuth client and check account identity with real accounts. Update setup instructions, account and recovery guidance, and both administrative specs before enabling [**sync**](../../glossary.md#sync) for personal data.

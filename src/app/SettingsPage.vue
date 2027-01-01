@@ -76,6 +76,10 @@ watch(() => route.meta.dialog, dialog => {
 watch([() => route.meta.dialog, loading], ([dialog, pending]) => {
   if (!pending && !settings.value && (dialog === 'theme' || dialog === 'session-defaults')) close()
 })
+// Only some configurations have sync, but its address exists in all of them.
+watch(() => route.meta.dialog, dialog => {
+  if (dialog === 'sync' && !services.syncControls) close()
+}, { immediate: true })
 onMounted(load)
 onBeforeUnmount(() => { loadRequest++ })
 </script>
@@ -132,6 +136,11 @@ onBeforeUnmount(() => { loadRequest++ })
     :settings="settings"
     @saved="savedPreference"
     @reload="retry"
+  />
+  <component
+    :is="services.syncControls"
+    v-if="services.sync && services.syncControls"
+    :sync="services.sync"
   />
   <SettingsTools />
   <AppDialog
