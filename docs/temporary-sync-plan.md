@@ -53,16 +53,33 @@ Keep incomplete functionality inaccessible to normal users. Keep both sync specs
 
 Before connecting personal data, verify the main app’s registered HTTPS origin and ability to distinguish accounts using only `drive.appdata`. Use a disposable account and isolated test namespace. Record actual outcomes separately from mocks. If the identity check fails, keep transfers disabled and seek a decision on permissions. Never reuse the prototype’s hidden samples as learning data.
 
-## Controls, release and removal
+## Controls
 
 | Step | One cycle | Focused evidence |
 | --- | --- | --- |
 | 19 | Specify and implement the connection, confirmation, paused state and Reconnect controls for #61 behind the test configuration. R1, R5 | Examples 1–3, 11, 21–22, 29. Verify cancellation, focus and wrong-account handling |
 | 20 | Add Sync now, last confirmed time, busy and failure feedback. R4 | Examples 8–10, 20, 25. An uncertain transfer leaves the timestamp unchanged |
 | 21 | Connect settings and note resolution outside study. R2, R4 | Examples 14, 17, 20–21, 32. Compare, combine and confirm divergent versions. Recheck stale choices. Preserve the queue and pending work across cancellation |
-| 22 | Complete release wiring, setup and recovery documentation after the device checks below pass. Reconcile all examples and mark matching specs current | Run the built main app online and offline. Verify opt-in, no account on local startup and clean upgrade from a populated store |
-| 23 | **Remove the POC submodule last.** Remove its gitlink and matching `.gitmodules` entry, drop the prototype exclusions from Vitest and ESLint, retire obsolete experiment instructions and fix references. Retain the findings in the sync design | Check a fresh checkout, build and test without submodule initialisation. Confirm no dependency on the prototype remains |
 
-Before step 22, run the main app test build on installed iPhone and iPad. Record OS, launch context and results without secrets. Exercise two-device first publication, recovery by a fresh store, offline edits, natural expiry, refusal, revoked consent, manual recovery and a different account. Confirm no automatic popup and no regression of local study. Resolve failures in separate focused cycles before release.
+## Resolve sync issues before release
 
-Before step 23, verify the prototype has no uncommitted work and preserve any ignored Terraform state securely outside the checkout. Never commit state or credentials. Removing the submodule leaves the separate GitHub repository, Pages site, Google project, OAuth configuration and remote data intact.
+Use the linked local issue descriptions for the original cases. Settle open choices in the affected specs before implementation. Step 26 depends on step 25.
+
+| Step | One cycle | Focused evidence |
+| --- | --- | --- |
+| 22 | [#206 BUG-14](issues/archive/BUG-14-edit-after-identical-edits.md) Prevent false conflicts after identical offline note edits. R3 | Combine identical corrections, then edit again and sync without a prompt. A deliberate reversion competing with a different edit still needs a choice |
+| 23 | [#207 BUG-15](issues/archive/BUG-15-reconcile-deletions-between-devices.md) Reconcile note deletions in sync and backup restore. R3 | Cover two deletions, deletion alongside a review and deletion competing with an edit. Preserve review history and verify the next sync succeeds after resolution |
+| 24 | [#208 BUG-16](issues/archive/BUG-16-sync-changed-card-visibility.md) Reconcile card visibility changes and conflicting saved lexemes for words removed from the lexicon. R2, R3 | Suspend, sync and reactivate a card. Bury and suspend the same card independently. Verify both devices converge even when they saved different contents at the same lexicon version |
+| 25 | [#209 UC-45](issues/archive/UC-45-name-every-new-deck.md) Require a name and assign a unique ID to every new deck, including during first capture and import | Check distinct IDs across devices. Allow “Default” under ordinary naming rules. Rename and restore an existing Default deck with its ID and history intact. Allow deletion only when empty |
+| 26 | [#210 BUG-17](issues/archive/BUG-17-reconcile-deck-changes-between-devices.md) Reconcile independent deck changes automatically in sync and backup restore. R3 | Number duplicate names, retain deleted decks only when populated and separate legacy Default decks with different languages. Preserve independent field changes, take the later change to the same field and verify both devices retain all notes, cards and reviews |
+
+## Release and removal
+
+| Step | One cycle | Focused evidence |
+| --- | --- | --- |
+| 27 | Complete release wiring, setup and recovery documentation after the device checks below pass. Reconcile all examples and mark matching specs current | Run the built main app online and offline. Verify opt-in, no account on local startup and clean upgrade from a populated store |
+| 28 | **Remove the POC submodule last.** Remove its gitlink and matching `.gitmodules` entry, drop the prototype exclusions from Vitest and ESLint, retire obsolete experiment instructions and fix references. Retain the findings in the sync design | Check a fresh checkout, build and test without submodule initialisation. Confirm no dependency on the prototype remains |
+
+Before step 27, run the main app test build on installed iPhone and iPad. Record OS, launch context and results without secrets. Exercise two-device first publication, recovery by a fresh store, offline edits, natural expiry, refusal, revoked consent, manual recovery and a different account. Confirm no automatic popup and no regression of local study. Resolve failures in separate focused cycles before release.
+
+Before step 28, verify the prototype has no uncommitted work and preserve any ignored Terraform state securely outside the checkout. Never commit state or credentials. Removing the submodule leaves the separate GitHub repository, Pages site, Google project, OAuth configuration and remote data intact.
