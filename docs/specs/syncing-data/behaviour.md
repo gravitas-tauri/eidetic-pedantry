@@ -46,6 +46,9 @@ The laptop receives B on its next **sync**.
 - Stop without writing on different contents for one ID, unsupported data or failed replay. Report which history or combination needs attention.
 - Never discard a concurrent edit to make the histories fit.
 - If independent edits leave different versions of the same [**note**](../../glossary.md#note), pause before writing either side. Identify the **note** and explain that both versions need reconciliation. Preserve both originals. Automatic field merging is outside scope.
+- If independent edits leave the same version of a **note**, combine them without asking.
+  - Once combined on a device, a later edit or deletion there follows all of the identical edits, so none of them competes with it.
+  - A version that differs still competes, even if it deliberately restores earlier wording.
 - Outside study, show all competing versions together. Let the person edit a combined **note** and confirm it or cancel without writing. If a version changes before confirmation, show the updated choices again. On confirmation, keep the originals in history and resume the exchange with the agreed version.
 - If one device deleted a **note** and another changed it, identify the **note**, explain that the app cannot combine them and write nothing. Offer no choice, even for other conflicts, because none could complete the exchange.
 - Given the same inputs and recorded decisions, every device produces the same ordered history regardless of discovery order or repeated exchanges.
@@ -144,6 +147,7 @@ The laptop receives B on its next **sync**.
 - Separate copies prevent one device overwriting work another device has just published. This trades extra storage and transfer time for recovery without a central coordinator.
 - A joined device disconnects only by removing its local data. Disconnecting while keeping the data, and moving a device to another account, are deferred.
 
+- A later edit records every identical edit it follows. Inferring this from matching wording while combining could mistake a deliberate return to earlier wording for an outdated copy. An edit made before the identical edits were combined therefore still needs a choice.
 - Combining a deletion with a change needs rules for keeping or restoring the **note** that **restore** and the **event log** must share. It is deferred, so **sync** stops and keeps both.
 
 ## Acceptance examples
@@ -201,3 +205,5 @@ The laptop receives B on its next **sync**.
 | 49 | R3, R7 | Edit a combined **note**, then press Escape | Ask before discarding. Keeping it returns to the edited text. Discarding writes nothing and the row still asks |
 | 50 | R4, R7 | A conflict is found during a **session** | Study shows nothing and keeps its **queue**. **Reviews** are saved and stay pending. Settings asks afterwards |
 | 51 | R3, R7 | The phone deletes a **note** and the laptop changes it | Name the **note** and explain that the app cannot combine them. Neither side written |
+| 52 | R3 | The phone and laptop both correct “bonjor” to “bonjour” offline and combine. The phone then changes the meaning | The next exchange asks nothing. Both devices have “bonjour” with the new meaning and keep every edit in history |
+| 53 | R3 | The phone changes “bonjour” to “salut” and back while the laptop changes it to “coucou” | Pause before writing and show “bonjour” and “coucou” |

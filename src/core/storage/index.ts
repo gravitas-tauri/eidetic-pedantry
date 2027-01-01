@@ -1,6 +1,6 @@
 import { orderingTime } from '../log'
 import type { LexiconStore, LexiconCheck, SavedLexeme } from '../ports/LexiconStore'
-import { reduceEvents, visibleParent } from '../events'
+import { reduceEvents, visibleNoteParents, visibleParent } from '../events'
 import type { Event, LinkEvent } from '../events'
 import { deckNameKey, DEFAULT_DECK_ID, samePair, validPair, validDefaultCardTypes } from '../model'
 import type { Card, Deck, DefaultCardType, JsonValue, LanguagePair, Note } from '../model'
@@ -90,7 +90,7 @@ function prepareNoteChange(log: readonly Event[], expected: Note, eventId: strin
   }
   return {
     id: eventId, schemaVersion: 2 as const, timestamp: nextTimestamp(log, eventId, now),
-    reportedAt: now, parentIds: visibleParent(log, 'note', expected.id),
+    reportedAt: now, parentIds: visibleNoteParents(log, expected.id),
   }
 }
 

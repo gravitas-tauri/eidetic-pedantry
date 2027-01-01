@@ -114,7 +114,7 @@ In version 1, ancestry is unknown. Only **reviews** have a known [**reported tim
 
 In version 2, **reported time** cannot exceed **ordering time**. If the device clock lags, advance **ordering time** past dependencies while preserving the original reading. An atomic capture can share one timestamp across actions whose IDs sort in dependency order.
 
-Each **parent** must be distinct and strictly earlier in the same history. A **note**, its [**lexeme link**](../../glossary.md#lexeme-link) and its **deck** each have separate histories. Ordinary edits cite the visible version under the write lock.
+Each **parent** must be distinct and strictly earlier in the same history. A **note**, its [**lexeme link**](../../glossary.md#lexeme-link) and its **deck** each have separate histories. Ordinary edits cite the visible version under the write lock. A **note** edit or deletion cites every [**head**](../../glossary.md#head) whose contents equal the visible **note**, because devices can make the same edit independently. It leaves out **heads** with different contents, so they still need reconciliation.
 
 | Version 2 actions | Allowed **parents** |
 | --- | --- |

@@ -1,6 +1,6 @@
 import { validFilter, type Selection } from '../selection/saved'
 import { validFormCard } from '../model/formCard'
-import { orderedHistoryHeads, orderingTime, LogError, normalizeLog, validTime } from '../log'
+import { canonical, orderedHistoryHeads, orderingTime, LogError, normalizeLog, validTime } from '../log'
 import { sameGrammar, validGrammar, validLexemeId } from '../lexicon'
 import { DEFAULT_DECK_ID, validPair, samePair, validDeckDescription, validDefaultCardTypes } from '../model'
 import type { Card, CardRecord, Deck, Note, Review } from '../model'
@@ -138,7 +138,7 @@ export function eventChange(event: Event) {
 }
 
 /** The visible snapshot follows replay order even after restoring out of append order. */
-export function visibleParent(log: readonly Event[], kind: 'note' | 'deck' | 'link', id: string): string[] {
+export function visibleParent(log: readonly Event[], kind: 'deck' | 'link', id: string): string[] {
   const key = kind + ':' + id
   let last: Event | undefined
   for (const event of log) {
@@ -146,6 +146,19 @@ export function visibleParent(log: readonly Event[], kind: 'note' | 'deck' | 'li
     if (!last || event.timestamp > last.timestamp || (event.timestamp === last.timestamp && event.id > last.id)) last = event
   }
   return last ? [last.id] : []
+}
+
+/**
+ * Every latest change with the visible contents, in replay order. Devices can make the same edit
+ * independently, and a change that follows only one of them would still compete with the others.
+ * Latest changes with different contents are left out, because the person has not seen them.
+ */
+export function visibleNoteParents(log: readonly Event[], noteId: string): string[] {
+  const changes = normalizeLog(log.filter(event => historyKey(event) === 'note:' + noteId))
+  const contents = (event: Event | undefined) => canonical(event && 'note' in event ? event.note : null)
+  const visible = contents(changes[changes.length - 1])
+  const heads = new Set(orderedHistoryHeads(changes.map(eventChange)).map(head => head.id))
+  return changes.filter(event => heads.has(event.id) && contents(event) === visible).map(event => event.id)
 }
 
 /**
