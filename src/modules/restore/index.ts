@@ -1,7 +1,7 @@
 import { languageName } from '../../core/model'
 import type { Event, ReplayError, ReplayReason } from '../../core/events'
 import { BackupFormatError, planRestore } from '../../core/restore'
-import type { EventLocation, RestoreCheck, RestoreProblem, RestoreSource } from '../../core/restore'
+import type { EventLocation, RestoreCheck, RestoreProblem, RestoreSource, SourceLocation } from '../../core/restore'
 import type { Scheduler } from '../../core/scheduler'
 import type { Storage } from '../../core/storage'
 
@@ -150,6 +150,10 @@ export function describeProblem(problem: RestoreProblem): ProblemText {
       const id = full ? problem.backup.event.id : `${problem.backup.event.id.slice(0, 4)}…`
       return `Event ID ${id} is ${position(problem.backup)} in the backup (${describeEvent(problem.backup, full, false)}) and ${position(problem.device)} on this device (${describeEvent(problem.device, full, false)}). Their contents differ.`
     }
+    if (problem.kind === 'deletedNote') {
+      const event = (location: SourceLocation) => `${position(location)} ${location.source === 'backup' ? 'in the backup' : 'on this device'} (${describeEvent(location, full)})`
+      return `A note was deleted by ${event(problem.deletion)} and changed by ${event(problem.edit)}. Restoring cannot choose between them. Nothing was restored.`
+    }
     const where = problem.kind === 'backup' || problem.backup ? 'In the backup' : 'On this device'
     return `${located(where, problem.backup ?? (problem.kind === 'combined' ? problem.device : undefined), full)}: ${reasonText(problem.reason, problem.kind, problem.detail)}.`
   }
@@ -157,6 +161,7 @@ export function describeProblem(problem: RestoreProblem): ProblemText {
     backup: 'This backup cannot be restored because its history is inconsistent.',
     historyConflict: 'This backup contains conflicting settings history.',
     conflict: 'This backup conflicts with data on this device.',
+    deletedNote: 'This backup conflicts with data on this device.',
     combined: 'This backup cannot be combined with the data on this device.',
   }[problem.kind]
   return { heading, report: write(false), details: `${heading}\n${write(true)}` }

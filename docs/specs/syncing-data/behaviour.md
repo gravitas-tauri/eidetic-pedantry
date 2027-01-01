@@ -50,7 +50,9 @@ The laptop receives B on its next **sync**.
   - Once combined on a device, a later edit or deletion there follows all of the identical edits, so none of them competes with it.
   - A version that differs still competes, even if it deliberately restores earlier wording.
 - Outside study, show all competing versions together. Let the person edit a combined **note** and confirm it or cancel without writing. If a version changes before confirmation, show the updated choices again. On confirmation, keep the originals in history and resume the exchange with the agreed version.
-- If one device deleted a **note** and another changed it, identify the **note**, explain that the app cannot combine them and write nothing. Offer no choice, even for other conflicts, because none could complete the exchange.
+- If two devices deleted the same **note**, or one deleted it and the other only used it, combine them without asking. The **note** stays deleted and its **reviews** stay in history, under the [deletion rules](../event-log/behaviour.md#r1--keep-earlier-actions).
+- If one device deleted a **note** and another changed its contents, pause as for different versions. The person keeps the **note**, with its **cards**, schedules and **reviews**, or keeps it deleted. Record that decision once, so no device asks again.
+- If every version of such a **note** belongs to a deleted [**deck**](../../glossary.md#deck), the **decks** conflict as well. Stop without writing and offer no choice, even for other conflicts, because keeping the **note** could not complete the exchange.
 - Given the same inputs and recorded decisions, every device produces the same ordered history regardless of discovery order or repeated exchanges.
 - Stop before writing if equally recent copies of a **saved lexeme** disagree or an unrecognised setting has incompatible values. Identify the conflict without choosing the local copy.
 
@@ -121,13 +123,14 @@ The laptop receives B on its next **sync**.
   - another window already exchanging
   - a browser that cannot run **sync** safely, and repaired local data
   - a missing, incomplete or unreadable copy in Google Drive
-  - a conflict that the person cannot resolve here, naming each **note** that was both deleted and changed
+  - a conflict that the person cannot resolve here
   - a failure of this device’s own storage.
 - If devices disagree about a setting or a **note** under R2 or R3, the dialog asks for every such decision together, in place of **Sync now**.
   - For a setting, show each complete value with the time it was chosen. Nothing is preselected.
   - For a **note**, show every version with the time it was changed and whether it is on this device. Always show the wording and meaning, and every other detail that differs.
-  - Below the versions, offer the whole **note** for editing, starting from a version on this device. **Use this version** fills it from another one. A [**deck**](../../glossary.md#deck) or grammar that differs is chosen from the versions. Leave out a deleted **deck**.
-  - **Save and sync** checks that every setting has a choice and every **note** has wording and a meaning. Otherwise focus moves to the first problem.
+  - Below the versions, offer the whole **note** for editing, starting from a version on this device. **Use this version** fills it from another one. A **deck** or grammar that differs is chosen from the versions. Leave out a deleted **deck**.
+  - If a **note** was also deleted, show when, and whether that was on this device. Ask whether to keep the **note** or leave it deleted, with nothing preselected. Offer the **note** for editing only once the person keeps it. **Use this version** also keeps it.
+  - **Save and sync** checks that every setting and every deleted **note** has a choice, and that every **note** to keep has wording and a meaning. Otherwise focus moves to the first problem.
   - If anything that was shown has changed, show the updated versions, say so and write nothing. Keep choices that still exist, and the **note** as the person edited or picked it. Checking again without a change leaves the form alone.
   - If the exchange does not start, or stops before the decisions are stored, move focus to the explanation above the versions and keep them for another attempt while the dialog stays open. If a new problem means that no choice can complete the exchange, explain that instead.
   - While saving, the dialog stays open until the decisions are stored or the exchange stops.
@@ -148,7 +151,7 @@ The laptop receives B on its next **sync**.
 - A joined device disconnects only by removing its local data. Disconnecting while keeping the data, and moving a device to another account, are deferred.
 
 - A later edit records every identical edit it follows. Inferring this from matching wording while combining could mistake a deliberate return to earlier wording for an outdated copy. An edit made before the identical edits were combined therefore still needs a choice.
-- Combining a deletion with a change needs rules for keeping or restoring the **note** that **restore** and the **event log** must share. It is deferred, so **sync** stops and keeps both.
+- Nothing is preselected for a deleted **note**, because either answer can surprise someone who did not read it. Deleting would discard the other person’s edit from use, and keeping would undo a deliberate deletion.
 
 ## Acceptance examples
 
@@ -204,6 +207,9 @@ The laptop receives B on its next **sync**.
 | 48 | R4, R7 | Confirm decisions offline, or lose access first | Nothing is written. The decisions stay in the dialog and can be confirmed again after reconnecting |
 | 49 | R3, R7 | Edit a combined **note**, then press Escape | Ask before discarding. Keeping it returns to the edited text. Discarding writes nothing and the row still asks |
 | 50 | R4, R7 | A conflict is found during a **session** | Study shows nothing and keeps its **queue**. **Reviews** are saved and stay pending. Settings asks afterwards |
-| 51 | R3, R7 | The phone deletes a **note** and the laptop changes it | Name the **note** and explain that the app cannot combine them. Neither side written |
+| 51 | R3, R7 | The phone deletes a **note** and the laptop changes its meaning | Ask whether to keep it, with nothing chosen. Cancel writes nothing and the question stays in Settings. Keeping it restores the new meaning with its **cards**, schedules and **reviews** on both devices. Leaving it deleted removes it from both. Neither asks again |
 | 52 | R3 | The phone and laptop both correct “bonjor” to “bonjour” offline and combine. The phone then changes the meaning | The next exchange asks nothing. Both devices have “bonjour” with the new meaning and keep every edit in history |
 | 53 | R3 | The phone changes “bonjour” to “salut” and back while the laptop changes it to “coucou” | Pause before writing and show “bonjour” and “coucou” |
+| 54 | R3 | Both devices delete the same **note** offline | Both finish without a question and the **note** is gone |
+| 55 | R3 | The phone deletes a **note** and the laptop **reviews** its **card**, before or after | Both finish without a question. The **note** is gone and the **review** stays in history |
+| 56 | R3, R7 | The phone deletes a **note** and then its **deck**, and the laptop changes the **note** | Explain that the histories cannot be combined. Neither side written |

@@ -7,7 +7,7 @@ import { applyNoteInput } from '../modules/note-edit'
 import { describeSettingValue, settingNames } from '../modules/restore'
 import type { SyncQuestion } from './sync'
 import { formatTime } from './syncMessages'
-import SyncNoteVersions, { draftOf, sameDraft, type NoteDraft, type NoteProblem } from './SyncNoteVersions.vue'
+import SyncNoteVersions, { draftOf, sameDraft, type DeletedNoteChoice, type NoteDraft, type NoteProblem } from './SyncNoteVersions.vue'
 
 /** Every decision that the devices need before they can sync. Writes nothing itself. */
 const props = defineProps<{ question: SyncQuestion; saving: boolean }>()
@@ -16,6 +16,8 @@ const form = ref<HTMLFormElement>()
 /** The chosen option for each setting. */
 const chosen = ref<Record<string, string | undefined>>({})
 const drafts = ref<Record<string, NoteDraft>>({})
+/** For each note that was also deleted. */
+const deletedChoices = ref<Record<string, DeletedNoteChoice | undefined>>({})
 const missing = ref(new Set<string>())
 const noteProblems = ref<Record<string, NoteProblem>>({})
 
@@ -35,9 +37,12 @@ watch(() => props.question, (question, previous) => {
   // Every exchange that still needs these answers asks again, such as after returning to the app.
   if (question.basis === previous?.basis) return
   const next: Record<string, NoteDraft> = {}
+  const choices: typeof deletedChoices.value = {}
   for (const conflict of question.notes) {
     const { noteId, decks } = conflict
     const before = previous?.notes.find(note => note.noteId === noteId)
+    // Picking a version earlier did not answer whether to keep a note that has since been deleted.
+    choices[noteId] = conflict.deletion && before?.deletion ? deletedChoices.value[noteId] : undefined
     const draft = drafts.value[noteId]
     const initial = initialDraft(conflict)
     // Keep whatever the person typed or picked, even if that version has since been replaced.
@@ -46,6 +51,7 @@ watch(() => props.question, (question, previous) => {
       : initial
   }
   drafts.value = next
+  deletedChoices.value = choices
   for (const { key, options } of question.conflicts) {
     if (!options.some(option => option.id === chosen.value[key])) chosen.value[key] = undefined
   }
@@ -53,9 +59,14 @@ watch(() => props.question, (question, previous) => {
   noteProblems.value = {}
 }, { immediate: true })
 
-/** The agreed note, or what the person has to correct first. */
-function agree(conflict: NoteConflict, draft: NoteDraft): { note: Note } | { problem: NoteProblem } {
-  const { versions, decks } = conflict
+/** The agreed note, null to keep it deleted, or what the person has to correct first. */
+function agree(conflict: NoteConflict, draft: NoteDraft): { note: Note | null } | { problem: NoteProblem } {
+  const { versions, decks, deletion } = conflict
+  if (deletion) {
+    const choice = deletedChoices.value[conflict.noteId]
+    if (!choice) return { problem: { field: 'choice', text: 'Choose whether to keep this note.' } }
+    if (choice === 'delete') return { note: null }
+  }
   // Interpreting text that nobody edited could change it, such as annotations kept by an import.
   const picked = versions.find(({ note }) => note.deckId === draft.deckId && sameDraft(draftOf(note, conflict), draft))
   if (picked) return { note: picked.note }
@@ -74,7 +85,7 @@ async function save() {
   if (props.saving) return
   const { basis, conflicts, notes } = props.question
   missing.value = new Set(conflicts.filter(({ key }) => !chosen.value[key]).map(({ key }) => key))
-  const agreed: Note[] = []
+  const agreed: (Note | null)[] = []
   const problems: Record<string, NoteProblem> = {}
   for (const conflict of notes) {
     const result = agree(conflict, drafts.value[conflict.noteId]!)
@@ -148,6 +159,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
     >
       <SyncNoteVersions
         v-model="drafts[conflict.noteId]!"
+        v-model:choice="deletedChoices[conflict.noteId]"
         :conflict="conflict"
         :problem="noteProblems[conflict.noteId]"
       />

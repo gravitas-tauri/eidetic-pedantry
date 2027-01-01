@@ -1,4 +1,5 @@
 import { mergeEvents, ReplayError, type Event } from '../events'
+import { divergentNotes, type DivergentNote } from '../events/divergence'
 import { canonical, LogError, normalizeLog, orderingTime } from '../log'
 import type { Deck, Note } from '../model'
 import type { SavedLexeme } from '../ports/LexiconStore'
@@ -8,21 +9,13 @@ import type { Scheduler } from '../scheduler'
 import type { Settings, SettingsHistory, SettingsHistoryRecord } from '../storage'
 import { mergeSettings, withLegacy, type Conflict, type Sources } from '../storage/history'
 
-type NoteChange = Extract<Event, { type: 'noteAdded' | 'noteEdited' }>
-
-/** Competing latest changes to one note, in replay order. A deletion can be one of them. */
-export interface DivergentNote {
-  readonly noteId: string
-  readonly heads: readonly Event[]
-}
-
 /** `source` and `sources` are positions in the combined logs. */
 export type CombineProblem =
   /** This log cannot be rebuilt on its own. */
   | { readonly kind: 'source'; readonly source: number; readonly error: ReplayError }
   /** One event ID has different contents in these logs. */
   | { readonly kind: 'conflict'; readonly sources: readonly number[]; readonly error: ReplayError }
-  /** Without a deletion among the heads, a resolution that descends from all of them can complete the combination. */
+  /** A resolution that descends from all the heads of each note can complete the combination. */
   | { readonly kind: 'divergentNotes'; readonly notes: readonly DivergentNote[] }
   /** Each log rebuilds alone, but their combination does not. These logs hold the rejected event. */
   | { readonly kind: 'combined'; readonly sources: readonly number[]; readonly error: ReplayError }
@@ -47,18 +40,21 @@ export function combineLogs(logs: readonly (readonly Event[])[], scheduler: Sche
   const conflict = replayFault(() => { events = mergeEvents(logs.flat(), resolutions) })
   if (conflict) return { ok: false, problem: { kind: 'conflict', sources: holding(conflict.eventId), error: conflict } }
 
-  // Replay can hide one edit, and rejects an edit that follows a deletion without showing both.
+  // Replay hides all but one version.
   const notes = divergentNotes(events, logs)
-  const divergent: CombineResult = { ok: false, problem: { kind: 'divergentNotes', notes } }
-  if (notes.some(({ heads }) => heads.some(event => event.type === 'noteDeleted'))) return divergent
-
   const error = replayFault(() => {
     checkDeckPairs(events, logs)
-    replayRestore(events, scheduler)
+    const live = new Set(replayRestore(events, scheduler).decks.map(deck => deck.id))
+    for (const { heads } of notes) {
+      const versions = heads.flatMap(event => 'note' in event ? [event] : [])
+      if (!versions.some(({ note }) => live.has(note.deckId))) {
+        throw new ReplayError('Deleted note deck', 'deletedDeck', versions[versions.length - 1]!.id)
+      }
+    }
   })
   // No resolution can fix this, so report it before the divergence.
   if (error) return { ok: false, problem: { kind: 'combined', sources: holding(error.eventId), error } }
-  return notes.length ? divergent : { ok: true, events }
+  return notes.length ? { ok: false, problem: { kind: 'divergentNotes', notes } } : { ok: true, events }
 }
 
 function replayFault(action: () => void): ReplayError | undefined {
@@ -68,43 +64,6 @@ function replayFault(action: () => void): ReplayError | undefined {
     if (error instanceof ReplayError) return error
     throw error
   }
-}
-
-function divergentNotes(events: readonly Event[], logs: readonly (readonly Event[])[]): DivergentNote[] {
-  const histories = new Map<string, Event[]>()
-  for (const event of events) {
-    const id = event.type === 'noteAdded' || event.type === 'noteEdited' ? event.note.id
-      : event.type === 'noteDeleted' ? event.noteId : undefined
-    if (id === undefined) continue
-    const history = histories.get(id)
-    if (history) history.push(event)
-    else histories.set(id, [event])
-  }
-  const sources = logs.map(log => new Set(log.map(event => event.id)))
-  const result: DivergentNote[] = []
-  for (const [noteId, changes] of histories) {
-    const heads = noteHeads(changes, sources)
-    const versions = new Set(heads.map(event => canonical('note' in event ? event.note : null)))
-    if (versions.size > 1) result.push({ noteId, heads })
-  }
-  return result
-}
-
-/**
- * Explicit parents show what a change supersedes. Version 1 changes have none, so one supersedes
- * an earlier change only if every log holding it also holds the earlier change.
- */
-function noteHeads(changes: readonly Event[], sources: readonly ReadonlySet<string>[]): Event[] {
-  const superseded = new Set<string>()
-  changes.forEach((event, i) => {
-    if (event.schemaVersion === 2) {
-      for (const id of event.parentIds) superseded.add(id)
-      return
-    }
-    const holders = sources.filter(ids => ids.has(event.id))
-    for (const { id } of changes.slice(0, i)) if (holders.every(ids => ids.has(id))) superseded.add(id)
-  })
-  return changes.filter(event => !superseded.has(event.id))
 }
 
 /** A saved lexeme ID or setting key, and the positions of the inputs that disagree about it. */
@@ -192,9 +151,11 @@ export interface NoteVersion {
 /** One note whose histories end differently. */
 export interface NoteConflict {
   readonly noteId: string
-  /** In replay order. */
+  /** In replay order. Never empty. */
   readonly versions: readonly NoteVersion[]
-  /** The decks the versions use, without deleted ones. Never empty, because the latest version is in a live deck. */
+  /** Set if the note was also deleted. */
+  readonly deletion?: Omit<NoteVersion, 'note'>
+  /** The decks the versions use, without deleted ones. Never empty. */
   readonly decks: readonly Deck[]
 }
 
@@ -203,8 +164,8 @@ export interface MergeChoices {
   readonly basis: string
   /** One per settings conflict. */
   readonly optionIds: readonly string[]
-  /** The agreed contents, one per note conflict. */
-  readonly notes?: readonly Note[]
+  /** The agreed contents, one per note conflict. Null keeps a deletion. */
+  readonly notes?: readonly (Note | null)[]
 }
 
 export type MergePlan =
@@ -222,7 +183,7 @@ export type MergePlan =
 export function planMerge(histories: readonly PortableHistory[], scheduler: Scheduler, sources: Sources, choices?: MergeChoices): MergePlan {
   const logs = histories.map(history => history.events)
   let log = combineLogs(logs, scheduler)
-  const divergent = log.ok ? [] : resolvableNotes(log.problem)
+  const divergent = !log.ok && log.problem.kind === 'divergentNotes' ? log.problem.notes : []
   if (!log.ok && !divergent.length) return { kind: 'problem', problem: { kind: 'events', problem: log.problem } }
   const lexemes = mergeSavedLexemes(histories.map(history => history.savedLexemes))
   if (!lexemes.ok) return { kind: 'problem', problem: { kind: 'savedLexemes', conflicts: lexemes.conflicts } }
@@ -241,10 +202,11 @@ export function planMerge(histories: readonly PortableHistory[], scheduler: Sche
     const agreed = choices?.notes ?? []
     const answered = choices?.basis === basis
       && conflicts.every(({ options }, i) => options.some(option => option.id === choices.optionIds[i]))
-      && divergent.every(({ noteId }, i) => agreed[i]?.id === noteId)
+      && divergent.every(({ noteId, heads }, i) => agreed[i] === null
+        ? heads.some(event => event.type === 'noteDeleted') : agreed[i]?.id === noteId)
     if (!answered) return { kind: 'choices', basis, conflicts, notes: describeVersions(divergent, logs) }
     if (conflicts.length) merged = mergeSettings(records, base, choices.optionIds, sources)
-    if (divergent.length) log = combineLogs(logs, scheduler, divergent.map(({ heads }, i) => resolveNote(heads, agreed[i]!, sources)))
+    if (divergent.length) log = combineLogs(logs, scheduler, divergent.map((note, i) => resolveNote(note, agreed[i]!, sources)))
   }
   if (!log.ok) return { kind: 'problem', problem: { kind: 'events', problem: log.problem } }
   return {
@@ -256,29 +218,16 @@ export function planMerge(histories: readonly PortableHistory[], scheduler: Sche
   }
 }
 
-interface ResolvableNote {
-  readonly noteId: string
-  readonly heads: readonly NoteChange[]
-}
-
-/** Empty for any problem that agreeing on note contents cannot solve. */
-function resolvableNotes(problem: CombineProblem): ResolvableNote[] {
-  if (problem.kind !== 'divergentNotes') return []
-  const notes = problem.notes.map(({ noteId, heads }) => ({ noteId, heads: heads.filter(event => 'note' in event) }))
-  // Nothing can follow a deletion, so a partial answer would not help.
-  return notes.every(({ heads }, i) => heads.length === problem.notes[i]!.heads.length) ? notes : []
-}
-
 /** Follows every competing change, so that each device accepts it in place of all of them. */
-function resolveNote(heads: readonly NoteChange[], note: Note, sources: Sources): Event {
+function resolveNote({ noteId, heads }: DivergentNote, note: Note | null, sources: Sources): Event {
   const reportedAt = sources.now()
   return {
-    id: sources.generate(), schemaVersion: 2, type: 'noteEdited', note,
-    timestamp: orderingTime(reportedAt, heads), reportedAt, parentIds: heads.map(event => event.id),
+    id: sources.generate(), schemaVersion: 2, timestamp: orderingTime(reportedAt, heads), reportedAt,
+    parentIds: heads.map(event => event.id), ...(note ? { type: 'noteEdited', note } : { type: 'noteDeleted', noteId }),
   }
 }
 
-function describeVersions(notes: readonly ResolvableNote[], logs: readonly (readonly Event[])[]): NoteConflict[] {
+function describeVersions(notes: readonly DivergentNote[], logs: readonly (readonly Event[])[]): NoteConflict[] {
   if (!notes.length) return []
   const decks = new Map<string, Deck>()
   for (const event of normalizeLog(logs.flat())) {
@@ -288,18 +237,21 @@ function describeVersions(notes: readonly ResolvableNote[], logs: readonly (read
   const held = logs.map(log => new Set(log.map(event => event.id)))
   return notes.map(({ noteId, heads }) => {
     const versions = new Map<string, NoteVersion>()
+    let deletion: NoteConflict['deletion']
+    /** Equal changes count as one, made at the time of the last. */
+    const describe = (event: Event, earlier: NoteConflict['deletion']) => ({
+      changedAt: event.schemaVersion === 2 && event.type !== 'cardReviewed' ? event.reportedAt : event.timestamp,
+      sources: [...new Set([...earlier?.sources ?? [], ...held.flatMap((ids, source) => ids.has(event.id) ? [source] : [])])],
+    })
     for (const event of heads) {
-      const contents = canonical(event.note)
-      const holders = held.flatMap((ids, source) => ids.has(event.id) ? [source] : [])
-      versions.set(contents, {
-        note: event.note,
-        changedAt: event.schemaVersion === 2 ? event.reportedAt : event.timestamp,
-        sources: [...new Set([...versions.get(contents)?.sources ?? [], ...holders])],
-      })
+      if ('note' in event) {
+        const contents = canonical(event.note)
+        versions.set(contents, { note: event.note, ...describe(event, versions.get(contents)) })
+      } else deletion = describe(event, deletion)
     }
     return {
-      noteId, versions: [...versions.values()],
-      decks: [...new Set(heads.map(event => event.note.deckId))].flatMap(id => decks.get(id) ?? []),
+      noteId, versions: [...versions.values()], ...(deletion && { deletion }),
+      decks: [...new Set([...versions.values()].map(({ note }) => note.deckId))].flatMap(id => decks.get(id) ?? []),
     }
   })
 }

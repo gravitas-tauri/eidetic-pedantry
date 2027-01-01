@@ -288,6 +288,6 @@ export function prepareAppend(log: readonly Event[], batch: readonly Event[], sc
       pending = pending.map(event => ({ ...event, timestamp }))
     }
   }
-  reduceEvents([...log, ...pending], scheduler)
+  reduceEvents([...log, ...pending], scheduler, { appended: pending })
   return pending
 }

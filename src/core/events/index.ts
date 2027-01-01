@@ -204,11 +204,14 @@ function validateEvent(event: Event): void {
  * Undo targets a review event ID, regardless of where the undo appears in the
  * input. Replay initializes each card at its cardAdded timestamp.
  * Invalid references fail rather than silently discarding user data.
+ * A deletion hides its note and cards until an edit cites it, and another device's
+ * later changes to them are kept. `appended` names new events from this device,
+ * which must not use a note that stays deleted.
  * Producers must ensure dependencies sort before their dependants, including
  * events created in the same millisecond; IDs are only a tie-breaker, not a
  * causal clock. Cross-device clock skew can therefore require conflict handling.
  */
-export function reduceEvents(log: readonly Event[], scheduler: Scheduler, options?: { rejectReusedCardIds: boolean }): DerivedState {
+export function reduceEvents(log: readonly Event[], scheduler: Scheduler, options?: { rejectReusedCardIds?: boolean, appended?: readonly Event[] }): DerivedState {
   const events = normalizeEvents(log)
   const unique = new Map(events.map(event => [event.id, event]))
   const undone = new Set<string>()
@@ -225,26 +228,54 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler, option
 
   const links = new Map<string, LinkEvent>()
   const notes = new Map<string, Note>()
+  /** By note, the deletions that no later change cites. Those notes and their cards stay in the maps. */
+  const deletions = new Map<string, Set<string>>()
+  const isDeleted = (noteId: string) => !!deletions.get(noteId)?.size
+  function settleDeletions(noteId: string, event: Event) {
+    if (event.schemaVersion === 2) for (const id of event.parentIds) deletions.get(noteId)?.delete(id)
+  }
+  const appended = new Set(options?.appended?.map(event => event.id))
+  const late: { readonly noteId: string, readonly error: ReplayError }[] = []
+  function checkDeleted(noteId: string, error: () => ReplayError) {
+    if (appended.size && isDeleted(noteId)) {
+      const rejection = error()
+      if (appended.has(rejection.eventId)) late.push({ noteId, error: rejection })
+    }
+  }
   const createdIds = options?.rejectReusedCardIds ? new Set<string>() : undefined
   const cards = new Map<string, Card>()
   const questions = new Set<string>()
-  const retired = new Set<string>()
+  const retired = new Map<string, Deck>()
   const used = new Set<string>()
   const decks = new Map<string, Deck>()
+  /** A deleted note can belong to a deleted deck. */
+  const deckOf = (note: Note) => (decks.get(note.deckId) ?? retired.get(note.deckId))!
   const active: { readonly id: string, readonly review: Review, readonly card: Card }[] = []
   for (const event of events) {
     switch (event.type) {
       case 'noteAdded':
       case 'noteEdited': {
         const note = event.note
+        if (event.type === 'noteAdded' && isDeleted(note.id)) {
+          // Older histories can reuse the ID of a deleted note. Nothing carries over.
+          deletions.delete(note.id)
+          links.delete(note.id)
+          notes.delete(note.id)
+          for (const [id, card] of cards) if (card.noteId === note.id) cards.delete(id)
+        }
         const current = notes.get(note.id)
-        if (event.type === 'noteEdited' && !current) throw new ReplayError('Note does not exist', 'editMissingNote', event.id)
+        if (event.type === 'noteEdited') {
+          const error = () => new ReplayError('Note does not exist', 'editMissingNote', event.id)
+          if (!current) throw error()
+          checkDeleted(note.id, error)
+          settleDeletions(note.id, event)
+        }
         if (event.type === 'noteAdded' && current) throw new ReplayError('Note already exists', 'noteExists', event.id)
         if (note.schemaVersion !== 2 || !note.targetText?.trim() || !note.meaning?.trim() || 'languageCode' in note) {
           throw new ReplayError('Invalid note', 'invalidMetadata', event.id)
         }
         if (retired.has(note.deckId)) throw new ReplayError('Deleted note deck', 'deletedDeck', event.id)
-        if (!decks.has(note.deckId) || (current && !samePair(decks.get(current.deckId)!, decks.get(note.deckId)!))) {
+        if (!decks.has(note.deckId) || (current && !samePair(deckOf(current), decks.get(note.deckId)!))) {
           throw new ReplayError('Invalid note deck', 'invalidDeck', event.id)
         }
         if ('grammar' in note && !validGrammar(note.grammar, decks.get(note.deckId)!.targetLanguageCode)) {
@@ -262,16 +293,22 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler, option
         const note = notes.get(event.noteId)
         if (!note || (event.type === 'noteLinked' && (
           event.side !== 'target' || !['person', 'import'].includes(event.via)
-          || !validLexemeId(event.lexemeId) || !event.lexemeId.startsWith(decks.get(note.deckId)!.targetLanguageCode + ':')
+          || !validLexemeId(event.lexemeId) || !event.lexemeId.startsWith(deckOf(note).targetLanguageCode + ':')
         ))) throw new ReplayError('Invalid note link', 'invalidMetadata', event.id)
+        checkDeleted(note.id, () => new ReplayError('Invalid note link', 'invalidMetadata', event.id))
         links.set(event.noteId, structuredClone(event))
         break
       }
-      case 'noteDeleted':
-        links.delete(event.noteId)
-        if (!notes.delete(event.noteId)) throw new ReplayError('Note does not exist', 'deleteMissingNote', event.id)
-        for (const [id, card] of cards) if (card.noteId === event.noteId) cards.delete(id)
+      case 'noteDeleted': {
+        const error = () => new ReplayError('Note does not exist', 'deleteMissingNote', event.id)
+        if (!notes.has(event.noteId)) throw error()
+        checkDeleted(event.noteId, error)
+        settleDeletions(event.noteId, event)
+        const pending = deletions.get(event.noteId)
+        if (pending) pending.add(event.id)
+        else deletions.set(event.noteId, new Set([event.id]))
         break
+      }
       case 'filterSaved':
       case 'filterDeleted':
         if (event.schemaVersion !== 2 || event.parentIds.length || !validFilter(event.filter)) {
@@ -283,18 +320,24 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler, option
         if (!card?.form || event.schemaVersion !== 2 || typeof event.requested !== 'boolean') {
           throw new ReplayError('Invalid generated card choice', 'invalidMetadata', event.id)
         }
+        checkDeleted(card.noteId, () => new ReplayError('Invalid generated card choice', 'invalidMetadata', event.id))
         card.requested = event.requested
         break
       }
       case 'cardAdded': {
         if (createdIds?.has(event.card.id)) throw new ReplayError('Card ID already used', 'reusedCardId', event.id)
         createdIds?.add(event.card.id)
-        if (event.card.schemaVersion !== 2 || 'deckId' in event.card || cards.has(event.card.id) || !notes.has(event.card.noteId)) throw new ReplayError('Invalid card addition', 'invalidCardAddition', event.id)
         const { noteId, type, form } = event.card
+        const error = () => new ReplayError('Invalid card addition', 'invalidCardAddition', event.id)
+        const holder = cards.get(event.card.id)
+        if (event.card.schemaVersion !== 2 || 'deckId' in event.card || (holder && !isDeleted(holder.noteId)) || !notes.has(noteId)) throw error()
+        checkDeleted(noteId, error)
+        // Older histories can reuse the card ID of a deleted note.
+        cards.delete(event.card.id)
         if (!validFormCard(event.card) || 'requested' in event.card) throw new ReplayError('Invalid generated question', 'invalidCardAddition', event.id)
         if (form) {
           const key = JSON.stringify([noteId, type, form.lexemeId, form.features])
-          const language = decks.get(notes.get(noteId)!.deckId)!.targetLanguageCode
+          const language = deckOf(notes.get(noteId)!).targetLanguageCode
           if (!form.lexemeId.startsWith(language + ':') || questions.has(key)) {
             throw new ReplayError('Duplicate or mismatched generated question', 'invalidCardAddition', event.id)
           }
@@ -305,7 +348,9 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler, option
       }
       case 'cardReviewed': {
         const card = cards.get(event.review.cardId)
-        if (!card) throw new ReplayError('Invalid card review', 'reviewMissingCard', event.id)
+        const error = () => new ReplayError('Invalid card review', 'reviewMissingCard', event.id)
+        if (!card) throw error()
+        checkDeleted(card.noteId, error)
         if (event.schemaVersion === 1 && event.review.timestamp !== event.timestamp) throw new ReplayError('Invalid card review', 'reviewTimeMismatch', event.id)
         if (!undone.has(event.id)) active.push({ id: event.id, review: event.review, card })
         break
@@ -315,12 +360,13 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler, option
       case 'deckDeleted': {
         const id = event.deckId
         if (id === DEFAULT_DECK_ID) throw new ReplayError('Cannot delete Default', 'deleteDefaultDeck', event.id)
-        if (!decks.has(id)) throw new ReplayError('Missing deck', 'deleteMissingDeck', event.id)
-        if ([...notes.values()].some(note => note.deckId === id)) {
+        const deck = decks.get(id)
+        if (!deck) throw new ReplayError('Missing deck', 'deleteMissingDeck', event.id)
+        if ([...notes.values()].some(note => note.deckId === id && !isDeleted(note.id))) {
           throw new ReplayError('Deck still contains notes', 'deletePopulatedDeck', event.id)
         }
         decks.delete(id)
-        retired.add(id)
+        retired.set(id, deck)
         break
       }
       case 'deckChanged': {
@@ -344,6 +390,9 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler, option
         throw new ReplayError('Unknown event type', 'unknownType', (event as Event).id)
     }
   }
+  // A note can be restored after the position of a change, if this device's clock is behind.
+  const rejected = late.find(({ noteId }) => isDeleted(noteId))
+  if (rejected) throw rejected.error
   active.sort((a, b) => a.review.timestamp < b.review.timestamp ? -1 : a.review.timestamp > b.review.timestamp ? 1 : a.id < b.id ? -1 : 1)
   const reviews = active.map(({ id, review, card }) => {
     try {
@@ -354,5 +403,9 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler, option
     }
     return structuredClone(review)
   })
-  return { links, notes: [...notes.values()], cards: [...cards.values()], decks: [...decks.values()], reviews }
+  for (const noteId of deletions.keys()) if (isDeleted(noteId)) {
+    notes.delete(noteId)
+    links.delete(noteId)
+  }
+  return { links, notes: [...notes.values()], cards: [...cards.values()].filter(card => notes.has(card.noteId)), decks: [...decks.values()], reviews }
 }

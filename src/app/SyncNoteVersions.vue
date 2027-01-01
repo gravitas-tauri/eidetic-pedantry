@@ -15,7 +15,10 @@ export interface NoteDraft {
   grammar?: NoteGrammar
 }
 
-export type NoteProblem = { readonly field: 'targetText' | 'meaning'; readonly text: string }
+/** What to do with a note that was also deleted. */
+export type DeletedNoteChoice = 'keep' | 'delete'
+
+export type NoteProblem = { readonly field: 'choice' | 'targetText' | 'meaning'; readonly text: string }
 
 /** A version in a deleted deck moves to one that another version uses. */
 export function draftOf({ targetText, meaning, context = '', source = '', tags, deckId, grammar }: Note, { decks }: NoteConflict): NoteDraft {
@@ -49,9 +52,12 @@ import { formatTime } from './syncMessages'
 /** The competing versions of one note, and the one to keep. */
 const props = defineProps<{ conflict: NoteConflict; problem?: NoteProblem }>()
 const draft = defineModel<NoteDraft>({ required: true })
+/** Applies only if the note was also deleted. */
+const choice = defineModel<DeletedNoteChoice>('choice')
+const keeps = computed(() => !props.conflict.deletion || choice.value === 'keep')
 const id = useId()
 const languages = computed(() => props.conflict.decks[0]!)
-const where = ({ sources }: NoteVersion) => sources.includes(0) ? 'On this device' : 'From another device'
+const where = ({ sources }: Pick<NoteVersion, 'sources'>) => sources.includes(0) ? 'On this device' : 'From another device'
 const grammarKey = (grammar?: NoteGrammar) => canonical(grammar ?? null)
 
 const grammars = computed(() => [...new Map(props.conflict.versions.map(({ note: { grammar } }) =>
@@ -81,6 +87,7 @@ function use({ note }: NoteVersion) {
   const typed = !props.conflict.versions.some(version => sameDraft(draftOf(version.note, props.conflict), draft.value))
   if (typed && !window.confirm('Replace your edits with this version?')) return
   draft.value = draftOf(note, props.conflict)
+  choice.value = 'keep'
 }
 </script>
 
@@ -108,66 +115,107 @@ function use({ note }: NoteVersion) {
     <button
       type="button"
       class="button-small"
-      :aria-pressed="sameDraft(draftOf(version.note, conflict), draft)"
+      :aria-pressed="keeps && sameDraft(draftOf(version.note, conflict), draft)"
       :aria-describedby="`${id}-${index}`"
       @click="use(version)"
     >
       Use this version
     </button>
   </div>
-  <h3>Version to keep</h3>
-  <label>Target text ({{ languageName(languages.targetLanguageCode) }})
-    <textarea
-      v-model="draft.targetText"
-      :lang="languages.targetLanguageCode"
-      required
-      :aria-invalid="problem?.field === 'targetText' || undefined"
-      :aria-describedby="problem?.field === 'targetText' ? `${id}-problem` : undefined"
+  <template v-if="conflict.deletion">
+    <p class="notice-info">
+      <strong>{{ where(conflict.deletion) }}</strong> · Deleted {{ formatTime(conflict.deletion.changedAt) }}
+    </p>
+    <fieldset
+      class="deleted"
+      :data-missing="problem?.field === 'choice' || undefined"
+      :aria-describedby="problem?.field === 'choice' ? `${id}-problem` : undefined"
+    >
+      <legend>Keep this note?</legend>
+      <label class="check-choice">
+        <input
+          v-model="choice"
+          type="radio"
+          :name="`${id}-choice`"
+          value="keep"
+        >
+        <span>Keep it, with its cards and review history</span>
+      </label>
+      <label class="check-choice">
+        <input
+          v-model="choice"
+          type="radio"
+          :name="`${id}-choice`"
+          value="delete"
+        >
+        <span>Delete it on all devices</span>
+      </label>
+      <p
+        v-if="problem?.field === 'choice'"
+        :id="`${id}-problem`"
+        role="alert"
+        class="field-error"
+      >
+        {{ problem.text }}
+      </p>
+    </fieldset>
+  </template>
+  <template v-if="keeps">
+    <h3>Version to keep</h3>
+    <label>Target text ({{ languageName(languages.targetLanguageCode) }})
+      <textarea
+        v-model="draft.targetText"
+        :lang="languages.targetLanguageCode"
+        required
+        :aria-invalid="problem?.field === 'targetText' || undefined"
+        :aria-describedby="problem?.field === 'targetText' ? `${id}-problem` : undefined"
+      />
+    </label>
+    <label>Meaning ({{ languageName(languages.baseLanguageCode) }})
+      <textarea
+        v-model="draft.meaning"
+        :lang="languages.baseLanguageCode"
+        required
+        :aria-invalid="problem?.field === 'meaning' || undefined"
+        :aria-describedby="problem?.field === 'meaning' ? `${id}-problem` : undefined"
+      />
+    </label>
+    <p
+      v-if="problem && problem.field !== 'choice'"
+      :id="`${id}-problem`"
+      role="alert"
+      class="field-error"
+    >
+      {{ problem.text }}
+    </p>
+    <label v-if="details.some(({ label }) => label === 'Deck')">Deck
+      <select v-model="draft.deckId">
+        <option
+          v-for="deck in conflict.decks"
+          :key="deck.id"
+          :value="deck.id"
+        >{{ deck.name }}</option>
+      </select>
+    </label>
+    <label v-if="grammars.length > 1">Grammar
+      <select v-model="chosenGrammar">
+        <option
+          v-for="[key, { label }] in grammars"
+          :key="key"
+          :value="key"
+        >{{ label }}</option>
+      </select>
+    </label>
+    <NoteDetails
+      v-model:context="draft.context"
+      v-model:source="draft.source"
+      v-model:tags="draft.tagText"
     />
-  </label>
-  <label>Meaning ({{ languageName(languages.baseLanguageCode) }})
-    <textarea
-      v-model="draft.meaning"
-      :lang="languages.baseLanguageCode"
-      required
-      :aria-invalid="problem?.field === 'meaning' || undefined"
-      :aria-describedby="problem?.field === 'meaning' ? `${id}-problem` : undefined"
-    />
-  </label>
-  <p
-    v-if="problem"
-    :id="`${id}-problem`"
-    role="alert"
-    class="field-error"
-  >
-    {{ problem.text }}
-  </p>
-  <label v-if="details.some(({ label }) => label === 'Deck')">Deck
-    <select v-model="draft.deckId">
-      <option
-        v-for="deck in conflict.decks"
-        :key="deck.id"
-        :value="deck.id"
-      >{{ deck.name }}</option>
-    </select>
-  </label>
-  <label v-if="grammars.length > 1">Grammar
-    <select v-model="chosenGrammar">
-      <option
-        v-for="[key, { label }] in grammars"
-        :key="key"
-        :value="key"
-      >{{ label }}</option>
-    </select>
-  </label>
-  <NoteDetails
-    v-model:context="draft.context"
-    v-model:source="draft.source"
-    v-model:tags="draft.tagText"
-  />
+  </template>
 </template>
 
 <style scoped>
+.deleted { min-width: 0; margin: 0; padding: 0; border: 0; }
 .version { display: grid; gap: var(--space-2); }
 .version dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-3); margin: 0; }
 .version dt { color: var(--color-ink-muted); }

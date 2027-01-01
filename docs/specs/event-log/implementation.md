@@ -20,13 +20,24 @@ Each row lists **all fields specific to that action**. They sit alongside the [c
 | `deckDeleted` | `deckId` | Retire an existing empty **deck**. Reject Default and any reuse of a retired ID. |
 | `noteAdded` | `note` | Create a **note** in an existing **deck**. Reject an ID already in use. |
 | `noteEdited` | `note` | Replace an existing **note**. A move requires the same languages in the same direction. |
-| `noteDeleted` | `noteId` | Remove the existing **note**, its current link and its [**cards**](../../glossary.md#card). Keep past **events**. |
+| `noteDeleted` | `noteId` | Hide the **note**, its current link and its [**cards**](../../glossary.md#card) [until a change cites the deletion](#deletions-from-another-device-r1r3). Reject an unknown ID. Keep past **events**. |
 
 A **deck** record (schema 2) contains `id`, `schemaVersion`, `name`, `targetLanguageCode` and `baseLanguageCode`. The two codes must differ. Optional `cardTypes` lists one or both of `recognition` and `production` without duplicates. Omission means recognition only. Study and capture ignore it. Optional `description` is a nonblank trimmed string. Omit it when blank.
 
 A **note** record (schema 2) contains `id`, `schemaVersion`, `deckId`, nonblank `targetText` and `meaning`, and a string array `tags`. Optional fields are `context`, `source` and `grammar`.
 
 Only explicit choices go into `grammar`, for example `{"pos":"noun","gender":"mf","number":"pl"}`. Validate them against the [**language pack**](../../glossary.md#language-pack). Read inherited values from the [linked word](../linking-notes-to-lexemes/implementation.md).
+
+### Deletions from another device (R1–R3)
+
+Another device can keep using a **note** without knowing that it was deleted, so replay keeps the hidden **note** and its **cards** and applies later changes to them.
+
+- A **note** is deleted while any `noteDeleted` lacks a later change that cites it in `parentIds`. Two independent deletions therefore agree, and one decision can cite both.
+- A `noteEdited` that cites every such deletion restores the **note** with its link, **cards** and schedules. Edits that cite none of them update the hidden **note** only.
+- Accept [**reviews**](../../glossary.md#review), new **cards**, **card** choices and link changes for a hidden **note**. Use its **deck**’s languages even if that **deck** is also deleted.
+- Version 1 records cite nothing, so a version 1 edit never restores a **note**.
+- Reject the same changes when this device appends them itself, because a screen can be out of date. Check this under the write lock. Combined histories have no such check.
+- Replay leaves the **note** deleted while an edit competes, so that a stored history always opens. [**Restore**](../../glossary.md#restore) and [**sync**](../../glossary.md#sync) look for competing edits before they write.
 
 ### Lexeme links (R1)
 
@@ -65,7 +76,7 @@ Reject a second generated question with the same `noteId`, `type`, `form.lexemeI
 | `cardReviewed` | `review` | Require an existing **card**. Apply the [**grade**](../../glossary.md#grade) unless undone. |
 | `reviewUndone` | `reviewEventId` | Exclude the referenced `cardReviewed` **event** from scheduling. |
 
-A [**review**](../../glossary.md#review) record (schema 1) contains `id`, `schemaVersion`, `cardId`, `timestamp` and `grade` (`again`, `hard`, `good` or `easy`). Optional `elapsedTimeMs` is a finite, nonnegative duration in milliseconds.
+A **review** record (schema 1) contains `id`, `schemaVersion`, `cardId`, `timestamp` and `grade` (`again`, `hard`, `good` or `easy`). Optional `elapsedTimeMs` is a finite, nonnegative duration in milliseconds.
 
 In this example the undo targets `e7`, the **event** ID. The nested **review** has its own ID, `r3`.
 
@@ -133,7 +144,7 @@ A reference can still be required when the array is empty. For example, a versio
 
 [**Restore**](../restore-backup/implementation.md) checks the combined history before committing. Invalid references, incompatible schedules or conflicting generated questions prevent the write.
 
-Full replay reads the entire history. Sorting takes O(n log n) time and the working sets grow with the number of **events**. Deletion and undo do not shrink the log.
+Full replay reads the entire history. Sorting takes O(n log n) time and the working sets grow with the number of **events**. Deletion and undo do not shrink the log, and replay holds deleted **notes** and **cards** in memory until it ends.
 
 ## Verification and evolution
 
@@ -144,4 +155,5 @@ When changing an action, update this catalogue, its behaviour and the affected f
 | R1 | `events.test.ts`, `deck-restore.test.ts` | Creation, replacement, deletion and invalid references. |
 | R2 | `form-cards.test.ts`, `events.test.ts` | Question identity, selection, independent schedules and undo. |
 | R3 | `log.test.ts`, `schema-evolution.test.ts` | Duplicate IDs, mixed versions, ordering and invalid ancestry. |
+| R1–R3 | `note-deletions.test.ts` | Deletions combined with later use, decisions, deleted **decks** and rejected local changes. |
 | R1–R3 | `json-backup.test.ts`, `restore.test.ts`, `restore-storage.test.ts` | Round trips, combined replay and failure without partial writes. |

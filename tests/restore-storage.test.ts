@@ -8,7 +8,7 @@ import { createMemoryStorage } from '../src/infra/storage/memory'
 import { readJsonBackup, writeJsonBackup } from '../src/infra/importExport/json'
 import { makeLexeme } from './fixtures'
 import { describeProblem } from '../src/modules/restore'
-import { at, backupEvents, deck, noteWithCard, scheduler } from './restore-fixtures'
+import { at, backupEvents, deck, noteWithCard, review, scheduler } from './restore-fixtures'
 
 let close: (() => void) | undefined
 let database = 0
@@ -68,6 +68,27 @@ describe.each(adapters)('%s restoreBackup', (_name, create) => {
     expect(await storage.readEvents()).toEqual([...original, ...noteWithCard('new', 5)])
     expect(await storage.readCards()).toMatchObject([{ id: 'new-card', schedulingState: scheduler.initialState(at(5)) }])
     expect(await storage.readSettings()).toEqual({ ...settings, goal: 10 })
+  })
+
+  it('keeps a deleted note deleted, and refuses an edit that competes with its deletion', async () => {
+    const storage = await create()
+    const shared = backupEvents(1)
+    await storage.appendEvents(shared)
+    const change = { schemaVersion: 2 as const, timestamp: at(9), reportedAt: at(9), parentIds: ['b0-a'] }
+    const note = (await storage.readNotes())[0]!
+    const edited = readJsonBackup(writeJsonBackup([...shared, { ...change, id: 'edit', type: 'noteEdited', note: { ...note, meaning: 'changed' } }], {}, { version: 1, records: [] }))
+    const expected = await expectation(storage, edited)
+    await storage.appendNoteDeletion(note, 'gone', at(7))
+    const before = await storage.readEvents()
+    await expect(storage.restoreBackup(edited, { ...expected, deviceEvents: before.length })).rejects.toThrow(StaleRestoreError)
+    expect(await storage.readEvents()).toEqual(before)
+
+    const reviewed = readJsonBackup(writeJsonBackup([...shared, review('late', 'b0', 9)], {}))
+    await storage.restoreBackup(reviewed, await expectation(storage, reviewed))
+    expect((await storage.readEvents()).map(event => event.id)).toEqual([...before.map(event => event.id), 'late'])
+    const library = await storage.readLibrary()
+    expect([library.notes, library.cards, library.reviews.length]).toEqual([[], [], 2])
+    expect((await expectation(storage, reviewed)).eventIds).toEqual([])
   })
 
   it('restores active and undone reviews from a JSON backup', async () => {

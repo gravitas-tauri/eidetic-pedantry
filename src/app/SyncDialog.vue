@@ -115,7 +115,14 @@ async function resolve(choices: MergeChoices) {
   // The explanation is above a form that can be long.
   if (!left && props.sync.state.question) message.value?.focus()
 }
-watch(() => props.sync.state.question?.basis, (next, previous) => { changed.value = !!next && !!previous })
+watch(() => props.sync.state.question?.basis, async (next, previous) => {
+  changed.value = !!next && !!previous
+  const focused = document.activeElement
+  if (!changed.value || !message.value?.closest('dialog')?.contains(focused)) return
+  await nextTick()
+  // A new question can hide the field in use, such as when the note has since been deleted.
+  if (!left && !focused?.isConnected) message.value?.focus()
+})
 watch(() => props.sync.state.exchanging, exchanging => { if (exchanging) offline.value = false })
 
 async function answer(add: boolean) {

@@ -581,6 +581,64 @@ describe('resolving conflicts', () => {
     expect(phone.timers.size).toBe(0)
   })
 
+  it.each(['laptop', 'phone'] as const)('settles a note deleted on the %s and changed on the other device, either way (example 51)', async deletedOn => {
+    for (const keep of [true, false]) {
+      const drive = simulatedDrive()
+      const phone = await open(drive, { events: shared })
+      await phone.sync.connect()
+      await phone.settled('confirmed')
+      const laptop = await open(drive, { events: shared })
+      await laptop.sync.connect()
+      await laptop.settled('joinUnconfirmed')
+      await laptop.sync.confirmJoin()
+      const [remover, editor] = deletedOn === 'laptop' ? [laptop, phone] : [phone, laptop]
+      const changed = { ...original, meaning: 'hi' }
+      await remover.storage.appendNoteDeletion(original, 'gone', '2026-02-01T00:00:00.000Z')
+      await editor.storage.appendEvent(review('r', 'n', 5))
+      await editor.storage.appendNoteEdit(original, changed, 'meaning', '2026-02-02T00:00:00.000Z')
+      const { cards } = await editor.storage.readLibrary()
+      expect((await laptop.sync.exchangeNow()).kind).toBe('confirmed')
+
+      const before = [...drive.files.values()].map(file => file.contents)
+      const local = await phone.storage.readEvents()
+      expect((await phone.sync.exchangeNow()).kind).toBe('choices')
+      expect([...drive.files.values()].map(file => file.contents)).toEqual(before)
+      expect(await phone.storage.readEvents()).toEqual(local)
+      const { basis, notes } = phone.sync.state.question!
+      expect(notes[0]!.deletion!.sources.includes(0)).toBe(deletedOn === 'phone')
+
+      expect((await phone.sync.resolve({ basis, optionIds: [], notes: [keep ? changed : null] })).kind).toBe('confirmed')
+      for (const { sync } of [laptop, phone, laptop]) expect((await sync.exchangeNow()).kind).toBe('confirmed')
+      for (const { storage } of [phone, laptop]) {
+        const library = await storage.readLibrary()
+        expect([library.notes, library.cards]).toEqual(keep ? [[changed], cards] : [[], []])
+        expect(library.reviews).toHaveLength(1)
+        expect(ids(await storage.readEvents())).toEqual(expect.arrayContaining(['gone', 'meaning', 'r']))
+      }
+    }
+  })
+
+  it('combines two deletions, or a deletion and a review, without asking (examples 54 and 55)', async () => {
+    for (const both of [true, false]) {
+      const drive = simulatedDrive()
+      const phone = await open(drive, { events: shared })
+      await phone.sync.connect()
+      await phone.settled('confirmed')
+      const laptop = await open(drive, { events: shared })
+      await laptop.sync.connect()
+      await laptop.settled('joinUnconfirmed')
+      await laptop.sync.confirmJoin()
+      await phone.storage.appendNoteDeletion(original, 'gone', '2026-02-01T00:00:00.000Z')
+      if (both) await laptop.storage.appendNoteDeletion(original, 'again', '2026-02-02T00:00:00.000Z')
+      else await laptop.storage.appendEvent(review('r', 'n', 5))
+      for (const { sync } of [laptop, phone, laptop]) expect((await sync.exchangeNow()).kind).toBe('confirmed')
+      for (const { storage } of [phone, laptop]) {
+        expect(await storage.readNotes()).toEqual([])
+        expect(ids(await storage.readEvents())).toEqual([...ids(shared), 'gone', both ? 'again' : 'r'].sort())
+      }
+    }
+  })
+
   it('settles a setting and a note in one exchange (example 46)', async () => {
     const { phone, laptop } = await disagreeing()
     for (const each of [phone, laptop]) await each.storage.writeSettings(dark)
