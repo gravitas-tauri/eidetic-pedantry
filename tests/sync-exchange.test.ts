@@ -31,8 +31,19 @@ afterEach(() => {
 
 type Collection = ReturnType<typeof memorySyncCollection>
 
-/** One connected installation with its own store, exchanging through `collection`. */
-async function device(collection: Collection, events: readonly Event[] = [], name = `sync-exchange-${++sequence}`) {
+/** One installation with its own store, exchanging through `collection` and allowed to add its history. */
+async function device(collection: Collection, events: readonly Event[] = [], name?: string) {
+  const result = await unjoined(collection, events, name)
+  await join(result)
+  return result
+}
+
+/** Confirm adding the account's existing history. */
+const join = ({ storage, connection }: Pick<Device, 'storage' | 'connection'>) =>
+  storage.syncRecords.updateExchange(connection, current => ({ ...current, joined: true }))
+
+/** Connected, but nobody has confirmed adding the account's existing history. */
+async function unjoined(collection: Collection, events: readonly Event[] = [], name = `sync-exchange-${++sequence}`) {
   const storage = await createIndexedDbStorage(scheduler, name)
   opened.push(storage)
   if (events.length) await storage.appendEvents(events)
@@ -50,7 +61,7 @@ async function device(collection: Collection, events: readonly Event[] = [], nam
     writes: () => sync.create.mock.calls.length + sync.replace.mock.calls.length,
   }
 }
-type Device = Awaited<ReturnType<typeof device>>
+type Device = Awaited<ReturnType<typeof unjoined>>
 
 /** The same installation in a new process, with only what it stored. */
 function restart(collection: Collection, { storage, name }: Device) {
@@ -124,10 +135,10 @@ describe('publication', () => {
     })
     expect(await phone.exchange()).toEqual(confirmed)
     const [copy] = await published(collection)
-    expect(before).toEqual({ observed: [], pending: { publicationId: copy!.publicationId } })
+    expect(before).toEqual({ joined: true, observed: [], pending: { publicationId: copy!.publicationId } })
     expect(copy).toMatchObject({ owner: phone.connection.installationId, events: shared.map(event => event.id) })
     expect(await phone.record()).toEqual({
-      activeCopyId: copy!.id, lastConfirmedAt: at(30),
+      joined: true, activeCopyId: copy!.id, lastConfirmedAt: at(30),
       observed: [{ id: copy!.id, owner: copy!.owner, revision: copy!.revision, holds: { eventIds: copy!.events, settingsRecordIds: [], settingKeys: [], savedLexemes: [] } }],
     })
   })
@@ -190,7 +201,7 @@ describe('publication', () => {
     const phone = await device(collection)
     expect(await phone.exchange()).toEqual(confirmed)
     expect(phone.writes()).toBe(0)
-    expect(await phone.record()).toEqual({ observed: [], lastConfirmedAt: at(30) })
+    expect(await phone.record()).toEqual({ joined: true, observed: [], lastConfirmedAt: at(30) })
   })
 })
 
@@ -334,7 +345,7 @@ describe('failed and uncertain writes', () => {
     const phone = await device(collection, shared)
     phone.sync.create.mockResolvedValueOnce({ kind })
     expect(await phone.exchange()).toEqual({ kind })
-    expect(await phone.record()).toEqual({ observed: [] })
+    expect(await phone.record()).toEqual({ joined: true, observed: [] })
     expect(await phone.exchange()).toEqual(confirmed)
     expect(await published(collection)).toHaveLength(1)
   })
@@ -361,7 +372,7 @@ describe('failed and uncertain writes', () => {
     phone.sync.read.mockResolvedValueOnce({ kind })
     expect(await phone.exchange()).toEqual({ kind })
     const [copy] = await published(collection)
-    expect(await phone.record()).toEqual({ observed: [], pending: { publicationId: copy!.publicationId } })
+    expect(await phone.record()).toEqual({ joined: true, observed: [], pending: { publicationId: copy!.publicationId } })
     expect(await phone.exchange()).toEqual(confirmed)
     expect(phone.writes()).toBe(1)
   })
@@ -392,7 +403,7 @@ describe('failed and uncertain writes', () => {
     await expect(phone.exchange()).rejects.toMatchObject({ name: 'QuotaExceededError' })
     expect(phone.writes()).toBe(0)
     expect(await phone.eventIds()).toEqual(ids(...shared))
-    expect(await phone.record()).toEqual({ observed: [] })
+    expect(await phone.record()).toEqual({ joined: true, observed: [] })
   })
 })
 
@@ -583,7 +594,7 @@ describe('stopping before either side is written', () => {
       kind: 'mergeProblem', copyIds: ['copy-1'], problem: { kind: 'events', problem: { kind: 'conflict', sources: [0, 1] } },
     })
     expect(phone.writes()).toBe(0)
-    expect(await phone.record()).toEqual({ observed: [] })
+    expect(await phone.record()).toEqual({ joined: true, observed: [] })
   })
 
   it('reports an established copy that disappeared (example 4)', async () => {
@@ -646,6 +657,143 @@ describe('a removed or different connection', () => {
     expect(await phone.exchange()).toEqual({ kind: 'disconnected' })
     expect(await replacement!.readEvents()).toEqual([])
     expect((await replacement!.syncRecords.read())!.exchange).toEqual({ observed: [] })
+  })
+})
+
+describe('joining existing history', () => {
+  it('asks before reading anything, and declining leaves both sides untouched (example 11)', async () => {
+    const collection = memorySyncCollection()
+    await established(collection)
+    const before = await published(collection)
+    const phone = await unjoined(collection, [deck('other', 0)])
+    for (let request = 0; request < 2; request++) expect(await phone.exchange()).toEqual({ kind: 'joinUnconfirmed' })
+    expect(phone.sync.read).not.toHaveBeenCalled()
+    expect(await phone.record()).toEqual({ observed: [] })
+
+    expect(await phone.storage.syncRecords.declineJoin(phone.connection)).toBe(true)
+    expect(await phone.storage.syncRecords.read()).toBeUndefined()
+    expect(await phone.exchange()).toEqual({ kind: 'disconnected' })
+    expect(await phone.eventIds()).toEqual(['other'])
+    expect(phone.writes()).toBe(0)
+    expect(await published(collection)).toEqual(before)
+  })
+
+  it('does not ask again after a failed exchange or a restart', async () => {
+    const collection = memorySyncCollection()
+    await established(collection, [...shared, d])
+    const phone = await device(collection, shared)
+    phone.sync.enumerate.mockResolvedValueOnce({ kind: 'unavailable' })
+    expect(await phone.exchange()).toEqual({ kind: 'unavailable' })
+    phone.storage.close()
+    const restarted = await unjoined(collection, [], phone.name)
+    expect(await restarted.exchange()).toEqual(confirmed)
+    expect(await restarted.eventIds()).toEqual(ids(...shared, d))
+  })
+
+  it('joins an empty account without asking, and later receives what others publish there', async () => {
+    const collection = memorySyncCollection()
+    const phone = await unjoined(collection)
+    expect(await phone.exchange()).toEqual(confirmed)
+    await established(collection)
+    expect(await phone.exchange()).toEqual(confirmed)
+    expect(await phone.eventIds()).toEqual(ids(...shared))
+  })
+
+  it('does not ask about a copy published during the first exchange of an empty account (example 23)', async () => {
+    const collection = memorySyncCollection()
+    const phone = await unjoined(collection, [...shared, d])
+    const laptop = await unjoined(collection, [...shared, e])
+    afterListing(phone, 1, () => laptop.exchange())
+    expect(await phone.exchange()).toEqual(confirmed)
+    expect(await phone.eventIds()).toEqual(ids(...shared, d, e))
+  })
+
+  it('cannot decline once joined, even from a window that is still asking', async () => {
+    const collection = memorySyncCollection()
+    await established(collection)
+    const asking = await unjoined(collection)
+    expect(await asking.exchange()).toEqual({ kind: 'joinUnconfirmed' })
+    const other = await unjoined(collection, [], asking.name)
+    await join(other)
+    expect(await other.exchange()).toEqual(confirmed)
+    const before = await other.storage.syncRecords.read()
+    expect(await asking.storage.syncRecords.declineJoin(asking.connection)).toBe(false)
+    expect(await other.storage.syncRecords.read()).toEqual(before)
+  })
+})
+
+describe('removing local data', () => {
+  const waits = ['first listing', 'copy read', 'upload', 'readback', 'final listing'] as const
+
+  /** Run `action` while the exchange waits at the given point. The provider has already done its part. */
+  function whileWaiting({ sync }: Device, wait: typeof waits[number], action: () => Promise<unknown>) {
+    const method = wait === 'upload' ? 'create' : wait.endsWith('listing') ? 'enumerate' : 'read'
+    // With one peer copy: list, read the peer, list again, create, read back, list.
+    const nth = { 'first listing': 1, 'copy read': 1, upload: 1, readback: 2, 'final listing': 3 }[wait]
+    const mock = sync[method] as ReturnType<typeof vi.fn<(...args: unknown[]) => Promise<unknown>>>
+    const call = mock.getMockImplementation()!
+    let calls = 0
+    mock.mockImplementation(async (...args) => {
+      const result = await call(...args)
+      if (++calls === nth) await action()
+      return result
+    })
+  }
+
+  it.each(waits.flatMap(wait => [[wait, 'this window'], [wait, 'another window']] as const))(
+    'stays empty and disconnected if removed during the %s from %s (examples 11, 29 and 30)', async (wait, from) => {
+      const collection = memorySyncCollection()
+      await established(collection, [...shared, d])
+      const phone = await device(collection, [...shared, e])
+      const removed = vi.fn()
+      whileWaiting(phone, wait, async () => {
+        if (from === 'this window') phone.storage.close()
+        await purgeIndexedDbStorage(() => {}, phone.name)
+        removed()
+      })
+      await expect(phone.exchange()).rejects.toThrow()
+      expect(removed).toHaveBeenCalledOnce()
+      expect(phone.writes()).toBe(['upload', 'readback', 'final listing'].includes(wait) ? 1 : 0)
+
+      const fresh = await createIndexedDbStorage(scheduler, phone.name)
+      expect(await fresh.readEvents()).toEqual([])
+      expect(await fresh.syncRecords.read()).toBeUndefined()
+      fresh.close()
+
+      const before = await published(collection)
+      const rejoined = await unjoined(collection, [], phone.name)
+      expect(rejoined.connection.installationId).not.toBe(phone.connection.installationId)
+      expect(await rejoined.exchange()).toEqual({ kind: 'joinUnconfirmed' })
+      expect(await rejoined.eventIds()).toEqual([])
+      await join(rejoined)
+      expect(await rejoined.exchange()).toEqual(confirmed)
+      expect(await rejoined.eventIds()).toEqual(ids(...shared, d, ...(before.length > 1 ? [e] : [])))
+      const after = await published(collection)
+      expect(after.slice(0, before.length)).toEqual(before)
+      expect(after.slice(before.length)).toMatchObject([{ owner: rejoined.connection.installationId }])
+    })
+
+  it('keeps the connection and pending changes if removal fails (example 33)', async () => {
+    const collection = memorySyncCollection()
+    const phone = await established(collection)
+    await phone.storage.appendEvent(d)
+    delayUpload(phone, 'replace')
+    expect(await phone.exchange()).toEqual({ kind: 'unconfirmed' })
+    const before = await phone.storage.syncRecords.capture()
+    phone.storage.close()
+    const error = new DOMException('Deletion failed', 'UnknownError')
+    vi.spyOn(indexedDB, 'deleteDatabase').mockImplementationOnce(() => {
+      const request = { error, onerror: null } as unknown as IDBOpenDBRequest
+      queueMicrotask(() => request.onerror?.call(request, new globalThis.Event('error')))
+      return request
+    })
+    await expect(purgeIndexedDbStorage(() => {}, phone.name)).rejects.toBe(error)
+
+    const reopened = await unjoined(collection, [], phone.name)
+    expect(await reopened.storage.syncRecords.capture()).toEqual(before)
+    expect(before!.exchange.pending).toBeDefined()
+    expect(await reopened.exchange()).toEqual(confirmed)
+    expect((await published(collection)).map(copy => copy.events)).toContainEqual([...shared, d].map(event => event.id))
   })
 })
 

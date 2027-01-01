@@ -70,6 +70,11 @@ The laptop receives B on its next **sync**.
 
 - [**Purge local data**](../../glossary.md#purge-local-data) ends this device’s connection on [successful removal](../purge-local-data/behaviour.md). A late response cannot repopulate the device.
 - When joining existing Drive data for the first time or after removal, confirm that its history will be added or stay disconnected. Starting a second collection in that account is outside scope.
+  - Until the person confirms, neither download nor combine that history, and write nothing to either side.
+  - Ask once for each connection. A later failure or relaunch does not ask again.
+  - Declining leaves the device disconnected, with its local data and Drive unchanged.
+  - An account with no history needs no confirmation. History that another device publishes there later arrives by ordinary **sync**.
+- If removal fails, keep the connection and pending changes with the rest of the local data. The next exchange continues from them.
 - Block **sync** of a [repaired history](../repair-local-data/behaviour.md) until devices can agree which removals and corrections to honour. Explain that an ordinary merge could undo the repair.
 
 ### R6 — Simultaneous and replacement devices
@@ -118,6 +123,7 @@ The laptop receives B on its next **sync**.
 | 27 | R3 | Equal-version **saved lexemes** differ or an unknown setting disagrees | Explain the conflict. No write |
 | 28 | R2, R6 | One of three known copies disappears or loses earlier **events** | Stop even if the remaining copies look complete |
 | 29 | R5, R6 | After removal, confirm joining the account again | Recover all histories under a new installation. Preserve old copies |
-| 30 | R4, R5 | Removal completes while an old response is outstanding | Stay empty and disconnected on reload |
+| 30 | R4, R5 | Removal completes in any window while an old response is outstanding | Stay empty and disconnected on reload. The old exchange sends nothing further |
 | 31 | R4, R6 | Peer publishes during final checks | Reconcile again or leave success unchanged. A later exchange includes both contributions |
 | 32 | R3 | From the same **note**, the phone changes the wording and the laptop changes the translation offline | In either order pause before writing, identify the **note** and retain both edits. Cancel writes nothing. Confirm combined wording and translation to resume. Both devices converge without asking again |
+| 33 | R5 | Removal fails with changes pending | Keep the data, connection and pending changes. The next exchange sends them |

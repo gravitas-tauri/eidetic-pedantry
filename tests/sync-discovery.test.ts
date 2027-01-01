@@ -16,7 +16,7 @@ const full: PortableHistory = {
   settingsHistory: { version: 1, records: [{ id: 'record', timestamp: at(2), kind: 'entry', data: {} }] },
 }
 const connection = { installationId: 'phone', accountId: 'account' }
-const first: ExchangeRecord = { observed: [] }
+const first: ExchangeRecord = { joined: true, observed: [] }
 
 let publication = 0
 const envelope = (installationId: string, history: PortableHistory) =>
@@ -48,7 +48,7 @@ async function established() {
   const own = await collection.publish('phone', full)
   const peer = await collection.publish('laptop', full)
   const retired = await collection.publish('old-tablet', { ...empty, events: base })
-  const exchange: ExchangeRecord = { activeCopyId: own.id, observed: found(await collection.discover()).map(copy => copy.observed) }
+  const exchange: ExchangeRecord = { joined: true, activeCopyId: own.id, observed: found(await collection.discover()).map(copy => copy.observed) }
   collection.phone.enumerate.mockClear()
   collection.phone.read.mockClear()
   return { ...collection, own, peer, retired, exchange }
@@ -64,7 +64,7 @@ describe('first connection (example 3)', () => {
   })
 
   it('treats an unconfirmed first creation as absent, not lost', async () => {
-    expect(await drive().discover({ observed: [], pending: { publicationId: 'p' } })).toEqual({ kind: 'ok', copies: [] })
+    expect(await drive().discover({ joined: true, observed: [], pending: { publicationId: 'p' } })).toEqual({ kind: 'ok', copies: [] })
   })
 })
 
@@ -176,7 +176,7 @@ describe('lost history (examples 4 and 28)', () => {
     const elsewhere = memorySyncCollection()('phone')
     expect(await discoverCopies(elsewhere, readSyncEnvelope, connection, exchange))
       .toEqual({ kind: 'problem', problem: { kind: 'missing', copyIds: expect.arrayContaining([own.id, peer.id, retired.id]) } })
-    expect(await discoverCopies(connect('phone'), readSyncEnvelope, connection, { observed: [], activeCopyId: 'gone' }))
+    expect(await discoverCopies(connect('phone'), readSyncEnvelope, connection, { joined: true, observed: [], activeCopyId: 'gone' }))
       .toEqual({ kind: 'problem', problem: { kind: 'missing', copyIds: ['gone'] } })
   })
 
@@ -222,6 +222,6 @@ describe('ownership', () => {
     const observed = exchange.observed.map(copy => copy.id === peer.id ? { ...copy, owner: 'desktop' } : copy)
     expect(await discover({ ...exchange, observed })).toEqual({ kind: 'problem', problem: { kind: 'owner', copyIds: [peer.id] } })
     const other = await publish('desktop', empty)
-    expect(await discover({ observed: [], activeCopyId: other.id })).toEqual({ kind: 'problem', problem: { kind: 'owner', copyIds: [other.id] } })
+    expect(await discover({ joined: true, observed: [], activeCopyId: other.id })).toEqual({ kind: 'problem', problem: { kind: 'owner', copyIds: [other.id] } })
   })
 })

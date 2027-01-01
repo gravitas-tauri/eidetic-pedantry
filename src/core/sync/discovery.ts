@@ -26,6 +26,8 @@ export type Discovery =
   | { readonly kind: 'ok'; readonly copies: readonly DiscoveredCopy[] }
   /** `incomplete` means no stable, complete set was seen. Both can be retried later. */
   | { readonly kind: 'unavailable' | 'incomplete' }
+  /** The collection already has copies and this connection has not joined it. None was read. */
+  | { readonly kind: 'joinUnconfirmed' }
   | { readonly kind: 'problem'; readonly problem: DiscoveryProblem }
 
 // One to find the copies, one to confirm them, and one more after rereading what changed.
@@ -40,7 +42,7 @@ export async function discoverCopies(sync: Pick<Sync, 'enumerate' | 'read'>, dec
   // A copy can be published before anything about it is observed.
   if (exchange.activeCopyId !== undefined) owners.set(exchange.activeCopyId, installationId)
 
-  const stable = await readStableSet(sync, [...owners.keys()])
+  const stable = await readStableSet(sync, [...owners.keys()], exchange.joined === true)
   if (stable.kind !== 'ok') return stable
 
   const known = new Map(exchange.observed.map(copy => [copy.id, copy.holds]))
@@ -68,13 +70,14 @@ export async function discoverCopies(sync: Pick<Sync, 'enumerate' | 'read'>, dec
 type ReadCopy = SyncCopy & { readonly contents: string }
 
 /** Read until a listing agrees with everything read, so no copy changed or appeared in between. */
-async function readStableSet(sync: Pick<Sync, 'enumerate' | 'read'>, established: readonly string[]): Promise<
+async function readStableSet(sync: Pick<Sync, 'enumerate' | 'read'>, established: readonly string[], joined: boolean): Promise<
   { kind: 'ok'; value: ReadCopy[] } | Exclude<Discovery, { kind: 'ok' }>
 > {
   const held = new Map<string, ReadCopy>()
   for (let listings = 1; ; listings++) {
     const listing = await sync.enumerate()
     if (listing.kind !== 'ok') return listing
+    if (!joined && listing.value.length) return { kind: 'joinUnconfirmed' }
     const ids = new Set(listing.value.map(copy => copy.id))
     const missing = established.filter(id => !ids.has(id))
     if (missing.length) return { kind: 'problem', problem: { kind: 'missing', copyIds: missing } }
