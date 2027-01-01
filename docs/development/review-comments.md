@@ -2,6 +2,22 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2027-01-01 · Busy message after another window succeeds · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/204#discussion_r5117414414)
+
+**Verdict — Valid.** A window replaces its outcome with another window's success only if the confirmation time is later. That time is taken just before the final local commit. A request in between is reported as busy, and the message stays after the other window succeeds.
+
+**Resolution.** Accept without change. The gap lasts only for one local commit, so the trigger is contrived. The last synced time is still correct and the next exchange replaces the message.
+
+**Pre-PR check.** When comparing times from two windows, check whether each is taken before or after its commit.
+
+## 2027-01-01 · Automatic sync after another window resolves a problem · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/204)
+
+**Verdict — Valid.** Showing another window's success leaves this window's triggers waiting for the person, so local changes and the end of a session start no exchange.
+
+**Resolution.** Accept without change. It needs two windows side by side and a blocking problem. Returning to the window, reconnecting or **Sync now** exchanges again, and changes stay pending until then.
+
+**Pre-PR check.** When updating visible state from storage, check whether other state in the same window depends on the same outcome.
+
 ## 2027-01-01 · Rejection promised after every removal · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/196)
 
 **Verdict — Valid.** The comment on `exchangeHistory` said that removing the store always rejects. A provider failure can return an ordinary result before the exchange reaches local storage again. Nothing is written or uploaded either way.

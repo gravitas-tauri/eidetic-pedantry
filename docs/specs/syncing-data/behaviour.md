@@ -7,7 +7,7 @@ Status: planned. [Implementation](implementation.md).
 A person studies offline on an iPhone and a laptop and wants both devices to keep the work done on each.
 [**Sync**](../../glossary.md#sync) is optional.
 These rules cover connecting a device and automatic and manual exchanges with Google Drive.
-The controls for requesting an exchange and displaying the last successful one are a separate design.
+They also cover the controls for connecting, requesting an exchange and seeing the last successful one.
 
 ## Inputs and scope
 
@@ -95,7 +95,8 @@ The laptop receives B on its next **sync**.
 
 ### R7 — Connection controls
 
-- Settings has a **Sync** row. It says “Not connected”, “Choose whether to add existing history”, “Sync paused. Reconnect to continue.” or “Connected to Google Drive”. Selecting it opens the **Sync** dialog.
+- Settings has a **Sync** row. It says “Not connected”, “Choose whether to add existing history”, “Sync paused. Reconnect to continue.” or when this device last synced. Selecting it opens the **Sync** dialog.
+  - If the latest exchange did not finish, the row says so beside that time.
 - On a disconnected device the dialog explains what **sync** does and where the data goes. Opening it contacts nobody.
   - **Continue** loads Google’s sign-in and then becomes **Choose Google account**, which opens Google.
   - These are two steps because Google has to load before the tap that opens its window, and nothing contacts Google before the person asks for it.
@@ -107,7 +108,18 @@ The laptop receives B on its next **sync**.
   - Closing the dialog answers nothing. The question remains available from the row. After a relaunch it returns once the person reconnects, because only Google Drive shows whether there is history to add.
   - **Stay disconnected** closes the dialog and the row says “Not connected”.
   - If another window has already added the history, this device stays connected and the dialog says so.
-- Once connected, the dialog says whether this device is still exchanging. If the latest exchange did not finish, it says so and that changes stay on this device.
+- Once connected, the dialog offers **Sync now** and says whether this device is still exchanging.
+  - **Sync now** stays available during an exchange and follows the rules for overlapping triggers in R4.
+  - When the device is offline, say that changes stay on it and travel once it is back online. Contact nobody.
+- The connected and paused dialogs show the date and time of the last successful exchange by any window of this device, or “Not synced yet”. It survives a relaunch. Only a confirmed exchange changes it.
+- If the latest exchange did not finish, the dialog says why, what happened to the changes and what to do next. Distinguish at least:
+  - Google Drive unreachable, out of space or unable to confirm the result
+  - another window already exchanging
+  - a browser that cannot run **sync** safely, and repaired local data
+  - a missing, incomplete or unreadable copy in Google Drive
+  - a conflict that needs the person, naming each **note** with different versions where possible
+  - a failure of this device’s own storage.
+- A later success in any window replaces that explanation the next time Settings or the dialog opens.
 - Focus stays on the control just used while it remains. If it disappears, focus moves to the message that explains the result. Closing the dialog returns focus to the row.
 - Screen readers announce the question, a pause and each result when they appear, even if focus does not move.
 - Every other screen stays free of **sync** prompts. Study never shows one.
@@ -164,3 +176,7 @@ The laptop receives B on its next **sync**.
 | 39 | R5, R7 | Close the question about existing history, reopen it and choose **Stay disconnected** | The question returns unanswered. Declining leaves local data and Drive unchanged |
 | 40 | R5, R7 | The connection drops while the question is open | The question stays. Adding the history later still works |
 | 41 | R1, R7 | Google cannot be reached when the dialog opens on a paused device | Explain it and offer another attempt. Changes stay pending |
+| 42 | R4, R7 | Select **Sync now** on a connected device, then relaunch | Show progress, then the new time. The same time is shown after the relaunch |
+| 43 | R4, R7 | The response to an upload is lost after an earlier success | Say that the result is unconfirmed and to sync again. The earlier time stays |
+| 44 | R4, R7 | Select **Sync now** offline, or while Google storage is full | Explain the cause and that changes stay on this device. The time stays |
+| 45 | R4, R7 | Another window is exchanging when **Sync now** is selected, and later succeeds | Say that another window is syncing. Reopening the dialog shows its time and no failure |

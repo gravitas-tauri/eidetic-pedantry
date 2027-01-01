@@ -7,7 +7,9 @@ import { createServices, type Services } from '../src/app/providers'
 import { routes } from '../src/app/router'
 import type { SyncService } from '../src/app/sync'
 import SyncControls from '../src/app/SyncControls.vue'
+import { ReplayError, type Event } from '../src/core/events'
 import type { AuthoriseResult } from '../src/core/sync/access'
+import type { SyncOutcome } from '../src/core/sync/triggers'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createMemoryStorage } from '../src/infra/storage/memory'
 import { reportError } from '../src/shared/reportError'
@@ -22,6 +24,8 @@ let cleanup = () => {}
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 
 const connection = { installationId: 'phone', accountId: 'account' }
+const at = '2027-01-01T15:20:00.000Z'
+const synced = `Last synced ${new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(at))}.`
 const unconnected = { paused: false, joinNeeded: false, exchanging: false }
 
 function fakeSync(initial: Partial<SyncService['state']> = {}) {
@@ -34,7 +38,7 @@ function fakeSync(initial: Partial<SyncService['state']> = {}) {
     cancelConnect: vi.fn(),
     confirmJoin: vi.fn<SyncService['confirmJoin']>(),
     declineJoin: vi.fn<SyncService['declineJoin']>(),
-    exchangeNow: vi.fn(), sessionStarted: vi.fn(), sessionEnded: vi.fn(), stop: vi.fn(),
+    exchangeNow: vi.fn<SyncService['exchangeNow']>(), sessionStarted: vi.fn(), sessionEnded: vi.fn(), stop: vi.fn(),
   } satisfies SyncService
   return sync
 }
@@ -132,14 +136,14 @@ describe('connecting', () => {
     Object.assign(sync.state, { connection, exchanging: true })
     google.settle({ kind: 'connected', connection })
     await vi.waitFor(() => expect(page.status()).toBe('Connected to Google Drive. Syncing…'))
-    expect(page.buttons()).toEqual(['Close'])
+    expect(page.buttons()).toEqual(['Close', 'Sync now'])
     expect(document.activeElement).toBe(page.message())
-    Object.assign(sync.state, { exchanging: false, outcome: { kind: 'confirmed', at: '' } })
+    Object.assign(sync.state, { exchanging: false, lastConfirmedAt: at, outcome: { kind: 'confirmed', at } })
     await nextTick()
-    expect(page.status()).toBe('Connected to Google Drive.')
+    expect(page.status()).toBe(`Connected to Google Drive. ${synced}`)
     await page.press('Close')
     await page.closed()
-    expect(page.detail()).toBe('Connected to Google Drive')
+    expect(page.detail()).toBe(synced)
     expect(page.root.textContent).not.toContain('stay on this device')
   })
 
@@ -219,7 +223,7 @@ describe('existing history', () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(page.message()))
     Object.assign(sync.state, { exchanging: false, outcome: { kind: 'unavailable' } })
     transfer.settle({ kind: 'unavailable' })
-    await vi.waitFor(() => expect(page.status()).toContain('Syncing has not finished'))
+    await vi.waitFor(() => expect(page.status()).toContain('Google Drive could not be used. Your changes stay on this device.'))
   })
 
   it('closes after declining', async () => {
@@ -243,7 +247,7 @@ describe('existing history', () => {
     await page.open()
     await page.press('Stay disconnected')
     await vi.waitFor(() => expect(page.problem()).toContain('already added in another window'))
-    expect(page.buttons()).toEqual(['Close'])
+    expect(page.buttons()).toEqual(['Close', 'Sync now'])
     expect(document.activeElement).toBe(page.message())
 
     sync.state.joinNeeded = true
@@ -290,6 +294,110 @@ describe('announcements', () => {
   it('never claims that data is in Drive before the question is answered', async () => {
     const page = await mount(fakeSync({ connection, paused: true }))
     expect(page.root.textContent).toContain('Sync can also keep a copy in your Google Drive.')
+  })
+})
+
+describe('Sync now', () => {
+  const connected = { connection, lastConfirmedAt: at, outcome: { kind: 'confirmed', at } as const }
+
+  it('shows progress and the new time, keeping focus and accepting another request', async () => {
+    const sync = fakeSync(connected)
+    const page = await mount(sync)
+    await page.open()
+    const transfer = held<Awaited<ReturnType<SyncService['exchangeNow']>>>()
+    sync.exchangeNow.mockImplementation(() => { sync.state.exchanging = true; return transfer.promise })
+    const button = await page.press('Sync now')
+    expect(page.status()).toBe('Connected to Google Drive. Syncing…')
+    // The service decides whether a second request joins or repeats the exchange.
+    button.click()
+    expect(sync.exchangeNow).toHaveBeenCalledTimes(2)
+    const later = '2027-01-02T09:05:00.000Z'
+    Object.assign(sync.state, { exchanging: false, lastConfirmedAt: later, outcome: { kind: 'confirmed', at: later } })
+    transfer.settle({ kind: 'confirmed', at: later })
+    await nextTick()
+    expect(page.status()).toMatch(/^Connected to Google Drive\. Last synced /)
+    expect(page.status()).not.toContain(synced)
+    expect(document.activeElement).toBe(button)
+  })
+
+  it('explains being offline until an exchange starts', async () => {
+    const sync = fakeSync(connected)
+    sync.exchangeNow.mockResolvedValueOnce({ kind: 'notReady' })
+    const page = await mount(sync)
+    await page.open()
+    const button = await page.press('Sync now')
+    await vi.waitFor(() => expect(page.status()).toContain('This device is offline. Your changes stay on this device.'))
+    expect(page.status()).toContain(synced)
+    expect(document.activeElement).toBe(button)
+    sync.state.exchanging = true
+    await nextTick()
+    sync.state.exchanging = false
+    await nextTick()
+    expect(page.status()).toBe(`Connected to Google Drive. ${synced}`)
+  })
+
+  it('offers Reconnect instead if access was lost', async () => {
+    const sync = fakeSync(connected)
+    sync.exchangeNow.mockImplementationOnce(async () => { sync.state.paused = true; return { kind: 'notReady' } })
+    const page = await mount(sync)
+    await page.open()
+    await page.press('Sync now')
+    await vi.waitFor(() => expect(page.buttons()).toEqual(['Cancel', 'Reconnect']))
+    expect(page.status()).toBe(synced)
+    expect(document.activeElement).toBe(page.message())
+  })
+
+  it('says so if another window disconnected', async () => {
+    const sync = fakeSync(connected)
+    sync.exchangeNow.mockImplementationOnce(async () => {
+      Object.assign(sync.state, { connection: undefined, lastConfirmedAt: undefined, outcome: { kind: 'disconnected' } })
+      return { kind: 'disconnected' }
+    })
+    const page = await mount(sync)
+    await page.open()
+    await page.press('Sync now')
+    await vi.waitFor(() => expect(page.problem()).toContain('disconnected in another window'))
+    expect(page.buttons()).toEqual(['Cancel', 'Continue'])
+  })
+
+  const note = { id: 'n', schemaVersion: 1, targetText: 'maison', meaning: 'house', deckId: 'd', tags: [] }
+  const edit = { id: 'e', schemaVersion: 1, type: 'noteEdited', timestamp: at, note } as unknown as Event
+  const error = new ReplayError('secret', 'unknownType', 'secret')
+  it.each<[string, SyncOutcome, string]>([
+    ['no connection', { kind: 'unavailable' }, 'Check your connection'],
+    ['an incomplete answer', { kind: 'incomplete' }, 'did not give a complete answer'],
+    ['a refused copy', { kind: 'rejected' }, 'did not accept the copy'],
+    ['full storage', { kind: 'storageFull' }, 'Free some space'],
+    ['a lost response', { kind: 'unconfirmed' }, 'Could not confirm that Google Drive has everything'],
+    ['another window', { kind: 'busy' }, 'Another window was already syncing'],
+    ['a local failure', { kind: 'failed', error: new Error('secret') }, 'Reload the app'],
+    ['no exclusion', { kind: 'exclusionUnavailable' }, 'unavailable in this browser'],
+    ['a repair', { kind: 'repaired' }, 'merging could undo the repair'],
+    ['conflicting settings', { kind: 'choices', basis: 'secret', conflicts: [] }, 'different choices for the same setting'],
+    ['a missing copy', { kind: 'discoveryProblem', problem: { kind: 'missing', copyIds: ['secret'] } }, 'missing from Google Drive'],
+    ['an unreadable copy', { kind: 'discoveryProblem', problem: { kind: 'unreadable', copyId: 'secret', error: new Error('secret') } }, 'cannot be read'],
+    ['different notes', { kind: 'mergeProblem', copyIds: ['secret'], problem: { kind: 'events', problem: { kind: 'divergentNotes', notes: [{ noteId: 'secret', heads: [edit] }] } } }, 'different versions of the same note: “maison”'],
+    ['damaged local history', { kind: 'mergeProblem', copyIds: ['secret'], problem: { kind: 'events', problem: { kind: 'source', source: 0, error } } }, 'The history on this device has a problem'],
+    ['a damaged copy', { kind: 'mergeProblem', copyIds: ['secret'], problem: { kind: 'events', problem: { kind: 'source', source: 1, error } } }, 'in Google Drive has a problem'],
+  ])('explains %s and keeps the last time', async (_, outcome, text) => {
+    const page = await mount(fakeSync({ ...connected, outcome }))
+    expect(page.detail()).toBe(`The latest sync did not finish. ${synced}`)
+    await page.open()
+    expect(page.status()).toContain(text)
+    expect(page.status()).toContain(synced)
+    expect(page.status()).not.toContain('secret')
+    // Every failure says where the changes are and what happens next.
+    expect(page.status()).toMatch(/stay (on this device|here)/)
+    expect(page.status()).toMatch(/again|Everything else still works/)
+    expect(page.status()).not.toContain('Nothing was')
+    expect(page.buttons()).toEqual(['Close', 'Sync now'])
+  })
+
+  it('says when nothing has synced yet', async () => {
+    const page = await mount(fakeSync({ connection }))
+    expect(page.detail()).toBe('Not synced yet.')
+    await page.open()
+    expect(page.status()).toBe('Syncing has not finished. Your changes stay on this device. Not synced yet.')
   })
 })
 

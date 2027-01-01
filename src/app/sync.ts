@@ -41,8 +41,10 @@ interface SyncState {
   /** The account has history that the person has neither agreed to add nor declined. */
   joinNeeded: boolean
   exchanging: boolean
-  /** Of this window's latest exchange. */
+  /** Of this window's latest exchange, or `confirmed` if another window has confirmed a later one. */
   outcome?: SyncOutcome
+  /** When any window of this store last confirmed an exchange, as this window last saw it. */
+  lastConfirmedAt?: string
 }
 
 export interface SyncService extends Pick<SyncTriggers, 'exchangeNow' | 'sessionStarted' | 'sessionEnded'> {
@@ -74,19 +76,28 @@ export async function createSyncService({
   const state = shallowReactive<SyncState>({ paused: false, joinNeeded: false, exchanging: false })
   /** The installation that agreed to join. An exchange from before the answer can still report the question. */
   let agreed: string | undefined
+  /** When `state.outcome` was reported. */
+  let outcomeAt = ''
 
   function checkAccess() {
     state.paused = !!state.connection && !access.hasAccess(state.connection.accountId)
   }
 
-  function setConnection(connection: SyncConnection | undefined) {
-    if (connection?.installationId !== state.connection?.installationId) state.joinNeeded = false
-    state.connection = connection
-    checkAccess()
-  }
-
   async function readConnection() {
-    setConnection((await records.read())?.connection)
+    const stored = await records.read()
+    const connection = stored?.connection
+    if (connection?.installationId !== state.connection?.installationId) {
+      state.joinNeeded = false
+      state.outcome = undefined
+    }
+    state.connection = connection
+    // Another window can answer the question.
+    if (stored?.exchange.joined) state.joinNeeded = false
+    const at = stored?.exchange.lastConfirmedAt
+    state.lastConfirmedAt = at
+    // Another window has succeeded since, so this window's failure is out of date.
+    if (at !== undefined && state.outcome && state.outcome.kind !== 'confirmed' && at > outcomeAt) state.outcome = { kind: 'confirmed', at }
+    checkAccess()
   }
 
   function updateQuestion({ kind }: SyncOutcome) {
@@ -121,6 +132,8 @@ export async function createSyncService({
     clock, timers, lifecycle,
     onOutcome(outcome) {
       state.outcome = outcome
+      outcomeAt = clock.now()
+      if (outcome.kind === 'confirmed') state.lastConfirmedAt = outcome.at
       updateQuestion(outcome)
       if (outcome.kind === 'failed') reportError('Exchange sync history', outcome.error)
     },
@@ -138,12 +151,8 @@ export async function createSyncService({
     cancelConnect: access.forget,
     async connect({ chooseAccount } = {}) {
       const result = await authoriseAccount(access, records, { connection: state.connection, chooseAccount })
-      if (result.kind === 'connected') {
-        setConnection(result.connection)
-        void triggers.exchangeNow()
-      } else if (result.kind === 'differentAccount' || result.kind === 'disconnected') {
-        await readConnection()
-      }
+      if (result.kind === 'connected' || result.kind === 'differentAccount' || result.kind === 'disconnected') await readConnection()
+      if (result.kind === 'connected') void triggers.exchangeNow()
       return result
     },
     async confirmJoin() {

@@ -99,8 +99,9 @@ describe('connecting', () => {
     expect(phone.access.request).toHaveBeenCalledWith({ chooseAccount: true })
     expect(read).not.toHaveBeenCalled()
     await phone.settled('confirmed')
-    void phone.sync.connect()
+    const reconnected = phone.sync.connect()
     expect(phone.access.request).toHaveBeenLastCalledWith({ chooseAccount: false })
+    await reconnected
   })
 
   it('keeps the connection after a relaunch but waits for access', async () => {
@@ -108,12 +109,13 @@ describe('connecting', () => {
     const phone = await open(drive, { events: shared })
     await phone.sync.connect()
     await phone.settled('confirmed')
-    const { connection } = phone.sync.state
+    const { connection, lastConfirmedAt } = phone.sync.state
+    expect(phone.sync.state.outcome).toEqual({ kind: 'confirmed', at: lastConfirmedAt })
     phone.sync.stop()
     phone.storage.close()
 
     const reopened = await open(drive, { name: phone.name })
-    expect(reopened.sync.state).toEqual({ connection, paused: true, joinNeeded: false, exchanging: false })
+    expect(reopened.sync.state).toEqual({ connection, lastConfirmedAt, paused: true, joinNeeded: false, exchanging: false })
     expect(reopened.fetch).not.toHaveBeenCalled()
     reopened.device.account = 'someone else'
     expect(await reopened.sync.connect()).toEqual({ kind: 'differentAccount' })
@@ -266,6 +268,68 @@ describe('access', () => {
     await first.settled('confirmed')
     await second.sync.refresh()
     expect(second.sync.state).toMatchObject({ connection: first.sync.state.connection, paused: true })
+  })
+})
+
+describe('last confirmed time', () => {
+  it('stays after an uncertain upload, then moves on once the next exchange recovers', async () => {
+    const drive = simulatedDrive()
+    const phone = await open(drive, { events: shared })
+    await phone.sync.connect()
+    await phone.settled('confirmed')
+    const first = phone.sync.state.lastConfirmedAt!
+    await phone.storage.appendEvent(review('r1', 'n', 5))
+
+    // Drive stores the upload, but its answer never arrives.
+    phone.fetch.mockImplementation(async (url, init) => {
+      const response = await drive.respond(url, init)
+      if (init.method === 'PUT') throw new TypeError('connection lost')
+      return response
+    })
+    expect((await phone.sync.exchangeNow()).kind).toBe('unconfirmed')
+    expect([...drive.files.values()][0]!.contents).toContain('"r1"')
+    expect(phone.sync.state.lastConfirmedAt).toBe(first)
+    await phone.sync.refresh()
+    expect(phone.sync.state).toMatchObject({ lastConfirmedAt: first, outcome: { kind: 'unconfirmed' } })
+
+    phone.fetch.mockImplementation(drive.respond)
+    expect((await phone.sync.exchangeNow()).kind).toBe('confirmed')
+    expect(phone.sync.state.lastConfirmedAt! > first).toBe(true)
+  })
+
+  it('replaces a failure once another window has succeeded later, but not before', async () => {
+    const drive = simulatedDrive()
+    const first = await open(drive, { events: shared })
+    await first.sync.connect()
+    await first.settled('confirmed')
+    const second = await open(drive, { name: first.name, locks: first.locks })
+    await second.sync.connect()
+    await second.settled('confirmed')
+
+    // The first window has not seen this success, and its own failure comes later.
+    const before = second.sync.state.lastConfirmedAt!
+    await vi.waitFor(() => expect(systemClock.now() > before).toBe(true))
+    first.fetch.mockRejectedValueOnce(new TypeError('offline'))
+    expect((await first.sync.exchangeNow()).kind).toBe('unavailable')
+    await first.sync.refresh()
+    expect(first.sync.state).toMatchObject({ lastConfirmedAt: before, outcome: { kind: 'unavailable' } })
+
+    let release!: () => void
+    second.fetch.mockImplementationOnce(async (url, init) => {
+      await new Promise<void>(resolve => { release = resolve })
+      return drive.respond(url, init)
+    })
+    const running = second.sync.exchangeNow()
+    await vi.waitFor(() => expect(release).toBeDefined())
+    expect((await first.sync.exchangeNow()).kind).toBe('busy')
+    expect(first.sync.state.lastConfirmedAt).toBe(before)
+    await vi.waitFor(() => expect(systemClock.now() > before).toBe(true))
+    release()
+    await running
+    await first.sync.refresh()
+    const at = second.sync.state.lastConfirmedAt!
+    expect(at > before).toBe(true)
+    expect(first.sync.state).toMatchObject({ lastConfirmedAt: at, outcome: { kind: 'confirmed', at } })
   })
 })
 
