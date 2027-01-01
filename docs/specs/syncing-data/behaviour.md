@@ -76,6 +76,10 @@ The laptop receives B on its next **sync**.
   - An account with no history needs no confirmation. History that another device publishes there later arrives by ordinary **sync**.
 - If removal fails, keep the connection and pending changes with the rest of the local data. The next exchange continues from them.
 - Block **sync** of a [repaired history](../repair-local-data/behaviour.md) until devices can agree which removals and corrections to honour. Explain that an ordinary merge could undo the repair.
+  - Make no Drive contact and leave both sides unchanged. Local work continues.
+  - Keep the block across relaunches and for any later connection. Only removing the local data lifts it.
+  - If a repair completes during an exchange, add nothing further to the local history. A change already sent can still reach Drive.
+  - Other devices keep exchanging, including the copy this device published before the repair.
 
 ### R6 — Simultaneous and replacement devices
 
@@ -127,3 +131,5 @@ The laptop receives B on its next **sync**.
 | 31 | R4, R6 | Peer publishes during final checks | Reconcile again or leave success unchanged. A later exchange includes both contributions |
 | 32 | R3 | From the same **note**, the phone changes the wording and the laptop changes the translation offline | In either order pause before writing, identify the **note** and retain both edits. Cancel writes nothing. Confirm combined wording and translation to resume. Both devices converge without asking again |
 | 33 | R5 | Removal fails with changes pending | Keep the data, connection and pending changes. The next exchange sends them |
+| 34 | R5 | After the repair in example 12, relaunch, disconnect and connect again | Still blocked, with no Drive contact |
+| 35 | R4, R5 | A repair removes B while an exchange waits for a response | B stays removed. Report the repair or an unconfirmed exchange, never success |

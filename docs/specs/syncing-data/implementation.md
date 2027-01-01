@@ -56,7 +56,8 @@ The browser upload path provides no reliable conditional replacement guarantee. 
 
 - Implement [timing and follow-up](behaviour.md#r4--timing-completion-and-interruption) with injected clocks and lifecycle signals. Separate same-window coalescing from cross-window exclusion. Keep active study independent of network completion.
 - Coordinate [local removal](../purge-local-data/behaviour.md) and [repair](../repair-local-data/behaviour.md) with local commits and publication. Removal closes the database connection of every current window. An exchange keeps that connection for its whole run and never reopens storage, so a late response fails at its next local step, before it can write locally or start another upload. Its rejection is expected, and nothing may retry it against a fresh store. A new exchange reports busy until the old request settles and releases the lock. A dispatched upload may already have reached Drive.
-- Successful removal clears connection, ownership and the confirmed join with local data. A fresh store therefore needs confirmation again and never owns an earlier copy. A failed removal keeps them all, including a pending publication for the next exchange to recover. Persist a block atomically with a repair and check it across reloads before any exchange. Establish how existing repaired stores can be identified before rollout. Ordinary union cannot propagate administrative corrections.
+- Successful removal clears connection, ownership and the confirmed join with local data. A fresh store therefore needs confirmation again and never owns an earlier copy. A failed removal keeps them all, including a pending publication for the next exchange to recover. Ordinary union cannot propagate administrative corrections.
+- Keep the [repair block](../repair-local-data/implementation.md#sync-block) in the sync store under its own key, written in the transaction that replaces events. Declining a join or connecting again leaves it in place. The first capture of each attempt reports it, so a blocked store makes no provider contact. Every commit checks it in its own transaction, before the change marker. Recording the outcome of an upload already sent stays allowed, because it adds no history.
 
 ## Cost, verification and documentation
 
@@ -67,7 +68,7 @@ Full publication costs scale with total history. Each capture and commit reads a
 | 1–2, 21–22 | Mock account mismatch, cancellation, revocation and expiry. Verify manual recovery after relaunch on installed iPhone and iPad with synthetic accounts and no credential logging |
 | 3–7, 13–15, 24, 27, 32 | Permute three inputs, duplicate one, compare canonical bytes and replay. Exercise invalid combinations, divergent **note** snapshots in both orders, conflict cancellation and recorded decisions |
 | 8–10, 23, 26, 28, 31 | Inject stale listings, simultaneous creates, interrupted commits, late writes, quota failures and missing copies through a fake **port**. Repeat discovery and convergence with disposable Drive data |
-| 11–12, 29–30 | Exercise removal, rejoining and repair across windows, failed transactions and reloads |
+| 11–12, 29–30, 34–35 | Exercise removal, rejoining and repair across windows, failed transactions and reloads |
 | 16–20, 25 | Advance a controlled clock, overlap lifecycle signals and exercise two windows sharing storage in the built **PWA** |
 
 Update setup instructions, account and recovery guidance, and both administrative specs before enabling [**sync**](../../glossary.md#sync) for personal data.

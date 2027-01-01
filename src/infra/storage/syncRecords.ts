@@ -5,8 +5,9 @@ import { historyRecords } from '../../core/storage/history'
 import { mergeAdditions, type PortableHistory } from '../../core/sync'
 import { savedLexemeStore } from './lexiconStore'
 
-const SYNC = 'sync'
+export const syncStore = 'sync'
 const CONNECTION = 'connection'
+const REPAIRED = 'repaired'
 const exchangeKey = (accountId: string) => ['exchange', accountId]
 const unused: ExchangeRecord = { observed: [] }
 
@@ -20,7 +21,15 @@ interface HistoryStores {
 type Attempt = (step: () => void) => void
 
 export function upgradeSyncStore(db: IDBDatabase) {
-  db.createObjectStore(SYNC)
+  db.createObjectStore(syncStore)
+}
+
+/**
+ * Permanently stop this store from exchanging its history. Call this in the transaction that replaces or
+ * removes stored events, which must include `syncStore`. If it throws, abort that transaction.
+ */
+export function blockSyncAfterRepair(transaction: IDBTransaction) {
+  transaction.objectStore(syncStore).put(true, REPAIRED)
 }
 
 function sameConnection(stored: SyncConnection | undefined, expected: SyncConnection) {
@@ -38,8 +47,8 @@ export function createSyncRecords(db: IDBDatabase, ids: IdGenerator, names: Hist
     store: IDBObjectStore, connection: SyncConnection | undefined, finish: (value: T) => void, attempt: Attempt,
   ) => void, otherStores: readonly string[] = []): Promise<T> {
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction([SYNC, ...otherStores], mode)
-      const store = transaction.objectStore(SYNC)
+      const transaction = db.transaction([syncStore, ...otherStores], mode)
+      const store = transaction.objectStore(syncStore)
       let result = initial
       let failure: unknown
       const attempt = (step: () => void) => {
@@ -57,14 +66,15 @@ export function createSyncRecords(db: IDBDatabase, ids: IdGenerator, names: Hist
     })
   }
 
-  /** Read the account's exchange record and every portable store, then continue in the same transaction. */
-  function readLocal(store: IDBObjectStore, accountId: string, attempt: Attempt, next: (exchange: ExchangeRecord, history: PortableHistory) => void) {
+  /** Read the repair block, the account's exchange record and every portable store, then continue in the same transaction. */
+  function readLocal(store: IDBObjectStore, accountId: string, attempt: Attempt, next: (exchange: ExchangeRecord, history: PortableHistory, repaired: boolean) => void) {
     const { transaction } = store
     const settingsStore = transaction.objectStore(names.settings)
     const events = transaction.objectStore(names.events).getAll()
     const settings = settingsStore.get('current')
     const settingsHistory = settingsStore.get(names.settingsHistory)
     const savedLexemes = transaction.objectStore(savedLexemeStore).getAll()
+    const repaired = store.getKey(REPAIRED)
     const exchange = store.get(exchangeKey(accountId))
     // IndexedDB completes the earlier reads first.
     exchange.onsuccess = () => attempt(() => next(exchange.result ?? unused, {
@@ -72,7 +82,7 @@ export function createSyncRecords(db: IDBDatabase, ids: IdGenerator, names: Hist
       settings: settings.result ?? {},
       settingsHistory: { version: 1, records: historyRecords(settingsHistory.result) },
       savedLexemes: savedLexemes.result,
-    }))
+    }, repaired.result !== undefined))
   }
 
   return {
@@ -119,8 +129,8 @@ export function createSyncRecords(db: IDBDatabase, ids: IdGenerator, names: Hist
     capture() {
       return withConnection<LocalCapture | undefined>('readonly', undefined, (store, connection, finish, attempt) => {
         if (!connection) return
-        readLocal(store, connection.accountId, attempt, (exchange, history) => {
-          finish({ connection, exchange, history, marker: markerOf(history) })
+        readLocal(store, connection.accountId, attempt, (exchange, history, repaired) => {
+          finish({ connection, exchange, history, marker: markerOf(history), ...(repaired && { repaired }) })
         })
       }, historyStores)
     },
@@ -129,7 +139,11 @@ export function createSyncRecords(db: IDBDatabase, ids: IdGenerator, names: Hist
       let added = false
       const result = await withConnection<CommitResult>('readwrite', 'disconnected', (store, connection, finish, attempt) => {
         if (!sameConnection(connection, expected)) return
-        readLocal(store, expected.accountId, attempt, (exchange, local) => {
+        readLocal(store, expected.accountId, attempt, (exchange, local, repaired) => {
+          if (repaired) {
+            finish('repaired')
+            return
+          }
           if (markerOf(local) !== marker) {
             finish('changed')
             return

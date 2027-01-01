@@ -12,6 +12,7 @@ import { createIndexedDbStorage, purgeIndexedDbStorage, type IndexedDbStorage } 
 import { makeLexeme, makeReview } from './fixtures'
 import { memoryLocks } from './memory-locks'
 import { memorySyncCollection } from './memory-sync'
+import { repairStore } from './repair-store'
 import { at, deck, noteWithCard, review, scheduler } from './restore-fixtures'
 
 const shared = [deck('deck', 0), ...noteWithCard('n', 1), review('c', 'n', 3)]
@@ -120,6 +121,23 @@ function afterListing(phone: Device, nth: number, action: () => Promise<unknown>
     const listing = await enumerate()
     if (++listings === nth) await action()
     return listing
+  })
+}
+
+const waits = ['first listing', 'copy read', 'upload', 'readback', 'final listing'] as const
+
+/** Run `action` while the exchange waits at the given point. The provider has already done its part. */
+function whileWaiting({ sync }: Device, wait: typeof waits[number], action: () => Promise<unknown>) {
+  const method = wait === 'upload' ? 'create' : wait.endsWith('listing') ? 'enumerate' : 'read'
+  // With one peer copy: list, read the peer, list again, create, read back, list.
+  const nth = { 'first listing': 1, 'copy read': 1, upload: 1, readback: 2, 'final listing': 3 }[wait]
+  const mock = sync[method] as ReturnType<typeof vi.fn<(...args: unknown[]) => Promise<unknown>>>
+  const call = mock.getMockImplementation()!
+  let calls = 0
+  mock.mockImplementation(async (...args) => {
+    const result = await call(...args)
+    if (++calls === nth) await action()
+    return result
   })
 }
 
@@ -723,23 +741,6 @@ describe('joining existing history', () => {
 })
 
 describe('removing local data', () => {
-  const waits = ['first listing', 'copy read', 'upload', 'readback', 'final listing'] as const
-
-  /** Run `action` while the exchange waits at the given point. The provider has already done its part. */
-  function whileWaiting({ sync }: Device, wait: typeof waits[number], action: () => Promise<unknown>) {
-    const method = wait === 'upload' ? 'create' : wait.endsWith('listing') ? 'enumerate' : 'read'
-    // With one peer copy: list, read the peer, list again, create, read back, list.
-    const nth = { 'first listing': 1, 'copy read': 1, upload: 1, readback: 2, 'final listing': 3 }[wait]
-    const mock = sync[method] as ReturnType<typeof vi.fn<(...args: unknown[]) => Promise<unknown>>>
-    const call = mock.getMockImplementation()!
-    let calls = 0
-    mock.mockImplementation(async (...args) => {
-      const result = await call(...args)
-      if (++calls === nth) await action()
-      return result
-    })
-  }
-
   it.each(waits.flatMap(wait => [[wait, 'this window'], [wait, 'another window']] as const))(
     'stays empty and disconnected if removed during the %s from %s (examples 11, 29 and 30)', async (wait, from) => {
       const collection = memorySyncCollection()
@@ -794,6 +795,89 @@ describe('removing local data', () => {
     expect(before!.exchange.pending).toBeDefined()
     expect(await reopened.exchange()).toEqual(confirmed)
     expect((await published(collection)).map(copy => copy.events)).toContainEqual([...shared, d].map(event => event.id))
+  })
+})
+
+describe('repaired local data', () => {
+  const contacts = ({ sync }: Device) => Object.values(sync).reduce((total, call) => total + call.mock.calls.length, 0)
+  const repaired = { kind: 'repaired' }
+
+  it('keeps a removed event out after a reload, without contacting the provider (example 12)', async () => {
+    const collection = memorySyncCollection()
+    const phone = await established(collection, [...shared, d])
+    await repairStore(phone.name, ['d'])
+    const restarted = await restart(collection, phone)
+    const [remote, record] = [await published(collection), await restarted.record()]
+
+    expect(await restarted.exchange()).toEqual(repaired)
+    expect(contacts(restarted)).toBe(0)
+    expect(await restarted.eventIds()).toEqual(ids(...shared))
+    expect(await restarted.record()).toEqual(record)
+    expect(await published(collection)).toEqual(remote)
+
+    await restarted.storage.appendEvent(e)
+    expect(await restarted.eventIds()).toEqual(ids(...shared, e))
+    const laptop = await device(collection)
+    expect(await laptop.exchange()).toEqual(confirmed)
+    expect(await laptop.eventIds()).toEqual(ids(...shared, d))
+  })
+
+  it('blocks later connections until local data is removed (example 34)', async () => {
+    const collection = memorySyncCollection()
+    await established(collection, [...shared, d])
+    const name = `sync-exchange-${++sequence}`
+    const offline = await createIndexedDbStorage(scheduler, name)
+    await offline.appendEvents([...shared, d])
+    offline.close()
+    await repairStore(name, ['d'])
+
+    const phone = await unjoined(collection, [], name)
+    expect(await phone.exchange()).toEqual(repaired)
+    expect(await phone.storage.syncRecords.declineJoin(phone.connection)).toBe(true)
+    const again = await unjoined(collection, [], name)
+    expect(again.connection.installationId).not.toBe(phone.connection.installationId)
+    expect(await again.exchange()).toEqual(repaired)
+    await join(again)
+    expect(await again.exchange()).toEqual(repaired)
+    expect(contacts(phone) + contacts(again)).toBe(0)
+    expect(await again.eventIds()).toEqual(ids(...shared))
+
+    phone.storage.close()
+    again.storage.close()
+    await purgeIndexedDbStorage(() => {}, name)
+    const fresh = await unjoined(collection, [], name)
+    expect(await fresh.exchange()).toEqual({ kind: 'joinUnconfirmed' })
+  })
+
+  it.each(waits)('never returns a removed event if repaired during the %s (example 35)', async wait => {
+    const collection = memorySyncCollection()
+    await established(collection, [...shared, d])
+    const phone = await device(collection, [...shared, e])
+    whileWaiting(phone, wait, () => repairStore(phone.name, ['c']))
+    expect(await phone.exchange()).toEqual(repaired)
+    const sent = ['upload', 'readback', 'final listing'].includes(wait)
+    expect(phone.writes()).toBe(sent ? 1 : 0)
+    const kept = ids(...shared.filter(event => event.id !== 'c'), e, ...(sent ? [d] : []))
+    expect(await phone.eventIds()).toEqual(kept)
+    expect((await phone.record()).lastConfirmedAt).toBeUndefined()
+
+    const restarted = await restart(collection, phone)
+    expect(await restarted.exchange()).toEqual(repaired)
+    expect(contacts(restarted)).toBe(0)
+    expect(await restarted.eventIds()).toEqual(kept)
+  })
+
+  it.each<[string, Parameters<typeof repairStore>[2]]>([
+    ['it fails after setting the block', { finish: () => { throw new Error('stop') } }],
+    ['it does not cover the sync records', { stores: ['events'] }],
+  ])('leaves events and sync as they were if a repair is abandoned because %s', async (_, options) => {
+    const collection = memorySyncCollection()
+    const phone = await established(collection, [...shared, d])
+    const before = await phone.storage.syncRecords.capture()
+    await expect(repairStore(phone.name, ['d'], options)).rejects.toThrow()
+    const restarted = await restart(collection, phone)
+    expect(await restarted.storage.syncRecords.capture()).toEqual(before)
+    expect(await restarted.exchange()).toEqual(confirmed)
   })
 })
 

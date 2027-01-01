@@ -8,6 +8,7 @@ import { recordSettings } from '../src/core/storage/history'
 import { planMerge, type PortableHistory, type SettingChoices } from '../src/core/sync'
 import { createIndexedDbStorage, purgeIndexedDbStorage, type IndexedDbStorage } from '../src/infra/storage/indexeddb'
 import { makeLexeme } from './fixtures'
+import { repairStore } from './repair-store'
 import { at, deck, noteWithCard, review, scheduler } from './restore-fixtures'
 
 const base = [deck('deck', 0), ...noteWithCard('n', 1)]
@@ -236,6 +237,17 @@ describe('commit', () => {
     for (const omission of omissions) await expect(storage.syncRecords.commit(captured, omission, pending('p'))).rejects.toThrow('omits local data')
     await expect(storage.syncRecords.commit(captured, merged, () => { throw new Error('stop') })).rejects.toThrow('stop')
     expect(await capture(storage)).toEqual(captured)
+  })
+
+  it('refuses a repaired store even if its history matches the capture', async () => {
+    const name = 'sync-commit-repaired'
+    const storage = await phone(name)
+    const captured = await capture(storage)
+    await repairStore(name, [])
+    const update = vi.fn(pending('p'))
+    expect(await storage.syncRecords.commit(captured, merge([captured.history, laptop()]), update)).toBe('repaired')
+    expect(update).not.toHaveBeenCalled()
+    expect(await capture(storage)).toEqual({ ...captured, repaired: true })
   })
 
   it('cannot refill a store that was removed and connected again', async () => {
