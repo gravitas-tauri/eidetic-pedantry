@@ -30,8 +30,8 @@ export function divergentNotes(events: readonly Event[], logs: readonly (readonl
 
 /**
  * Explicit parents show what a change supersedes. Version 1 changes have none, so one supersedes
- * an earlier change only if every log holding it also holds the earlier change. Even then an edit
- * cannot supersede a deletion, because its author could not have seen the note.
+ * an earlier change only if every log holding it also holds the earlier change. Even then only
+ * an explicit parent settles a deletion, as in replay, so that a decision cites every deletion.
  */
 function noteHeads(changes: readonly Event[], sources: readonly ReadonlySet<string>[]): Event[] {
   const superseded = new Set<string>()
@@ -42,7 +42,7 @@ function noteHeads(changes: readonly Event[], sources: readonly ReadonlySet<stri
     }
     const holders = sources.filter(ids => ids.has(event.id))
     for (const { id, type } of changes.slice(0, i)) {
-      if (event.type === 'noteEdited' && type === 'noteDeleted') continue
+      if (type === 'noteDeleted' && event.type !== 'noteAdded') continue
       if (holders.every(ids => ids.has(id))) superseded.add(id)
     }
   })

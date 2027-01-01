@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Event } from '../src/core/events'
+import { reduceEvents, type Event } from '../src/core/events'
 import type { JsonValue, Note } from '../src/core/model'
 import { defaultPreferences, type Preferences } from '../src/core/preferences'
 import { defaultPractice } from '../src/core/selection/practice'
@@ -315,6 +315,19 @@ describe('competing note versions (example 32)', () => {
         expect(history.events).toHaveLength(base.length + 3)
         for (const order of [[history, wording, other], [other, history], [wording, history]]) expect(text(ready(plan(order)))).toBe(text(history))
       }
+    })
+
+    it.each([[1, 1], [2, 1], [1, 2], [2, 2]] as const)('keeps the note after two deletions were combined earlier (versions %i and %i)', (first, second) => {
+      const deletion = (id: string, minute: number, version: 1 | 2): Event => version === 2
+        ? { ...gone(minute), id } : { id, schemaVersion: 1, timestamp: at(minute), type: 'noteDeleted', noteId: 'n' }
+      const a = { ...phone, events: [...base, deletion('a', 3, first)] }
+      const b = { ...phone, events: [...base, deletion('b', 4, second)] }
+      const deleted = ready(plan([a, b]))
+      const kept = { ...original, targetText: 'salut' }
+      const history = ready(plan([deleted, wording], answer(plan([deleted, wording]), kept), source('agreed', 10)))
+      expect(history.events.slice(-1)[0]).toMatchObject({ parentIds: ['a', 'b', 'wording'] })
+      expect(reduceEvents(history.events, scheduler).notes).toEqual([kept])
+      expect(text(ready(plan([deleted, history, wording])))).toBe(text(history))
     })
 
     it('accepts a deletion only as an answer to a question that showed one', () => {
