@@ -32,6 +32,8 @@ Check the evidence for each finding. Record the source, severity if supplied, ev
 
 **Resolution.** Accept without change. The [triage guide](triage.md) rates missing glossary links as minor, and the sentence is clear without them.
 
+**Recurrence.** [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/213#discussion_r5118098896) asked for bold “deck” in two added lines of the navigation implementation notes. Valid, accepted without change. The sentences are clear without it. Rated minor.
+
 **Pre-PR check.** Mark up glossary terms when writing new spec sentences.
 
 ## 2027-01-01 · Several requirements in one list item · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/191#discussion_r5113456673)
@@ -740,3 +742,11 @@ Both rated contrived and moderate.
 - [Glossary markup for “meaning”](https://github.com/gravitas-tauri/eidetic-pedantry/pull/205#discussion_r5117597887) — Accepted without change. The sentence is clear without it. Rated minor.
 
 **Pre-PR check.** When an action waits for an exchange, hold a repeat that starts by itself and check that the action is still pending.
+
+## 2027-01-01 · Empty starting deck in the Add note address · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/213)
+
+**Verdict — Valid.** The guard compares raw `fromDeck` values, while the page treats an empty value as no starting deck. With a draft open, moving between `#/library/add` and `#/library/add?fromDeck=` asks to discard, then keeps the draft either way.
+
+**Resolution.** Accept without change. The app never produces an empty `fromDeck`, so someone must type it by hand, and nothing is lost. Rated contrived and minor.
+
+**Pre-PR check.** When a guard and a component key depend on the same address value, compare how each treats missing and empty values.
