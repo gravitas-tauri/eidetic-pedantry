@@ -752,6 +752,20 @@ describe('conflicts', () => {
       expect(checked(page)).toBeUndefined()
     })
 
+    it('moves focus to the explanation if the field in use disappears, and otherwise leaves it', async () => {
+      const sync = asked({ conflicts: [], notes: [note] })
+      const page = await opened(sync)
+      page.field('Meaning').focus()
+      const edited = { ...note, versions: [note.versions[0]!, { ...note.versions[1]!, note: { ...phoneNote, meaning: 'building' } }] }
+      sync.state.question = { ...sync.state.question!, basis: 'second', notes: [edited] }
+      await nextTick()
+      await nextTick()
+      expect(document.activeElement).toBe(page.field('Meaning'))
+      sync.state.question = { ...sync.state.question!, basis: 'third', notes: [removed] }
+      await vi.waitFor(() => expect(document.activeElement).toBe(page.message()))
+      expect(page.status()).toContain('Something changed while you were deciding.')
+    })
+
     it('needs a choice whatever the note ID', async () => {
       const sync = asked({ conflicts: [], notes: [{ ...removed, noteId: 'constructor' }] })
       const page = await opened(sync)
