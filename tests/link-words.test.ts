@@ -651,6 +651,18 @@ it('looks the word up again on Save when only the manifest is newer', async () =
   expect((await store.checks()).get('m')?.version).toBe(newer)
 })
 
+it('saves against the draft matches when the lookup on Save never answers', async () => {
+  const { services, storage, row, click } = await editLinkedBook()
+  vi.spyOn(services.lexicon!, 'currentManifest').mockReturnValue({ version: '2027-01-01' } as never)
+  const lookup = vi.spyOn(services.lexicon!, 'candidates').mockReturnValue(new Promise(() => {}))
+  row(', masculine').click()
+  await nextTick()
+  click('Save')
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'), { timeout: 3500 })
+  expect(lookup).toHaveBeenCalledOnce()
+  expect((await storage.readLibrary()).links.get('m')).toMatchObject({ lexemeId: book.id })
+})
+
 it.each(['feminine', 'masculine', 'removed'])('keeps focus in Edit note when refreshed matches change around the %s choice', async focused => {
   const { storage, root, row, refresh, click } = await editLinkedBook()
   const read = storage.readLibrary.bind(storage)

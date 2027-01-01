@@ -101,8 +101,12 @@ export async function newestCheck(noteId: string, check: ImportCheck, content: P
   }
   const { lexicon } = services
   if (lexicon && (lexicon.currentManifest(pack.code)?.version ?? '') > newest.version) {
-    const result = await lexicon.candidates(pack.code, check.cleanedText)
-    if (result.kind === 'ok' && result.version > newest.version) {
+    // A stalled connection must not hold up saving.
+    let timer: number | undefined
+    const timeout = new Promise<undefined>(resolve => { timer = window.setTimeout(resolve, 2000) })
+    const result = await Promise.race([lexicon.candidates(pack.code, check.cleanedText), timeout])
+      .finally(() => clearTimeout(timer))
+    if (result?.kind === 'ok' && result.version > newest.version) {
       newest = { ...check, version: result.version, candidates: result.value, candidateIds: result.value.map(item => item.id) }
     }
   }
