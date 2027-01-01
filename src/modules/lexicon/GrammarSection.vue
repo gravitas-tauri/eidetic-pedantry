@@ -49,7 +49,9 @@ const input = computed(() => {
   return undefined
 })
 const chosen = computed(() => selection.value?.candidates.find(item => item.id === selection.value?.selectedId))
-const current = computed(() => !cleared.value && !selection.value?.cleared && !chosen.value && linked.value)
+// An update can remove the chosen word. Keep the choice unresolved until the person decides again.
+const lost = computed(() => !!selection.value?.link && !chosen.value)
+const current = computed(() => !cleared.value && !selection.value?.cleared && !chosen.value && !lost.value && linked.value)
 const selected = computed(() => chosen.value ?? (current.value ? props.word?.linked : undefined))
 const cached = computed(() => {
   const check = props.word?.check
@@ -118,6 +120,22 @@ function focusChoice() {
   })
 }
 
+defineExpose({ focusChoice })
+
+// Save can supply newer matches than the last lookup shown here.
+watch(selection, next => {
+  if (!next || !result.value || next.version <= result.value.version) return
+  const { version, cleanedText, candidateIds, candidates } = next
+  result.value = { version, cleanedText, candidateIds, candidates, link: false }
+})
+
+watch(result, async () => {
+  const active = document.activeElement
+  if (!active || !section.value?.contains(active)) return
+  await nextTick()
+  if (!active.isConnected && document.activeElement === document.body) focusChoice()
+})
+
 function toggleForms() {
   viewing.value = !viewing.value
   if (viewing.value) emit('refresh')
@@ -147,7 +165,10 @@ function clear() {
       @remove="emit('remove', $event); focusChoice()"
       @choose="choose($event); focusChoice()"
     />
-    <p v-if="current && word">
+    <p v-if="lost">
+      The word you chose is no longer in the dictionary. Choose another word or clear the choice.
+    </p>
+    <p v-else-if="current && word">
       {{ stateLabel(word) }}
     </p>
     <p v-else-if="selected">
@@ -161,11 +182,11 @@ function clear() {
       {{ status }}
     </p>
     <div
-      v-if="current || chosen"
+      v-if="current || chosen || lost"
       class="form-actions"
     >
       <button
-        v-if="result?.candidates.length"
+        v-if="!lost && result?.candidates.length"
         type="button"
         :aria-expanded="open"
         @click="open = !open; focusChoice()"

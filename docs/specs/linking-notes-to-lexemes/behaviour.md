@@ -16,6 +16,8 @@ The [deck’s target language](../managing-decks/behaviour.md#deck-languages) de
 - Saved hints are read-only. I can delete them one at a time. To add one I type a label such as *(f.)* in the target text.
 - I can change the entry or keep the current word. I see [Clear choice](../../idle-design-musings.md#forms-and-page-layout) only while an entry is selected. Save commits the decision. Cancel discards it, including [during study](../study-session/behaviour.md#correct-a-note).
 - Changing lookup text clears pending suggestions. After 400 ms without changes the editor checks supported single words using cached or online lexicon files. Late results cannot replace a newer choice. If I save before the check finishes, a [later check](#link-later) can link the note.
+- If a [dictionary update](#dictionary-updates) finishes while I am editing a note, I keep my choice and can save it. My focus stays on the same word when matches return in a different order.
+- If the update removed the word I chose, Save stores nothing and I see why. I keep my draft and choose another word or clear the choice before saving. The app never picks a replacement for me. Cancel keeps the original link.
 - With no match, no supported dictionary or no connection I can still save. The note stays unlinked until a [later check](#link-later) or my own choice. Saved entries and completed choices work offline. If saving a link fails, I can retry with my draft and hints intact. If the note saves but its offline choices fail to save, I see what succeeded and can retry saving those choices.
 
 ## Review grammar
@@ -148,6 +150,8 @@ Before matching, the target text is cleaned. The rules for each language are par
 - A saved entry still works. A new note with complete cached coverage links offline. If one required segment is absent, the note stays unchecked until a complete lookup succeeds. Other notes with complete coverage can still link.
 - The old copy remains usable until I choose a replacement or clear it.
 - A late result preserves my active choice. A stale write preserves the other window’s decision.
+- *livre* is linked to the feminine noun. In Edit note I choose the masculine noun, then a dictionary update finishes. Save links the masculine noun. Cancel leaves the feminine noun linked.
+- The same update removes the masculine noun. Save stores nothing and asks for another choice, even if only the feminine noun remains.
 - A refresh that fails part-way keeps old versions where not refreshed and finishes at the next online start. Retrying through **Check now** or reopening includes earlier changes once, even when the remaining words are unchanged.
 - Open *tour* with two matches and no selection. Clear choice is absent. Choose *la tour* and Clear choice appears. Clear it and the action disappears immediately. Save and reopen to verify it stays absent.
 - A Spanish **deck** shows no linking anywhere.

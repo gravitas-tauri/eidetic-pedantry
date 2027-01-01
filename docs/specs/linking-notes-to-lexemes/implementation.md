@@ -33,6 +33,10 @@ A later `noteEdited` that changes the target text or hints returns an unlinked *
 
 Offline, read validated session data or the versioned files and manifest in Cache Storage. Validate cached responses as for network reads. Never combine versions or rank partial results. Continue past cache misses in background checks and retry on reconnection. A cached manifest cannot establish freshness.
 
+Before Edit note writes a chosen link, take the newest matches for the same cleaned text from the stored check, or from a lookup when the session manifest is newer than the draft. The link write rejects older versions, so without this a background refresh would look like a conflict with another window. Keep the selected ID. If it is absent, stop before writing and hold the draft until the person chooses again or clears the choice. Keep the draft’s matches when nothing newer can be read.
+
+Reordering keyed rows moves their elements, which drops browser focus. Return focus to the same row after such a move. If the row is gone, focus the nearest remaining choice or control in that note.
+
 Use the completed draft lookup on save. Otherwise the background check triggered by the change handles the **note**.
 
 When a choice contradicts hints, append `noteEdited` without those hints and the link **event** in one transaction after checking the **note** and prior decision. Undo restores the hints and prior decision in the same way, with the decision ordered last. Deleting a hint alone is an ordinary **note** edit followed by matching. Preserve the `literal` marker, which is not a hint.
@@ -69,6 +73,7 @@ Both [**lexicon version**](../../glossary.md#lexicon-version) formats, fixed-wid
 | Version changes | Check startup and manual refresh against cached date-only files in the built [**PWA**](../../glossary.md#pwa). Verify that the **service worker** excludes **lexicons** from precaching. Exercise mixed versions and stale **restores** in `tests/saved-lexeme-backup.test.ts`. |
 | Cleaning and ranking | `tests/lexicon.test.ts` covers **lookup** cleaning and ranking. Check that plural choices survive reopening. |
 | Clear choice | With two matches for *tour*, check the action is absent until *la tour* is selected. Clear it and check immediate removal, including after a late reply. Verify Cancel restores a saved choice and Save keeps it cleared after reopening. Cover Add, Edit in Library and Study, and clearing a removed entry in Review grammar. |
+| Updates during a choice | `tests/link-words.test.ts` stores a newer check while Edit note holds a choice. It covers reordered matches, Save, Cancel, a removed choice and a lookup against a newer manifest. It checks focus on reordered and removed rows in Edit note and Review grammar. |
 | Decisions and hints | Test every row of the decision table against a background check, including a later text or hint change and older declined **events**. Check that a contradicted hint and the link commit or fail together in both storage adapters, and that Undo restores both. Cover every implied hint in both languages, on import and in manual entry, including a single candidate that conflicts. |
 | Link later | Cover each trigger, a reported connection with an unreachable **lexicon**, a failed pass and a repeated one. Verify one transaction per pass in both storage adapters and the same links as an online **import**. Include notes from earlier versions with and without a completed check, and a restored **backup**. |
 | Review grammar | `tests/link-words.test.ts` checks replay, undo and deletion. Component tests for Review grammar and the Grammar section, keyboard only, cover leaving a word for later and clearing a link, focus after each action, failing writes and a second-window conflict. |

@@ -1,6 +1,6 @@
-import { remainingHints } from '../../core/lexicon/decision'
+import { remainingHints, rerankCheck } from '../../core/lexicon/decision'
 import { StaleNoteError } from '../../core/storage'
-import { languagePack, sameGrammar, targetContent, type NoteGrammar } from '../../core/grammar'
+import { languagePack, sameGrammar, targetContent, type LanguagePack, type NoteGrammar } from '../../core/grammar'
 import type { Lexeme } from '../../core/lexicon'
 import type { ImportCheck } from '../capture'
 import { readWords, type Linking } from '../lexicon'
@@ -85,6 +85,28 @@ export function applyNoteInput(original: NoteSnapshot, input: NoteEditInput, lan
   if (source) edited.source = source
   else delete edited.source
   return { edited, content }
+}
+
+/**
+ * Bring a chosen word up to date with a dictionary refresh that finished during editing.
+ * The selected ID is kept even when the newer matches no longer include it.
+ */
+export async function newestCheck(noteId: string, check: ImportCheck, content: Pick<Note, 'targetText' | 'grammar'>, pack: LanguagePack, services: NoteEditServices): Promise<ImportCheck> {
+  let newest = check
+  const saved = (await services.linking?.store.checks())?.get(noteId)
+  const stored = saved && rerankCheck(pack, content, saved)
+  if (stored?.candidates && stored.version > newest.version &&
+    JSON.stringify(stored.cleanedText) === JSON.stringify(check.cleanedText)) {
+    newest = { ...check, version: stored.version, candidates: stored.candidates, candidateIds: stored.candidateIds }
+  }
+  const { lexicon } = services
+  if (lexicon && (lexicon.currentManifest(pack.code)?.version ?? '') > newest.version) {
+    const result = await lexicon.candidates(pack.code, check.cleanedText)
+    if (result.kind === 'ok' && result.version > newest.version) {
+      newest = { ...check, version: result.version, candidates: result.value, candidateIds: result.value.map(item => item.id) }
+    }
+  }
+  return newest
 }
 
 /** Save supported fields against the baseline and return the new baseline. */
