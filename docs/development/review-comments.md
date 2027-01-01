@@ -2,6 +2,14 @@
 
 Check the evidence for each finding. Record the source, severity if supplied, evidence, verdict, resolution or outstanding action, and a concrete check to run before opening a pull request. Keep rejected findings with the reason. Update the existing entry when the same finding recurs.
 
+## 2027-01-01 · Rejection promised after every removal · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/196)
+
+**Verdict — Valid.** The comment on `exchangeHistory` said that removing the store always rejects. A provider failure can return an ordinary result before the exchange reaches local storage again. Nothing is written or uploaded either way.
+
+**Resolution.** Say that the next local step rejects and that rejection is not a signal of removal. Otherwise app wiring could rely on it.
+
+**Pre-PR check.** When documenting how an interrupted operation ends, trace each early return as well as the failing step.
+
 ## 2027-01-01 · Glossary markup in the local storage spec · [CodeRabbit Minor](https://github.com/gravitas-tauri/eidetic-pedantry/pull/191#discussion_r5113456666)
 
 **Verdict — Valid.** The added sentence uses “sync” and “saved lexeme” without bold or a glossary link.

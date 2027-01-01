@@ -54,8 +54,9 @@ const copyName = 'history.json'
  * Merge every copy into this store, publish the result to its own copy if that differs, and verify both.
  * Local additions and verified publications survive any later failure.
  * First settles a publication that an earlier exchange left pending.
- * Rejects if local storage fails or the local history cannot be encoded. Removing or closing the store during
- * the exchange also rejects, before any further upload.
+ * Rejects if local storage fails or the local history cannot be encoded. Once the store is removed or closed,
+ * the next local step rejects, so nothing more is uploaded. A provider failure can still end the exchange
+ * with an ordinary result first, so rejection is not a signal of removal.
  * Never waits for, or overlaps, another exchange of this store.
  */
 export async function exchangeHistory(services: ExchangeServices, connection: SyncConnection, choices?: SettingChoices): Promise<ExchangeResult> {
