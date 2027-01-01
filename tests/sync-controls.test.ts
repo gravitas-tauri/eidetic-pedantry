@@ -386,6 +386,10 @@ describe('Sync now', () => {
     expect(page.status()).toContain(text)
     expect(page.status()).toContain(synced)
     expect(page.status()).not.toContain('secret')
+    // Every failure says where the changes are and what happens next.
+    expect(page.status()).toMatch(/stay (on this device|here)/)
+    expect(page.status()).toMatch(/again|Everything else still works/)
+    expect(page.status()).not.toContain('Nothing was')
     expect(page.buttons()).toEqual(['Close', 'Sync now'])
   })
 
