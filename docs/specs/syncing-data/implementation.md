@@ -34,12 +34,16 @@ Status: planned. [Behaviour](behaviour.md).
    - Record an observation only in the commit that adds that copy’s history locally. Changed contents under a known ID then conflict in the merge. A fresh installation can only detect omissions for which it has evidence.
 4. Build and validate the union. Obtain any required confirmation before committing. Recheck local inputs and observed remote revisions after user interaction. Restart on changes. Commit additions, decisions and pending work atomically against the local marker. Never replace intervening edits. Release the database transaction before network work.
 5. Publish the entire resolved payload to the active owned ID only when different. Create a file for the first nonempty publication. Skip creation for an empty union. Default settings records count as content, so an installation that has recorded them publishes. Record the intended operation durably before sending, in the same commit as the additions. Never write another installation’s copy or delete abandoned files.
-   - Start no exchange while an earlier publication is pending. Recover it first (step 7).
+   - Settle an earlier pending publication (step 7) before sending another. Keep its record until the commit that replaces or clears it.
    - A refused or unavailable write changed nothing, so clear its pending record and report it. Keep the record after an uncertain write.
 6. When publishing, confirm identity and payload by fresh readback. Without a write, use the validated copy or confirm that both histories remain empty. Enumerate again and compare the complete ID, owner and revision set, accounting for the verified publication. Recheck local changes and the connection in the final local transaction. Only a stable match advances last success. On drift, remerge once or leave the exchange unconfirmed and retryable. The observations cannot establish a global atomic snapshot.
    - The readback must match the sent contents exactly, including the publication ID. Only then record the active owned ID and the new observation and clear the pending record. Do this before the final checks, so that drift or a restart cannot lose track of a verified copy.
    - Allow two attempts in total. A local change found at the first commit uses one, as does drift in the final checks. The second attempt repeats discovery and planning, so it can also end in a conflict or a choice.
-7. For lost responses or process termination, recover the pending operation before another upload. Rediscover by publication ID and verify contents. If completion remains uncertain, retire that target from further writes and create a fresh owned copy for any needed publication. Keep the old file readable in the union. A late request can then affect only its old target. Never blindly repeat a replacement. Distinguish an unconfirmed first creation from disappearance of an established file.
+7. For lost responses or process termination, recover the pending operation before another upload. The next exchange does this after discovery, using the same validated copies. Never blindly repeat a replacement.
+   - If an owned copy holds the pending publication ID, the write took effect. Make that copy the active one. The merge verifies its contents, and a difference from the merged history leads to an ordinary replacement.
+   - Otherwise completion remains uncertain, even if the request was never sent. Retire the target from further writes and create a fresh owned copy for any needed publication. Keep the old file readable in the union. A late request can then affect only its old target, or add one more copy if it was a creation.
+   - Record the outcome in the same commit as the additions and the next pending publication. A problem, a choice or an interruption before that commit leaves the earlier record in place, so recovery can repeat safely.
+   - Distinguish an unconfirmed first creation from disappearance of an established file. Only observed and active copies are established.
 
 The browser upload path provides no reliable conditional replacement guarantee. Same-name files can coexist. Treat revisions as observations only. Unique ownership and retirement after uncertain writes protect later publications.
 
@@ -51,7 +55,7 @@ The browser upload path provides no reliable conditional replacement guarantee. 
 
 ## Cost, verification and documentation
 
-Full publication costs scale with total history. Each capture and commit reads and compares the whole local history, and a commit holds the write lock while it does. Every exchange downloads and validates all copies, and its cost scales with their sum. An attempt captures and commits twice, and a publication downloads the new copy again. The recorded IDs and versions also grow with that sum. List at least three times on each exchange of existing copies. Defer incremental transfers, compaction and automatic remote cleanup.
+Full publication costs scale with total history. Each capture and commit reads and compares the whole local history, and a commit holds the write lock while it does. Every exchange downloads and validates all copies, and its cost scales with their sum. An attempt captures and commits twice, and a publication downloads the new copy again. The recorded IDs and versions also grow with that sum. List at least three times on each exchange of existing copies. Each retired target leaves one more full copy to download. Defer incremental transfers, compaction and automatic remote cleanup.
 
 | Examples | Verification |
 | --- | --- |

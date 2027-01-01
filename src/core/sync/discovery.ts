@@ -2,10 +2,12 @@ import type { Sync, SyncCopy } from '../ports/Sync'
 import type { CopyContents, ExchangeRecord, ObservedCopy, SyncConnection } from '../ports/SyncRecords'
 import type { PortableHistory } from './index'
 
-/** Validate one copy's contents and return who published it. Throws if they are unreadable or unsupported. */
-export type DecodeCopy = (contents: string) => { readonly installationId: string; readonly payload: PortableHistory }
+/** Validate one copy's contents and return who published it, and as which publication. Throws if they are unreadable or unsupported. */
+export type DecodeCopy = (contents: string) => { readonly installationId: string; readonly publicationId: string; readonly payload: PortableHistory }
 
 export interface DiscoveredCopy {
+  /** The publication that wrote these contents. */
+  readonly publicationId: string
   readonly history: PortableHistory
   /** Record this with the commit that adds `history` locally, never before. */
   readonly observed: ObservedCopy
@@ -56,7 +58,7 @@ export async function discoverCopies(sync: Pick<Sync, 'enumerate' | 'read'>, dec
     const before = known.get(id)
     if (decoded.installationId !== owner || (owners.get(id) ?? owner) !== owner) wrongOwner.push(id)
     if (before && hasLost(before, holds)) regressed.push(id)
-    copies.push({ history: decoded.payload, observed: { id, owner, revision, holds } })
+    copies.push({ publicationId: decoded.publicationId, history: decoded.payload, observed: { id, owner, revision, holds } })
   }
   if (wrongOwner.length) return { kind: 'problem', problem: { kind: 'owner', copyIds: wrongOwner } }
   if (regressed.length) return { kind: 'problem', problem: { kind: 'regressed', copyIds: regressed } }
