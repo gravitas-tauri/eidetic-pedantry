@@ -10,6 +10,8 @@ import { planImport } from '../src/modules/note-import'
 
 afterEach(() => vi.restoreAllMocks())
 
+const travel = { kind: 'new', name: 'Travel' } as const
+
 async function batch() {
   const lexeme = makeLexeme()
   const plan = planImport(['oasis', 'livre', 'absent'].map((targetText, number) => ({
@@ -44,12 +46,12 @@ it('rolls back the entire import on the final lexeme write and retains choices o
     if (this.name === 'savedLexemes') this.transaction.abort()
     return request
   })
-  await expect(addNotes(inputs, { ...deps, storage })).rejects.toThrow()
+  await expect(addNotes(inputs, { ...deps, storage }, travel)).rejects.toThrow()
   spy.mockRestore()
   expect(await storage.readEvents()).toEqual([])
   expect(await storage.lexiconStore.savedLexemes()).toEqual([])
   expect((await storage.lexiconStore.checks()).size).toBe(0)
-  await addNotes(inputs, { ...deps, storage })
+  await addNotes(inputs, { ...deps, storage }, travel)
   storage.close()
   const reopened = await createIndexedDbStorage(deps.scheduler, name)
   const { notes, links, cards } = await reopened.readLibrary()
@@ -68,7 +70,7 @@ it('stages memory checks and events before publishing either', async () => {
   const storage = createMemoryStorage(deps.scheduler)
   const inputs = await batch()
   Object.assign(inputs[2]!.check!, { invalid: () => {} })
-  await expect(addNotes(inputs, { ...deps, storage })).rejects.toThrow()
+  await expect(addNotes(inputs, { ...deps, storage }, travel)).rejects.toThrow()
   expect(await storage.readEvents()).toEqual([])
   expect(storage.readImportLexicon()).toEqual({ saved: new Map(), checks: new Map() })
 })
@@ -85,7 +87,7 @@ it('saves the compatible second candidate while retaining the original offline o
     candidates: async () => ({ kind: 'ok', version: '2026-10-01', value: [verb, noun] }),
   }, new AbortController().signal)
   if (typeof result === 'string') throw new Error(result)
-  await addNotes([{ ...input, check: result.checks.get(2) }], { ...deps, storage })
+  await addNotes([{ ...input, check: result.checks.get(2) }], { ...deps, storage }, travel)
   const { notes, links } = await storage.readLibrary()
   expect(links.get(notes[0]!.id)).toMatchObject({ lexemeId: noun.id })
   expect(storage.readImportLexicon().checks.get(notes[0]!.id)?.candidateIds).toEqual([verb.id, noun.id])

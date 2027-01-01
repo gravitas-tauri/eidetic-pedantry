@@ -26,9 +26,9 @@ An edit sends a complete replacement note in `noteEdited`; deletion sends the no
 
 The list derives options from the local snapshot and filters it in memory. Each query scans the notes and their searchable content once. Only row rendering and deletion focus use the filtered rows. No search terms enter storage or the URL.
 
-For [first capture](behaviour.md#my-first-note), read the winning pair inside the transaction. Append `deckChanged` only for creation, then `noteAdded` and both `cardAdded` events. Return a distinct conflict with the saved pair so the editor can refresh both language labels while keeping the draft. Editing keeps the deck fixed.
+For [first capture](behaviour.md#my-first-note), generate the deck ID and apply the deck creation rules inside the transaction. Append `deckChanged`, then `noteAdded` and both `cardAdded` events. A name taken by another window rejects the save. The page then reloads the decks and selects the one with that name, keeping the draft. For an existing deck whose pair changed, return a distinct conflict with the saved pair so the editor can refresh both language labels. Editing keeps the deck fixed.
 
-Test competing connections with identical and different pairs, delayed or repeated submission, abandonment, failure on the final append and retry. Reopen offline and check exact event counts, ownership and unchanged reviews.
+Test competing connections with identical and different names, delayed or repeated submission, abandonment, failure on the final append and retry. Reopen offline and check exact event counts, ownership and unchanged reviews.
 
 On replay, `noteEdited` replaces note content without changing cards. `noteDeleted` removes the note and its cards from derived state, but leaves prior events and active review records in history. This does not erase content from IndexedDB or backups. Local transactions do not resolve cross-device conflicts, causal ordering or merged-log conflicts. The [deck language design](../managing-decks/implementation.md#deck-languages) defines record versions.
 
@@ -45,7 +45,7 @@ An IndexedDB read or write failure rejects the operation; write validation and a
 - In Library and Study, open an unchanged note, change its meaning and revert it. Assert Save is disabled, enabled and disabled in sequence. Submitting the unchanged draft writes nothing. Save a dictionary-only change and reopen to check it persisted without changing note content.
 
 - Test the list with combined criteria, no matches, reset and keyboard focus.
-- Test capture atomicity, required fields, normalization, default-deck language races and failure retention; test the list's loading, empty, retry, navigation and refresh states.
+- Test capture atomicity, required fields, normalization, first-deck name races and failure retention; test the list's loading, empty, retry, navigation and refresh states.
 - Test edit/delete success, protected fields, unchanged edits, stale and missing notes, retained drafts, explicit confirmations and failures. Exercise concurrent IndexedDB connections, ordering, clock rollback and overflow, plus memory adapter parity.
 - Verify replay retains event and review history while deletion removes only the target note's cards. Exercise offline use after precaching and storage failure separately; offline availability does not imply backup or sync.
 - Cover defaults, existing notes, creation and suspension/resumption, unchanged schedules, duplicate prevention, concurrent windows, transaction rollback and backup compatibility in both adapters.

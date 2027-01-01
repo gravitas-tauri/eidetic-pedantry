@@ -16,6 +16,8 @@ for (const width of [390, 1024]) {
     await context.setOffline(false)
     await expect(page.getByText(/1 will be linked/)).toContainText('1 needs confirmation')
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    await expect(page.getByRole('button', { name: 'Import 2 notes' })).toBeDisabled()
+    await page.getByLabel('Deck name').fill('Travel')
     await page.getByRole('button', { name: 'Import 2 notes' }).press('Enter')
     await expect(page.getByText('2 notes added, 1 linked.')).toBeVisible()
   })

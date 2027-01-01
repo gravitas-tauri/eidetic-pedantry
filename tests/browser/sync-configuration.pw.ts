@@ -83,12 +83,14 @@ const outcome = (page: Page) => page.evaluate(() => globalThis.eideticSyncTest!.
 const exchangeNow = (page: Page) => page.evaluate(async () => (await globalThis.eideticSyncTest!.exchangeNow()).kind)
 const published = (drive: Drive) => [...drive.files.values()].map(file => file.contents).join('\n')
 
+/** The first note names its own deck, because two devices cannot yet combine decks with the same name. */
 async function addNote(page: Page, text: string, meaning: string) {
   await page.goto(`${appUrl}#/library/add`)
   await page.getByLabel(/Target text/).fill(text)
-  // Only the first note chooses languages.
+  // Only the first note names a deck and chooses languages.
   const target = page.getByLabel('Target language')
   if (await target.count()) {
+    await page.getByLabel('Deck name').fill(`Deck for ${text}`)
     await target.selectOption({ label: 'French' })
     await page.getByLabel('Base language').selectOption({ label: 'English' })
   }

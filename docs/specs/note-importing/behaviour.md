@@ -135,9 +135,9 @@ A **row** is one record of the file. Numbers match a spreadsheet's, with the hea
 
 The selected existing deck supplies the [target and base languages](../managing-decks/behaviour.md#deck-languages). Language headers must match both deck languages in either order. Map each value by language. A mismatch shows both pairs before any rows are imported.
 
-After reading the file, “Deck” offers Default, all other existing decks and “New deck”. A mismatch still allows changing decks with the same file. “New deck” requires a trimmed, non-empty “Deck name” distinct from Default and existing names ignoring case. An invalid name blocks confirmation and receives focus on preview. A taken name shows “Choose a different deck name.” A deleted selection or a name taken during save stops the import with “Deck unavailable. Check the deck and name.” Choose again or correct the name and confirm a fresh preview. Nothing is saved until confirmation.
+After reading the file, “Deck” offers every existing deck and “New deck”. It starts on the deck I came from, otherwise the first deck. With no decks it starts on “New deck”. A mismatch still allows changing decks with the same file. “New deck” requires a trimmed, non-empty “Deck name” distinct from existing names ignoring case. An invalid name blocks confirmation and receives focus on preview. A taken name shows “Choose a different deck name.” A deleted selection or a name taken during save stops the import with “Deck unavailable. Check the deck and name.” Choose again or correct the name and confirm a fresh preview. Nothing is saved until confirmation.
 
-As in [manual entry](../note-editing/behaviour.md#create-a-note), each imported note gets recognition and production together, independent of deck defaults. If another window creates the selected Default before confirmation, require a fresh preview.
+As in [manual entry](../note-editing/behaviour.md#create-a-note), each imported note gets recognition and production together, independent of deck defaults.
 
 For a new deck with language headers, show the first language column as target and the second as base. **Swap languages** exchanges the two labels and the corresponding text in every row, keeping context and source in place. Focus stays on the button. With role headers or an app file, the learner chooses both languages explicitly. Changing either choice recalculates the preview from the loaded rows. Saving the first batch fixes the pair. An unsupported app file version is a file error even with simple column names.
 
@@ -208,6 +208,7 @@ Allowing import without the online check lets me work offline. The same matching
 - Import `la tour` online with no grammar column. It links to the feminine noun and saves no hint.
 - A conflicting single match counts as needing confirmation and remains available in the Library without a link.
 - For a French target and German base, both role orders and both language orders give *le livre* with meaning *das Buch*. Preserve context and source across comma, tab and semicolon files.
+- With no decks, import a file. I must enter a deck name before confirming.
 - With no deck, `German,FR` starts with German as target. Swap to French, recheck duplicates and repeat the dictionary checks. Cancel creates nothing. Confirm saves the displayed pair and mapped values.
 - Reject missing, repeated, mixed or extra language columns. For a mismatched deck, including one created during preview, show both pairs and leave all records untouched.
 - [German examples](../../../tests/fixtures/note-import/de-en.csv) retain both `laufen` translations. The [extra field](../../../tests/fixtures/note-import/extra-field.csv) blocks the whole batch.

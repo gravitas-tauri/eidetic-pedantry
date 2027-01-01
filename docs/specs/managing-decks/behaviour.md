@@ -25,7 +25,7 @@ I can organise [**notes**](../../glossary.md#note) by topic and language pair.
 - **Rename deck** lets me edit the name or description. I can correct Travel to TRAVEL. The languages stay fixed.
 - The description can record a shared source. Editing it leaves each note’s Source intact.
 - **Delete deck** explains why I cannot delete a populated deck. For empty Travel I confirm its name and return to Decks. Cancel keeps Travel.
-- Default is reserved. I cannot rename or delete it.
+- Every deck follows these rules, including one called Default from an earlier version of the app.
 
 See the [deck guidelines](../../idle-design-musings.md#creating-and-managing-decks) for the dialogs.
 
@@ -41,10 +41,10 @@ See the [deck guidelines](../../idle-design-musings.md#creating-and-managing-dec
 | Rule | Result |
 | --- | --- |
 | Name | Trim surrounding whitespace. Reject blank names with “Enter a deck name.” |
-| Uniqueness | Compare trimmed names ignoring case across all current decks. Reserve “Default” even before it exists. Show “Choose a different deck name.” |
+| Uniqueness | Compare trimmed names ignoring case across all current decks. Any name can be used, including “Default”. Show “Choose a different deck name.” |
 | Rename | Exclude the selected deck from uniqueness checks. Allow case corrections. Disable Save when both trimmed values are unchanged. |
 | Languages | For an invalid [pair](#deck-languages), show “Choose a target language.”, “Choose a base language.” or “Choose two different languages.” |
-| Default | [First capture](../note-editing/behaviour.md#my-first-note) or [import](../note-importing/behaviour.md#languages) into Default creates it with the chosen pair. Choosing Travel leaves Default untouched. |
+| New decks | Each has a name I chose and its own identity, including one created by [first capture](../note-editing/behaviour.md#my-first-note) or [import](../note-importing/behaviour.md#languages). Decks created on two devices are always separate. |
 | Deletion | Only current notes count. Reusing a name creates a separate deck with its own history. |
 | Persistence | Changes survive reopening offline. Notes, cards, schedules and review history stay intact. |
 
@@ -52,11 +52,19 @@ See the [deck guidelines](../../idle-design-musings.md#creating-and-managing-dec
 
 Deleting only empty decks prevents accidental loss. [Study](../study-session/behaviour.md) combines decks and selects exercises independently.
 
+The app never names a deck for me. A name it chose would say nothing about the languages or topic.
+
+Decks called Default from earlier versions share one identity on every device. They keep it when renamed, so their notes, cards and reviews stay attached.
+
 ## Acceptance examples
 
 - Leave either language blank or select German twice. Nothing is saved. Create German → French and delete its last note. The pair stays fixed.
 - Create Travel offline, add a note from its page and reopen. Travel has one note. No other deck was created.
 - Change only the description of a deck with eight notes. All eight sources and sixteen schedules survive.
-- Reject blank names, “ default ”, a duplicate “ TRAVEL ” and equal languages.
+- Reject blank names, a duplicate “ TRAVEL ” and equal languages.
+- Name a deck “Default” when no other deck has that name. It is accepted. A second one is refused.
+- Create a first deck on each of two devices. They have different identities.
+- Rename a Default deck from an earlier version to Travel, back up and restore. It is still called Travel, with the same notes, cards and reviews.
+- Delete an empty Default deck. It stays deleted after reopening. With notes it cannot be deleted.
 - Add a note in another window while confirming deletion. Reload shows the note and its deck.
 - Cancel deletion, then confirm twice on an empty deck. Only one deletion is recorded.

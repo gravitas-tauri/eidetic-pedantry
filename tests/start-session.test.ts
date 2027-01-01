@@ -6,7 +6,7 @@ import { loggedFilters } from '../src/infra/storage/sessionFilters'
 import { readJsonBackup, writeJsonBackup } from '../src/infra/importExport/json'
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
-import { makeCaptureInput, makeDeckEvent, makeLexeme, makeNote, makeNoteEvents } from './fixtures'
+import { captureNote, makeCaptureInput, makeDeckEvent, makeLexeme, makeNote, makeNoteEvents } from './fixtures'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createApp, nextTick, shallowRef } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -15,7 +15,6 @@ import StartSession from '../src/app/StartSession.vue'
 import { createServices, servicesKey, type Services } from '../src/app/providers'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createMemoryStorage } from '../src/infra/storage/memory'
-import { addNote } from '../src/modules/capture'
 import { gradeCard } from '../src/modules/study'
 
 let cleanup: (() => void) | undefined
@@ -84,7 +83,7 @@ it('offers retry if recovery fails without claiming it succeeded', async () => {
 
 it('focuses Reveal answer when a nonempty session starts', async () => {
   const { services, container } = setup()
-  await addNote(makeCaptureInput(), services)
+  await captureNote(makeCaptureInput(), services)
   const start = container.querySelector<HTMLButtonElement>('.actions .button-primary')!
   await vi.waitFor(() => expect(start.disabled).toBe(false))
   start.focus()
@@ -98,7 +97,7 @@ it('focuses Reveal answer when a nonempty session starts', async () => {
 
 it('reveals from the card without grading on a repeated card tap', async () => {
   const { services, storage, container } = setup()
-  await addNote(makeCaptureInput(), services)
+  await captureNote(makeCaptureInput(), services)
   const start = container.querySelector<HTMLButtonElement>('.actions .button-primary')!
   await vi.waitFor(() => expect(start.disabled).toBe(false))
   start.click()
@@ -147,7 +146,7 @@ it.each(['recognition', 'production'] as const)('shows the correct %s question a
 
 it('starts with loaded languages despite saved global filters', async () => {
   const { services, storage, container } = setup()
-  await addNote(makeCaptureInput(), services)
+  await captureNote(makeCaptureInput(), services)
   const preferences = { activeLanguages: ['de'], enabledCardTypes: ['recognition'], theme: 'light', strictness: 'strict' }
   await storage.writeSettings({ preferences })
   const start = container.querySelector<HTMLButtonElement>('.actions .button-primary')!
@@ -160,7 +159,7 @@ it('starts with loaded languages despite saved global filters', async () => {
 
 it('prepares a session from saved cards, showing pending and empty states', async () => {
   const { services, storage, container } = setup()
-  await addNote(makeCaptureInput(), services)
+  await captureNote(makeCaptureInput(), services)
   const button = container.querySelector<HTMLButtonElement>('.actions .button-primary')!
   let release!: () => void
   vi.spyOn(storage, 'readEvents').mockImplementationOnce(async () => {
@@ -193,7 +192,7 @@ it('prepares a session from saved cards, showing pending and empty states', asyn
 
 it('keeps the answer visible and allows retry when a grade cannot be saved', async () => {
   const { services, storage, container } = setup()
-  await addNote(makeCaptureInput(), services)
+  await captureNote(makeCaptureInput(), services)
   await vi.waitFor(() => expect(container.querySelector<HTMLButtonElement>('.actions .button-primary')?.disabled).toBe(false))
   sessionControls(container).click('Production')
   await nextTick()
@@ -215,7 +214,7 @@ it('keeps the answer visible and allows retry when a grade cannot be saved', asy
 
 it('reports failures and permits retry', async () => {
   const { services, storage, container } = setup()
-  await addNote(makeCaptureInput(), services)
+  await captureNote(makeCaptureInput(), services)
   const failure = new Error('disk error')
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.spyOn(storage, 'readEvents').mockRejectedValueOnce(failure)
@@ -231,7 +230,7 @@ it('reports failures and permits retry', async () => {
 
 it('explains when all reviewed cards are due in the future', async () => {
   const { services, container } = setup()
-  await addNote(makeCaptureInput(), services)
+  await captureNote(makeCaptureInput(), services)
   await vi.waitFor(() => expect(container.querySelector<HTMLButtonElement>('.actions .button-primary')?.disabled).toBe(false))
   sessionControls(container).click('Production')
   await nextTick()
@@ -250,7 +249,7 @@ it('explains when all reviewed cards are due in the future', async () => {
 
 it('ends an ungraded revealed session without saving', async () => {
   const { services, storage, container } = setup()
-  await addNote(makeCaptureInput(), services)
+  await captureNote(makeCaptureInput(), services)
   await vi.waitFor(() => expect(container.querySelector<HTMLButtonElement>('.actions .button-primary')?.disabled).toBe(false))
   sessionControls(container).click('Production')
   await nextTick()
@@ -268,7 +267,7 @@ it('ends an ungraded revealed session without saving', async () => {
 
 it('disables ending during a save and allows ending after a failure', async () => {
   const { services, storage, container } = setup()
-  await addNote(makeCaptureInput(), services)
+  await captureNote(makeCaptureInput(), services)
   await vi.waitFor(() => expect(container.querySelector<HTMLButtonElement>('.actions .button-primary')?.disabled).toBe(false))
   sessionControls(container).click('Production')
   await nextTick()
@@ -296,7 +295,7 @@ it('disables ending during a save and allows ending after a failure', async () =
 it('ends early after a saved review without losing it', async () => {
   const { services, storage, container } = setup()
   for (const front of ['one', 'two']) {
-    await addNote(makeCaptureInput({ targetText: front, meaning: 'answer' }), services)
+    await captureNote(makeCaptureInput({ targetText: front, meaning: 'answer' }), services)
   }
   vi.spyOn(services.clock, 'now').mockReturnValue('2026-01-01T12:01:00.000Z')
   await vi.waitFor(() => expect(container.querySelector<HTMLButtonElement>('.actions .button-primary')?.disabled).toBe(false))
@@ -333,7 +332,7 @@ it.each([
     scheduler, storage, clock: { now: () => '2026-01-01T12:00:00.000Z' },
     ids: { generate: () => `id-${String(++id).padStart(4, '0')}` }, sync: sync as unknown as NonNullable<Services['sync']>,
   }
-  for (let i = 0; i < notes; i++) await addNote(makeCaptureInput({ targetText: `word ${i}`, meaning: 'answer' }), services)
+  for (let i = 0; i < notes; i++) await captureNote(makeCaptureInput({ targetText: `word ${i}`, meaning: 'answer' }), services)
   const { container, app } = mountSession(services)
   const { click, see } = sessionControls(container)
   await vi.waitFor(() => expect(container.querySelector<HTMLButtonElement>('.actions .button-primary')?.disabled).toBe(false))
@@ -363,7 +362,7 @@ it.each([
 it('summarises every grade, announces completion and resets focus and counts', async () => {
   const { services, storage, container } = setup()
   for (const front of ['one', 'two', 'three', 'four']) {
-    await addNote(makeCaptureInput({ targetText: front, meaning: 'answer' }), services)
+    await captureNote(makeCaptureInput({ targetText: front, meaning: 'answer' }), services)
   }
   vi.spyOn(services.clock, 'now').mockReturnValue('2026-01-01T12:01:00.000Z')
   const button = (label: string) => [...container.querySelectorAll('button')].find(item => item.textContent?.trim() === label)!
@@ -389,7 +388,7 @@ it('summarises every grade, announces completion and resets focus and counts', a
   await vi.waitFor(() => expect(document.activeElement).toBe(container.querySelector('.routes button:enabled, .routes a')))
   expect(container.textContent).not.toContain('Session complete')
   expect((await storage.readEvents()).filter(event => event.type === 'cardReviewed')).toHaveLength(4)
-  await addNote(makeCaptureInput({ targetText: 'five', meaning: 'answer' }), services)
+  await captureNote(makeCaptureInput({ targetText: 'five', meaning: 'answer' }), services)
   vi.spyOn(services.clock, 'now').mockReturnValue('2026-01-01T12:02:00.000Z')
 
   document.dispatchEvent(new Event('visibilitychange'))
@@ -407,7 +406,7 @@ it('summarises every grade, announces completion and resets focus and counts', a
 it('does not count a failed grade when ending after a saved review', async () => {
   const { services, storage, container } = setup()
   for (const front of ['one', 'two']) {
-    await addNote(makeCaptureInput({ targetText: front, meaning: 'answer' }), services)
+    await captureNote(makeCaptureInput({ targetText: front, meaning: 'answer' }), services)
   }
   vi.spyOn(services.clock, 'now').mockReturnValue('2026-01-01T12:01:00.000Z')
   const button = (label: string) => [...container.querySelectorAll('button')].find(item => item.textContent?.trim() === label)!
@@ -434,7 +433,7 @@ it('does not count a failed grade when ending after a saved review', async () =>
 
 it('discards the summary on unmount while retaining saved reviews', async () => {
   const { services, storage, container, app } = setup()
-  await addNote(makeCaptureInput(), services)
+  await captureNote(makeCaptureInput(), services)
   await vi.waitFor(() => expect(container.querySelector<HTMLButtonElement>('.actions .button-primary')?.disabled).toBe(false))
   sessionControls(container).click('Production')
   await nextTick()
@@ -517,7 +516,7 @@ it('resolves a new pair and direction for each card in a mixed session', async (
 it('blocks grading and offers a way back when the deck is missing', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   const { services, storage, container } = setup()
-  await addNote(makeCaptureInput(), services)
+  await captureNote(makeCaptureInput(), services)
   const before = await storage.readEvents()
   const button = (text: string) => [...container.querySelectorAll('button')].find(item => item.textContent?.trim() === text)!
   await vi.waitFor(() => expect(button('Start session').disabled).toBe(false))
@@ -553,7 +552,7 @@ async function revealFirstCard(setupResult: { container: HTMLElement }, recognit
 it('explains a clock before the card\'s last review, keeps focus and saves once after it is corrected (scheduling E2)', async () => {
   const report = vi.spyOn(console, 'error').mockImplementation(() => {})
   const view = setup()
-  await addNote(makeCaptureInput(), view.services)
+  await captureNote(makeCaptureInput(), view.services)
   const button = await revealFirstCard(view)
   // Another window grades the card at 12:30, then the clock moves back.
   const cardId = (await view.storage.readCards())[0]!.id
@@ -578,7 +577,7 @@ it('explains a clock before the card\'s last review, keeps focus and saves once 
 it('returns focus to the chosen grade after a save fails and clears a clock message (scheduling E1)', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   const view = setup()
-  await addNote(makeCaptureInput(), view.services)
+  await captureNote(makeCaptureInput(), view.services)
   const button = await revealFirstCard(view)
   let fail!: (cause: Error) => void
   vi.spyOn(view.storage, 'appendEvent').mockImplementationOnce(() => new Promise((_, reject) => { fail = reject }))
@@ -645,7 +644,7 @@ it('clears a grammar override offline during Study and returns to the same revie
 
 it('edits the revealed note in place and cancels without grading', async () => {
   const view = setup()
-  await addNote(makeCaptureInput(), view.services)
+  await captureNote(makeCaptureInput(), view.services)
   const button = await revealFirstCard(view)
   button('Edit note').click()
   await vi.waitFor(() => expect(button('Save')).toBeDefined())
@@ -666,8 +665,8 @@ it('edits the revealed note in place and cancels without grading', async () => {
 it('keeps the answer on a failed burial and counts only grades after retry', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   const view = setup()
-  await addNote(makeCaptureInput(), view.services)
-  await addNote(makeCaptureInput({ targetText: 'deux' }), view.services)
+  await captureNote(makeCaptureInput(), view.services)
+  await captureNote(makeCaptureInput({ targetText: 'deux' }), view.services)
   const button = await revealFirstCard(view)
   vi.spyOn(view.storage, 'updateSetting').mockRejectedValueOnce(new Error('failed'))
   button('Bury for today').click()
@@ -963,7 +962,7 @@ it.each(['before', 'during', 'after', 'ungraded'])('saves a filter %s and launch
     void store.writeSettings({ studySession: { size: 1, minimumNew: 1 } })
   })
   const { click, see } = sessionControls(container)
-  await addNote(makeCaptureInput(), services)
+  await captureNote(makeCaptureInput(), services)
   await see('What to practise')
   expect(container.textContent).not.toContain('Repeat previous')
   if (when === 'before') container.querySelector<HTMLInputElement>('.filter-save input')!.click()
@@ -983,7 +982,7 @@ it.each(['before', 'during', 'after', 'ungraded'])('saves a filter %s and launch
     click('Save filter')
     await nextTick()
     click('Done')
-    await addNote(makeCaptureInput({ targetText: 'salut' }), services)
+    await captureNote(makeCaptureInput({ targetText: 'salut' }), services)
   } else {
     click('End session')
   }
@@ -1011,7 +1010,7 @@ it.each(['before', 'during', 'after', 'ungraded'])('saves a filter %s and launch
 it.each(['Repeat', 'Saved filters'])('focuses retry after a failed launch from %s', async route => {
   const { container, storage, services } = setup()
   const { click, see } = sessionControls(container)
-  await addNote(makeCaptureInput(), services)
+  await captureNote(makeCaptureInput(), services)
   await see('What to practise')
   click('Production')
   await nextTick()
@@ -1039,7 +1038,7 @@ it.each(['Repeat', 'Saved filters'])('focuses retry after a failed launch from %
 it('saves without starting, merges equivalent edits and deletes only the filter', async () => {
   const { container, storage, services } = setup()
   const { click, see } = sessionControls(container)
-  await addNote(makeCaptureInput(), services)
+  await captureNote(makeCaptureInput(), services)
   await see('What to practise')
   click('Save without starting')
   await see('Duplicate')
@@ -1130,7 +1129,7 @@ it('imports a local filter once and retains an edit across a failed write', asyn
 it('saving a running session as a filter preserves a newer Repeat from another window', async () => {
   const { container, services } = setup()
   const { click, see } = sessionControls(container)
-  await addNote(makeCaptureInput(), services)
+  await captureNote(makeCaptureInput(), services)
   await see('What to practise')
   click('Start session')
   await see('Reveal answer')
@@ -1269,7 +1268,7 @@ it('does not replace a newer session in another window when retrying a pending R
 async function reachFilterSave(where: string) {
   const { container, storage, services } = setup()
   const { click, see } = sessionControls(container)
-  await addNote(makeCaptureInput(), services)
+  await captureNote(makeCaptureInput(), services)
   await see('What to practise')
   sessionControls(container).click('Production')
   await nextTick()
@@ -1325,7 +1324,7 @@ it('recovers legacy filters after a transient migration read failure', async () 
 
 it.each(['Could not start your session', 'Add a note to start studying'])('clears %s after saving without starting', async feedback => {
   const { container, services, storage } = setup()
-  await addNote(makeCaptureInput(), services)
+  await captureNote(makeCaptureInput(), services)
   const { click, see } = sessionControls(container)
   await see('What to practise')
   if (feedback.startsWith('Could')) vi.spyOn(storage, 'readEvents').mockRejectedValueOnce(new Error('busy'))

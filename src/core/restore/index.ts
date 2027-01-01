@@ -1,7 +1,7 @@
 import type { SavedLexeme } from '../ports/LexiconStore'
 import { isCardVisibility, mergeSettings, withLegacy, type Conflict, type Sources } from '../storage/history'
 import { canonical } from '../log'
-import { deckNameKey, DEFAULT_DECK_ID, samePair, type Deck, type JsonValue } from '../model'
+import { deckNameKey, samePair, type Deck, type JsonValue } from '../model'
 import { mergeEvents, reduceEvents, ReplayError, visibleParent } from '../events'
 import type { Event, ReplayReason } from '../events'
 import { competingDeletion } from '../events/divergence'
@@ -167,8 +167,6 @@ export function replayRestore(events: readonly Event[], scheduler: Scheduler) {
     const key = deckNameKey(deck.name)
     let reason: ReplayReason | undefined
     if (!key) reason = 'blankDeckName'
-    else if (deck.id === DEFAULT_DECK_ID && deck.name !== 'Default') reason = 'renameDefaultDeck'
-    else if (deck.id !== DEFAULT_DECK_ID && key === 'default') reason = 'reservedDeckName'
     else if (names.has(key)) reason = 'duplicateDeckName'
     if (reason) {
       const [eventId] = visibleParent(events, 'deck', deck.id)

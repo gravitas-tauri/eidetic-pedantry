@@ -98,14 +98,11 @@ History errors show which event caused the problem and where it is, so the perso
 | "undoes a review that does not exist" |
 | "changes a deck language from L1 to L2" |
 | "has invalid deck languages or note ownership" |
-| "tries to delete Default" |
 | "deletes a deck that still contains notes" |
 | "refers to a deleted deck" |
 | "deletes a deck that does not exist" |
 | "gives two live decks the same name" |
 | "uses a blank deck name" |
-| "uses a name reserved for Default" |
-| "renames Default" |
 | "has the same ID as another event with different contents" (two events within the backup) |
 | "has an invalid ID, time or kind" |
 
@@ -153,7 +150,8 @@ The report never shows note text, tags or setting values. **Copy details** copie
 - One event ID with different contents names both positions and writes nothing, including none of the other new events.
 - Round-trip an empty deck and a renamed deck with notes, cards and reviews. A version 1 file preserves Default’s non-English base language.
 - Delete an empty deck and reuse its name. Repeated restores and a pre-deletion backup leave only the replacement visible and both identities in history.
-- Reject deletion of Default, a deletion conflicting with a note, blank names, renaming Default, using its reserved name before it exists and duplicate live names after trimming and lowercasing. Explain the conflict and write nothing.
+- Restore a backup in which a Default deck from an earlier version was renamed or deleted while empty. The result matches the backup.
+- Reject a deletion conflicting with a note, blank names and duplicate live names after trimming and lowercasing. Explain the conflict and write nothing.
 - A German default deck in the backup and a French one on the device show the deck language reason with the backup event's position, and write nothing.
 - Restoring the same file twice writes nothing the second time and shows the already restored message.
 - A failed write leaves stored events and settings unchanged, keeps the preview, and lets the person try again.

@@ -68,31 +68,47 @@ it.each([3, 5])('protects a note added at minute %i against a concurrent deck de
   expect(await target.readSettings()).toEqual({})
 })
 
-it('explains protected deletions and distinct live decks with the same name', () => {
+it('explains distinct live decks with the same name', () => {
   const duplicate = makeDeckEvent({ id: 'another', name: ' TRAVEL ' }, 'other', at(2))
-  const invalid = source([makeDeckEvent(), { id: 'delete', timestamp: at(2), schemaVersion: 1, deckId: 'default', type: 'deckDeleted' }])
-  const deletion = planRestore(source([]), invalid, scheduler)
-  expect(deletion).toMatchObject({ ok: false, problem: { kind: 'backup', reason: 'deleteDefaultDeck' } })
   const conflict = planRestore(source([travel]), source([duplicate]), scheduler)
   if (conflict.ok) throw new Error('Expected duplicate deck names')
   expect(describeProblem(conflict.problem).report).toContain('two live decks the same name')
 })
 
-it.each([
-  ['travel', '   ', 'blank deck name'],
-  ['travel', ' DEFAULT ', 'reserved for Default'],
-  ['default', 'Travel', 'renames Default'],
-])('rejects an invalid restored name for %s (%s) before writing', async (id, name, reason) => {
+it('rejects a blank restored name before writing', async () => {
   const target = createMemoryStorage(scheduler)
-  const original = id === 'default' ? [makeDeckEvent()] : []
-  if (original.length) await target.appendEvents(original)
-  const change = makeDeckEvent({ id, name }, 'change', at(3))
-  const backup = readJsonBackup(writeJsonBackup([...original, change], {}))
-  const check = planRestore(source(original), backup, scheduler)
+  const backup = readJsonBackup(writeJsonBackup([makeDeckEvent({ id: 'travel', name: '   ' }, 'change', at(3))], {}))
+  const check = planRestore(source([]), backup, scheduler)
   if (check.ok) throw new Error('Accepted an invalid deck name')
-  expect(describeProblem(check.problem).report).toContain(reason)
+  expect(describeProblem(check.problem).report).toContain('blank deck name')
   await expect(target.restoreBackup(backup, {
-    deviceEvents: original.length, eventIds: ['change'], historyIds: [], settingKeys: [],
+    deviceEvents: 0, eventIds: ['change'], historyIds: [], settingKeys: [],
   })).rejects.toThrow()
-  expect(await target.readEvents()).toEqual(original)
+  expect(await target.readEvents()).toEqual([])
+})
+
+it('renames a legacy Default deck and restores it with its notes, cards and reviews', async () => {
+  const storage = createMemoryStorage(scheduler)
+  await storage.appendEvents([
+    makeDeckEvent(), ...makeNoteEvents({ timestamp: at(1) }),
+    { type: 'cardReviewed', id: 'review', timestamp: at(2), schemaVersion: 1, review: makeReview({ timestamp: at(2) }) },
+  ])
+  const before = await storage.readLibrary()
+  await storage.appendDeckChange({ kind: 'rename', expected: before.decks[0]!, name: 'Travel' }, 'rename', at(3))
+  const target = createMemoryStorage(scheduler)
+  await restore(target, readJsonBackup(writeJsonBackup(await storage.readEvents(), {})))
+  expect(await target.readLibrary()).toEqual({ ...before, decks: [{ ...before.decks[0], id: 'default', name: 'Travel' }] })
+  expect(before.reviews).toHaveLength(1)
+})
+
+it('restores a deleted legacy Default deck and a new deck that reuses its name', async () => {
+  const storage = createMemoryStorage(scheduler)
+  const legacy = makeDeckEvent()
+  await storage.appendEvent(legacy)
+  await storage.appendDeckChange({ kind: 'delete', expected: legacy.deck }, 'delete', at(1))
+  const named = { ...legacy.deck, id: 'named' }
+  await storage.appendDeckChange({ kind: 'create', deck: named }, 'create', at(2))
+  const target = createMemoryStorage(scheduler)
+  await restore(target, readJsonBackup(writeJsonBackup(await storage.readEvents(), {})))
+  expect((await target.readLibrary()).decks).toEqual([named])
 })

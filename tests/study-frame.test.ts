@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { makeCaptureInput } from './fixtures'
+import { captureNote, makeCaptureInput } from './fixtures'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createApp, nextTick } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -9,7 +9,6 @@ import type { Services } from '../src/app/providers'
 import { routes } from '../src/app/router'
 import { createFsrsScheduler } from '../src/infra/scheduler/fsrs'
 import { createMemoryStorage } from '../src/infra/storage/memory'
-import { addNote } from '../src/modules/capture'
 
 vi.mock('../src/app/providers', async (original) => ({
   ...await original<typeof import('../src/app/providers')>(),
@@ -26,7 +25,7 @@ async function mount(notes: number, suspended = false) {
   let id = 0
   let tick = 0
   const services = { scheduler, storage, clock: { now: () => new Date(Date.UTC(2026, 0, 1, 12) + ++tick * 1000).toISOString() }, ids: { generate: () => `id-${String(++id).padStart(4, '0')}` } }
-  for (let i = 0; i < notes; i++) await addNote(makeCaptureInput({ targetText: `mot ${i}`, meaning: `word ${i}` }), services)
+  for (let i = 0; i < notes; i++) await captureNote(makeCaptureInput({ targetText: `mot ${i}`, meaning: `word ${i}` }), services)
   if (suspended) {
     const [card] = await storage.readCards()
     await storage.writeSettings({ [`cardVisibility:${card!.id}`]: 'suspended' })

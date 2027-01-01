@@ -13,7 +13,7 @@ import { planImport, swapLanguages } from './index'
 import type { ImportRow } from './index'
 import LanguageChoices from '../../shared/LanguageChoices.vue'
 import { DeckConflict, StaleDeckError, deckNameTaken } from '../../core/storage'
-import { languages, languageName, samePair, validPair, DEFAULT_DECK_ID, type Deck, type DefaultCardType, type LanguagePair, type Note } from '../../core/model'
+import { languages, languageName, samePair, validPair, type Deck, type DefaultCardType, type LanguagePair, type Note } from '../../core/model'
 import { reportError } from '../../shared/reportError'
 
 type Delimiter = ',' | '\t' | ';'
@@ -29,12 +29,13 @@ const existing = ref<readonly Note[]>([])
 const decks = shallowRef<readonly Deck[]>([])
 const fromDeck = useRoute().query.fromDeck
 const origin = typeof fromDeck === 'string' && fromDeck
-const destination = ref<string>(origin || DEFAULT_DECK_ID)
+// Empty means a new deck. Undefined until the decks are known.
+const destination = ref<string | undefined>(origin || undefined)
 const importedDeck = ref<string>()
 const newName = ref('')
 const selectedDeck = computed(() => decks.value.find(deck => deck.id === destination.value))
 const cardTypes: DefaultCardType[] = ['recognition', 'production']
-const invalidName = computed(() => !destination.value && (!newName.value.trim() || deckNameTaken(decks.value, newName.value)))
+const invalidName = computed(() => destination.value === '' && (!newName.value.trim() || deckNameTaken(decks.value, newName.value)))
 const deckLanguage = ref<LanguagePair | null>(null)
 const language = ref<LanguagePair>({ targetLanguageCode: '', baseLanguageCode: '' })
 const state = ref<'idle' | 'reading' | 'preview' | 'saving' | 'saved' | 'error'>('idle')
@@ -135,6 +136,10 @@ async function retryCheck() {
   }
 }
 
+function startingDeck() {
+  return (decks.value.find(deck => deck.id === origin) ?? decks.value[0])?.id ?? ''
+}
+
 async function read(delimiter?: Delimiter) {
   if (!bytes.value || !props.services) return false
   cancelCheck()
@@ -145,8 +150,9 @@ async function read(delimiter?: Delimiter) {
     const library = await props.services.storage.readLibrary()
     notes = library.notes
     decks.value = library.decks
-    if (destination.value && destination.value !== DEFAULT_DECK_ID && !selectedDeck.value) {
-      destination.value = DEFAULT_DECK_ID
+    destination.value ??= startingDeck()
+    if (destination.value && !selectedDeck.value) {
+      destination.value = startingDeck()
       message.value = 'Deck unavailable. Check the deck and name.'
       state.value = 'error'
       return false
@@ -213,10 +219,9 @@ async function save() {
       tags: [...new Set([...row.tags, ...tags])], check: links?.checks.get(row.outputId ?? row.number), cardTypes,
     }))
     const deck = selectedDeck.value
-    const importDestination = !destination.value
-      ? { kind: 'new' as const, name: newName.value, cardTypes }
-      : deck ? { kind: 'existing' as const, deck } : undefined
-    importedDeck.value = await addNotes(inputs, props.services, importDestination, false, !importDestination ? cardTypes : undefined)
+    importedDeck.value = await addNotes(inputs, props.services, deck
+      ? { kind: 'existing', deck }
+      : { kind: 'new', name: newName.value, cardTypes })
     result.value = { linked: links?.linked, added: current.notes.length, duplicates: current.duplicates, problems: current.problems.length }
     state.value = 'saved'
     cancelCheck()
@@ -245,7 +250,7 @@ function describeGrammar(row: ImportRow) {
 }
 
 function reset() {
-  if (!destination.value) destination.value = DEFAULT_DECK_ID
+  if (!destination.value) destination.value = undefined
   newName.value = ''
   batchTags.value = ''
   cancelCheck()
@@ -273,9 +278,8 @@ function reset() {
         :disabled="state === 'reading' || state === 'saving'"
         @change="read(file?.delimiter)"
       >
-        <option :value="DEFAULT_DECK_ID">Default</option>
         <option
-          v-for="deck in decks.filter(item => item.id !== DEFAULT_DECK_ID)"
+          v-for="deck in decks"
           :key="deck.id"
           :value="deck.id"
         >
@@ -284,7 +288,7 @@ function reset() {
         <option value="">New deck</option>
       </select>
     </label>
-    <label v-if="!destination">Deck name
+    <label v-if="destination === ''">Deck name
       <input
         ref="nameInput"
         v-model="newName"
@@ -293,7 +297,7 @@ function reset() {
         :aria-invalid="invalidName"
         aria-describedby="deck-name-help"
       >
-      <span id="deck-name-help">{{ newName.trim() && invalidName ? 'Choose a different deck name.' : 'Use a unique name other than Default.' }}</span>
+      <span id="deck-name-help">{{ newName.trim() && invalidName ? 'Choose a different deck name.' : 'Use a unique name.' }}</span>
     </label>
   </div>
   <div aria-live="polite">
