@@ -16,6 +16,8 @@ import { LibraryLinks, type Linking } from '../lexicon'
 import { reportError } from '../../shared/reportError'
 
 const props = defineProps<{ deckId?: string, services: { linking?: Linking, storage: Storage, clock: Clock, ids: IdGenerator } }>()
+/** The deck in the address does not exist. Carries the loaded notes. */
+const emit = defineEmits<{ missing: [notes: readonly Note[]] }>()
 const decks = shallowRef<readonly Deck[]>([])
 const router = useRouter()
 const header = inject(pageHeaderKey, null)
@@ -88,6 +90,7 @@ async function load(focus = true) {
     noteCards.value = byNote
     cardCounts.value = cards
     decks.value = library.decks
+    if (props.deckId && !deck.value) emit('missing', library.notes)
     if (header) header.title = deck.value?.name ?? null
     state.value = 'ready'
   } catch (cause) {

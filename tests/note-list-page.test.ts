@@ -92,7 +92,7 @@ it('lists each note with its back and card count, and links to its edit page (J1
   expect(rows).toEqual(['bonjourhello 1 card', 'mercithank you 2 cards'])
   expect(container.querySelectorAll('li button, li svg')).toHaveLength(0)
   const edit = container.querySelector<HTMLAnchorElement>('a[data-edit]')!
-  expect(edit.getAttribute('href')).toBe('#/library/n/edit')
+  expect(edit.getAttribute('href')).toBe('#/library/notes/n/edit')
   edit.click()
   await vi.waitFor(() => expect(container.querySelector('form')).not.toBeNull())
 })

@@ -74,7 +74,7 @@ describe('page frame', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('library'))
   })
 
-  it.each(['/library/add', '/library/n/edit'])('leaves the tabs out of the note form at %s and keeps a way back until the form loads', async (path) => {
+  it.each(['/library/add', '/library/notes/n/edit'])('leaves the tabs out of the note form at %s and keeps a way back until the form loads', async (path) => {
     const { element } = await mount(path)
     expect(tabs(element)).toBeNull()
     expect(back(element)?.getAttribute('aria-label')).toBe('Back to Library')
@@ -109,7 +109,9 @@ describe('page frame', () => {
 
   it('redirects addresses from before the app had areas', async () => {
     const { router } = await mount('/notes/n/edit')
-    expect(router.currentRoute.value.fullPath).toBe('/library/n/edit')
+    expect(router.currentRoute.value.fullPath).toBe('/library/notes/n/edit')
+    await router.push('/library/m/edit?fromDeck=travel')
+    expect(router.currentRoute.value.fullPath).toBe('/library/notes/m/edit?fromDeck=travel')
     for (const [old, name] of [['/notes', 'library'], ['/notes/import', 'note-import'], ['/backup', 'backup'], ['/restore', 'restore'], ['/purge', 'purge']]) {
       await router.push(old!)
       expect(router.currentRoute.value.name).toBe(name)
