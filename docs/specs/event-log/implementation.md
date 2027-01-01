@@ -16,8 +16,9 @@ Each row lists **all fields specific to that action**. They sit alongside the [c
 
 | Type | Payload | Replay |
 | --- | --- | --- |
-| `deckChanged` | `deck` | Create or replace the [**deck**](../../glossary.md#deck). Its language pair is fixed once it has held a [**note**](../../glossary.md#note). |
-| `deckDeleted` | `deckId` | Retire an existing empty **deck**. Reject any reuse of a retired ID. |
+| `deckChanged` | `deck` | Create the [**deck**](../../glossary.md#deck) or change [the details that differ](#deck-changes-from-another-device-r1-r3). Its language pair is fixed once it has held a [**note**](../../glossary.md#note). |
+| `deckDeleted` | `deckId` | Remove the **deck** [unless it holds **notes**](#deck-changes-from-another-device-r1-r3). Reject an unknown ID. |
+| `deckSeparated` | `eventId`, `deckId`, `newDeckId` | Read `newDeckId` [in place of `deckId`](#decks-that-share-an-id-r1-r3) in the **event** `eventId`. Requires **event** version 2. Reject it if that **event** does not name `deckId`. |
 | `noteAdded` | `note` | Create a **note** in an existing **deck**. Reject an ID already in use. |
 | `noteEdited` | `note` | Replace an existing **note**. A move requires the same languages in the same direction. |
 | `noteDeleted` | `noteId` | Hide the **note**, its current link and its [**cards**](../../glossary.md#card) [until a change cites the deletion](#deletions-from-another-device-r1r3). Reject an unknown ID. Keep past **events**. |
@@ -39,13 +40,38 @@ Another device can keep using a **note** without knowing that it was deleted, so
 - Reject the same changes when this device appends them itself, because a screen can be out of date. Check this under the write lock. Combined histories have no such check.
 - Replay leaves the **note** deleted while an edit competes, so that a stored history always opens. [**Restore**](../../glossary.md#restore) and [**sync**](../../glossary.md#sync) look for competing edits before they write.
 
+### Deck changes from another device (R1, R3)
+
+Replay works out each **deck** from all of its changes, and never rejects a combination for what another device did.
+
+- Each `deckChanged` holds the whole **deck**. Compare it with the **deck** that its [**parents**](../../glossary.md#parent) and their ancestors give, and count it only for the name, description or `cardTypes` that differ. Apply the differences in replay order, so the later change to one detail wins.
+- A `deckChanged` without **parents** is a creation, or a version 1 record with unknown ancestry. Start from the last of these. It never undoes a change that has **parents**. Two version 1 changes cannot be told apart from two creations, so the later one applies whole.
+- A **deck** is deleted while any `deckDeleted` lacks a later change that cites it, unless a current **note** belongs to it.
+- After that, number **decks** that share a name, ignoring case, in order of their first `deckChanged`. Skip numbers that give a name another **deck** holds. The number is never stored.
+- [Local commands](../managing-decks/implementation.md#boundaries-and-design) reject what an out-of-date screen could cause.
+
+### Decks that share an ID (R1, R3)
+
+Every device once gave its first **deck** the ID `default`, so two histories can use it for different languages. A **note** records only the **deck** ID, so the combined history alone cannot show which **deck** it meant.
+
+- When histories combine, compare the languages that each gives the ID. The ID is disputed if they differ, or if any history already holds a separation of it.
+- For every pair, including the earliest, add one `deckSeparated` for every `deckChanged`, `deckDeleted`, `noteAdded`, `noteEdited`, `filterSaved` and `filterDeleted` that names the ID in the histories using that pair. The new ID is the old one followed by both language codes, such as `default-it-en`.
+- Derive the record’s ID from the new **deck** ID and the **event** ID, and copy that **event**’s time. Any device then records the same separation.
+- Apply separations before checking ancestry or replaying. The original **events** never change.
+- The new ID depends only on the old one and the languages. If the earliest **deck** kept the old ID, a third device could change which one that is after another had recorded its answer.
+- The first **deck** separated from an ID keeps the name Default. Show any other that is still called Default under the name of its [**target language**](../../glossary.md#target-language), then number equal names. Like a number, this name is never stored.
+- A device that has not combined yet keeps using the old ID. Its later **events** are separated the next time.
+- Code that reads **deck** IDs from stored **events** must apply separations first.
+
+This adds one small **event** for each one separated, once.
+
 ### Lexeme links (R1)
 
 The **note** must exist. Its latest decision in replay order determines the current link.
 
 | Type | Payload | Replay |
 | --- | --- | --- |
-| `noteLinked` | `noteId`, `lexemeId`, `side`, `via` | Link a [**lexeme**](../../glossary.md#lexeme) in the [**target language**](../../glossary.md#target-language). Require `side` equal to `target` and `via` equal to `person` or `import`. |
+| `noteLinked` | `noteId`, `lexemeId`, `side`, `via` | Link a [**lexeme**](../../glossary.md#lexeme) in the **target language**. Require `side` equal to `target` and `via` equal to `person` or `import`. |
 | `noteUnlinked` | `noteId` | Remove the link and record that it was unlinked. Used by Clear choice and Undo. |
 | `noteLinkDeclined` | `noteId` | Historical. Same effect as `noteUnlinked`. Current versions do not write it. |
 
@@ -116,7 +142,7 @@ In this example the undo targets `e7`, the **event** ID. The nested **review** h
 | `type` | One of the names in the catalogue. |
 | `schemaVersion` | **Event** version 1 or 2, independent of the file and nested record versions. |
 | `timestamp` | [**Ordering time**](../../glossary.md#ordering-time) in UTC with millisecond precision. |
-| `parentIds` | Version 2 only. Required array of [**parent**](../../glossary.md#parent) **event** IDs. |
+| `parentIds` | Version 2 only. Required array of **parent** **event** IDs. |
 | `reportedAt` | Version 2 only. Required UTC device time except on `cardReviewed`, which uses only `review.timestamp`. |
 
 ### Time and ancestry (R1, R3)
@@ -125,7 +151,7 @@ In version 1, ancestry is unknown. Only **reviews** have a known [**reported tim
 
 In version 2, **reported time** cannot exceed **ordering time**. If the device clock lags, advance **ordering time** past dependencies while preserving the original reading. An atomic capture can share one timestamp across actions whose IDs sort in dependency order.
 
-Each **parent** must be distinct and strictly earlier in the same history. A **note**, its [**lexeme link**](../../glossary.md#lexeme-link) and its **deck** each have separate histories. Ordinary edits cite the visible version under the write lock. A **note** edit or deletion cites every [**head**](../../glossary.md#head) whose contents equal the visible **note**, because devices can make the same edit independently. It leaves out **heads** with different contents, so they still need reconciliation.
+Each **parent** must be distinct and strictly earlier in the same history. A **note**, its [**lexeme link**](../../glossary.md#lexeme-link) and its **deck** each have separate histories. Ordinary edits cite the visible version under the write lock. A **note** edit or deletion cites every [**head**](../../glossary.md#head) whose contents equal the visible **note**, because devices can make the same edit independently. It leaves out **heads** with different contents, so they still need reconciliation. A **deck** change cites every **head**, because the visible **deck** combines them all.
 
 | Version 2 actions | Allowed **parents** |
 | --- | --- |
@@ -155,5 +181,6 @@ When changing an action, update this catalogue, its behaviour and the affected f
 | R1 | `events.test.ts`, `deck-restore.test.ts` | Creation, replacement, deletion and invalid references. |
 | R2 | `form-cards.test.ts`, `events.test.ts` | Question identity, selection, independent schedules and undo. |
 | R3 | `log.test.ts`, `schema-evolution.test.ts` | Duplicate IDs, mixed versions, ordering and invalid ancestry. |
+| R1, R3 | `deck-changes.test.ts` | **Decks** changed on two or three devices, in every order, through **sync** and **restore**. |
 | R1–R3 | `note-deletions.test.ts` | Deletions combined with later use, decisions, deleted **decks** and rejected local changes. |
 | R1–R3 | `json-backup.test.ts`, `restore.test.ts`, `restore-storage.test.ts` | Round trips, combined replay and failure without partial writes. |

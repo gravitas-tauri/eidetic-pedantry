@@ -85,6 +85,7 @@ const kinds: Record<Event['type'], string> = {
   reviewUndone: 'review undone',
   deckChanged: 'deck changed',
   deckDeleted: 'deck deleted',
+  deckSeparated: 'deck separated',
 }
 
 
@@ -99,11 +100,8 @@ function reasonText(reason: ReplayReason, source: 'backup' | 'combined', detail?
     case 'reviewTimeMismatch': return 'has a review time that differs from the event time'
     case 'reviewRejected': return 'is a review the scheduler cannot apply'
     case 'undoUnknownReview': return 'undoes a review that does not exist'
-    case 'deletePopulatedDeck': return 'deletes a deck that still contains notes'
-    case 'deletedDeck': return 'refers to a deleted deck'
     case 'deleteMissingDeck': return 'deletes a deck that does not exist'
     case 'blankDeckName': return 'uses a blank deck name'
-    case 'duplicateDeckName': return 'gives two live decks the same name'
     case 'invalidDeck': return 'has invalid deck languages or note ownership'
     case 'deckLanguageChange': {
       const name = (code: string) => languageName(code) ?? code

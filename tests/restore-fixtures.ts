@@ -19,6 +19,13 @@ export function noteWithCard(prefix: string, minute: number): Event[] {
   })
 }
 
+/** A history whose only card has the same ID in every such history, so two of them cannot combine. */
+export function withSharedCard(prefix: string, minute: number): Event[] {
+  return [deck(`${prefix}-deck`, 0), ...makeNoteEvents({
+    timestamp: at(minute), noteEventId: `${prefix}-a`, cardEventId: `${prefix}-b`, note: { id: prefix }, card: { id: 'shared-card' },
+  })]
+}
+
 export function review(id: string, prefix: string, minute: number): Event {
   const timestamp = at(minute)
   return { id, schemaVersion: 1, timestamp, type: 'cardReviewed', review: makeReview({ id: `${id}-r`, cardId: `${prefix}-card`, timestamp }) }

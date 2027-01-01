@@ -1,9 +1,10 @@
 import type { SavedLexeme } from '../ports/LexiconStore'
 import { isCardVisibility, mergeSettings, withLegacy, type Conflict, type Sources } from '../storage/history'
 import { canonical } from '../log'
-import { deckNameKey, samePair, type Deck, type JsonValue } from '../model'
-import { mergeEvents, reduceEvents, ReplayError, visibleParent } from '../events'
+import { deckNameKey, type JsonValue } from '../model'
+import { mergeEvents, reduceEvents, ReplayError, visibleDeckParents } from '../events'
 import type { Event, ReplayReason } from '../events'
+import { separateDecks } from '../events/decks'
 import { competingDeletion } from '../events/divergence'
 import type { Scheduler } from '../scheduler'
 import { normalizeLog, LogError } from '../log'
@@ -45,12 +46,14 @@ export interface RestorePlan {
   readonly snapshot?: string
   readonly savedLexemes: readonly SavedLexeme[]
   readonly history: readonly SettingsHistoryRecord[]
-  /** Backup events missing from the device, in backup file order. */
+  /** Backup events missing from the device, in backup file order, then any that separate decks. */
   readonly events: readonly Event[]
   /** Backup setting keys the device lacks. */
   readonly settingKeys: readonly string[]
   readonly keptSettings: number
   readonly alreadyPresent: number
+  /** Events in the file. `events` can also hold separations, which no file contains. */
+  readonly backupEvents: number
   readonly decksBefore: number
   readonly decksAfter: number
   readonly deckDeletions: number
@@ -116,9 +119,10 @@ export function planRestore(device: RestoreSource, backup: RestoreSource, schedu
   }
   const before = reduceEvents(device.events, scheduler)
 
+  const separations = separateDecks([device.events, backup.events])
   let merged: Event[]
   try {
-    merged = mergeEvents(device.events, backup.events)
+    merged = mergeEvents(device.events, [...backup.events, ...separations])
   } catch (error) {
     if (!(error instanceof ReplayError) || error.reason !== 'conflictingId') throw error
     return { ok: false, problem: { kind: 'conflict', backup: inBackup(error.eventId)!, device: onDevice(error.eventId)! } }
@@ -134,7 +138,6 @@ export function planRestore(device: RestoreSource, backup: RestoreSource, schedu
   }
   let after: ReturnType<typeof reduceEvents>
   try {
-    checkDeckPairs(merged, [device.events, backup.events])
     after = replayRestore(merged, scheduler)
   } catch (error) {
     if (!(error instanceof ReplayError)) throw error
@@ -145,10 +148,11 @@ export function planRestore(device: RestoreSource, backup: RestoreSource, schedu
     ok: true,
     plan: {
       savedLexemes: additions.savedLexemes, history, conflicts, snapshot: snapshot(device),
-      events: additions.events,
+      events: [...additions.events, ...separations],
       settingKeys: additions.settingKeys,
       keptSettings: Object.keys(backup.settings).length - additions.settingKeys.length,
       alreadyPresent: backup.events.length - additions.events.length,
+      backupEvents: backup.events.length,
       decksBefore: before.decks.length,
       decksAfter: after.decks.length,
       deckDeletions: additions.events.filter(event => event.type === 'deckDeleted').length,
@@ -159,21 +163,10 @@ export function planRestore(device: RestoreSource, backup: RestoreSource, schedu
   }
 }
 
-/** Names may be reused after deletion. Only the final live decks must be distinct. */
 export function replayRestore(events: readonly Event[], scheduler: Scheduler) {
   const result = reduceEvents(events, scheduler, { rejectReusedCardIds: true })
-  const names = new Set<string>()
-  for (const deck of result.decks) {
-    const key = deckNameKey(deck.name)
-    let reason: ReplayReason | undefined
-    if (!key) reason = 'blankDeckName'
-    else if (names.has(key)) reason = 'duplicateDeckName'
-    if (reason) {
-      const [eventId] = visibleParent(events, 'deck', deck.id)
-      throw new ReplayError('Invalid live deck name', reason, eventId!)
-    }
-    names.add(key)
-  }
+  const blank = result.decks.find(deck => !deckNameKey(deck.name))
+  if (blank) throw new ReplayError('Invalid live deck name', 'blankDeckName', visibleDeckParents(events, blank.id).pop()!)
   return result
 }
 
@@ -229,16 +222,17 @@ export function expectationOf(plan: RestorePlan, choices?: readonly string[]): R
  */
 export function verifyRestore(device: RestoreSource, backup: RestoreSource, expected: RestoreExpectation, scheduler: Scheduler, sources?: Sources): Pick<RestorePlan, 'events' | 'settingKeys' | 'history' | 'savedLexemes'> & { settings: Settings } | null {
   if (snapshot(device) !== expected.snapshot || device.events.length !== expected.deviceEvents) return null
-  const additions = selectAdditions(device, backup)
+  const selected = selectAdditions(device, backup)
   const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((value, i) => value === b[i])
+  const separations = separateDecks([device.events, backup.events])
+  const additions = { ...selected, events: [...selected.events, ...separations] }
   if (!same(additions.savedLexemes.map(item => item.lexeme.id), expected.lexemeIds ?? [])) return null
   if (!same(additions.events.map(event => event.id), expected.eventIds) || !same(additions.settingKeys, expected.settingKeys)) return null
   try {
     const history = missingHistory(device, backup)
     if (!same(history.map(item => item.id), expected.historyIds)) return null
-    const merged = mergeEvents(device.events, backup.events)
+    const merged = mergeEvents(device.events, [...backup.events, ...separations])
     if (competingDeletion(merged, [device.events, backup.events])) return null
-    checkDeckPairs(merged, [device.events, backup.events])
     replayRestore(merged, scheduler)
     const base = restoredSettings(device.settings, backup.settings, additions.settingKeys)
     const result = mergeSettings([...(device.settingsHistory?.records ?? []), ...history], base, expected.choices, sources)
@@ -263,28 +257,5 @@ export class BackupFormatError extends Error {
   constructor(readonly path: string) {
     super(`Invalid or unsupported JSON backup at ${path}`)
     this.name = 'BackupFormatError'
-  }
-}
-
-
-/** A merge can interleave several deck creations before the first note.
- * Reject differing final pairs even when the merged log alone would replay. */
-export function checkDeckPairs(merged: readonly Event[], logs: readonly (readonly Event[])[]) {
-  const finals = new Set<string>()
-  for (const log of logs) {
-    const ids = new Set(log.filter(event => event.type === 'deckChanged').map(event => event.id))
-    const latest = new Map<string, string>()
-    for (const event of merged) if (event.type === 'deckChanged' && ids.has(event.id)) latest.set(event.deck.id, event.id)
-    for (const id of latest.values()) finals.add(id)
-  }
-  const first = new Map<string, Deck>()
-  for (const event of merged) {
-    if (event.type !== 'deckChanged' || !finals.has(event.id)) continue
-    const deck = first.get(event.deck.id)
-    if (!deck) first.set(event.deck.id, event.deck)
-    else if (!samePair(deck, event.deck)) {
-      const key = deck.targetLanguageCode === event.deck.targetLanguageCode ? 'baseLanguageCode' : 'targetLanguageCode'
-      throw new ReplayError('Conflicting deck languages', 'deckLanguageChange', event.id, { from: deck[key], to: event.deck[key] })
-    }
   }
 }

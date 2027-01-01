@@ -72,7 +72,7 @@ it('keeps retired identities separate across replay and name reuse', async () =>
   await storage.appendDeckChange({ kind: 'create', deck: replacement }, 'new', now)
   const { events } = readJsonBackup(writeJsonBackup(await storage.readEvents(), {}))
   expect(reduceEvents(events, scheduler).decks).toEqual([replacement])
-  expect(() => reduceEvents([...events, makeDeckEvent(travel, 'later', '2027-01-01T00:00:00.000Z')], scheduler)).toThrow()
+  expect(reduceEvents([...events, makeDeckEvent(travel, 'later', '2027-01-01T00:00:00.000Z')], scheduler).decks).toEqual([replacement])
 })
 
 it.each(['capture', 'import'])('gives a deck created by %s its own ID on every device', async method => {

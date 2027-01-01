@@ -26,7 +26,7 @@ Use the later of reported time and one millisecond after the latest direct depen
 
 | History | Scope and responsibility |
 | --- | --- |
-| Notes and decks | Track edits and deletion per note or deck. A deck required by a note is a prerequisite. Features decide incompatible edits. |
+| Notes and decks | Track edits and deletion per note or deck. A deck required by a note is a prerequisite. Features decide incompatible note edits. [Replay](../event-log/implementation.md#deck-changes-from-another-device-r1-r3) combines deck changes. |
 | Lexeme links | Link, unlink and decline concern the same note's link choice, independently of its text. |
 | Cards and reviews | Card creation requires its note. During [**restore**](../../glossary.md#restore) replay, track all created [**card**](../../glossary.md#card) IDs after [**event**](../../glossary.md#event) deduplication, including deleted ones. This costs O(c) space for c distinct IDs. Startup keeps ordinary replay so existing histories remain accessible. A review requires its card. Preserve independent reviews and rebuild scheduling by replay, applying each card's reviews in order of [actual review time](../scheduling/implementation.md#review-times). |
 | Undo | Reference the review being undone and retain the original review. |
@@ -43,17 +43,17 @@ For conflicting settings choices, replay tagged entries and decisions by parent 
 3. **Build the preview.** Read a consistent snapshot of events, settings, settings history and dictionary copies, then call `planRestore`:
    1. Replay the backup's events alone. Locate a `ReplayError` in the backup.
    2. Replay the device's events to count current notes. A failure here is unexpected, because every stored append was validated; report it and show the failure.
-   3. Call `mergeEvents(device, backup)`. Locate an ID conflict in both logs.
+   3. Call `mergeEvents(device, backup)`, with any [deck separations](../event-log/implementation.md#decks-that-share-an-id-r1-r3) the two logs call for. Locate an ID conflict in both logs.
    4. Find a note whose [latest changes](../syncing-data/implementation.md#portable-history-r2-r3-r6) include a deletion and an edit that neither source holds together. Locate both. Two edits alone are accepted and the later one applies.
    5. Replay the merged log. Locate a `ReplayError` by looking up the event ID in the backup first, then on the device.
-   6. Select missing events in file order, missing settings and history records, and missing or strictly newer dictionary copies. Identify settings conflicts and collect choices; include all additions in the preview and nothing-to-restore check.
+   6. Select missing events in file order followed by the separations, missing settings and history records, and missing or strictly newer dictionary copies. Identify settings conflicts and collect choices; include all additions in the preview and nothing-to-restore check.
 4. **Keep the preview.** Keep the parsed backup and plan in dialog memory. Drop the file bytes, text, merged log and derived state once the plan is built.
 
 Positions come from index maps of event ID to position in each source, built once per plan. Dates use `Intl.DateTimeFormat` with the person's locale and time zone.
 
 ## Writing
 
-- **Atomic confirmation.** `restoreBackup(backup, expected)` opens one `readwrite` transaction over the stores for events, settings, settings history and dictionary copies. It rechecks all inputs, additions, choices, counts and final deck language pairs against the confirmed plan, looks for competing deletions and replays the merged log. Abort with `StaleRestoreError` if the result changed or no longer replays. The parsed backup was already checked alone; every stored append was validated. The append-only event count catches an event added in another window even when the IDs to add are unchanged. Add selected events, settings and history records, resolved decisions, and missing or strictly newer dictionary copies together. Build setting objects with `Object.fromEntries` so a `__proto__` key stays an ordinary setting. Any exception aborts the transaction; IndexedDB commits all or none.
+- **Atomic confirmation.** `restoreBackup(backup, expected)` opens one `readwrite` transaction over the stores for events, settings, settings history and dictionary copies. It rechecks all inputs, additions, choices, counts and deck separations against the confirmed plan, looks for competing deletions and replays the merged log. Abort with `StaleRestoreError` if the result changed or no longer replays. The parsed backup was already checked alone; every stored append was validated. The append-only event count catches an event added in another window even when the IDs to add are unchanged. Add selected events, settings and history records, resolved decisions, and missing or strictly newer dictionary copies together. Build setting objects with `Object.fromEntries` so a `__proto__` key stays an ordinary setting. Any exception aborts the transaction; IndexedDB commits all or none.
 - **Changed preview.** On `StaleRestoreError`, rebuild the preview with the parsed backup and fresh reads, then show fresh counts or the resulting problem before any write.
 - **Write failure.** Any other rejection keeps the plan and re-enables the buttons. Report it through `reportError` from `src/shared/reportError.ts`.
 - **Pending work.** Guard checking and writing against re-entry. Invalidate pending work on unmount, and ignore stale completions. Block in-app navigation only while the write runs.
@@ -82,7 +82,7 @@ Peak memory holds the file text, the parsed backup, the device log, the merged c
 
 ## Deck recovery
 
-Use the full event log, including decks without notes. Derive preview counts from the existing device and merged projections. Count only missing deletion events. Check final live names after replay of the backup and the union, including the transactional recheck. Intermediate name collisions can disappear through deletion or renaming. Index the final names and locate a conflicting change in linear time. Apply the deck management rules for blank names and case-insensitive comparisons. Locate a rejected name using the visible deck event. Test both event orders for concurrent note creation and deletion and round-trip both backup versions.
+Use the full event log, including decks without notes. Derive preview counts from the existing device and merged projections. Count only missing deletion events. Check for blank live names after replay of the backup and the union, including the transactional recheck. Locate a rejected name using the latest deck event. Replay numbers equal names. Test both event orders for concurrent note creation and deletion and round-trip both backup versions.
 
 ## Verification
 
@@ -93,7 +93,7 @@ Check the [acceptance examples](behaviour.md#acceptance-examples) alongside the 
 | Additive recovery | Unit-test `planRestore` with deterministic logs: no overlap, full overlap, partial overlap, a device deletion, settings only and an empty device. Compare reducer output with replaying the expected log. Run the same cases through both storage adapters. Test settings history conflicts and choices, and missing, newer and already-present dictionary copies, including dictionary-only additions and repeat restores. |
 | Format problems | Unit-test path mapping for each row of the format problems table, including the event index offset. |
 | Deleted notes | Combine a deletion with another deletion, a review, and an edit on either side and in either order. Check the plan, the recheck inside the write in both adapters, and both locations in the report. |
-| History problems and privacy | Build backups with a missing card, a conflicting ID and a different deck language. Assert source, position, kind, short ID and reason, and that no note text or setting value appears. Test every `ReplayError` reason code from `reduceEvents` and the full-ID copy fallback. |
+| History problems and privacy | Build backups with a missing card, a conflicting ID and a reused card ID. Assert source, position, kind, short ID and reason, and that no note text or setting value appears. Test every `ReplayError` reason code from `reduceEvents` and the full-ID copy fallback. |
 | Dialog and failures | Mount the dialog with fake file inputs and storage. Inject read and write failures, double activation and unmount during pending reads. Assert text, focus, call counts and that stored data is unchanged. Verify Settings entry and Library or Settings completion destinations. |
 | Concurrency and atomicity | In the IndexedDB adapter with `fake-indexeddb`, change each restored data category between plan and write and assert a fresh preview or problem with nothing written. Abort after a partial transaction and assert no events, settings, history or dictionary copies persisted. |
 | Accessibility and offline | Check keyboard use, focus, announcements and offline use on narrow and desktop layouts. |

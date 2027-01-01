@@ -28,6 +28,8 @@ One device can delete a **note** while another still uses it. When their histori
   - Keeping the edited **note** brings back its link, **cards**, schedules and **reviews**, as if it had never been deleted.
   - Keeping the deletion leaves the edit in the history.
 
+Devices can also change a **deck** without knowing of each other’s changes. Their histories combine under the [rules for decks](../managing-decks/behaviour.md#changes-from-another-device), which keep every **note**.
+
 ## R2 — Keep progress with the card
 
 Editing a **note** preserves each **card**’s identity, even when the learner replaces the target text or meaning. For an unrelated word, create a new **note** to start fresh.

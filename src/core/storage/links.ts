@@ -1,4 +1,4 @@
-import { reduceEvents, visibleParent, type Event } from '../events'
+import { reduceEvents, visibleLinkParent, type Event } from '../events'
 import { languagePack, sameGrammar } from '../grammar'
 import { grammarDecision, rerankCheck } from '../lexicon/decision'
 import type { AutomaticLink, LinkWrite } from '../ports/LexiconStore'
@@ -90,7 +90,7 @@ export function prepareLinks(history: Event[], data: ImportLexiconData, command:
         (data.checks.get(note.id)?.version ?? '') <= command.check.version) writes.checks.set(note.id, command.check)
     }
     const timestamp = nextTimestamp([...history, ...additions], event.id, event.timestamp)
-    additions.push({ ...event, timestamp, ...(event.schemaVersion === 2 && { parentIds: visibleParent(history, 'link', note.id) }) })
+    additions.push({ ...event, timestamp, ...(event.schemaVersion === 2 && { parentIds: visibleLinkParent(history, note.id) }) })
   }
   if (additions.length) reduceEvents([...history, ...additions], scheduler)
   return { additions, writes }

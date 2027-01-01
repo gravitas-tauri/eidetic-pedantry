@@ -1,10 +1,11 @@
-import { mergeEvents, ReplayError, type Event } from '../events'
+import { mergeEvents, reduceEvents, ReplayError, type Event } from '../events'
+import { applySeparations, deckRecords, separateDecks } from '../events/decks'
 import { divergentNotes, type DivergentNote } from '../events/divergence'
 import { canonical, LogError, normalizeLog, orderingTime } from '../log'
 import type { Deck, Note } from '../model'
 import type { SavedLexeme } from '../ports/LexiconStore'
 import { defaultPreferences, defaultSession, validPreferences } from '../preferences'
-import { checkDeckPairs, replayRestore } from '../restore'
+import { replayRestore } from '../restore'
 import type { Scheduler } from '../scheduler'
 import type { Settings, SettingsHistory, SettingsHistoryRecord } from '../storage'
 import { choiceRecords, isCardVisibility, mergeSettings, withLegacy, type Conflict, type Sources } from '../storage/history'
@@ -15,8 +16,8 @@ export type CombineProblem =
   | { readonly kind: 'source'; readonly source: number; readonly error: ReplayError }
   /** One event ID has different contents in these logs. */
   | { readonly kind: 'conflict'; readonly sources: readonly number[]; readonly error: ReplayError }
-  /** A resolution that descends from all the heads of each note can complete the combination. */
-  | { readonly kind: 'divergentNotes'; readonly notes: readonly DivergentNote[] }
+  /** A resolution that descends from all the heads of each note can complete the combination in `events`. */
+  | { readonly kind: 'divergentNotes'; readonly notes: readonly DivergentNote[]; readonly events: readonly Event[] }
   /** Each log rebuilds alone, but their combination does not. These logs hold the rejected event. */
   | { readonly kind: 'combined'; readonly sources: readonly number[]; readonly error: ReplayError }
 
@@ -37,24 +38,15 @@ export function combineLogs(logs: readonly (readonly Event[])[], scheduler: Sche
   const holding = (id: string) => logs.flatMap((log, source) => log.some(event => event.id === id) ? [source] : [])
 
   let events: Event[] = []
-  const conflict = replayFault(() => { events = mergeEvents(logs.flat(), resolutions) })
+  const conflict = replayFault(() => { events = mergeEvents(logs.flat(), [...resolutions, ...separateDecks(logs)]) })
   if (conflict) return { ok: false, problem: { kind: 'conflict', sources: holding(conflict.eventId), error: conflict } }
 
   // Replay hides all but one version.
   const notes = divergentNotes(events, logs)
-  const error = replayFault(() => {
-    checkDeckPairs(events, logs)
-    const live = new Set(replayRestore(events, scheduler).decks.map(deck => deck.id))
-    for (const { heads } of notes) {
-      const versions = heads.flatMap(event => 'note' in event ? [event] : [])
-      if (!versions.some(({ note }) => live.has(note.deckId))) {
-        throw new ReplayError('Deleted note deck', 'deletedDeck', versions[versions.length - 1]!.id)
-      }
-    }
-  })
+  const error = replayFault(() => { replayRestore(events, scheduler) })
   // No resolution can fix this, so report it before the divergence.
   if (error) return { ok: false, problem: { kind: 'combined', sources: holding(error.eventId), error } }
-  return notes.length ? { ok: false, problem: { kind: 'divergentNotes', notes } } : { ok: true, events }
+  return notes.length ? { ok: false, problem: { kind: 'divergentNotes', notes, events } } : { ok: true, events }
 }
 
 function replayFault(action: () => void): ReplayError | undefined {
@@ -164,7 +156,7 @@ export interface NoteConflict {
   readonly versions: readonly NoteVersion[]
   /** Set if the note was also deleted. */
   readonly deletion?: Omit<NoteVersion, 'note'>
-  /** The decks the versions use, without deleted ones. Never empty. */
+  /** The decks the versions use. Leaves out deleted ones, unless every version is in one. Never empty. */
   readonly decks: readonly Deck[]
 }
 
@@ -192,7 +184,7 @@ export type MergePlan =
 export function planMerge(histories: readonly PortableHistory[], scheduler: Scheduler, sources: Sources, choices?: MergeChoices): MergePlan {
   const logs = histories.map(history => history.events)
   let log = combineLogs(logs, scheduler)
-  const divergent = !log.ok && log.problem.kind === 'divergentNotes' ? log.problem.notes : []
+  const { notes: divergent, events: undecided } = !log.ok && log.problem.kind === 'divergentNotes' ? log.problem : { notes: [], events: [] }
   if (!log.ok && !divergent.length) return { kind: 'problem', problem: { kind: 'events', problem: log.problem } }
   const lexemes = mergeSavedLexemes(histories.map(history => history.savedLexemes))
   if (!lexemes.ok) return { kind: 'problem', problem: { kind: 'savedLexemes', conflicts: lexemes.conflicts } }
@@ -206,14 +198,14 @@ export function planMerge(histories: readonly PortableHistory[], scheduler: Sche
   let { merged } = combined
   const { conflicts } = merged
   if (conflicts.length || divergent.length) {
-    // Event contents are fixed by their IDs, which the combination has checked.
-    const basis = canonical([conflicts.length ? choiceRecords(records) : [], divergent.map(({ noteId, heads }) => [noteId, heads.map(event => event.id)])])
+    // Event contents are fixed by their IDs, which the combination has checked. Only a separation changes a note's deck.
+    const basis = canonical([conflicts.length ? choiceRecords(records) : [], divergent.map(({ noteId, heads }) => [noteId, heads.map(event => 'note' in event ? [event.id, event.note.deckId] : [event.id])])])
     const agreed = choices?.notes ?? []
     const answered = choices?.basis === basis
       && conflicts.every(({ options }, i) => options.some(option => option.id === choices.optionIds[i]))
       && divergent.every(({ noteId, heads }, i) => agreed[i] === null
         ? heads.some(event => event.type === 'noteDeleted') : agreed[i]?.id === noteId)
-    if (!answered) return { kind: 'choices', basis, conflicts, notes: describeVersions(divergent, logs) }
+    if (!answered) return { kind: 'choices', basis, conflicts, notes: describeVersions(divergent, undecided, logs, scheduler) }
     if (conflicts.length) merged = mergeSettings(records, base, choices.optionIds, sources)
     if (divergent.length) log = combineLogs(logs, scheduler, divergent.map((note, i) => resolveNote(note, agreed[i]!, sources)))
   }
@@ -236,12 +228,16 @@ function resolveNote({ noteId, heads }: DivergentNote, note: Note | null, source
   }
 }
 
-function describeVersions(notes: readonly DivergentNote[], logs: readonly (readonly Event[])[]): NoteConflict[] {
+function describeVersions(notes: readonly DivergentNote[], events: readonly Event[], logs: readonly (readonly Event[])[], scheduler: Scheduler): NoteConflict[] {
   if (!notes.length) return []
+  const state = reduceEvents(events, scheduler)
+  const undecided = new Set(notes.map(note => note.noteId))
+  const populated = new Set(state.notes.filter(note => !undecided.has(note.id)).map(note => note.deckId))
+  const named = new Map(state.decks.map(deck => [deck.id, deck]))
   const decks = new Map<string, Deck>()
-  for (const event of normalizeLog(logs.flat())) {
-    if (event.type === 'deckChanged') decks.set(event.deck.id, event.deck)
-    else if (event.type === 'deckDeleted') decks.delete(event.deckId)
+  const deleted = new Map<string, Deck>()
+  for (const [id, { deck, deletions }] of deckRecords(applySeparations(events))) {
+    (deletions.size && !populated.has(id) ? deleted : decks).set(id, named.get(id) ?? deck)
   }
   const held = logs.map(log => new Set(log.map(event => event.id)))
   return notes.map(({ noteId, heads }) => {
@@ -258,9 +254,12 @@ function describeVersions(notes: readonly DivergentNote[], logs: readonly (reado
         versions.set(contents, { note: event.note, ...describe(event, versions.get(contents)) })
       } else deletion = describe(event, deletion)
     }
+    const used = [...new Set([...versions.values()].map(({ note }) => note.deckId))]
+    const kept = used.flatMap(id => decks.get(id) ?? [])
     return {
       noteId, versions: [...versions.values()], ...(deletion && { deletion }),
-      decks: [...new Set([...versions.values()].map(({ note }) => note.deckId))].flatMap(id => decks.get(id) ?? []),
+      // Keeping the note in a deleted deck keeps the deck too.
+      decks: kept.length ? kept : used.flatMap(id => deleted.get(id) ?? []),
     }
   })
 }

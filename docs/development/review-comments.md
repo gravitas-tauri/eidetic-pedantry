@@ -771,3 +771,14 @@ Both rated contrived and moderate.
 ## 2027-01-01 · Names for new decks · [CodeRabbit review](https://github.com/gravitas-tauri/eidetic-pedantry/pull/223)
 
 - [Glossary markup in the deck and restore specs](https://github.com/gravitas-tauri/eidetic-pedantry/pull/223#discussion_r5119070861) — Valid, accepted without change. The sentences are clear without it. Rated minor.
+
+## 2027-01-01 · Deck changes between devices · [CodeRabbit review](https://github.com/gravitas-tauri/eidetic-pedantry/pull/224)
+
+- [Event count of the chosen file](https://github.com/gravitas-tauri/eidetic-pedantry/pull/224#discussion_r5119213906) — Valid, fixed. The preview added the events that separate two Default decks to the file's own count, so a file with one event was said to hold three. Rated plausible and moderate.
+- [Conflict form after its deck is separated](https://github.com/gravitas-tauri/eidetic-pedantry/pull/224#discussion_r5119213913) — Valid, fixed. The basis listed only event IDs, so an answer naming the old deck was accepted and then failed, losing the draft. The basis now includes each version's deck. Rated plausible and moderate.
+- [Decision that the app never names a deck](https://github.com/gravitas-tauri/eidetic-pedantry/pull/224#discussion_r5119213900) and [restore rule in the scheduling spec](https://github.com/gravitas-tauri/eidetic-pedantry/pull/224#discussion_r5119213902) — Valid, fixed. Both contradicted the new rules.
+- [Renaming a separated deck to “Default”](https://github.com/gravitas-tauri/eidetic-pedantry/pull/224#discussion_r5119213909) — Valid, accepted without change. The first Default must be renamed before the other can take its name. The deck then keeps its language name on screen, and any other name works. Rated contrived and minor.
+- [Saved filter changed while its deck is separated](https://github.com/gravitas-tauri/eidetic-pedantry/pull/224#discussion_r5119213915) — Valid, accepted without change. Another window must restore an older Default with other languages while the filter screen is open. Nothing is lost and reopening the screen fixes it. Rated contrived and moderate.
+- Failures from generated separation events — Valid, accepted without change. Both need a hand-edited history. Nothing is written and the app reports a failure. Rated contrived and minor.
+
+**Pre-PR check.** When combining adds records of its own, check every count, staleness check and spec that assumed only the inputs were combined.

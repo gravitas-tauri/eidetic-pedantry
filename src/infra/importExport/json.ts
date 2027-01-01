@@ -141,10 +141,15 @@ export function validateJsonBackup(value: unknown): asserts value is JsonBackup 
   value.events.forEach((event: unknown, i: number) => {
     const path = `$.events[${i}]`
     object(event, path)
-    const payloads: Record<string, string> = { filterSaved: 'filter', filterDeleted: 'filter', noteAdded: 'note', noteEdited: 'note', noteDeleted: 'noteId', noteLinked: 'noteId', noteUnlinked: 'noteId', noteLinkDeclined: 'noteId', cardAdded: 'card', formChoiceChanged: 'cardId', cardReviewed: 'review', reviewUndone: 'reviewEventId', deckChanged: 'deck', deckDeleted: 'deckId' }
+    const payloads: Record<string, string> = { filterSaved: 'filter', filterDeleted: 'filter', noteAdded: 'note', noteEdited: 'note', noteDeleted: 'noteId', noteLinked: 'noteId', noteUnlinked: 'noteId', noteLinkDeclined: 'noteId', cardAdded: 'card', formChoiceChanged: 'cardId', cardReviewed: 'review', reviewUndone: 'reviewEventId', deckChanged: 'deck', deckDeleted: 'deckId', deckSeparated: 'deckId' }
     const payload = typeof event.type === 'string' && Object.prototype.hasOwnProperty.call(payloads, event.type) ? payloads[event.type] : undefined
     if (!payload) fail(`${path}.type`)
     const extra = event.type === 'noteLinked' ? ['lexemeId', 'side', 'via'] : []
+    if (event.type === 'deckSeparated') {
+      if (event.schemaVersion !== 2) fail(`${path}.schemaVersion`)
+      for (const key of ['eventId', 'newDeckId']) text(event[key], `${path}.${key}`, true)
+      extra.push('eventId', 'newDeckId')
+    }
     if (event.type === 'formChoiceChanged') {
       if (event.schemaVersion !== 2 || typeof event.requested !== 'boolean') fail(`${path}.requested`)
       extra.push('requested')

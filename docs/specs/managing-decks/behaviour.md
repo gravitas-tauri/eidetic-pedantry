@@ -29,6 +29,20 @@ I can organise [**notes**](../../glossary.md#note) by topic and language pair.
 
 See the [deck guidelines](../../idle-design-musings.md#creating-and-managing-decks) for the dialogs.
 
+## Changes from another device
+
+My devices can change decks separately before they [sync](../syncing-data/behaviour.md) or I [restore a backup](../restore-backup/behaviour.md). The app combines the changes without asking, and every device shows the same decks.
+
+- **Same name.** Both decks stay, whatever their languages. The one created later gets a number, such as “Travel 2”. I can rename either.
+  - The number skips names that another deck already has. If the other deck is renamed or deleted, the number goes.
+- **Deleted on one device, used on the other.** The deck stays if it has notes. Otherwise it stays deleted, even if the other device renamed it.
+  - If I later delete or move its last note, the deck goes too. If I have changed its details since, it stays.
+- **Deleted on both devices.** It stays deleted.
+- **Different details.** A new name, description and choice of card types all apply. If both devices change the same detail, the later change wins.
+- **Default decks from earlier versions.** If two devices each have one with different languages, both stay with their own notes, cards and reviews.
+  - The one created first keeps its name. The other becomes a separate deck named after its target language, such as “Italian”. If I had already renamed it, it keeps my name.
+  - Saved filters follow their own deck. **Repeat** is kept only on the device, so a **Repeat** limited to either deck finds nothing until I start a different session.
+
 ## If a change cannot be saved
 
 - Invalid input keeps my draft and focuses the first error.
@@ -52,9 +66,13 @@ See the [deck guidelines](../../idle-design-musings.md#creating-and-managing-dec
 
 Deleting only empty decks prevents accidental loss. [Study](../study-session/behaviour.md) combines decks and selects exercises independently.
 
-The app never names a deck for me. A name it chose would say nothing about the languages or topic.
+The app never names a new deck for me. A name it chose would say nothing about the languages or topic. It only tells apart decks that [came from different devices](#changes-from-another-device) with the same name.
 
-Decks called Default from earlier versions share one identity on every device. They keep it when renamed, so their notes, cards and reviews stay attached.
+Decks called Default from earlier versions share one identity on every device. They keep it when renamed, so their notes, cards and reviews stay attached. Two of them with different languages cannot be one deck, so they are separated when the devices combine.
+
+A number is worked out from the decks in use rather than saved as a name. Devices that combine in a different order therefore agree, and nobody’s own name is overwritten.
+
+Another device deleted a deck that stays only for its notes. Once they are gone, keeping it would undo that deletion.
 
 ## Acceptance examples
 
@@ -67,4 +85,8 @@ Decks called Default from earlier versions share one identity on every device. T
 - Rename a Default deck from an earlier version to Travel, back up and restore. It is still called Travel, with the same notes, cards and reviews.
 - Delete an empty Default deck. It stays deleted after reopening. With notes it cannot be deleted.
 - Add a note in another window while confirming deletion. Reload shows the note and its deck.
+- My phone has Travel for German → French and my laptop later creates Travel for Italian → English. After combining, each has Travel and Travel 2. I rename Travel to Trips, and Travel 2 becomes Travel.
+- My phone deletes empty Travel and my laptop adds a note to it, before or after. Travel stays with its note. If the laptop only renames it, Travel stays deleted.
+- My phone renames Travel to Holiday and my laptop later changes its card types. Both changes apply.
+- My phone has an older Default for German → French and my laptop has one for Italian → English. After combining, each has Default and Italian with the right notes, cards and reviews. Notes I then add to Default on a laptop that has not combined yet still arrive in Italian.
 - Cancel deletion, then confirm twice on an empty deck. Only one deletion is recorded.

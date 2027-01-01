@@ -4,6 +4,7 @@ import { canonical, orderedHistoryHeads, orderingTime, LogError, normalizeLog, v
 import { sameGrammar, validGrammar, validLexemeId } from '../lexicon'
 import { validPair, samePair, validDeckDescription, validDefaultCardTypes } from '../model'
 import type { Card, CardRecord, Deck, Note, Review } from '../model'
+import { applySeparations, deckIdsOf, deckRecords, shownDecks } from './decks'
 import type { Scheduler } from '../scheduler'
 
 type Envelope<T> = {
@@ -34,12 +35,15 @@ export type Event = ReviewEvent | LinkEvent | EventBase & (
   | { readonly type: 'reviewUndone'; readonly reviewEventId: string }
   | { readonly type: 'deckChanged'; readonly deck: Deck }
   | { readonly type: 'deckDeleted'; readonly deckId: string }
+  /** The event `eventId` means another deck than the one that kept `deckId`. */
+  | { readonly type: 'deckSeparated'; readonly eventId: string; readonly deckId: string; readonly newDeckId: string }
 )
 
 export interface DerivedState {
   readonly links: ReadonlyMap<string, LinkEvent>
   readonly notes: readonly Note[]
   readonly cards: readonly Card[]
+  /** In order of creation, each with a distinct name. */
   readonly decks: readonly Deck[]
   /** Active reviews in order of actual review time, then event ID. */
   readonly reviews: readonly Review[]
@@ -59,11 +63,8 @@ export type ReplayReason =
   | 'reviewMissingCard'
   | 'reviewTimeMismatch'
   | 'reviewRejected'
-  | 'deletePopulatedDeck'
-  | 'deletedDeck'
   | 'deleteMissingDeck'
   | 'blankDeckName'
-  | 'duplicateDeckName'
   | 'invalidDeck'
   | 'deckLanguageChange'
   | 'unknownType'
@@ -97,7 +98,18 @@ export function mergeEvents(first: readonly Event[], second: readonly Event[]): 
 function normalizeEvents(log: readonly Event[]): Event[] {
   try {
     const events = normalizeLog(log, validateEvent)
-    if (events.some(event => event.schemaVersion === 2)) orderedHistoryHeads(events.map(eventChange))
+    if (events.some(event => event.schemaVersion === 2)) {
+      const byId = new Map(events.map(event => [event.id, event]))
+      for (const event of events) {
+        if (event.type !== 'deckSeparated') continue
+        const separated = byId.get(event.eventId)
+        if (!separated || !deckIdsOf(separated).includes(event.deckId)) {
+          // noinspection ExceptionCaughtLocallyJS
+          throw new LogError('invalidAncestry', event.id)
+        }
+      }
+      orderedHistoryHeads(applySeparations(events).map(eventChange))
+    }
     return events
   } catch (error) {
     if (!(error instanceof LogError)) throw error
@@ -135,8 +147,8 @@ export function eventChange(event: Event) {
 }
 
 /** The visible snapshot follows replay order even after restoring out of append order. */
-export function visibleParent(log: readonly Event[], kind: 'deck' | 'link', id: string): string[] {
-  const key = kind + ':' + id
+export function visibleLinkParent(log: readonly Event[], noteId: string): string[] {
+  const key = 'link:' + noteId
   let last: Event | undefined
   for (const event of log) {
     if (historyKey(event) !== key) continue
@@ -151,11 +163,17 @@ export function visibleParent(log: readonly Event[], kind: 'deck' | 'link', id: 
  * Latest changes with different contents are left out, because the person has not seen them.
  */
 export function visibleNoteParents(log: readonly Event[], noteId: string): string[] {
-  const changes = normalizeLog(log.filter(event => historyKey(event) === 'note:' + noteId))
+  const changes = normalizeLog(applySeparations(log).filter(event => historyKey(event) === 'note:' + noteId))
   const contents = (event: Event | undefined) => canonical(event && 'note' in event ? event.note : null)
   const visible = contents(changes[changes.length - 1])
   const heads = new Set(orderedHistoryHeads(changes.map(eventChange)).map(head => head.id))
   return changes.filter(event => heads.has(event.id) && contents(event) === visible).map(event => event.id)
+}
+
+/** Every latest change to a deck, in replay order. Replay combines them all into what the person sees. */
+export function visibleDeckParents(log: readonly Event[], deckId: string): string[] {
+  const changes = normalizeLog(applySeparations(log).filter(event => historyKey(event) === 'deck:' + deckId))
+  return orderedHistoryHeads(changes.map(eventChange)).map(head => head.id)
 }
 
 /**
@@ -174,7 +192,7 @@ function validateEvent(event: Event): void {
     const { parentIds } = event
     const reported = event.type === 'cardReviewed' ? event.review.timestamp : event.reportedAt
     const needsParent = ['noteEdited', 'noteDeleted', 'deckDeleted'].includes(event.type)
-    const independent = ['noteAdded', 'cardAdded', 'formChoiceChanged', 'cardReviewed', 'reviewUndone'].includes(event.type)
+    const independent = ['noteAdded', 'cardAdded', 'formChoiceChanged', 'cardReviewed', 'reviewUndone', 'deckSeparated'].includes(event.type)
     if (!Array.isArray(parentIds) || (needsParent && !parentIds.length) || (independent && parentIds.length)
       || (event.type === 'cardReviewed' && 'reportedAt' in event)
       || !reported || !validTime(reported) || reported > event.timestamp) {
@@ -204,12 +222,13 @@ function validateEvent(event: Event): void {
  * A deletion hides its note and cards until an edit cites it, and another device's
  * later changes to them are kept. `appended` names new events from this device,
  * which must not use a note that stays deleted.
+ * A deleted deck stays while it holds notes, because another device can still be using it.
  * Producers must ensure dependencies sort before their dependants, including
  * events created in the same millisecond; IDs are only a tie-breaker, not a
  * causal clock. Cross-device clock skew can therefore require conflict handling.
  */
 export function reduceEvents(log: readonly Event[], scheduler: Scheduler, options?: { rejectReusedCardIds?: boolean, appended?: readonly Event[] }): DerivedState {
-  const events = normalizeEvents(log)
+  const events = applySeparations(normalizeEvents(log))
   const unique = new Map(events.map(event => [event.id, event]))
   const undone = new Set<string>()
   for (const event of events) {
@@ -242,11 +261,10 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler, option
   const createdIds = options?.rejectReusedCardIds ? new Set<string>() : undefined
   const cards = new Map<string, Card>()
   const questions = new Set<string>()
-  const retired = new Map<string, Deck>()
   const used = new Set<string>()
+  /** Every deck created so far, including deleted ones. */
   const decks = new Map<string, Deck>()
-  /** A deleted note can belong to a deleted deck. */
-  const deckOf = (note: Note) => (decks.get(note.deckId) ?? retired.get(note.deckId))!
+  const deckOf = (note: Note) => decks.get(note.deckId)!
   const active: { readonly id: string, readonly review: Review, readonly card: Card }[] = []
   for (const event of events) {
     switch (event.type) {
@@ -271,7 +289,6 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler, option
         if (note.schemaVersion !== 2 || !note.targetText?.trim() || !note.meaning?.trim() || 'languageCode' in note) {
           throw new ReplayError('Invalid note', 'invalidMetadata', event.id)
         }
-        if (retired.has(note.deckId)) throw new ReplayError('Deleted note deck', 'deletedDeck', event.id)
         if (!decks.has(note.deckId) || (current && !samePair(deckOf(current), decks.get(note.deckId)!))) {
           throw new ReplayError('Invalid note deck', 'invalidDeck', event.id)
         }
@@ -354,23 +371,19 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler, option
       }
       case 'reviewUndone':
         break
-      case 'deckDeleted': {
-        const id = event.deckId
-        const deck = decks.get(id)
-        if (!deck) throw new ReplayError('Missing deck', 'deleteMissingDeck', event.id)
-        if ([...notes.values()].some(note => note.deckId === id && !isDeleted(note.id))) {
-          throw new ReplayError('Deck still contains notes', 'deletePopulatedDeck', event.id)
-        }
-        decks.delete(id)
-        retired.set(id, deck)
+      case 'deckDeleted':
+        if (!decks.has(event.deckId)) throw new ReplayError('Missing deck', 'deleteMissingDeck', event.id)
         break
-      }
+      case 'deckSeparated':
+        if (event.schemaVersion !== 2 || !event.newDeckId || event.newDeckId === event.deckId) {
+          throw new ReplayError('Invalid deck separation', 'invalidMetadata', event.id)
+        }
+        break
       case 'deckChanged': {
         const deck = event.deck
         if ('description' in deck && !validDeckDescription(deck.description)) {
           throw new ReplayError('Invalid deck description', 'invalidDeck', event.id)
         }
-        if (retired.has(deck.id)) throw new ReplayError('Deleted deck', 'deletedDeck', event.id)
         if (!deck.id || deck.schemaVersion !== 2 || !validPair(deck) || 'languageCode' in deck || ('cardTypes' in deck && !validDefaultCardTypes(deck.cardTypes))) {
           throw new ReplayError('Invalid deck languages', 'invalidDeck', event.id)
         }
@@ -379,7 +392,7 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler, option
           const key = previous.targetLanguageCode === deck.targetLanguageCode ? 'baseLanguageCode' : 'targetLanguageCode'
           throw new ReplayError('Deck languages are fixed', 'deckLanguageChange', event.id, { from: previous[key], to: deck[key] })
         }
-        decks.set(deck.id, structuredClone(deck))
+        decks.set(deck.id, deck)
         break
       }
       default:
@@ -403,5 +416,7 @@ export function reduceEvents(log: readonly Event[], scheduler: Scheduler, option
     notes.delete(noteId)
     links.delete(noteId)
   }
-  return { links, notes: [...notes.values()], cards: [...cards.values()].filter(card => notes.has(card.noteId)), decks: [...decks.values()], reviews }
+  const populated = new Set([...notes.values()].map(note => note.deckId))
+  const live = [...deckRecords(events)].flatMap(([id, record]) => !record.deletions.size || populated.has(id) ? [record] : [])
+  return { links, notes: [...notes.values()], cards: [...cards.values()].filter(card => notes.has(card.noteId)), decks: shownDecks(live), reviews }
 }
