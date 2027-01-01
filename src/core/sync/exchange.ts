@@ -1,5 +1,5 @@
 import type { Sync, SyncCopy } from '../ports/Sync'
-import type { LocalCapture, ObservedCopy, SyncConnection, SyncRecords } from '../ports/SyncRecords'
+import type { ExchangeRecord, LocalCapture, ObservedCopy, SyncConnection, SyncRecords } from '../ports/SyncRecords'
 import type { Scheduler } from '../scheduler'
 import type { Conflict, Sources } from '../storage/history'
 import { contentsOf, discoverCopies, type DecodeCopy, type DiscoveredCopy, type DiscoveryProblem } from './discovery'
@@ -30,7 +30,7 @@ export type ExchangeResult =
   | { readonly kind: 'mergeProblem'; readonly problem: MergeProblem; readonly copyIds: readonly string[] }
   /** The provider could not be used, gave no complete answer or refused the publication. */
   | { readonly kind: 'unavailable' | 'incomplete' | 'rejected' }
-  /** Histories kept changing, or a publication is still pending and needs recovery. */
+  /** Histories kept changing, or a publication may not have taken effect. The next exchange recovers it. */
   | { readonly kind: 'unconfirmed' }
   /** The store is no longer bound to this connection. */
   | { readonly kind: 'disconnected' }
@@ -41,6 +41,7 @@ const copyName = 'history.json'
 /**
  * Merge every copy into this store, publish the result to its own copy if that differs, and verify both.
  * Local additions and verified publications survive any later failure.
+ * First settles a publication that an earlier exchange left pending.
  * Rejects if local storage fails or the local history cannot be encoded.
  * The caller must prevent overlapping exchanges of one store.
  */
@@ -57,8 +58,6 @@ async function attemptExchange(services: ExchangeServices, connection: SyncConne
   const { sync, records, codec, scheduler, sources } = services
   const captured = await records.capture()
   if (!isBoundTo(captured, connection)) return { kind: 'disconnected' }
-  // Another upload could race the pending one.
-  if (captured.exchange.pending) return { kind: 'unconfirmed' }
 
   const discovery = await discoverCopies(sync, codec.decode, connection, captured.exchange)
   if (discovery.kind === 'problem') return { kind: 'discoveryProblem', problem: discovery.problem }
@@ -73,13 +72,13 @@ async function attemptExchange(services: ExchangeServices, connection: SyncConne
   const publicationId = sources.generate()
   const encode = (history: PortableHistory) => codec.encode({ installationId: connection.installationId, publicationId }, history)
   const contents = encode(merged)
-  const targetId = captured.exchange.activeCopyId
+  const targetId = writableCopy(captured.exchange, copies, connection)
   const publishes = needsPublication(copies, targetId, merged, history => encode(history) === contents)
 
   const observed = copies.map(copy => copy.observed)
   const committed = await records.commit(captured, merged, current => ({
-    ...current, observed,
-    ...(publishes && { pending: { publicationId, ...(targetId !== undefined && { targetId }) } }),
+    ...current, observed, activeCopyId: targetId,
+    pending: publishes ? { publicationId, ...(targetId !== undefined && { targetId }) } : undefined,
   }))
   if (committed !== 'committed') return committed === 'changed' ? committed : { kind: committed }
 
@@ -105,6 +104,17 @@ async function attemptExchange(services: ExchangeServices, connection: SyncConne
   const confirmed = await records.commit(final, merged, current => ({ ...current, lastConfirmedAt: at }))
   if (confirmed === 'changed') return confirmed
   return confirmed === 'committed' ? { kind: 'confirmed', at } : { kind: confirmed }
+}
+
+/**
+ * The owned copy that is safe to replace, after settling any pending publication.
+ * If that publication is visible, it has taken effect and its copy can be used. Otherwise it may still
+ * arrive and overwrite its target, so nothing newer may go there and the next publication creates a copy.
+ */
+function writableCopy({ activeCopyId, pending }: ExchangeRecord, copies: readonly DiscoveredCopy[], { installationId }: SyncConnection): string | undefined {
+  if (!pending) return activeCopyId
+  return copies.find(({ publicationId, observed }) => publicationId === pending.publicationId
+    && observed.owner === installationId && (pending.targetId ?? observed.id) === observed.id)?.observed.id
 }
 
 /** Write the copy and read it back. Leaves the pending record in place unless the write certainly did nothing. */

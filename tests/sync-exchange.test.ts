@@ -29,8 +29,7 @@ afterEach(() => {
 type Collection = ReturnType<typeof memorySyncCollection>
 
 /** One connected installation with its own store, exchanging through `collection`. */
-async function device(collection: Collection, events: readonly Event[] = []) {
-  const name = `sync-exchange-${++sequence}`
+async function device(collection: Collection, events: readonly Event[] = [], name = `sync-exchange-${++sequence}`) {
   const storage = await createIndexedDbStorage(scheduler, name)
   opened.push(storage)
   if (events.length) await storage.appendEvents(events)
@@ -49,6 +48,31 @@ async function device(collection: Collection, events: readonly Event[] = []) {
   }
 }
 type Device = Awaited<ReturnType<typeof device>>
+
+/** The same installation in a new process, with only what it stored. */
+function restart(collection: Collection, { storage, name }: Device) {
+  storage.close()
+  return device(collection, [], name)
+}
+
+/** Lose the response to the next upload. It takes effect only when the returned function is called. */
+function delayUpload({ sync }: Device, operation: 'create' | 'replace') {
+  const create = sync.create.getMockImplementation()!
+  const replace = sync.replace.getMockImplementation()!
+  let land: () => Promise<unknown> = () => Promise.reject(new Error('Nothing was sent'))
+  if (operation === 'create') {
+    sync.create.mockImplementationOnce(async (...args) => {
+      land = () => create(...args)
+      return { kind: 'uncertain' }
+    })
+  } else {
+    sync.replace.mockImplementationOnce(async (...args) => {
+      land = () => replace(...args)
+      return { kind: 'uncertain' }
+    })
+  }
+  return () => land()
+}
 
 /** What is on the provider now, by owner. */
 async function published(collection: Collection) {
@@ -312,23 +336,6 @@ describe('failed and uncertain writes', () => {
     expect(await published(collection)).toHaveLength(1)
   })
 
-  it('keeps an uncertain publication pending and uploads nothing more (example 9)', async () => {
-    const collection = memorySyncCollection()
-    const phone = await device(collection, shared)
-    const create = phone.sync.create.getMockImplementation()!
-    phone.sync.create.mockImplementationOnce(async (...args) => {
-      await create(...args)
-      return { kind: 'uncertain' }
-    })
-    expect(await phone.exchange()).toEqual({ kind: 'unconfirmed' })
-    const [copy] = await published(collection)
-    const record = await phone.record()
-    expect(record).toEqual({ observed: [], pending: { publicationId: copy!.publicationId } })
-    expect(await phone.exchange()).toEqual({ kind: 'unconfirmed' })
-    expect(phone.writes()).toBe(1)
-    expect(await phone.record()).toEqual(record)
-  })
-
   it('never confirms a readback that differs from what was sent', async () => {
     const collection = memorySyncCollection()
     const phone = await established(collection)
@@ -352,7 +359,7 @@ describe('failed and uncertain writes', () => {
     expect(await phone.exchange()).toEqual({ kind })
     const [copy] = await published(collection)
     expect(await phone.record()).toEqual({ observed: [], pending: { publicationId: copy!.publicationId } })
-    expect(await phone.exchange()).toEqual({ kind: 'unconfirmed' })
+    expect(await phone.exchange()).toEqual(confirmed)
     expect(phone.writes()).toBe(1)
   })
 
@@ -383,6 +390,184 @@ describe('failed and uncertain writes', () => {
     expect(phone.writes()).toBe(0)
     expect(await phone.eventIds()).toEqual(ids(...shared))
     expect(await phone.record()).toEqual({ observed: [] })
+  })
+})
+
+describe('recovering a pending publication', () => {
+  it.each(['create', 'replace'] as const)('recognises a %s that took effect and uploads nothing again (example 9)', async operation => {
+    const collection = memorySyncCollection()
+    const phone = operation === 'create' ? await device(collection, shared) : await established(collection)
+    await phone.storage.appendEvent(d)
+    const land = delayUpload(phone, operation)
+    expect(await phone.exchange()).toEqual({ kind: 'unconfirmed' })
+    await land()
+    const [copy] = await published(collection)
+    expect((await phone.record()).pending?.publicationId).toBe(copy!.publicationId)
+
+    const restarted = await restart(collection, phone)
+    expect(await restarted.exchange()).toEqual(confirmed)
+    expect(restarted.writes()).toBe(0)
+    expect(await published(collection)).toEqual([copy])
+    expect(await restarted.eventIds()).toEqual(ids(...shared, d))
+    expect(await restarted.record()).toMatchObject({ activeCopyId: copy!.id, pending: undefined, observed: [{ id: copy!.id, revision: copy!.revision }] })
+
+    // The recovered copy is an ordinary target again.
+    await restarted.storage.appendEvent(e)
+    expect(await restarted.exchange()).toEqual(confirmed)
+    expect(await published(collection)).toMatchObject([{ id: copy!.id, events: [...shared, d, e].map(event => event.id) }])
+  })
+
+  it('keeps newer work when an old replacement arrives after it (example 26)', async () => {
+    const collection = memorySyncCollection()
+    const phone = await established(collection)
+    await phone.storage.appendEvent(e)
+    const land = delayUpload(phone, 'replace')
+    expect(await phone.exchange()).toEqual({ kind: 'unconfirmed' })
+
+    const restarted = await restart(collection, phone)
+    await restarted.storage.appendEvent(f)
+    expect(await restarted.exchange()).toEqual(confirmed)
+    expect(restarted.sync.replace).not.toHaveBeenCalled()
+    expect(await restarted.record()).toMatchObject({ activeCopyId: 'copy-2', pending: undefined })
+
+    await land()
+    expect((await published(collection)).map(copy => copy.events)).toEqual([[...shared, e], [...shared, e, f]].map(events => events.map(event => event.id)))
+    expect(await restarted.exchange()).toEqual(confirmed)
+    expect(restarted.writes()).toBe(1)
+    const reader = await device(collection)
+    expect(await reader.exchange()).toEqual(confirmed)
+    for (const item of [restarted, reader]) expect(await item.eventIds()).toEqual(ids(...shared, e, f))
+
+    // Later work still avoids the retired copy.
+    await restarted.storage.appendEvent(d)
+    expect(await restarted.exchange()).toEqual(confirmed)
+    expect(restarted.sync.replace.mock.calls.map(([id]) => id)).toEqual(['copy-2'])
+  })
+
+  it('merges again if the old replacement arrives during recovery', async () => {
+    const collection = memorySyncCollection()
+    const phone = await established(collection)
+    await phone.storage.appendEvent(e)
+    const land = delayUpload(phone, 'replace')
+    await phone.exchange()
+    await phone.storage.appendEvent(f)
+    const create = phone.sync.create.getMockImplementation()!
+    phone.sync.create.mockImplementationOnce(async (...args) => {
+      await land()
+      return create(...args)
+    })
+    expect(await phone.exchange()).toEqual(confirmed)
+    expect(phone.sync.create).toHaveBeenCalledOnce()
+    expect((await published(collection)).map(copy => copy.events.length)).toEqual([shared.length + 1, shared.length + 2])
+    expect(await phone.record()).toMatchObject({ activeCopyId: 'copy-2' })
+  })
+
+  it('treats an unseen first creation as unconfirmed, and accepts it if it arrives later', async () => {
+    const collection = memorySyncCollection()
+    const phone = await device(collection, shared)
+    const land = delayUpload(phone, 'create')
+    expect(await phone.exchange()).toEqual({ kind: 'unconfirmed' })
+    expect(await phone.exchange()).toEqual(confirmed)
+    expect(await phone.record()).toMatchObject({ activeCopyId: 'copy-1', pending: undefined })
+
+    await land()
+    expect(await phone.exchange()).toEqual(confirmed)
+    expect(phone.writes()).toBe(2)
+    expect(await phone.record()).toMatchObject({ activeCopyId: 'copy-1', observed: [{ id: 'copy-1' }, { id: 'copy-2' }] })
+    expect(await phone.eventIds()).toEqual(ids(...shared))
+  })
+
+  it('recovers when the process ends before the upload is sent', async () => {
+    const collection = memorySyncCollection()
+    const phone = await established(collection)
+    await phone.storage.appendEvent(d)
+    phone.sync.replace.mockRejectedValueOnce(new Error('Process ended'))
+    await expect(phone.exchange()).rejects.toThrow('Process ended')
+    const restarted = await restart(collection, phone)
+    expect(await restarted.exchange()).toEqual(confirmed)
+    expect((await published(collection)).map(copy => copy.events.length)).toEqual([shared.length, shared.length + 1])
+  })
+
+  it('retires every uncertain target, and keeps it retired if the new copy is refused', async () => {
+    const collection = memorySyncCollection()
+    const phone = await established(collection)
+    await phone.storage.appendEvent(d)
+    delayUpload(phone, 'replace')
+    await phone.exchange()
+    const first = (await phone.record()).pending!
+    delayUpload(phone, 'create')
+    expect(await phone.exchange()).toEqual({ kind: 'unconfirmed' })
+    const second = (await phone.record()).pending!
+    expect(second).toEqual({ publicationId: expect.any(String) })
+    expect(second.publicationId).not.toBe(first.publicationId)
+
+    phone.sync.create.mockResolvedValueOnce({ kind: 'rejected' })
+    expect(await phone.exchange()).toEqual({ kind: 'rejected' })
+    const record = await phone.record()
+    expect(record).toMatchObject({ activeCopyId: undefined, pending: undefined, observed: [{ id: 'copy-1' }] })
+    expect(await phone.exchange()).toEqual(confirmed)
+    expect(phone.sync.replace).toHaveBeenCalledOnce()
+    expect(await phone.record()).toMatchObject({ activeCopyId: 'copy-2' })
+  })
+
+  it('replaces a recovered copy that holds less than was sent', async () => {
+    const collection = memorySyncCollection()
+    const phone = await device(collection, [...shared, d])
+    delayUpload(phone, 'create')
+    await phone.exchange()
+    const { publicationId } = (await phone.record()).pending!
+    const payload = { version: 2 as const, events: shared, settings: {}, settingsHistory: { version: 1 as const, records: [] }, savedLexemes: [] }
+    await collection(phone.connection.installationId).create('history', writeSyncEnvelope({ version: 1, installationId: phone.connection.installationId, publicationId, payload }))
+    expect(await phone.exchange()).toEqual(confirmed)
+    expect(await published(collection)).toMatchObject([{ id: 'copy-1', events: [...shared, d].map(event => event.id) }])
+  })
+
+  it('never adopts another installation\'s copy', async () => {
+    const collection = memorySyncCollection()
+    const phone = await device(collection, shared)
+    delayUpload(phone, 'create')
+    await phone.exchange()
+    const { publicationId } = (await phone.record()).pending!
+    const payload = { version: 2 as const, events: shared, settings: {}, settingsHistory: { version: 1 as const, records: [] }, savedLexemes: [] }
+    await collection('peer').create('history', writeSyncEnvelope({ version: 1, installationId: 'peer', publicationId, payload }))
+    expect(await phone.exchange()).toEqual(confirmed)
+    expect(await phone.record()).toMatchObject({ activeCopyId: 'copy-2' })
+  })
+
+  it.each<[string, object, (phone: Device, collection: Collection) => Promise<unknown>]>([
+    ['the provider is unavailable', { kind: 'unavailable' }, async phone => phone.sync.enumerate.mockResolvedValueOnce({ kind: 'unavailable' })],
+    ['the established target disappeared', { kind: 'discoveryProblem', problem: { kind: 'missing', copyIds: ['copy-1'] } },
+      async phone => phone.sync.enumerate.mockResolvedValueOnce({ kind: 'ok', value: [] })],
+    ['the histories conflict', { kind: 'mergeProblem' }, async (_, collection) => {
+      const conflicting = { ...d, review: makeReview({ id: 'd-r', cardId: 'n-card', timestamp: at(5), grade: 'again' }) } as Event
+      const payload = { version: 2 as const, events: [...shared, conflicting], settings: {}, settingsHistory: { version: 1 as const, records: [] }, savedLexemes: [] }
+      await collection('peer').create('history', writeSyncEnvelope({ version: 1, installationId: 'peer', publicationId: 'peer', payload }))
+    }],
+  ])('keeps the pending record if %s', async (_, expected, prepare) => {
+    const collection = memorySyncCollection()
+    const phone = await established(collection)
+    await phone.storage.appendEvent(d)
+    delayUpload(phone, 'replace')
+    await phone.exchange()
+    const record = await phone.record()
+    await prepare(phone, collection)
+    expect(await phone.exchange()).toMatchObject(expected)
+    expect(phone.writes()).toBe(1)
+    expect(await phone.record()).toEqual(record)
+  })
+
+  it('keeps the pending record if the recovery commit fails', async () => {
+    const collection = memorySyncCollection()
+    const phone = await established(collection)
+    await phone.storage.appendEvent(d)
+    delayUpload(phone, 'replace')
+    await phone.exchange()
+    const record = await phone.record()
+    vi.spyOn(phone.storage.syncRecords, 'commit').mockRejectedValueOnce(new DOMException('Full', 'QuotaExceededError'))
+    await expect(phone.exchange()).rejects.toMatchObject({ name: 'QuotaExceededError' })
+    expect(phone.writes()).toBe(1)
+    expect(await phone.record()).toEqual(record)
+    expect(await phone.exchange()).toEqual(confirmed)
   })
 })
 
