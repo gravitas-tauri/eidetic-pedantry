@@ -99,7 +99,8 @@ Then check each row on an iPhone and an iPad:
 | Open and study before connecting, then offline | Everything works and nothing asks for Google |
 | Connect the first device, then an empty second one | The second asks before adding the history, then shows the same notes |
 | Connect two devices that each have different notes | Both end with all the notes |
-| Edit on both offline, then reconnect | Both changes reach both devices |
+| Edit a different note on each device offline, then reconnect | Both changes reach both devices |
+| Edit the same note differently on each device offline, then reconnect | Sync stops with a conflict before writing. Each device keeps its own version |
 | End a session after a few reviews | The reviews reach the other device |
 | Leave the app for longer than an hour, then return | Sync pauses without opening a window. Study still works |
 | Reconnect, cancel, then reconnect again | Cancelling keeps the changes. Reconnecting sends them |
