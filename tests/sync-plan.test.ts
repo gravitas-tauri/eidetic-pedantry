@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Event } from '../src/core/events'
-import type { JsonValue } from '../src/core/model'
+import type { JsonValue, Note } from '../src/core/model'
 import { defaultPreferences, type Preferences } from '../src/core/preferences'
 import { defaultPractice } from '../src/core/selection/practice'
 import type { Settings } from '../src/core/storage'
 import { recordSettings } from '../src/core/storage/history'
-import { planMerge, type MergePlan, type PortableHistory, type SettingChoices } from '../src/core/sync'
+import { planMerge, type MergePlan, type PortableHistory, type MergeChoices } from '../src/core/sync'
 import { canonicalPayloadBytes } from '../src/infra/importExport/sync'
-import { makeLexeme } from './fixtures'
+import { makeLexeme, makeNote } from './fixtures'
 import { at, deck, noteWithCard, review, scheduler } from './restore-fixtures'
 
 const base = [deck('deck', 0), ...noteWithCard('n', 1)]
@@ -38,7 +38,7 @@ function plain(settings: Settings, events: readonly Event[] = []): PortableHisto
   return { events, settings, settingsHistory: { version: 1, records: [] }, savedLexemes: [] }
 }
 
-function plan(histories: readonly PortableHistory[], choices?: SettingChoices, sources = unused) {
+function plan(histories: readonly PortableHistory[], choices?: MergeChoices, sources = unused) {
   return planMerge(histories, scheduler, sources, choices)
 }
 
@@ -53,7 +53,7 @@ function asked(result: MergePlan) {
 }
 
 /** Choose these values, in the order the conflicts are shown. */
-function choose(result: MergePlan, ...values: JsonValue[]): SettingChoices {
+function choose(result: MergePlan, ...values: JsonValue[]): MergeChoices {
   const { basis, conflicts } = asked(result)
   return { basis, optionIds: conflicts.map(({ options }, i) => options.find(option => option.value === values[i])!.id) }
 }
@@ -209,5 +209,80 @@ describe('problems', () => {
     expect(ready(plan([plain(unread), plain({})])).settings).toEqual(unread)
     expect(plan([plain(unread), { ...phone, settings: unread }])).toMatchObject({ kind: 'problem', problem: { kind: 'settingsHistory', sources: [1] } })
     expect(plan([plain(unread), { ...phone, settings: {} }])).toMatchObject({ kind: 'problem', problem: { kind: 'settingsHistory', sources: [0, 1] } })
+  })
+})
+
+describe('competing note versions (example 32)', () => {
+  const original = makeNote({ id: 'n', targetText: 'front n', meaning: 'back n' })
+  const edit = (id: string, minute: number, changes: Partial<Note>, parentIds = ['n-a']): Event =>
+    ({ id, schemaVersion: 2, timestamp: at(minute), reportedAt: at(minute), parentIds, type: 'noteEdited', note: { ...original, ...changes } })
+  const wording = { ...phone, events: [...base, edit('wording', 5, { targetText: 'salut' })] }
+  const meaning = { ...phone, events: [...base, edit('meaning', 6, { meaning: 'hi' })] }
+  const both = { ...original, targetText: 'salut', meaning: 'hi' }
+  const answer = (result: MergePlan, ...notes: Note[]): MergeChoices => ({ basis: asked(result).basis, optionIds: [], notes })
+
+  it('shows every version with who holds it, in either order, without writing', () => {
+    const question = asked(plan([wording, meaning]))
+    expect(question.conflicts).toEqual([])
+    expect(question.notes).toEqual([{
+      noteId: 'n', decks: [expect.objectContaining({ id: 'default' })],
+      versions: [
+        { note: { ...original, targetText: 'salut' }, changedAt: at(5), sources: [0] },
+        { note: { ...original, meaning: 'hi' }, changedAt: at(6), sources: [1] },
+      ],
+    }])
+    const reversed = asked(plan([meaning, wording]))
+    expect(reversed.basis).toBe(question.basis)
+    expect(reversed.notes[0]!.versions.map(version => version.sources)).toEqual([[1], [0]])
+  })
+
+  it('shows equal versions once', () => {
+    const same = { ...phone, events: [...base, edit('same', 7, { targetText: 'salut' })] }
+    const [note] = asked(plan([wording, meaning, same])).notes
+    expect(note!.versions.map(({ changedAt, sources }) => [changedAt, sources])).toEqual([[at(7), [0, 2]], [at(6), [1]]])
+  })
+
+  it('records one edit after every version, keeps the originals and never asks again', () => {
+    // The clock of this device is behind both edits.
+    const history = ready(plan([wording, meaning], answer(plan([wording, meaning]), both), source('agreed', 2)))
+    expect(history.events.slice(-1)[0]).toEqual({
+      id: 'agreed1', schemaVersion: 2, type: 'noteEdited', note: both, reportedAt: at(2),
+      timestamp: new Date(Date.parse(at(6)) + 1).toISOString(), parentIds: ['wording', 'meaning'],
+    })
+    expect(history.events.map(event => event.id)).toEqual([...base.map(event => event.id), 'wording', 'meaning', 'agreed1'])
+    for (const order of [[history, wording, meaning], [meaning, history], [wording, history]]) expect(text(ready(plan(order)))).toBe(text(history))
+  })
+
+  it('asks again if a version changed or an answer is missing, but not for unrelated work', () => {
+    const choices = answer(plan([wording, meaning]), both)
+    const later = { ...phone, events: [...meaning.events, edit('later', 8, { meaning: 'hey' }, ['meaning'])] }
+    const fresh = asked(plan([wording, later], choices))
+    expect(fresh.notes[0]!.versions.map(({ note }) => note.meaning)).toEqual(['back n', 'hey'])
+    expect(plan([wording, meaning], { ...choices, notes: undefined })).toEqual(plan([wording, meaning]))
+    expect(plan([wording, meaning], { ...choices, notes: [{ ...both, id: 'other' }] })).toEqual(plan([wording, meaning]))
+    const reviewed = { ...meaning, events: [...meaning.events, review('r', 'n', 9)] }
+    expect(ready(plan([wording, reviewed], choices, source('agreed', 10))).events.slice(-1)[0]!.id).toBe('agreed1')
+  })
+
+  it('asks for notes and settings together and needs both answers (example 46)', () => {
+    const other = { ...laptop, events: meaning.events }
+    const question = asked(plan([wording, other]))
+    expect([question.conflicts.length, question.notes.length]).toEqual([1, 1])
+    const choices = { ...choose(question, 'light'), notes: [both] }
+    expect(plan([wording, other], { ...choices, notes: [] })).toEqual(question)
+    expect(plan([wording, other], { ...choices, optionIds: [] })).toEqual(question)
+    const history = ready(plan([wording, other], choices, source('agreed', 10)))
+    expect(history.settings).toEqual(theme('light'))
+    expect(history.events.slice(-1)[0]).toMatchObject({ note: both })
+  })
+
+  it('offers no choice when a deletion competes (example 51)', () => {
+    const removed: Event = { id: 'gone', schemaVersion: 2, timestamp: at(7), reportedAt: at(7), parentIds: ['n-a'], type: 'noteDeleted', noteId: 'n' }
+    expect(plan([wording, { ...phone, events: [...base, removed] }])).toMatchObject({ kind: 'problem', problem: { kind: 'events', problem: { kind: 'divergentNotes' } } })
+  })
+
+  it('reports other problems before asking', () => {
+    expect(plan([{ ...wording, settings: { ...wording.settings, custom: 1 } }, { ...meaning, settings: { ...meaning.settings, custom: 2 } }]))
+      .toMatchObject({ kind: 'problem', problem: { kind: 'opaqueSettings' } })
   })
 })

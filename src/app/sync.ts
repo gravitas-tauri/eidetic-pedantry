@@ -6,6 +6,7 @@ import type { SyncLock } from '../core/ports/SyncLock'
 import type { SyncConnection } from '../core/ports/SyncRecords'
 import type { Timers } from '../core/ports/Timers'
 import type { Scheduler } from '../core/scheduler'
+import type { MergeChoices } from '../core/sync'
 import { authoriseAccount, type AuthoriseResult } from '../core/sync/access'
 import { exchangeHistory } from '../core/sync/exchange'
 import { createSyncTriggers, type SyncOutcome, type SyncTriggers } from '../core/sync/triggers'
@@ -32,6 +33,7 @@ interface Options {
 }
 
 type ExchangeOutcome = Awaited<ReturnType<SyncTriggers['exchangeNow']>>
+export type SyncQuestion = Extract<SyncOutcome, { kind: 'choices' }>
 
 interface SyncState {
   /** As this window last saw it. */
@@ -40,6 +42,8 @@ interface SyncState {
   paused: boolean
   /** The account has history that the person has neither agreed to add nor declined. */
   joinNeeded: boolean
+  /** Disagreements that the person has not settled, as the latest exchange to reach them saw them. */
+  question?: SyncQuestion
   exchanging: boolean
   /** Of this window's latest exchange, or `confirmed` if another window has confirmed a later one. */
   outcome?: SyncOutcome
@@ -64,6 +68,11 @@ export interface SyncService extends Pick<SyncTriggers, 'exchangeNow' | 'session
   confirmJoin(): Promise<ExchangeOutcome>
   /** Disconnect instead. False if this store has already joined, so it stays connected. */
   declineJoin(): Promise<boolean>
+  /**
+   * Answer every part of `state.question`, then exchange. Nothing is kept for later: if the answers are
+   * not stored, `state.question` stays, updated if it was out of date.
+   */
+  resolve(choices: MergeChoices): Promise<ExchangeOutcome>
   /** Start nothing more and drop access. An exchange under way still settles. */
   stop(): void
 }
@@ -78,6 +87,8 @@ export async function createSyncService({
   let agreed: string | undefined
   /** When `state.outcome` was reported. */
   let outcomeAt = ''
+  /** The answers being sent, and whether an exchange has started with them. */
+  let answer: { readonly choices: MergeChoices; used: boolean } | undefined
 
   function checkAccess() {
     state.paused = !!state.connection && !access.hasAccess(state.connection.accountId)
@@ -88,7 +99,7 @@ export async function createSyncService({
     const connection = stored?.connection
     if (connection?.installationId !== state.connection?.installationId) {
       state.joinNeeded = false
-      state.outcome = undefined
+      state.outcome = state.question = undefined
     }
     state.connection = connection
     // Another window can answer the question.
@@ -96,27 +107,42 @@ export async function createSyncService({
     const at = stored?.exchange.lastConfirmedAt
     state.lastConfirmedAt = at
     // Another window has succeeded since, so this window's failure is out of date.
-    if (at !== undefined && state.outcome && state.outcome.kind !== 'confirmed' && at > outcomeAt) state.outcome = { kind: 'confirmed', at }
+    if (at !== undefined && state.outcome && state.outcome.kind !== 'confirmed' && at > outcomeAt) {
+      state.outcome = { kind: 'confirmed', at }
+      state.question = undefined
+    }
     checkAccess()
   }
 
-  function updateQuestion({ kind }: SyncOutcome) {
+  function updateQuestion(outcome: SyncOutcome) {
+    const { kind } = outcome
+    if (kind === 'choices') state.question = outcome
+    // These can end before the histories were compared. A commit has already closed the question.
+    else if (kind !== 'unavailable' && kind !== 'incomplete' && kind !== 'unconfirmed' && kind !== 'busy' && kind !== 'failed') state.question = undefined
     if (kind === 'joinUnconfirmed') state.joinNeeded = !!state.connection && state.connection.installationId !== agreed
     // These can end before the account's history was listed, so they say nothing about the question.
     else if (kind !== 'unavailable' && kind !== 'incomplete' && kind !== 'busy' && kind !== 'failed') state.joinNeeded = false
   }
   await readConnection()
 
+  /** A merge is stored only once nothing is left to ask, even if publishing it then fails. */
+  const commit: typeof records.commit = async (...args) => {
+    const result = await records.commit(...args)
+    if (result === 'committed') state.question = undefined
+    return result
+  }
+
   const triggers = createSyncTriggers({
     async exchange() {
       // `ready` has just found a connection.
       const connection = state.connection!
       state.exchanging = true
+      if (answer) answer.used = true
       try {
         const result = await exchangeHistory({
           sync: createDriveSync({ ...connection, access, fetch, collection }),
-          lock, records, codec: syncCodec, scheduler, sources: { now: clock.now, generate: ids.generate },
-        }, connection)
+          lock, records: { ...records, commit }, codec: syncCodec, scheduler, sources: { now: clock.now, generate: ids.generate },
+        }, connection, answer?.choices)
         // Another window ended or replaced the connection.
         if (result.kind === 'disconnected') await readConnection()
         return result
@@ -176,6 +202,16 @@ export async function createSyncService({
       else state.joinNeeded = false
       await readConnection()
       return declined || !state.connection
+    },
+    async resolve(choices) {
+      const sent = answer = { choices, used: false }
+      try {
+        const outcome = await triggers.exchangeNow()
+        // That may have joined an exchange which began without the answers.
+        return sent.used || outcome.kind === 'notReady' ? outcome : await triggers.exchangeNow()
+      } finally {
+        if (answer === sent) answer = undefined
+      }
     },
     stop() {
       triggers.stop()

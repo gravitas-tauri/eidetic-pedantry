@@ -36,7 +36,7 @@ The test app is installed separately as **Eidetic Pedantry Sync Test**. It has i
 
 `npm run test:browser` makes its own build and simulates Google and Drive. It needs no client ID or account.
 
-Connect, answer the question about existing history, reconnect and sync under **Settings → Sync**. It shows the last confirmed time and explains a failure. The app cannot resolve conflicts yet. For exact outcomes, use `eideticSyncTest` in the browser console:
+Connect, answer the question about existing history, reconnect and sync under **Settings → Sync**. It shows the last confirmed time and explains a failure. If devices disagree about a setting or a note, it asks what to keep. A note deleted on one device and changed on another still blocks sync. For exact outcomes, use `eideticSyncTest` in the browser console:
 
 | Call | Effect |
 | --- | --- |
@@ -81,9 +81,9 @@ Prepare each device:
 1. Open the address in Safari and add the app to the Home Screen. Check that it is named **Sync Test**.
 2. Open it from the Home Screen. On the first device only, add a few invented notes and study some of them. Never restore a real backup here.
 
-Do not use the [sample history](../../data/backups/README.md) for these checks. It holds two conflicting edits of one note, “le bateau”, so the first exchange stops with a conflict and publishes nothing.
+Do not use the [sample history](../../data/backups/README.md) for these checks. It holds two conflicting edits of one note, “le bateau”, so the first exchange asks about it and publishes nothing until someone answers.
 
-Then check each row in order on an iPhone and an iPad. The conflict near the end blocks the second device until its local data is removed:
+Then check each row in order on an iPhone and an iPad:
 
 | Check | Expected |
 | --- | --- |
@@ -96,7 +96,8 @@ Then check each row in order on an iPhone and an iPad. The conflict near the end
 | Reconnect, cancel, then reconnect again | Cancelling keeps the changes. Reconnecting sends them |
 | Refuse permission, and later remove the app's access in the Google account | Sync stops and local work stays |
 | Reconnect with a different account | Nothing is transferred to it |
-| Edit the same note differently on each device offline, then reconnect one after the other | The first sends its edit. The second stops with a conflict and writes nothing. Each keeps its own version |
-| On that second device, remove local data, then connect again | It asks before adding the history, then shows the first device's version |
+| Edit the same note differently on each device offline, then reconnect one after the other | The first sends its edit. The second asks what to keep and writes nothing. Each keeps its own version |
+| On the second device, cancel, study a few cards, then combine both versions under **Settings → Sync** | Study never mentions the conflict. Saving syncs the combined note and the reviews. The first device then shows the same note without asking |
+| On that second device, remove local data, then connect again | It asks before adding the history, then shows the combined note |
 
 Record the date, device, OS version, whether the app was installed or in Safari, and each result. Leave out addresses, account IDs, tokens and console output. Keep these results separate from simulated ones. To finish, purge local data in the test app and remove it. Drive copies stay in the account's hidden app data until you delete them from Drive's **Manage apps** settings.

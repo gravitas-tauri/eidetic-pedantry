@@ -266,6 +266,93 @@ test('Sync now shows progress, explains failures and keeps the last time after a
   await context.close()
 })
 
+test('a setting and a note changed on both devices are settled once in Settings', async ({ browser }) => {
+  test.setTimeout(60_000)
+  const drive = simulatedDrive()
+  const phone = await install(browser, drive)
+  const laptop = await install(browser, drive)
+  await addNote(phone.page, 'maison', 'house')
+  await connect(phone.page)
+  await expect.poll(() => outcome(phone.page)).toBe('confirmed')
+  await connect(laptop.page)
+  await expect.poll(() => outcome(laptop.page)).toBe('joinUnconfirmed')
+  await laptop.page.evaluate(() => globalThis.eideticSyncTest!.confirmJoin())
+
+  const edit = async (page: Page, label: RegExp, text: string) => {
+    await page.goto(`${appUrl}#/library`)
+    await page.locator('.note-target-text').first().click()
+    await page.getByLabel(label).fill(text)
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.locator('.note-target-text')).toHaveCount(1)
+  }
+  const theme = async (page: Page, value: string) => {
+    await page.goto(`${appUrl}#/data/theme`)
+    await page.getByRole('dialog').getByRole('combobox').selectOption(value)
+    await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.getByText('Settings saved.')).toBeVisible()
+  }
+  await edit(laptop.page, /^Meaning/, 'home')
+  await theme(laptop.page, 'dark')
+  await theme(laptop.page, 'light')
+  expect(await exchangeNow(laptop.page)).toBe('confirmed')
+  const { page, context } = phone
+  await page.setViewportSize({ width: 320, height: 640 })
+  await edit(page, /^Target text/, 'la maison')
+  await theme(page, 'dark')
+  const before = published(drive)
+  expect(await exchangeNow(page)).toBe('choices')
+
+  // Study never mentions it.
+  await page.getByRole('link', { name: 'Study', exact: true }).click()
+  await expect(page.getByRole('link', { name: 'New learning objective' })).toBeVisible()
+  await expect(page.locator('main')).not.toContainText('disagree')
+  await page.getByRole('link', { name: 'Settings', exact: true }).click()
+  const row = page.getByRole('button', { name: 'Sync', exact: true })
+  const dialog = page.getByRole('dialog', { name: 'Sync' })
+  await expect(row).toContainText('Your devices disagree. Choose what to keep.')
+  await row.click()
+  await expect(dialog).toContainText('On this device')
+  await expect(dialog).toContainText('From another device')
+  expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+
+  // Cancelling writes nothing, after asking about typed text.
+  await dialog.getByLabel(/^Meaning/).fill('house, home')
+  const answers = ['dismiss', 'accept'] as const
+  let asked = 0
+  page.on('dialog', question => void question[answers[asked++]!]())
+  await page.keyboard.press('Escape')
+  await expect.poll(() => asked).toBe(1)
+  await expect(dialog.getByLabel(/^Meaning/)).toHaveValue('house, home')
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(row).toBeFocused()
+  expect(asked).toBe(2)
+  expect(published(drive)).toBe(before)
+
+  await row.click()
+  await dialog.getByLabel(/^Meaning/).fill('house, home')
+  await dialog.getByRole('button', { name: 'Save and sync' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(dialog.getByRole('radio').first()).toBeFocused()
+  await dialog.getByRole('radio', { name: /^light/ }).check()
+  await dialog.getByRole('button', { name: 'Save and sync' }).click()
+  await expect(dialog.locator('p[role=status]')).toHaveText(/^Connected to Google Drive\. Last synced /)
+  await expect(dialog.locator('.sync-message')).toBeFocused()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await page.keyboard.press('Escape')
+  await expect(row).toBeFocused()
+
+  expect(await exchangeNow(laptop.page)).toBe('confirmed')
+  expect(await exchangeNow(page)).toBe('confirmed')
+  for (const device of [phone, laptop]) {
+    await device.page.goto(`${appUrl}#/library`)
+    await device.page.reload()
+    await expect(device.page.locator('main')).toContainText('house, home')
+    await expect(device.page.locator('html')).toHaveAttribute('data-theme', 'light')
+    await device.context.close()
+  }
+  expect(context.pages()).toEqual([])
+})
+
 test('reviews are sent at the end of a session', async ({ browser }) => {
   const drive = simulatedDrive()
   const { page, context, contacted } = await install(browser, drive)

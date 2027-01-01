@@ -1,11 +1,14 @@
 import { mergeEvents, ReplayError, type Event } from '../events'
-import { canonical, LogError, normalizeLog } from '../log'
+import { canonical, LogError, normalizeLog, orderingTime } from '../log'
+import type { Deck, Note } from '../model'
 import type { SavedLexeme } from '../ports/LexiconStore'
 import { defaultPreferences, defaultSession, validPreferences } from '../preferences'
 import { checkDeckPairs, replayRestore } from '../restore'
 import type { Scheduler } from '../scheduler'
 import type { Settings, SettingsHistory, SettingsHistoryRecord } from '../storage'
 import { mergeSettings, withLegacy, type Conflict, type Sources } from '../storage/history'
+
+type NoteChange = Extract<Event, { type: 'noteAdded' | 'noteEdited' }>
 
 /** Competing latest changes to one note, in replay order. A deletion can be one of them. */
 export interface DivergentNote {
@@ -19,6 +22,7 @@ export type CombineProblem =
   | { readonly kind: 'source'; readonly source: number; readonly error: ReplayError }
   /** One event ID has different contents in these logs. */
   | { readonly kind: 'conflict'; readonly sources: readonly number[]; readonly error: ReplayError }
+  /** Without a deletion among the heads, a resolution that descends from all of them can complete the combination. */
   | { readonly kind: 'divergentNotes'; readonly notes: readonly DivergentNote[] }
   /** Each log rebuilds alone, but their combination does not. These logs hold the rejected event. */
   | { readonly kind: 'combined'; readonly sources: readonly number[]; readonly error: ReplayError }
@@ -30,8 +34,9 @@ export type CombineResult =
 /**
  * Union complete event logs in replay order, whatever order they arrive in.
  * Returns the first problem found rather than a partial history. Leaves the logs unchanged.
+ * `resolutions` are new events that belong to no log.
  */
-export function combineLogs(logs: readonly (readonly Event[])[], scheduler: Scheduler): CombineResult {
+export function combineLogs(logs: readonly (readonly Event[])[], scheduler: Scheduler, resolutions: readonly Event[] = []): CombineResult {
   for (const [source, log] of logs.entries()) {
     const error = replayFault(() => replayRestore(log, scheduler))
     if (error) return { ok: false, problem: { kind: 'source', source, error } }
@@ -39,19 +44,21 @@ export function combineLogs(logs: readonly (readonly Event[])[], scheduler: Sche
   const holding = (id: string) => logs.flatMap((log, source) => log.some(event => event.id === id) ? [source] : [])
 
   let events: Event[] = []
-  const conflict = replayFault(() => { events = mergeEvents(logs.flat(), []) })
+  const conflict = replayFault(() => { events = mergeEvents(logs.flat(), resolutions) })
   if (conflict) return { ok: false, problem: { kind: 'conflict', sources: holding(conflict.eventId), error: conflict } }
 
-  // Check before replay, which can hide one edit or reject an edit that follows a deletion.
+  // Replay can hide one edit, and rejects an edit that follows a deletion without showing both.
   const notes = divergentNotes(events, logs)
-  if (notes.length) return { ok: false, problem: { kind: 'divergentNotes', notes } }
+  const divergent: CombineResult = { ok: false, problem: { kind: 'divergentNotes', notes } }
+  if (notes.some(({ heads }) => heads.some(event => event.type === 'noteDeleted'))) return divergent
 
   const error = replayFault(() => {
     checkDeckPairs(events, logs)
     replayRestore(events, scheduler)
   })
+  // No resolution can fix this, so report it before the divergence.
   if (error) return { ok: false, problem: { kind: 'combined', sources: holding(error.eventId), error } }
-  return { ok: true, events }
+  return notes.length ? divergent : { ok: true, events }
 }
 
 function replayFault(action: () => void): ReplayError | undefined {
@@ -173,26 +180,50 @@ export type MergeProblem =
   /** These settings histories are invalid, contradict their settings or disagree about one record. */
   | { readonly kind: 'settingsHistory'; readonly sources: readonly number[]; readonly error: LogError }
 
-/** One option ID per conflict, in the order shown. `basis` comes from the plan that showed them. */
-export interface SettingChoices {
+/** One of the different latest contents of a note. */
+export interface NoteVersion {
+  readonly note: Note
+  /** When its author made the change, by their own clock. */
+  readonly changedAt: string
+  /** Positions of the merged histories that hold this version. */
+  readonly sources: readonly number[]
+}
+
+/** One note whose histories end differently. */
+export interface NoteConflict {
+  readonly noteId: string
+  /** In replay order. */
+  readonly versions: readonly NoteVersion[]
+  /** Every deck the versions use. */
+  readonly decks: readonly Deck[]
+}
+
+/** Answers to every question in the plan that asked them, in the order shown. */
+export interface MergeChoices {
   readonly basis: string
+  /** One per settings conflict. */
   readonly optionIds: readonly string[]
+  /** The agreed contents, one per note conflict. */
+  readonly notes?: readonly Note[]
 }
 
 export type MergePlan =
   /** `history` includes any decisions just made. Persist it to avoid asking again. */
   | { readonly kind: 'ready'; readonly history: PortableHistory }
-  | { readonly kind: 'choices'; readonly basis: string; readonly conflicts: readonly Conflict[] }
+  /** At least one of `conflicts` and `notes` has entries. */
+  | { readonly kind: 'choices'; readonly basis: string; readonly conflicts: readonly Conflict[]; readonly notes: readonly NoteConflict[] }
   | { readonly kind: 'problem'; readonly problem: MergeProblem }
 
 /**
  * Work out the single history that every copy should hold, without writing.
- * Asks for choices again if they were made against different settings histories.
+ * Asks for choices again if they were made against different note versions or settings histories.
  * Uses `sources` only to record accepted choices.
  */
-export function planMerge(histories: readonly PortableHistory[], scheduler: Scheduler, sources: Sources, choices?: SettingChoices): MergePlan {
-  const log = combineLogs(histories.map(history => history.events), scheduler)
-  if (!log.ok) return { kind: 'problem', problem: { kind: 'events', problem: log.problem } }
+export function planMerge(histories: readonly PortableHistory[], scheduler: Scheduler, sources: Sources, choices?: MergeChoices): MergePlan {
+  const logs = histories.map(history => history.events)
+  let log = combineLogs(logs, scheduler)
+  const divergent = log.ok ? [] : resolvableNotes(log.problem)
+  if (!log.ok && !divergent.length) return { kind: 'problem', problem: { kind: 'events', problem: log.problem } }
   const lexemes = mergeSavedLexemes(histories.map(history => history.savedLexemes))
   if (!lexemes.ok) return { kind: 'problem', problem: { kind: 'savedLexemes', conflicts: lexemes.conflicts } }
   const opaque = mergeOpaqueSettings(histories.map(history => history.settings))
@@ -203,14 +234,19 @@ export function planMerge(histories: readonly PortableHistory[], scheduler: Sche
 
   const { records } = combined
   let { merged } = combined
-  if (merged.conflicts.length) {
-    const { conflicts } = merged
-    const basis = canonical(records)
+  const { conflicts } = merged
+  if (conflicts.length || divergent.length) {
+    // Event contents are fixed by their IDs, which the combination has checked.
+    const basis = canonical([conflicts.length ? records : [], divergent.map(({ noteId, heads }) => [noteId, heads.map(event => event.id)])])
+    const agreed = choices?.notes ?? []
     const answered = choices?.basis === basis
       && conflicts.every(({ options }, i) => options.some(option => option.id === choices.optionIds[i]))
-    if (!answered) return { kind: 'choices', basis, conflicts }
-    merged = mergeSettings(records, base, choices.optionIds, sources)
+      && divergent.every(({ noteId }, i) => agreed[i]?.id === noteId)
+    if (!answered) return { kind: 'choices', basis, conflicts, notes: describeVersions(divergent, logs) }
+    if (conflicts.length) merged = mergeSettings(records, base, choices.optionIds, sources)
+    if (divergent.length) log = combineLogs(logs, scheduler, divergent.map(({ heads }, i) => resolveNote(heads, agreed[i]!, sources)))
   }
+  if (!log.ok) return { kind: 'problem', problem: { kind: 'events', problem: log.problem } }
   return {
     kind: 'ready',
     history: {
@@ -218,6 +254,51 @@ export function planMerge(histories: readonly PortableHistory[], scheduler: Sche
       settingsHistory: { version: 1, records: normalizeLog([...records, ...merged.decisions]) },
     },
   }
+}
+
+interface ResolvableNote {
+  readonly noteId: string
+  readonly heads: readonly NoteChange[]
+}
+
+/** Empty for any problem that agreeing on note contents cannot solve. */
+function resolvableNotes(problem: CombineProblem): ResolvableNote[] {
+  if (problem.kind !== 'divergentNotes') return []
+  const notes = problem.notes.map(({ noteId, heads }) => ({ noteId, heads: heads.filter(event => 'note' in event) }))
+  // Nothing can follow a deletion, so a partial answer would not help.
+  return notes.every(({ heads }, i) => heads.length === problem.notes[i]!.heads.length) ? notes : []
+}
+
+/** Follows every competing change, so that each device accepts it in place of all of them. */
+function resolveNote(heads: readonly NoteChange[], note: Note, sources: Sources): Event {
+  const reportedAt = sources.now()
+  return {
+    id: sources.generate(), schemaVersion: 2, type: 'noteEdited', note,
+    timestamp: orderingTime(reportedAt, heads), reportedAt, parentIds: heads.map(event => event.id),
+  }
+}
+
+function describeVersions(notes: readonly ResolvableNote[], logs: readonly (readonly Event[])[]): NoteConflict[] {
+  if (!notes.length) return []
+  const decks = new Map<string, Deck>()
+  for (const event of normalizeLog(logs.flat())) if (event.type === 'deckChanged') decks.set(event.deck.id, event.deck)
+  const held = logs.map(log => new Set(log.map(event => event.id)))
+  return notes.map(({ noteId, heads }) => {
+    const versions = new Map<string, NoteVersion>()
+    for (const event of heads) {
+      const contents = canonical(event.note)
+      const holders = held.flatMap((ids, source) => ids.has(event.id) ? [source] : [])
+      versions.set(contents, {
+        note: event.note,
+        changedAt: event.schemaVersion === 2 ? event.reportedAt : event.timestamp,
+        sources: [...new Set([...versions.get(contents)?.sources ?? [], ...holders])],
+      })
+    }
+    return {
+      noteId, versions: [...versions.values()],
+      decks: [...new Set(heads.map(event => event.note.deckId))].map(id => decks.get(id)!),
+    }
+  })
 }
 
 /** Union every settings record, giving plain settings without history a stable one, and apply them to `base`. */

@@ -9,7 +9,7 @@ import { systemClock } from '../src/infra/platform/sources'
 import { createIndexedDbStorage, type IndexedDbStorage } from '../src/infra/storage/indexeddb'
 import { createSyncLock } from '../src/infra/storage/syncLock'
 import { reportError } from '../src/shared/reportError'
-import { makeLexeme } from './fixtures'
+import { makeLexeme, makeNote } from './fixtures'
 import { memoryLocks } from './memory-locks'
 import { deck, noteWithCard, review, scheduler } from './restore-fixtures'
 import { driveError, simulatedDrive, type Respond } from './simulated-drive'
@@ -421,5 +421,149 @@ describe('reporting local writes', () => {
     await storage.lexiconStore.saveCheck('missing', { version: '1', cleanedText: { kind: 'word', text: 'x' } as never, candidateIds: [] })
     await storage.lexiconStore.recordRefresh('fr', '1', { changed: 1, newlyMatched: 0, complete: false })
     expect(changed).not.toHaveBeenCalled()
+  })
+})
+
+describe('resolving conflicts', () => {
+  const original = makeNote({ id: 'n', targetText: 'front n', meaning: 'back n' })
+  const both = { ...original, targetText: 'salut', meaning: 'hi' }
+  const dark = { preferences: { ...defaultPreferences(), theme: 'dark' as const } }
+
+  /** The laptop has changed the meaning and published it. The phone has changed the wording. */
+  async function disagreeing() {
+    const drive = simulatedDrive()
+    const phone = await open(drive, { events: shared })
+    await phone.sync.connect()
+    await phone.settled('confirmed')
+    const laptop = await open(drive, { events: shared })
+    await laptop.sync.connect()
+    await laptop.settled('joinUnconfirmed')
+    await laptop.sync.confirmJoin()
+    await laptop.storage.appendNoteEdit(original, { ...original, meaning: 'hi' }, 'meaning', '2026-02-01T00:00:00.000Z')
+    expect((await laptop.sync.exchangeNow()).kind).toBe('confirmed')
+    await phone.storage.appendNoteEdit(original, { ...original, targetText: 'salut' }, 'wording', '2026-02-02T00:00:00.000Z')
+    expect((await phone.sync.exchangeNow()).kind).toBe('choices')
+    const contents = () => [...drive.files.values()].map(file => file.contents)
+    const answer = () => ({ basis: phone.sync.state.question!.basis, optionIds: [], notes: [both] })
+    return { drive, phone, laptop, contents, answer }
+  }
+
+  it('writes nothing until confirmed, then both devices converge without asking again (example 32)', async () => {
+    const { phone, laptop, contents, answer } = await disagreeing()
+    const before = [contents(), await phone.storage.syncRecords.capture()]
+    expect((await phone.sync.exchangeNow()).kind).toBe('choices')
+    expect([contents(), await phone.storage.syncRecords.capture()]).toEqual(before)
+
+    expect((await phone.sync.resolve(answer())).kind).toBe('confirmed')
+    expect(phone.sync.state.question).toBeUndefined()
+    for (const { sync } of [laptop, phone, laptop]) expect((await sync.exchangeNow()).kind).toBe('confirmed')
+    for (const device of [phone, laptop]) {
+      expect(await device.storage.readNotes()).toEqual([both])
+      expect(await device.eventIds()).toEqual(expect.arrayContaining(['meaning', 'wording']))
+    }
+    expect(await phone.eventIds()).toEqual(await laptop.eventIds())
+  })
+
+  it('asks again with the new versions if one changed, without writing (example 47)', async () => {
+    const { phone, laptop, contents, answer } = await disagreeing()
+    const stale = answer()
+    await laptop.storage.appendNoteEdit({ ...original, meaning: 'hi' }, { ...original, meaning: 'hey' }, 'later', '2026-02-03T00:00:00.000Z')
+    await laptop.sync.exchangeNow()
+    const before = [contents(), await phone.storage.syncRecords.capture()]
+    expect((await phone.sync.resolve(stale)).kind).toBe('choices')
+    expect([contents(), await phone.storage.syncRecords.capture()]).toEqual(before)
+    expect(phone.sync.state.question!.basis).not.toBe(stale.basis)
+    expect(phone.sync.state.question!.notes[0]!.versions.map(({ note }) => note.meaning)).toEqual(['back n', 'hey'])
+    expect((await phone.sync.resolve(answer())).kind).toBe('confirmed')
+  })
+
+  it('keeps the question but no answer when offline, unreachable or paused (example 48)', async () => {
+    const { phone, answer } = await disagreeing()
+    const choices = answer()
+    phone.device.online = false
+    expect(await phone.sync.resolve(choices)).toEqual({ kind: 'notReady' })
+    phone.device.online = true
+    phone.fetch.mockRejectedValueOnce(new TypeError('offline'))
+    expect((await phone.sync.resolve(choices)).kind).toBe('unavailable')
+    phone.device.access = undefined
+    expect(await phone.sync.resolve(choices)).toEqual({ kind: 'notReady' })
+    expect(phone.sync.state).toMatchObject({ paused: true, question: { basis: choices.basis } })
+
+    // Nobody is waiting for those answers any more, so reconnecting only asks.
+    await phone.sync.connect()
+    await phone.settled('choices')
+    expect(await phone.storage.readNotes()).toEqual([{ ...original, targetText: 'salut' }])
+    expect((await phone.sync.resolve(choices)).kind).toBe('confirmed')
+  })
+
+  it('exchanges again if one that began without the answers was still running', async () => {
+    const { drive, phone, answer } = await disagreeing()
+    let release: (() => void) | undefined
+    phone.fetch.mockImplementationOnce(async (url, init) => {
+      await new Promise<void>(resolve => { release = resolve })
+      return drive.respond(url, init)
+    })
+    void phone.sync.exchangeNow()
+    await vi.waitFor(() => expect(release).toBeDefined())
+    const resolved = phone.sync.resolve(answer())
+    release!()
+    expect((await resolved).kind).toBe('confirmed')
+    expect(await phone.storage.readNotes()).toEqual([both])
+  })
+
+  it('does not ask again once the decision is stored, even if publishing it fails', async () => {
+    const { drive, phone, answer } = await disagreeing()
+    phone.fetch.mockImplementation(async (url, init) => init.method === 'PUT' ? driveError(403, 'storageQuotaExceeded') : drive.respond(url, init))
+    expect((await phone.sync.resolve(answer())).kind).toBe('storageFull')
+    expect(phone.sync.state).toMatchObject({ question: undefined, outcome: { kind: 'storageFull' } })
+    expect(await phone.storage.readNotes()).toEqual([both])
+    phone.fetch.mockImplementation(drive.respond)
+    expect((await phone.sync.exchangeNow()).kind).toBe('confirmed')
+  })
+
+  it('drops the question once another window or device has answered it', async () => {
+    const { drive, phone, answer } = await disagreeing()
+    const other = await open(drive, { name: phone.name, locks: phone.locks })
+    await other.sync.connect()
+    await other.settled('choices')
+    expect((await other.sync.resolve(answer())).kind).toBe('confirmed')
+    await phone.sync.refresh()
+    expect(phone.sync.state).toMatchObject({ question: undefined, outcome: { kind: 'confirmed' } })
+  })
+
+  it('keeps reviews pending through a session and a cancelled question (examples 17, 20, 21, 50)', async () => {
+    const { phone, contents, answer } = await disagreeing()
+    phone.sync.sessionStarted()
+    await phone.storage.appendEvent(review('r1', 'n', 5))
+    // A trigger during the session checks again without storing or asking anything new.
+    expect((await phone.sync.exchangeNow()).kind).toBe('choices')
+    await phone.storage.appendEvent(review('r2', 'n', 6))
+    phone.fetch.mockClear()
+    phone.sync.sessionEnded()
+    expect(phone.timers.size).toBe(0)
+    expect(phone.fetch).not.toHaveBeenCalled()
+    expect(contents().join()).not.toContain('"r1"')
+    expect(await phone.eventIds()).toEqual(expect.arrayContaining(['r1', 'r2']))
+
+    expect((await phone.sync.resolve(answer())).kind).toBe('confirmed')
+    expect(contents().some(text => text.includes('"r1"') && text.includes('"r2"'))).toBe(true)
+    expect(phone.timers.size).toBe(0)
+  })
+
+  it('settles a setting and a note in one exchange (example 46)', async () => {
+    const { phone, laptop } = await disagreeing()
+    for (const each of [phone, laptop]) await each.storage.writeSettings(dark)
+    await laptop.storage.writeSettings({ preferences: defaultPreferences() })
+    await laptop.sync.exchangeNow()
+    await phone.sync.exchangeNow()
+    const { basis, conflicts, notes } = phone.sync.state.question!
+    expect([conflicts.map(({ key }) => key), notes.length]).toEqual([['theme'], 1])
+    const light = conflicts[0]!.options.find(option => option.value === 'light')!
+    expect((await phone.sync.resolve({ basis, optionIds: [light.id], notes: [both] })).kind).toBe('confirmed')
+    expect((await laptop.sync.exchangeNow()).kind).toBe('confirmed')
+    for (const { storage } of [phone, laptop]) {
+      expect(await storage.readSettings()).toMatchObject({ preferences: { theme: 'light' } })
+      expect(await storage.readNotes()).toEqual([both])
+    }
   })
 })

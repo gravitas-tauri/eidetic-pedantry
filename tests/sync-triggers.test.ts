@@ -294,7 +294,7 @@ describe('unsuccessful exchanges', () => {
   })
 
   it.each<ExchangeResult>([
-    { kind: 'choices', basis: 'basis', conflicts: [] },
+    { kind: 'choices', basis: 'basis', conflicts: [], notes: [] },
     { kind: 'joinUnconfirmed' },
     { kind: 'discoveryProblem', problem: { kind: 'missing', copyIds: ['copy'] } },
     { kind: 'mergeProblem', problem: { kind: 'savedLexemes', conflicts: [] }, copyIds: [] },

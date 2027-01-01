@@ -151,6 +151,13 @@ describe('competing note versions', () => {
     expect(competing([...base, remove('gone', 8)], phone)).toEqual(['wording', 'gone'])
   })
 
+  it('reports a fault that no resolution can fix before asking about versions', () => {
+    const other: Event = { ...deck('other-deck', 2), type: 'deckChanged', deck: { id: 'other', schemaVersion: 2, name: 'Other', targetLanguageCode: 'fr', baseLanguageCode: 'en' } } as Event
+    const moved = [...base, other, edit('moved', 4, { deckId: 'other' }, ['n-a'])]
+    const closed: Event = { id: 'closed', schemaVersion: 2, timestamp: at(8), reportedAt: at(8), parentIds: ['other-deck'], type: 'deckDeleted', deckId: 'other' }
+    expect(problem(moved, [...base, other, edit('meaning', 3, { meaning: 'hi' }, ['n-a']), closed])).toMatchObject({ kind: 'combined', error: { reason: 'deletePopulatedDeck', eventId: 'closed' } })
+  })
+
   it('accepts the single continuation of a version 1 history', () => {
     const first = [...base, edit('v1-a', 5, { targetText: 'salut' })]
     const second = [...first, edit('v1-b', 6, both)]

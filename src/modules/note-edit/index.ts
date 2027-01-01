@@ -1,6 +1,7 @@
 import { remainingHints } from '../../core/lexicon/decision'
 import { StaleNoteError } from '../../core/storage'
 import { languagePack, sameGrammar, targetContent, type NoteGrammar } from '../../core/grammar'
+import type { Lexeme } from '../../core/lexicon'
 import type { ImportCheck } from '../capture'
 import { readWords, type Linking } from '../lexicon'
 import { parseNoteTags } from '../../core/model/noteTags'
@@ -59,22 +60,20 @@ export async function loadNote(noteId: string, services: NoteEditServices) {
   }
 }
 
-/** Save supported fields against the baseline and return the new baseline. */
-export async function saveNote(original: NoteSnapshot, input: NoteEditInput, services: NoteEditServices, language = '', choices?: NoteCardChoice[], decision?: { check?: ImportCheck, expectedId?: string, id: string }): Promise<NoteSnapshot> {
+/** Apply supported fields to `original`. Throws with an explanation for the person if they are incomplete or contradictory. */
+export function applyNoteInput(original: NoteSnapshot, input: NoteEditInput, language: string, word?: Lexeme) {
   const hints = { ...('grammar' in input ? input.grammar : original.grammar) }
   if (input.targetText.trim() !== original.targetText) delete hints.literal
   const content = targetContent(language, input.targetText, Object.keys(hints).length ? hints : undefined)
   if (content.error) throw new Error(content.error)
   const { targetText } = content
   const pack = languagePack(language)
-  const word = decision?.check?.candidates.find(item => item.id === decision.check?.selectedId)
   const grammar = word && pack ? remainingHints(pack, content, word) : content.grammar
   const meaning = input.meaning.trim()
   if (!targetText || !meaning) throw new Error('Target text and meaning are required')
   const context = input.context.trim()
   const source = input.source.trim()
-  const expected = structuredClone(original) as Note
-  const edited = { ...expected, targetText, meaning }
+  const edited = { ...structuredClone(original) as Note, targetText, meaning }
   edited.deckId = input.deckId ?? original.deckId
   if (input.tagText !== undefined && input.tagText !== original.tags.join('\n')) {
     edited.tags = parseNoteTags(input.tagText)
@@ -85,6 +84,16 @@ export async function saveNote(original: NoteSnapshot, input: NoteEditInput, ser
   else delete edited.context
   if (source) edited.source = source
   else delete edited.source
+  return { edited, content }
+}
+
+/** Save supported fields against the baseline and return the new baseline. */
+export async function saveNote(original: NoteSnapshot, input: NoteEditInput, services: NoteEditServices, language = '', choices?: NoteCardChoice[], decision?: { check?: ImportCheck, expectedId?: string, id: string }): Promise<NoteSnapshot> {
+  const pack = languagePack(language)
+  const word = decision?.check?.candidates.find(item => item.id === decision.check?.selectedId)
+  const { edited, content } = applyNoteInput(original, input, language, word)
+  const { targetText, meaning, grammar, context, source } = edited
+  const expected = structuredClone(original) as Note
 
   const unchanged = edited.deckId === original.deckId && edited.tags.length === original.tags.length &&
       edited.tags.every((tag, index) => tag === original.tags[index]) &&

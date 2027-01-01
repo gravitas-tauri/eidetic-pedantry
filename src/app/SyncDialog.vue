@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import type { MergeChoices } from '../core/sync'
 import type { AuthoriseResult } from '../core/sync/access'
 import { reportError } from '../shared/reportError'
 import AppDialog from '../shared/ui/AppDialog.vue'
 import type { SyncService } from './sync'
+import SyncConflicts from './SyncConflicts.vue'
 import { describeFailure, lastSynced, offlineMessage } from './syncMessages'
 import { useCloseSettingsDialog } from './useCloseSettingsDialog'
 
@@ -13,6 +15,9 @@ const google = ref<'idle' | 'loading' | 'ready'>('idle')
 const waiting = ref(false)
 const answering = ref(false)
 const chooseAnother = ref(false)
+const saving = ref(false)
+/** What the person was deciding changed before their answer was stored. */
+const changed = ref(false)
 /** The last request here could not start because the device was offline. */
 const offline = ref(false)
 /** What went wrong with the last action here. */
@@ -21,10 +26,11 @@ const message = ref<HTMLElement>()
 let left = false
 
 const view = computed(() => {
-  const { connection, joinNeeded, paused } = props.sync.state
+  const { connection, joinNeeded, paused, question } = props.sync.state
   if (!connection) return 'connect'
   if (joinNeeded) return 'join'
-  return paused ? 'paused' : 'connected'
+  if (paused) return 'paused'
+  return question ? 'conflicts' : 'connected'
 })
 const connectLabel = computed(() => {
   if (google.value === 'loading') return 'Loading Google…'
@@ -36,6 +42,13 @@ const progress = computed(() => {
   if (waiting.value) return 'Waiting for Google…'
   const { exchanging, outcome, lastConfirmedAt } = props.sync.state
   if (view.value === 'paused') return lastSynced(lastConfirmedAt)
+  if (view.value === 'conflicts') {
+    if (saving.value || exchanging) return 'Checking Google Drive…'
+    const reason = offline.value ? 'This device is offline.'
+      : outcome?.kind !== 'choices' ? describeFailure(outcome)
+        : changed.value ? 'Something changed while you were deciding. Check everything again before you save.' : undefined
+    return reason ? `${reason} Your choices here are not saved yet.` : ''
+  }
   if (view.value !== 'connected') return ''
   if (exchanging) return 'Connected to Google Drive. Syncing…'
   const failure = offline.value ? offlineMessage : describeFailure(outcome)
@@ -90,6 +103,19 @@ async function syncNow() {
   if (kind === 'notReady') offline.value = true
   else if (kind === 'disconnected' && view.value === 'connect') problem.value = 'This device was disconnected in another window.'
 }
+async function resolve(choices: MergeChoices) {
+  if (saving.value) return
+  saving.value = true
+  problem.value = ''
+  offline.value = changed.value = false
+  const { kind } = await props.sync.resolve(choices)
+  saving.value = false
+  offline.value = kind === 'notReady' && !props.sync.state.paused
+  await nextTick()
+  // The explanation is above a form that can be long.
+  if (!left && props.sync.state.question) message.value?.focus()
+}
+watch(() => props.sync.state.question?.basis, (next, previous) => { changed.value = !!next && !!previous })
 watch(() => props.sync.state.exchanging, exchanging => { if (exchanging) offline.value = false })
 
 async function answer(add: boolean) {
@@ -117,7 +143,8 @@ watch(view, async (next, previous) => {
   if (!previous) return
   await nextTick()
   // A control that disappears takes focus with it. Otherwise leave focus alone.
-  if (!left && !message.value?.closest('dialog')?.contains(document.activeElement)) message.value?.focus()
+  const active = document.activeElement
+  if (!left && (!message.value?.closest('dialog')?.contains(active) || active?.closest('[hidden]'))) message.value?.focus()
 }, { immediate: true })
 
 onBeforeUnmount(() => {
@@ -150,6 +177,10 @@ onBeforeUnmount(() => {
           <p>This Google account already has learning history. Add it to this device?</p>
           <p>It will be combined with everything on this device and sent to your other devices. Until you choose, nothing is added or sent.</p>
         </template>
+        <template v-else-if="view === 'conflicts'">
+          <p>Your devices disagree. Choose what to keep on all of them.</p>
+          <p>Each device keeps its own until you save. Everything you do not choose stays in your history.</p>
+        </template>
       </div>
       <p role="status">
         {{ progress }}
@@ -158,6 +189,15 @@ onBeforeUnmount(() => {
         {{ problem }}
       </p>
     </div>
+    <!-- Stays mounted while paused, so that reconnecting keeps what was typed. -->
+    <SyncConflicts
+      v-if="sync.state.question"
+      :hidden="view !== 'conflicts'"
+      :question="sync.state.question"
+      :saving="saving"
+      @cancel="close"
+      @save="resolve"
+    />
     <div
       v-if="view === 'join'"
       key="join"
@@ -180,7 +220,7 @@ onBeforeUnmount(() => {
       </button>
     </div>
     <div
-      v-else
+      v-else-if="view !== 'conflicts'"
       key="connect"
       class="form-actions"
     >

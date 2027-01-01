@@ -22,6 +22,22 @@ export function count(n: number, noun: string): string {
   return `${n.toLocaleString('en-US')} ${noun}${n === 1 ? '' : 's'}`
 }
 
+export const settingNames: Record<string, string> = {
+  activeLanguages: 'Active languages',
+  enabledCardTypes: 'Card types',
+  studySession: 'Study session',
+  theme: 'Theme',
+  strictness: 'Strictness',
+}
+
+export function describeSettingValue(value: unknown): string {
+  if (value && typeof value === 'object' && 'size' in value && 'minimumNew' in value && Object.keys(value).length === 2) {
+    return `${value.size} cards · minimum new cards: ${value.minimumNew}`
+  }
+  if (Array.isArray(value)) return value.join(', ')
+  return typeof value === 'string' ? value : JSON.stringify(value)
+}
+
 /** E3 text for a decoding, JSON or format failure. */
 export function describeFormatProblem(error: unknown): string {
   if (!(error instanceof BackupFormatError)) return 'The file is not valid JSON.'
