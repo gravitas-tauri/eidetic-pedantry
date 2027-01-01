@@ -157,6 +157,7 @@ onBeforeUnmount(() => {
   <AppDialog
     open
     title="Sync"
+    :busy="saving && !!sync.state.question"
     @cancel="close"
   >
     <div

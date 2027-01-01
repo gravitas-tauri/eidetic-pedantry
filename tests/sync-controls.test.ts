@@ -644,4 +644,63 @@ describe('conflicts', () => {
     await page.closed()
     expect(confirm).not.toHaveBeenCalled()
   })
+
+  it('keeps a picked version when the same question is asked again, or another version changes', async () => {
+    const sync = asked({ conflicts: [] })
+    sync.resolve.mockResolvedValue({ kind: 'unavailable' })
+    const page = await opened(sync)
+    page.versions()[0]!.querySelector('button')!.click()
+    await nextTick()
+    // Returning to the app exchanges again and finds the same conflict.
+    sync.state.question = { ...sync.state.question! }
+    await nextTick()
+    expect(page.field('Meaning').value).toBe('home')
+    const changed = { ...note, versions: [note.versions[0]!, { ...note.versions[1]!, note: { ...phoneNote, meaning: 'building' } }] }
+    sync.state.question = { ...sync.state.question!, basis: 'second', notes: [changed] }
+    await nextTick()
+    expect(page.field('Meaning').value).toBe('home')
+    await page.press('Save and sync')
+    expect(sync.resolve.mock.calls[0]![0].notes).toEqual([laptopNote])
+  })
+
+  it('shows the latest version here if nothing was picked or typed', async () => {
+    const sync = asked({ conflicts: [] })
+    const page = await opened(sync)
+    const changed = { ...note, versions: [note.versions[0]!, { ...note.versions[1]!, note: { ...phoneNote, meaning: 'building' } }] }
+    sync.state.question = { ...sync.state.question!, basis: 'second', notes: [changed] }
+    await nextTick()
+    expect(page.field('Meaning').value).toBe('building')
+  })
+
+  it('stays open while saving, and keeps the text if that fails', async () => {
+    const sync = asked({ conflicts: [] })
+    const transfer = held<Awaited<ReturnType<SyncService['resolve']>>>()
+    sync.resolve.mockReturnValue(transfer.promise)
+    const page = await opened(sync)
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    await page.type('Meaning', 'typed')
+    await page.press('Save and sync')
+    page.cancel()
+    await page.press('Cancel')
+    await page.router.push('/data')
+    expect(page.router.currentRoute.value.name).toBe('sync')
+    expect(confirm).not.toHaveBeenCalled()
+    Object.assign(sync.state, { outcome: { kind: 'unavailable' } })
+    transfer.settle({ kind: 'unavailable' })
+    await vi.waitFor(() => expect(page.status()).toContain('Google Drive could not be used.'))
+    expect(page.field('Meaning').value).toBe('typed')
+    page.cancel()
+    await vi.waitFor(() => expect(confirm).toHaveBeenCalledTimes(1))
+  })
+
+  it('names a deleted deck but saves into a live one', async () => {
+    const gone = { ...note, versions: [note.versions[0]!, { ...note.versions[1]!, note: { ...phoneNote, deckId: 'travel' } }] }
+    const sync = asked({ conflicts: [], notes: [gone] })
+    sync.resolve.mockResolvedValue({ kind: 'unavailable' })
+    const page = await opened(sync)
+    expect(page.versions()[1]!.textContent).toContain('Deleted deck')
+    expect([...page.field('Deck').querySelectorAll('option')].map(option => option.value)).toEqual(['default'])
+    await page.press('Save and sync')
+    expect(sync.resolve.mock.calls[0]![0].notes).toEqual([phoneNote])
+  })
 })

@@ -2,6 +2,7 @@
 import { languagePack, type NoteGrammar } from '../core/grammar'
 import { canonical } from '../core/log'
 import type { Note } from '../core/model'
+import type { NoteConflict } from '../core/sync'
 
 /** One note as the person is combining it. */
 export interface NoteDraft {
@@ -16,8 +17,12 @@ export interface NoteDraft {
 
 export type NoteProblem = { readonly field: 'targetText' | 'meaning'; readonly text: string }
 
-export function draftOf({ targetText, meaning, context = '', source = '', tags, deckId, grammar }: Note): NoteDraft {
-  return { targetText, meaning, context, source, tagText: tags.join('\n'), deckId, ...(grammar && { grammar }) }
+/** A version in a deleted deck moves to one that another version uses. */
+export function draftOf({ targetText, meaning, context = '', source = '', tags, deckId, grammar }: Note, { decks }: NoteConflict): NoteDraft {
+  return {
+    targetText, meaning, context, source, tagText: tags.join('\n'),
+    deckId: decks.some(deck => deck.id === deckId) ? deckId : decks[0]!.id, ...(grammar && { grammar }),
+  }
 }
 
 export function sameDraft(a: NoteDraft, b: NoteDraft): boolean {
@@ -37,7 +42,7 @@ function describeGrammar(grammar: NoteGrammar | undefined, language: string): st
 <script setup lang="ts">
 import { computed, useId } from 'vue'
 import { languageName } from '../core/model'
-import type { NoteConflict, NoteVersion } from '../core/sync'
+import type { NoteVersion } from '../core/sync'
 import { NoteDetails } from '../modules/note-edit'
 import { formatTime } from './syncMessages'
 
@@ -63,7 +68,7 @@ const details = computed(() => {
   const rows: { label: string; lang?: string; always?: boolean; text: (note: Note) => string }[] = [
     { label: 'Target text', lang: targetLanguageCode, always: true, text: note => note.targetText },
     { label: 'Meaning', lang: baseLanguageCode, always: true, text: note => note.meaning },
-    { label: 'Deck', text: note => decks.find(deck => deck.id === note.deckId)!.name },
+    { label: 'Deck', text: note => decks.find(deck => deck.id === note.deckId)?.name ?? 'Deleted deck' },
     { label: 'Grammar', text: note => describeGrammar(note.grammar, targetLanguageCode) },
     { label: 'Context', text: note => note.context || 'None' },
     { label: 'Source', text: note => note.source || 'None' },
@@ -73,9 +78,9 @@ const details = computed(() => {
 })
 
 function use({ note }: NoteVersion) {
-  const typed = !props.conflict.versions.some(version => sameDraft(draftOf(version.note), draft.value))
+  const typed = !props.conflict.versions.some(version => sameDraft(draftOf(version.note, props.conflict), draft.value))
   if (typed && !window.confirm('Replace your edits with this version?')) return
-  draft.value = draftOf(note)
+  draft.value = draftOf(note, props.conflict)
 }
 </script>
 
@@ -103,7 +108,7 @@ function use({ note }: NoteVersion) {
     <button
       type="button"
       class="button-small"
-      :aria-pressed="sameDraft(draftOf(version.note), draft)"
+      :aria-pressed="sameDraft(draftOf(version.note, conflict), draft)"
       :aria-describedby="`${id}-${index}`"
       @click="use(version)"
     >
@@ -137,7 +142,7 @@ function use({ note }: NoteVersion) {
   >
     {{ problem.text }}
   </p>
-  <label v-if="conflict.decks.length > 1">Deck
+  <label v-if="details.some(({ label }) => label === 'Deck')">Deck
     <select v-model="draft.deckId">
       <option
         v-for="deck in conflict.decks"

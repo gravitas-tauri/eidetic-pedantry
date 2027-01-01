@@ -496,6 +496,17 @@ describe('resolving conflicts', () => {
     expect((await phone.sync.resolve(choices)).kind).toBe('confirmed')
   })
 
+  it('keeps the question while a copy is missing from Drive', async () => {
+    const { drive, phone, answer } = await disagreeing()
+    const choices = answer()
+    const [id, file] = [...drive.files][0]!
+    drive.files.delete(id)
+    expect((await phone.sync.resolve(choices)).kind).toBe('discoveryProblem')
+    expect(phone.sync.state.question!.basis).toBe(choices.basis)
+    drive.files.set(id, file)
+    expect((await phone.sync.resolve(choices)).kind).toBe('confirmed')
+  })
+
   it('exchanges again if one that began without the answers was still running', async () => {
     const { drive, phone, answer } = await disagreeing()
     let release: (() => void) | undefined

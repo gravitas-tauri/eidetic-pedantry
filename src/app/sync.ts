@@ -118,7 +118,7 @@ export async function createSyncService({
     const { kind } = outcome
     if (kind === 'choices') state.question = outcome
     // These can end before the histories were compared. A commit has already closed the question.
-    else if (kind !== 'unavailable' && kind !== 'incomplete' && kind !== 'unconfirmed' && kind !== 'busy' && kind !== 'failed') state.question = undefined
+    else if (kind !== 'unavailable' && kind !== 'incomplete' && kind !== 'discoveryProblem' && kind !== 'unconfirmed' && kind !== 'busy' && kind !== 'failed') state.question = undefined
     if (kind === 'joinUnconfirmed') state.joinNeeded = !!state.connection && state.connection.installationId !== agreed
     // These can end before the account's history was listed, so they say nothing about the question.
     else if (kind !== 'unavailable' && kind !== 'incomplete' && kind !== 'busy' && kind !== 'failed') state.joinNeeded = false

@@ -20,20 +20,30 @@ const missing = ref(new Set<string>())
 const noteProblems = ref<Record<string, NoteProblem>>({})
 
 /** True for text that no version holds, so closing would lose it. */
-function typed({ noteId, versions }: NoteConflict): boolean {
-  const draft = drafts.value[noteId]
-  return !!draft && !versions.some(({ note }) => sameDraft(draftOf(note), draft))
+function typed(conflict: NoteConflict): boolean {
+  const draft = drafts.value[conflict.noteId]
+  return !!draft && !conflict.versions.some(({ note }) => sameDraft(draftOf(note, conflict), draft))
+}
+
+/** The version this device shows, which is the last one it holds. */
+function initialDraft(conflict: NoteConflict): NoteDraft {
+  const here = conflict.versions.filter(({ sources }) => sources.includes(0))
+  return draftOf((here[here.length - 1] ?? conflict.versions[0]!).note, conflict)
 }
 
 watch(() => props.question, (question, previous) => {
+  // Every exchange that still needs these answers asks again, such as after returning to the app.
+  if (question.basis === previous?.basis) return
   const next: Record<string, NoteDraft> = {}
-  for (const { noteId, versions } of question.notes) {
-    // Replay shows the last version this device holds.
-    const here = versions.filter(({ sources }) => sources.includes(0))
+  for (const conflict of question.notes) {
+    const { noteId, decks } = conflict
     const before = previous?.notes.find(note => note.noteId === noteId)
     const draft = drafts.value[noteId]
-    // Another version can arrive while the person is typing. Everything in the draft is still possible.
-    next[noteId] = draft && before && typed(before) ? draft : draftOf((here[here.length - 1] ?? versions[0]!).note)
+    const initial = initialDraft(conflict)
+    // Keep whatever the person typed or picked, even if that version has since been replaced.
+    next[noteId] = draft && before && !sameDraft(initialDraft(before), draft)
+      ? { ...draft, deckId: decks.some(deck => deck.id === draft.deckId) ? draft.deckId : initial.deckId }
+      : initial
   }
   drafts.value = next
   for (const { key, options } of question.conflicts) {
@@ -76,8 +86,9 @@ async function save() {
   emit('save', { basis, optionIds: conflicts.map(({ key }) => chosen.value[key]!), notes: agreed })
 }
 
-const losesEdits = () => !props.saving && props.question.notes.some(typed)
-onBeforeRouteLeave(() => !losesEdits() || window.confirm('Discard your edited note?'))
+// The answers can be stored at any moment while saving, so leaving then could not promise to write nothing.
+const losesEdits = () => props.saving || props.question.notes.some(typed)
+onBeforeRouteLeave(() => !props.saving && (!losesEdits() || window.confirm('Discard your edited note?')))
 function beforeUnload(event: BeforeUnloadEvent) {
   if (!losesEdits()) return
   event.preventDefault()
@@ -140,7 +151,8 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
     <div class="form-actions">
       <button
         type="button"
-        @click="emit('cancel')"
+        :aria-disabled="saving"
+        @click="saving || emit('cancel')"
       >
         Cancel
       </button>

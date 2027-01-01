@@ -123,11 +123,12 @@ The laptop receives B on its next **sync**.
 - If devices disagree about a setting or a **note** under R2 or R3, the dialog asks for every such decision together, in place of **Sync now**.
   - For a setting, show each complete value with the time it was chosen. Nothing is preselected.
   - For a **note**, show every version with the time it was changed and whether it is on this device. Always show the wording and meaning, and every other detail that differs.
-  - Below the versions, offer the whole **note** for editing, starting from a version on this device. **Use this version** fills it from another one. A [**deck**](../../glossary.md#deck) or grammar that differs is chosen from the versions.
+  - Below the versions, offer the whole **note** for editing, starting from a version on this device. **Use this version** fills it from another one. A [**deck**](../../glossary.md#deck) or grammar that differs is chosen from the versions. Leave out a deleted **deck**.
   - **Save and sync** checks that every setting has a choice and every **note** has wording and a meaning. Otherwise focus moves to the first problem.
-  - If anything that was shown has changed, show the updated versions, say so and write nothing. Keep choices and edits that still apply.
-  - If the exchange does not start, or stops before the decisions are stored, move focus to the explanation above the versions and keep them for another attempt while the dialog stays open.
-  - **Cancel**, Escape or leaving Settings writes nothing. Confirm before discarding an edited **note**. The question remains available from the row, and after a relaunch it returns with the next exchange.
+  - If anything that was shown has changed, show the updated versions, say so and write nothing. Keep choices that still exist, and the **note** as the person edited or picked it. Checking again without a change leaves the form alone.
+  - If the exchange does not start, or stops before the decisions are stored, move focus to the explanation above the versions and keep them for another attempt while the dialog stays open. If a new problem means that no choice can complete the exchange, explain that instead.
+  - While saving, the dialog stays open until the decisions are stored or the exchange stops.
+  - Otherwise **Cancel**, Escape or leaving Settings writes nothing. Confirm before discarding an edited **note**. The question remains available from the row, and after a relaunch it returns with the next exchange.
   - A chosen setting applies to this device as soon as it is stored, including the theme.
   - Once the decisions are stored, a later failure is explained like any other and does not ask again.
   - If another device or window resolves the conflict first, the question disappears with the next exchange that sees it.

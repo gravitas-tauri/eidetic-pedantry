@@ -276,6 +276,18 @@ describe('competing note versions (example 32)', () => {
     expect(history.events.slice(-1)[0]).toMatchObject({ note: both })
   })
 
+  it('leaves out a deck that was deleted after one version left it', () => {
+    const travel: Event = { id: 'travel', schemaVersion: 1, timestamp: at(2), type: 'deckChanged', deck: { id: 'travel', schemaVersion: 2, name: 'Travel', targetLanguageCode: 'fr', baseLanguageCode: 'en' } }
+    const start = [...base, travel, edit('moved', 3, { deckId: 'travel' })]
+    const here = { ...phone, events: [...start, edit('here', 5, { deckId: 'travel', meaning: 'hi' }, ['moved'])] }
+    const closed: Event = { id: 'closed', schemaVersion: 2, timestamp: at(7), reportedAt: at(7), parentIds: ['travel'], type: 'deckDeleted', deckId: 'travel' }
+    const there = { ...phone, events: [...start, edit('there', 6, {}, ['moved']), closed] }
+    const [conflict] = asked(plan([here, there])).notes
+    expect(conflict!.versions.map(({ note }) => note.deckId)).toEqual(['travel', 'default'])
+    expect(conflict!.decks.map(deck => deck.id)).toEqual(['default'])
+    expect(ready(plan([here, there], answer(plan([here, there]), { ...original, meaning: 'hi' }), source('agreed', 9))).events).toHaveLength(9)
+  })
+
   it('offers no choice when a deletion competes (example 51)', () => {
     const removed: Event = { id: 'gone', schemaVersion: 2, timestamp: at(7), reportedAt: at(7), parentIds: ['n-a'], type: 'noteDeleted', noteId: 'n' }
     expect(plan([wording, { ...phone, events: [...base, removed] }])).toMatchObject({ kind: 'problem', problem: { kind: 'events', problem: { kind: 'divergentNotes' } } })

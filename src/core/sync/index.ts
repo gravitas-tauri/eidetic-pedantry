@@ -194,7 +194,7 @@ export interface NoteConflict {
   readonly noteId: string
   /** In replay order. */
   readonly versions: readonly NoteVersion[]
-  /** Every deck the versions use. */
+  /** The decks the versions use, without deleted ones. Never empty, because the latest version is in a live deck. */
   readonly decks: readonly Deck[]
 }
 
@@ -281,7 +281,10 @@ function resolveNote(heads: readonly NoteChange[], note: Note, sources: Sources)
 function describeVersions(notes: readonly ResolvableNote[], logs: readonly (readonly Event[])[]): NoteConflict[] {
   if (!notes.length) return []
   const decks = new Map<string, Deck>()
-  for (const event of normalizeLog(logs.flat())) if (event.type === 'deckChanged') decks.set(event.deck.id, event.deck)
+  for (const event of normalizeLog(logs.flat())) {
+    if (event.type === 'deckChanged') decks.set(event.deck.id, event.deck)
+    else if (event.type === 'deckDeleted') decks.delete(event.deckId)
+  }
   const held = logs.map(log => new Set(log.map(event => event.id)))
   return notes.map(({ noteId, heads }) => {
     const versions = new Map<string, NoteVersion>()
@@ -296,7 +299,7 @@ function describeVersions(notes: readonly ResolvableNote[], logs: readonly (read
     }
     return {
       noteId, versions: [...versions.values()],
-      decks: [...new Set(heads.map(event => event.note.deckId))].map(id => decks.get(id)!),
+      decks: [...new Set(heads.map(event => event.note.deckId))].flatMap(id => decks.get(id) ?? []),
     }
   })
 }
