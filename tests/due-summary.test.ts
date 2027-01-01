@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { makeDeckEvent, makeNoteEvents, makeReview } from './fixtures'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createApp, h, nextTick, ref } from 'vue'
+import { createApp, h, nextTick, shallowRef } from 'vue'
 import type { Event } from '../src/core/events'
 import type { Services } from '../src/app/providers'
 import { servicesKey } from '../src/app/providers'
@@ -42,7 +42,7 @@ function mount(readEvents: () => Promise<readonly Event[]>, currentTime = () => 
   const container = document.createElement('div')
   document.body.append(container)
   const app = createApp({ render: () => h(DueSummary) })
-  app.provide(servicesKey, ref(services))
+  app.provide(servicesKey, shallowRef(services))
   app.mount(container)
   cleanup = () => { app.unmount(); container.remove() }
   return container

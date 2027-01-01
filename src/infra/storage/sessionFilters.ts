@@ -3,9 +3,9 @@ import { nextTimestamp, type Storage } from '../../core/storage'
 import type { Clock } from '../../core/ports/Clock'
 import type { IdGenerator } from '../../core/ports/IdGenerator'
 import { criteriaKey, normalise, validFilter, type Selection, type FilterStore, type Preferences } from '../../core/selection/saved'
-import { demoMode } from './storageMode'
+import { demoMode, syncTestMode } from './storageMode'
 
-const key = demoMode ? 'study.filters.demo.v1' : 'study.filters.v1'
+const key = demoMode ? 'study.filters.demo.v1' : syncTestMode ? 'study.filters.sync-test.v1' : 'study.filters.v1'
 
 export const sessionFilters: FilterStore = {
   read() {

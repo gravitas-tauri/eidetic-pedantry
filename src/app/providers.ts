@@ -11,6 +11,7 @@ import { systemClock, cryptoIdGenerator } from '../infra/platform/sources'
 import { createFsrsScheduler } from '../infra/scheduler/fsrs'
 import { createIndexedDbStorage } from '../infra/storage/indexeddb'
 import { databaseName } from '../infra/storage/storageMode'
+import type { SyncService } from './sync'
 
 /** Dependencies available to features after local storage has opened. */
 export interface Services {
@@ -21,6 +22,8 @@ export interface Services {
   lexicon?: Lexicon
   linking?: Linking
   lexicons?: ReturnType<typeof backgroundChecks>
+  /** Present only in the sync test configuration. */
+  sync?: SyncService
   closeStorage?: () => void
 }
 
@@ -33,6 +36,7 @@ export class IncompatibleData extends Error {}
 export async function createServices(onInvalidated?: () => void): Promise<Services> {
   const scheduler = createFsrsScheduler()
   const storage = await createIndexedDbStorage(scheduler, databaseName, onInvalidated)
+  let sync: SyncService | undefined
   try {
     const log = await storage.readEvents()
     const incompatible = log.some(event => {
@@ -51,6 +55,11 @@ export async function createServices(onInvalidated?: () => void): Promise<Servic
       throw new IncompatibleData('Unsupported local event or payload format')
     }
     await storage.initializeSettings()
+    // Compare the mode here, so that other builds drop the import.
+    if (import.meta.env.MODE === 'sync-test') {
+      const { openTestSync } = await import('./syncTest')
+      sync = await openTestSync(storage, scheduler)
+    }
   } catch (error) {
     storage.close()
     throw error
@@ -65,11 +74,12 @@ export async function createServices(onInvalidated?: () => void): Promise<Servic
   globalThis.window?.addEventListener('online', reconnect)
   storage.onLibraryChange(() => { void lexicons.check(false) })
   return {
-    clock: systemClock, ids: cryptoIdGenerator, scheduler, storage, lexicon, lexicons,
+    clock: systemClock, ids: cryptoIdGenerator, scheduler, storage, lexicon, lexicons, sync,
     linking: { storage, store: storage.lexiconStore, clock: systemClock, ids: cryptoIdGenerator, background: lexicons },
     closeStorage() {
       globalThis.window?.removeEventListener('online', reconnect)
       lexicons.stop()
+      sync?.stop()
       storage.close()
     },
   }

@@ -1,6 +1,6 @@
 import type { Sync, SyncCopy, SyncWriteResult } from '../../core/ports/Sync'
 import {
-  authorise, collection, contentsTimeout, createDriveFiles, fileFields, isInCollection, isObject, metadataTimeout,
+  authorise, contentsTimeout, createDriveFiles, fileFields, isObject, metadataTimeout,
   parseObject, toCopy, type DriveOptions,
 } from './driveFiles'
 
@@ -20,7 +20,7 @@ type Refusal = { kind: 'unavailable' | 'rejected' | 'storageFull' }
  */
 export function createDriveWrites(options: DriveWriteOptions): Pick<Sync, 'create' | 'replace'> {
   const { accountId, installationId, access, fetch } = options
-  const { readMetadata } = createDriveFiles(options)
+  const { collection, isInCollection, readMetadata } = createDriveFiles(options)
 
   /** The address that accepts the contents. It works without the token, so never store or log it. */
   async function openUpload(method: 'POST' | 'PATCH', target: string, metadata: object): Promise<{ kind: 'ok'; value: string } | Refusal> {

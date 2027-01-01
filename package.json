@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
+    "build:sync-test": "vue-tsc --noEmit && vite build --mode sync-test",
+    "preview:sync-test": "vite preview --mode sync-test",
     "lint": "eslint .",
     "test": "vitest run",
     "test:browser": "playwright test",

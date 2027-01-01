@@ -3,8 +3,6 @@ import type { GoogleAccess } from './googleAccess'
 
 export const filesUrl = 'https://www.googleapis.com/drive/v3/files'
 export const fileFields = 'id,name,version,appProperties'
-/** Marks the files that belong to the sync collection. Every installation must use the same value. */
-export const collection = 'history'
 export const metadataTimeout = 20_000
 /** A whole history can be large and the connection slow. */
 export const contentsTimeout = 120_000
@@ -13,6 +11,8 @@ export interface DriveOptions {
   accountId: string
   access: Pick<GoogleAccess, 'tokenFor' | 'discard'>
   fetch: typeof fetch
+  /** Marks the files that belong to the sync collection. Every installation must use the same value. Defaults to `history`. */
+  collection?: string
 }
 
 type Failure = { kind: 'unavailable' | 'incomplete' }
@@ -25,7 +25,9 @@ export const fileUrl = (id: string) => `${filesUrl}/${encodeURIComponent(id)}`
 export const authorise = (token: string) => ({ Authorization: `Bearer ${token}` })
 
 /** Requests shared by reads and writes of one account's collection. */
-export function createDriveFiles({ accountId, access, fetch }: DriveOptions) {
+export function createDriveFiles({ accountId, access, fetch, collection = 'history' }: DriveOptions) {
+  const isInCollection = ({ appProperties }: Record<string, unknown>) => isObject(appProperties) && appProperties.collection === collection
+
   /** Get text, bypassing the browser cache. */
   async function get(url: string, timeout: number): Promise<Result<string> | { kind: 'notFound' }> {
     const token = access.tokenFor(accountId)
@@ -60,7 +62,7 @@ export function createDriveFiles({ accountId, access, fetch }: DriveOptions) {
     return copy ? { kind: 'ok', value: copy } : incomplete
   }
 
-  return { get, readMetadata }
+  return { collection, get, isInCollection, readMetadata }
 }
 
 export function isObject(value: unknown): value is Record<string, unknown> {
@@ -78,10 +80,6 @@ export function parseObject(source: string): Record<string, unknown> | undefined
   } catch {
     return undefined
   }
-}
-
-export function isInCollection({ appProperties }: Record<string, unknown>): boolean {
-  return isObject(appProperties) && appProperties.collection === collection
 }
 
 export function toCopy({ id, name, version, appProperties }: Record<string, unknown>): SyncCopy | undefined {

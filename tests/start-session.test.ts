@@ -316,6 +316,50 @@ it('ends early after a saved review without losing it', async () => {
   expect((await storage.readEvents()).filter(event => event.type === 'cardReviewed')).toHaveLength(1)
 })
 
+it.each([
+  ['completes', 1, 1],
+  ['ends early', 2, 1],
+  ['is left without ending', 2, 0],
+])('tells sync when a session starts and, once its reviews are stored, when it %s', async (how, notes, reviews) => {
+  const scheduler = createFsrsScheduler()
+  const storage = createMemoryStorage(scheduler)
+  let id = 0
+  const stored: Promise<number>[] = []
+  const sync = {
+    sessionStarted: vi.fn(),
+    sessionEnded: vi.fn(() => { stored.push(storage.readEvents().then(events => events.filter(event => event.type === 'cardReviewed').length)) }),
+  }
+  const services = {
+    scheduler, storage, clock: { now: () => '2026-01-01T12:00:00.000Z' },
+    ids: { generate: () => `id-${String(++id).padStart(4, '0')}` }, sync: sync as unknown as NonNullable<Services['sync']>,
+  }
+  for (let i = 0; i < notes; i++) await addNote(makeCaptureInput({ targetText: `word ${i}`, meaning: 'answer' }), services)
+  const { container, app } = mountSession(services)
+  const { click, see } = sessionControls(container)
+  await vi.waitFor(() => expect(container.querySelector<HTMLButtonElement>('.actions .button-primary')?.disabled).toBe(false))
+  expect(sync.sessionStarted).not.toHaveBeenCalled()
+  click('Production')
+  await nextTick()
+  click('Start session')
+  await see(`Card 1 of ${notes}`)
+  expect(sync.sessionStarted).toHaveBeenCalledTimes(1)
+  for (let i = 0; i < reviews; i++) {
+    click('Reveal answer')
+    await nextTick()
+    expect(sync.sessionEnded).not.toHaveBeenCalled()
+    click('Good')
+    await see(i + 1 < notes ? `Card ${i + 2} of ${notes}` : 'Session complete')
+  }
+  if (how === 'ends early') {
+    expect(sync.sessionEnded).not.toHaveBeenCalled()
+    click('End session')
+    await see('Session ended')
+  }
+  app.unmount()
+  expect(sync.sessionEnded).toHaveBeenCalledTimes(1)
+  expect(await Promise.all(stored)).toEqual([reviews])
+})
+
 it('summarises every grade, announces completion and resets focus and counts', async () => {
   const { services, storage, container } = setup()
   for (const front of ['one', 'two', 'three', 'four']) {

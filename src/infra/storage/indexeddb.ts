@@ -24,6 +24,8 @@ const RECOVERY_LOG = 'recoveryLog'
 export interface IndexedDbStorage extends Storage {
   initializeSettings(): Promise<boolean>
   onLibraryChange(listener: () => void): void
+  /** Call back after each local write to events, settings or saved lexemes commits. Leaves out what a sync commit adds. */
+  onLocalChange(listener: () => void): void
   lexiconStore: LexiconStore
   syncRecords: SyncRecords
   /** Close this connection when it is no longer needed. */
@@ -81,6 +83,7 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
   })
 
   let libraryChanged: (() => void) | undefined
+  let localChanged: (() => void) | undefined
 
   function readEvents(): Promise<Event[]> {
     return new Promise((resolve, reject) => {
@@ -112,6 +115,7 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
       transaction.oncomplete = () => {
         resolve()
         if (copy.some(event => event.type === 'noteAdded' || event.type === 'noteEdited' || event.type === 'deckChanged')) libraryChanged?.()
+        localChanged?.()
       }
       transaction.onabort = () => reject(validationError ?? transaction.error ?? new Error('IndexedDB append aborted'))
     })
@@ -155,7 +159,10 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
           transaction.abort()
         }
       }
-      transaction.oncomplete = () => resolve()
+      transaction.oncomplete = () => {
+        resolve()
+        localChanged?.()
+      }
       transaction.onabort = () => reject(failure ?? transaction.error ?? new Error('IndexedDB restore aborted'))
     })
   }
@@ -174,7 +181,10 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
           transaction.abort()
         }
       }
-      transaction.oncomplete = () => resolve()
+      transaction.oncomplete = () => {
+        resolve()
+        localChanged?.()
+      }
       transaction.onabort = () => reject(validationError ?? transaction.error ?? new Error('IndexedDB append aborted'))
     })
   }
@@ -202,14 +212,18 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
           transaction.abort()
         }
       }
-      transaction.oncomplete = () => resolve(written)
+      transaction.oncomplete = () => {
+        resolve(written)
+        if (written) localChanged?.()
+      }
       transaction.onabort = () => reject(failure ?? transaction.error ?? new Error('Settings update aborted'))
     })
   }
 
   return {
     onLibraryChange(listener) { libraryChanged = listener },
-    lexiconStore: createLexiconStore(db, EVENTS, SETTINGS, scheduler, () => libraryChanged?.()),
+    onLocalChange(listener) { localChanged = listener },
+    lexiconStore: createLexiconStore(db, EVENTS, SETTINGS, scheduler, () => libraryChanged?.(), () => localChanged?.()),
     syncRecords: createSyncRecords(db, cryptoIdGenerator, { events: EVENTS, settings: SETTINGS, settingsHistory: SETTINGS_HISTORY }, () => libraryChanged?.()),
     async appendEvent(event) {
       return appendEvents([event])
@@ -223,18 +237,23 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
         const copies = filtersOnly ? undefined : tx.objectStore(savedLexemeStore).getAll()
         const settings = tx.objectStore(SETTINGS).get('current')
         let failure: unknown
+        let written = false
         settings.onsuccess = () => {
           try {
             const changes = prepare(history.result, copies?.result ?? [], settings.result ?? {})
             if (changes.length) {
               for (const event of prepareAppend(history.result, changes, scheduler)) store.add(event)
+              written = true
             }
           } catch (cause) {
             failure = cause
             tx.abort()
           }
         }
-        tx.oncomplete = () => resolve()
+        tx.oncomplete = () => {
+          resolve()
+          if (written) localChanged?.()
+        }
         tx.onabort = () => reject(failure ?? tx.error ?? new Error('Study changes aborted'))
       })
     },
@@ -271,7 +290,10 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
             transaction.abort()
           }
         }
-        transaction.oncomplete = () => resolve()
+        transaction.oncomplete = () => {
+          resolve()
+          localChanged?.()
+        }
         transaction.onabort = () => reject(failure ?? transaction.error ?? new Error('IndexedDB edit aborted'))
       })
       libraryChanged?.()
@@ -363,7 +385,10 @@ export async function createIndexedDbStorage(scheduler: Scheduler, name = 'eidet
             transaction.abort()
           }
         }
-        transaction.oncomplete = () => resolve(recovered)
+        transaction.oncomplete = () => {
+          resolve(recovered)
+          if (recovered) localChanged?.()
+        }
         transaction.onabort = () => reject(failure ?? transaction.error ?? new Error('IndexedDB recovery aborted'))
       })
     },

@@ -5,7 +5,7 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
 export default [
-  { ignores: ['dist/**', 'node_modules/**', 'docs/design/idle/**', 'modules/eidetic-pedantry-drive-prototype/**'] },
+  { ignores: ['dist/**', 'dist-sync-test/**', 'node_modules/**', 'docs/design/idle/**', 'modules/eidetic-pedantry-drive-prototype/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...vue.configs['flat/recommended'],

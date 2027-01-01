@@ -1,12 +1,12 @@
 import type { Sync, SyncCopy } from '../../core/ports/Sync'
 import {
-  contentsTimeout, createDriveFiles, fileFields, filesUrl, fileUrl, incomplete, isInCollection, isObject, isText,
+  contentsTimeout, createDriveFiles, fileFields, filesUrl, fileUrl, incomplete, isObject, isText,
   metadataTimeout, parseObject, toCopy, unavailable, type DriveOptions,
 } from './driveFiles'
 
 /** Read one account's sync collection in Drive's hidden app folder. Revisions are Drive's file versions. */
 export function createDriveReads(options: DriveOptions): Pick<Sync, 'enumerate' | 'read'> {
-  const { get, readMetadata } = createDriveFiles(options)
+  const { get, isInCollection, readMetadata } = createDriveFiles(options)
 
   return {
     async enumerate() {
