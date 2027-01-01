@@ -94,7 +94,7 @@ async function readStableSet(sync: Pick<Sync, 'enumerate' | 'read'>, established
   }
 }
 
-function contentsOf({ events, settings, settingsHistory, savedLexemes }: PortableHistory): CopyContents {
+export function contentsOf({ events, settings, settingsHistory, savedLexemes }: PortableHistory): CopyContents {
   return {
     eventIds: events.map(event => event.id),
     settingsRecordIds: settingsHistory.records.map(record => record.id),

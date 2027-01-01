@@ -8,7 +8,7 @@ export interface SyncCopy {
 
 type ReadResult<T> = { kind: 'ok'; value: T } | { kind: 'unavailable' | 'incomplete' }
 
-/** An uncertain write may still take effect. Never retry it blindly. */
+/** An uncertain write may still take effect. Never retry it blindly. Any other failure wrote nothing. */
 export type SyncWriteResult =
   | { kind: 'ok'; value: SyncCopy }
   | { kind: 'unavailable' | 'rejected' | 'uncertain' }
