@@ -68,6 +68,7 @@ The laptop receives B on its next **sync**.
 - Each completed write survives interruption. A lost response can mean Drive already has the data. Retry reads both sides again and applies R3.
 - Never roll back local work. Offline changes wait for connectivity or the next online opening. Pause on permission or conflict problems until the person resolves them.
   - While a conflict or other problem needs the person, local changes and the end of a **session** start no exchange. Opening, returning, reconnecting or **Sync now** checks again, because the problem can also be resolved on another device.
+  - If the person returns, reconnects or selects **Sync now** during a transfer that then fails for lack of a connection or confirmation, try once more.
   - After any other unsuccessful exchange, keep the changes pending for the next trigger or local change.
 
 ### R5 — Administrative removal

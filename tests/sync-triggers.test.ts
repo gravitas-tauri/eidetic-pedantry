@@ -252,6 +252,21 @@ describe('unsuccessful exchanges', () => {
     expect(started()).toBe(2)
   })
 
+  it.each(['unavailable', 'incomplete', 'unconfirmed'] as const)('tries once more after %s if the app returned during the transfer', async kind => {
+    const { triggers, resume, started, finish } = setup()
+    triggers.sessionStarted()
+    triggers.localChange()
+    await wait(second)
+    triggers.sessionEnded()
+    resume()
+    resume()
+    await finish({ kind })
+    expect(started()).toBe(2)
+    await finish({ kind })
+    await wait(60 * minute)
+    expect(started()).toBe(2)
+  })
+
   it('does not retry at once when another window is exchanging', async () => {
     const { triggers, started, finish } = setup()
     const manual = triggers.exchangeNow()

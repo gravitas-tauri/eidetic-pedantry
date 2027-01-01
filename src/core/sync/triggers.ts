@@ -52,6 +52,8 @@ export function createSyncTriggers({ exchange, ready, clock, timers, lifecycle, 
   let changedMeanwhile = false
   /** A trigger arrived after such a change. */
   let requestedMeanwhile = false
+  /** The app returned, reconnected or was asked to exchange during the exchange under way. */
+  let resumedMeanwhile = false
 
   function cancelTimers() {
     cancelQuiet?.()
@@ -76,6 +78,8 @@ export function createSyncTriggers({ exchange, ready, clock, timers, lifecycle, 
     if (pendingSince === undefined || needsPerson) cancelTimers()
     else if (outcome.kind !== 'busy' && outcome.kind !== 'failed'
       && (requestedMeanwhile || (changedMeanwhile && !inSession && !followUp))) start(true)
+    // The transfer may have been cut off before the app returned, so its failure says nothing about now.
+    if (resumedMeanwhile && mayRecover(outcome)) start(true)
     onOutcome(outcome)
     return outcome
   }
@@ -88,16 +92,21 @@ export function createSyncTriggers({ exchange, ready, clock, timers, lifecycle, 
     }
     cancelTimers()
     if (!ready()) return undefined
-    changedMeanwhile = requestedMeanwhile = false
+    changedMeanwhile = requestedMeanwhile = resumedMeanwhile = false
     running = run(followUp)
     return running
   }
 
-  const stopListening = lifecycle.onResume(() => { void start() })
+  function resume() {
+    if (running) resumedMeanwhile = true
+    return start()
+  }
+
+  const stopListening = lifecycle.onResume(() => { void resume() })
 
   return {
     async exchangeNow() {
-      return await start() ?? { kind: 'notReady' }
+      return await resume() ?? { kind: 'notReady' }
     },
     localChange() {
       if (stopped) return
@@ -129,6 +138,10 @@ export function createSyncTriggers({ exchange, ready, clock, timers, lifecycle, 
       stopListening()
     },
   }
+}
+
+function mayRecover({ kind }: SyncOutcome): boolean {
+  return kind === 'unavailable' || kind === 'incomplete' || kind === 'unconfirmed'
 }
 
 /** Exchanging more local changes cannot help until someone acts, here or on another device. */
