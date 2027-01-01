@@ -59,6 +59,7 @@ The laptop receives B on its next **sync**.
 - Skip periodic checks while idle. After an unexpected close, the next opening includes all locally committed work.
 - Combine overlapping triggers in the same window. Run one follow-up exchange for changes committed during a transfer and still pending at its end.
 - If another window sharing local storage is exchanging data, abandon the competing attempt immediately. A manual request reports that **sync** is already running. Local edits remain available. No automatic retry is required for the abandoned request.
+- If the browser cannot keep windows from exchanging at the same time, never start an exchange. Explain that **sync** is unavailable in this browser. Local work is unaffected.
 - Success confirms that this device and its Drive copy contain the same merged history through the checked exchange boundary. Other devices can still be offline or behind.
 - When a change appears during final checks, include it and verify again or report an unconfirmed exchange. Changes after the checks travel on a subsequent exchange.
 - Offline, quota exhaustion, cancellation or lost confirmation leaves the last success unchanged. Explain whether to reconnect, free space or retry.

@@ -7,8 +7,10 @@ import type { Settings } from '../src/core/storage'
 import type { SettingChoices } from '../src/core/sync'
 import { exchangeHistory } from '../src/core/sync/exchange'
 import { canonicalPayloadBytes, readSyncEnvelope, syncCodec, writeSyncEnvelope } from '../src/infra/importExport/sync'
+import { createSyncLock } from '../src/infra/storage/syncLock'
 import { createIndexedDbStorage, purgeIndexedDbStorage, type IndexedDbStorage } from '../src/infra/storage/indexeddb'
 import { makeLexeme, makeReview } from './fixtures'
+import { memoryLocks } from './memory-locks'
 import { memorySyncCollection } from './memory-sync'
 import { at, deck, noteWithCard, review, scheduler } from './restore-fixtures'
 
@@ -20,6 +22,7 @@ const word = { lexeme: makeLexeme({ lemma: 'oasis' }), version: '2026-10-01', in
 const theme = (value: Preferences['theme']): Settings => ({ preferences: { ...defaultPreferences(), theme: value } })
 
 let sequence = 0
+const locks = memoryLocks()
 const opened: IndexedDbStorage[] = []
 afterEach(() => {
   vi.restoreAllMocks()
@@ -36,7 +39,7 @@ async function device(collection: Collection, events: readonly Event[] = [], nam
   const connection = await storage.syncRecords.connect('account')
   const sync = collection(connection.installationId)
   const services = {
-    sync, records: storage.syncRecords, codec: syncCodec, scheduler,
+    sync, lock: createSyncLock(name, locks), records: storage.syncRecords, codec: syncCodec, scheduler,
     sources: { now: () => at(30), generate: () => `generated-${++sequence}` },
   }
   return {
@@ -643,5 +646,82 @@ describe('a removed or different connection', () => {
     expect(await phone.exchange()).toEqual({ kind: 'disconnected' })
     expect(await replacement!.readEvents()).toEqual([])
     expect((await replacement!.syncRecords.read())!.exchange).toEqual({ observed: [] })
+  })
+})
+
+describe('two windows sharing one store (example 25)', () => {
+  /** Hold the next upload until released. `started` resolves once it has been requested. */
+  function holdUpload({ sync }: Device) {
+    const create = sync.create.getMockImplementation()!
+    let release = () => {}
+    const released = new Promise<void>(resolve => { release = resolve })
+    const started = new Promise<void>(resolve => {
+      sync.create.mockImplementationOnce(async (...args) => {
+        resolve()
+        await released
+        return create(...args)
+      })
+    })
+    return { started, release }
+  }
+
+  it('reports busy at once, saves local work immediately and never queues the second request', async () => {
+    const collection = memorySyncCollection()
+    const first = await device(collection, shared)
+    const second = await device(collection, [], first.name)
+    expect(second.connection).toEqual(first.connection)
+    const upload = holdUpload(first)
+    const running = first.exchange()
+    await upload.started
+    const record = await first.record()
+
+    expect(await second.exchange()).toEqual({ kind: 'busy' })
+    expect(await first.exchange()).toEqual({ kind: 'busy' })
+    expect(second.sync.enumerate).not.toHaveBeenCalled()
+    expect(await second.record()).toEqual(record)
+    await second.storage.appendEvent(d)
+    expect(await first.eventIds()).toEqual(ids(...shared, d))
+
+    upload.release()
+    expect(await running).toEqual(confirmed)
+    expect(second.sync.enumerate).not.toHaveBeenCalled()
+    expect(await published(collection)).toMatchObject([{ events: [...shared, d].map(event => event.id) }])
+    expect(await second.exchange()).toEqual(confirmed)
+    expect(second.writes()).toBe(0)
+  })
+
+  it('does not hold up a different store', async () => {
+    const collection = memorySyncCollection()
+    const phone = await device(collection, shared)
+    const laptop = await device(collection, shared)
+    const upload = holdUpload(phone)
+    const running = phone.exchange()
+    await upload.started
+    expect(await laptop.exchange()).toEqual(confirmed)
+    upload.release()
+    expect(await running).toEqual(confirmed)
+  })
+
+  it.each<[string, (window: Device) => unknown, (result: Promise<unknown>) => Promise<unknown>]>([
+    ['a reported failure', ({ sync }) => sync.enumerate.mockResolvedValueOnce({ kind: 'unavailable' }), result => expect(result).resolves.toEqual({ kind: 'unavailable' })],
+    ['a provider exception', ({ sync }) => sync.enumerate.mockRejectedValueOnce(new Error('stop')), result => expect(result).rejects.toThrow('stop')],
+    ['its storage closing', ({ storage }) => storage.close(), result => expect(result).rejects.toThrow()],
+  ])('lets the other window exchange after %s', async (_, fail, check) => {
+    const collection = memorySyncCollection()
+    const first = await device(collection, shared)
+    const second = await device(collection, [], first.name)
+    fail(first)
+    await check(first.exchange())
+    expect(await second.exchange()).toEqual(confirmed)
+  })
+
+  it('starts nothing without exclusion', async () => {
+    const collection = memorySyncCollection()
+    const phone = await device(collection, shared)
+    const before = await phone.storage.syncRecords.capture()
+    const lock = { tryRun: async () => ({ kind: 'exclusionUnavailable' as const }) }
+    expect(await exchangeHistory({ ...phone.services, lock }, phone.connection)).toEqual({ kind: 'exclusionUnavailable' })
+    expect(phone.sync.enumerate).not.toHaveBeenCalled()
+    expect(await phone.storage.syncRecords.capture()).toEqual(before)
   })
 })
