@@ -4,7 +4,7 @@ Status: current. [Behaviour](behaviour.md) · [Layer boundaries](../../developme
 
 ## Hosting and build
 
-GitHub Actions deploys the static production build from main to GitHub Pages. Keep Vite base, manifest scope and start URL at /eidetic-pedantry/ with hash routing. HTTPS or localhost is required. The standalone manifest uses Eidetic Pedantry (Eidetic), teal #006B63 and off-white #FAF8F3. Serve 192 and 512 px PNGs, a maskable 512 px PNG and the 180 px Apple touch icon linked in index.html. Keep the Bootstrap Icons licence with the artwork.
+GitHub Actions deploys the static production build from main to GitHub Pages. Keep Vite base, manifest scope and start URL at /eidetic-pedantry/ with hash routing. The [sync test configuration](../syncing-data/implementation.md#test-configuration) is a separate app at /eidetic-pedantry-sync-test/ and is never deployed with this one. HTTPS or localhost is required. The standalone manifest uses Eidetic Pedantry (Eidetic), teal #006B63 and off-white #FAF8F3. Serve 192 and 512 px PNGs, a maskable 512 px PNG and the 180 px Apple touch icon linked in index.html. Keep the Bootstrap Icons licence with the artwork.
 
 vite-plugin-pwa generates a precache of the shell, route chunks, styles, manifest and icons. Cache cost scales with build size. Keep deployment instructions in the [README](../../../README.md).
 

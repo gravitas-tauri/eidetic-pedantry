@@ -265,7 +265,14 @@ watchEffect(() => {
     : null
   pageHeader.title = editing.value ? 'Edit note' : showingSummary.value ? (ended.value ? 'Session ended' : 'Session complete') : null
 })
+
+const studying = computed(() => !!current.value && !ended.value)
+watch(studying, active => {
+  if (active) services?.value?.sync?.sessionStarted()
+  else services?.value?.sync?.sessionEnded()
+})
 onUnmounted(() => {
+  if (studying.value) services?.value?.sync?.sessionEnded()
   if (!pageHeader) return
   pageHeader.session = null
   pageHeader.title = null

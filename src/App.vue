@@ -44,6 +44,7 @@ const title = computed(() => {
 
 function invalidate() {
   services.value?.lexicons?.stop()
+  services.value?.sync?.stop()
   services.value = null
   invalidated.value = true
 }

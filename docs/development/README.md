@@ -24,7 +24,7 @@ If the same problem affects navigation in the installed PWA or puts saved data a
 - [Setup and commands](../../README.md#development) covers local development, tests and the production build.
 - [Coding conventions](coding-conventions.md) covers component naming, expected conflicts and unexpected UI failures.
 - [Testing](testing.md) covers test data, regression checks and verification in the built PWA.
-- [Google Drive setup](google-drive-setup.md) covers the OAuth client for planned sync and checking account identity.
+- [Google Drive setup](google-drive-setup.md) covers the OAuth client, the sync test app and checks with real accounts and devices.
 - [Layer boundaries](layer-boundaries.md) explains where code belongs and which imports ESLint allows.
 - [Adding a language pack](adding-a-language-pack.md) covers registration, lexicon generation and verification.
 

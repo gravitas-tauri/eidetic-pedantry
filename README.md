@@ -26,4 +26,6 @@ Development launches load a synthetic demo library into a separate browser datab
 
 Run `npm run build`, `npm run lint`, and `npm test` for the production build, lint checks, and tests. Use `npm run preview` to test the built PWA at `/eidetic-pedantry/`; service worker support requires localhost or HTTPS. After the first successful load, the app shell is available offline. Returning to an open app checks for updates. Save your work before choosing “Reload to update”. Other windows stay open. See the [PWA spec](docs/specs/prototype-pwa/behaviour.md).
 
+To try sync with synthetic data, build the separate test app as described in [Google Drive setup](docs/development/google-drive-setup.md#build-the-test-app).
+
 For portrait layout review, install Playwright Chromium (`npx playwright install chromium`), then run `npm run screen:overview` and open `test-results/screen-overview-iphone.html` (iPhone, 390 × 844) or `test-results/screen-overview-ipad.html` (iPad, 820 × 1180). Each screen links to the matching view in the other file. Regenerate after UI changes. The screenshots use synthetic data in isolated Chromium sessions and approximate viewport sizes only. Check Safari on real devices separately. Record concerns and suggestions in the [screen review log](docs/design/screen-review-log.md).

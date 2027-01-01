@@ -6,6 +6,8 @@ Status: planned. [Behaviour](behaviour.md).
 
 - [**Core**](../../glossary.md#core--infra--modules--app) defines a provider-independent [**port**](../../glossary.md#port) for complete enumeration, reading by opaque identity, creating a copy and replacing an owned copy. Return observed revisions and distinguish unavailable access, incomplete reads, rejected writes, full storage and uncertain outcomes.
 - The Drive [**adapter**](../../glossary.md#adapter) in `src/infra` owns Google Identity Services, file IDs, pagination and HTTP. Feature actions consume interfaces. Wire services and lifecycle signals in `src/app`. Inject time and ID sources. Keep local startup independent of Google.
+- Wire **sync** in `src/app` as one service per window, beside the other services. It remembers the stored connection, so that checking whether an exchange can start needs no storage. Read it again when an exchange or a connection attempt shows that it changed. Create the Drive **adapter** for each exchange from that connection.
+- Only the [test configuration](#test-configuration) includes the service. Every other build leaves out its code.
 - Load Google only on opt-in. Request only `drive.appdata` from a user gesture. Keep tokens in memory. An installed iPhone [**PWA**](../../glossary.md#pwa) can block automatic windows. Allow manual reconnection after long absences without assuming silent renewal.
 - Verify a stable provider account identifier under that scope before learning-data access. Compare it with the local binding on every reconnection. Missing or mismatched identity blocks transfer. Verify feasibility with synthetic data before enabling the integration. Any broader permission needs separate agreement.
 - Identify the account by the permission ID that Drive’s `about.get` returns for the signed-in person. Google documents that request as available under `drive.appdata`. Use no email address or name. Treat a response without an ID as unverified and grant nothing.
@@ -70,12 +72,23 @@ The browser upload path provides no reliable conditional replacement guarantee. 
 - Implement [timing and follow-up](behaviour.md#r4--timing-completion-and-interruption) with injected clocks and lifecycle signals. Separate same-window coalescing from cross-window exclusion. Keep active study independent of network completion.
   - Keep the timing rules in **core**, one instance per window. Inject the exchange, clock, timers, lifecycle signals and a check that the device is connected, online and authorised. The browser **adapter** reports a return to the foreground and regained connectivity. The app reports opening, regained access, local changes and the start and end of a [**session**](../../glossary.md#session).
   - Report a local change only after its write commits. Report the end of a **session** after its last write, and also when the person leaves it without ending it. Never report additions from an exchange as local changes, because each would start another exchange.
+    - Local storage reports each committed write to **events**, settings or **saved lexemes**. This covers every screen and background lookups. Changes made in another window wait for that window or for the next exchange in this one.
+    - The Study page reports a **session** from its first [**card**](../../glossary.md#card) until the summary, or until the person leaves.
+    - Pages read local storage when they open. Additions from an exchange appear the next time a page opens, so an open page or **queue** never changes.
   - Use one timer for 30 quiet seconds and one for the 5 minute limit. Both start from local changes and stop when an exchange or a **session** starts, so nothing runs while idle. An exchange that cannot start keeps the changes pending without a timer.
   - A confirmed exchange includes every change reported before its confirmation time, because its last commit proves that nothing changed after the final capture. Use the same clock for both. Treat a change reported at or after that time as pending, which can cost one unnecessary exchange but never misses a change.
   - A trigger during a transfer joins it and receives its result. If the app opens, returns, reconnects, regains access or is asked to exchange during a transfer that then ends unavailable, incomplete or unconfirmed, exchange once more. The transfer may have been cut off while the app was suspended or offline. A busy or failed attempt gets no follow-up or automatic retry. Failed means that local storage rejected it, for example after removal.
 - Coordinate [local removal](../purge-local-data/behaviour.md) and [repair](../repair-local-data/behaviour.md) with local commits and publication. Removal closes the database connection of every current window. An exchange keeps that connection for its whole run and never reopens storage, so a late response fails at its next local step, before it can write locally or start another upload. Its rejection is expected, and nothing may retry it against a fresh store. A new exchange reports busy until the old request settles and releases the lock. A dispatched upload may already have reached Drive.
 - Successful removal clears connection, ownership and the confirmed join with local data. A fresh store therefore needs confirmation again and never owns an earlier copy. A failed removal keeps them all, including a pending publication for the next exchange to recover. Ordinary union cannot propagate administrative corrections.
 - Keep the [repair block](../repair-local-data/implementation.md#sync-block) in the sync store under its own key, written in the transaction that replaces events. Declining a join or connecting again leaves it in place. The first capture of each attempt reports it, so a blocked store makes no provider contact. Every commit checks it in its own transaction, before the change marker. Recording the outcome of an upload already sent stays allowed, because it adds no history.
+
+## Test configuration
+
+Build mode `sync-test` connects the app to **sync** for checks with synthetic histories. It shares an origin with the ordinary app if necessary, without sharing data.
+
+- It has its own base path and app name, so both can be installed. It uses its own database and repeat-selection key. It marks Drive copies with `collection` set to `history-test`, and each configuration ignores the other's copies.
+- The build requires a Google client ID and fails without one. It never uses demo data.
+- Until the app has **sync** controls, the page exposes the service as `eideticSyncTest` for a developer console and browser tests. It never exposes the access token.
 
 ## Cost, verification and documentation
 
@@ -88,5 +101,6 @@ Full publication costs scale with total history. Each capture and commit reads a
 | 8–10, 23, 26, 28, 31 | Inject stale listings, simultaneous creates, interrupted commits, late writes, quota failures and missing copies through a fake **port**. Repeat discovery and convergence with disposable Drive data |
 | 11–12, 29–30, 34–35 | Exercise removal, rejoining and repair across windows, failed transactions and reloads |
 | 16–20, 25 | Advance a controlled clock, overlap lifecycle signals and exercise two windows sharing storage in the built **PWA** |
+| 1, 3, 16–17, 23, 25 | Build the test configuration and connect two independent stores to a simulated Drive through the service worker. Check that the ordinary build contains no Google or **sync** wiring |
 
 Follow the [Google Drive setup](../../development/google-drive-setup.md) to configure the OAuth client and check account identity with real accounts. Update setup instructions, account and recovery guidance, and both administrative specs before enabling [**sync**](../../glossary.md#sync) for personal data.

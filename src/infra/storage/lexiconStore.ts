@@ -29,7 +29,7 @@ export function upgradeLexiconStores(db: IDBDatabase) {
   db.createObjectStore(checks)
 }
 
-export function createLexiconStore(db: IDBDatabase, events: string, settings: string, scheduler: Scheduler, edited?: () => void): LexiconStore {
+export function createLexiconStore(db: IDBDatabase, events: string, settings: string, scheduler: Scheduler, edited?: () => void, changed?: () => void): LexiconStore {
   // The log is append-only. Check its length under the write lock so a batch
   // of lookups can reuse one projection until any window commits an event.
   let snapshot: { count: number, inputs: Map<string, CleanedText> } | undefined
@@ -126,7 +126,10 @@ export function createLexiconStore(db: IDBDatabase, events: string, settings: st
           transaction.abort()
         }
       }
-      transaction.oncomplete = () => resolve(count)
+      transaction.oncomplete = () => {
+        resolve(count)
+        if (count) changed?.()
+      }
       transaction.onabort = () => reject(failure ?? transaction.error ?? new Error('Link write aborted'))
     })
   }
@@ -200,7 +203,10 @@ export function createLexiconStore(db: IDBDatabase, events: string, settings: st
           store.put(copy, copy.lexeme.id)
           written = true
         }
-        transaction.oncomplete = () => resolve(written)
+        transaction.oncomplete = () => {
+          resolve(written)
+          if (written) changed?.()
+        }
         transaction.onabort = () => reject(transaction.error ?? new Error('Lexicon write aborted'))
       })
     },

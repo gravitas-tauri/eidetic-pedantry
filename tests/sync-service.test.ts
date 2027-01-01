@@ -1,0 +1,283 @@
+import 'fake-indexeddb/auto'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createSyncService } from '../src/app/sync'
+import type { Event } from '../src/core/events'
+import type { AccessResult } from '../src/core/ports/SyncAccess'
+import { defaultPreferences } from '../src/core/preferences'
+import { systemClock } from '../src/infra/platform/sources'
+import { createIndexedDbStorage, type IndexedDbStorage } from '../src/infra/storage/indexeddb'
+import { createSyncLock } from '../src/infra/storage/syncLock'
+import { reportError } from '../src/shared/reportError'
+import { makeLexeme } from './fixtures'
+import { memoryLocks } from './memory-locks'
+import { deck, noteWithCard, review, scheduler } from './restore-fixtures'
+import { simulatedDrive, type Respond } from './simulated-drive'
+
+vi.mock('../src/shared/reportError', () => ({ reportError: vi.fn() }))
+
+const shared = [deck('deck', 0), ...noteWithCard('n', 1)]
+const ids = (events: readonly Event[]) => events.map(event => event.id).sort()
+let sequence = 0
+const closers: (() => void)[] = []
+afterEach(() => { for (const close of closers.splice(0)) close(); vi.clearAllMocks() })
+
+type Drive = ReturnType<typeof simulatedDrive>
+
+/** One window of an installation. Timers fire only through `elapse`. */
+async function open(drive: Drive, { events = [], name = `sync-service-${++sequence}`, locks = memoryLocks() }: {
+  events?: readonly Event[]; name?: string; locks?: LockManager
+} = {}) {
+  const storage = await createIndexedDbStorage(scheduler, name)
+  if (events.length) await storage.appendEvents(events)
+  const device = { online: true, account: 'account', access: undefined as string | undefined }
+  const timers = new Map<() => void, number>()
+  const resumed = new Set<() => void>()
+  const fetch = vi.fn<Respond>(drive.respond)
+  const access = {
+    prepare: vi.fn(async () => true),
+    request: vi.fn(async (): Promise<AccessResult> => {
+      device.access = device.account
+      return { kind: 'granted', accountId: device.account }
+    }),
+    hasAccess: (accountId: string) => device.access === accountId,
+    tokenFor: (accountId: string) => device.access === accountId ? 'token-1' : undefined,
+    discard: vi.fn(),
+    forget: vi.fn(() => { device.access = undefined }),
+  }
+  const sync = await createSyncService({
+    storage, scheduler, access, lock: createSyncLock(name, locks), clock: systemClock,
+    ids: { generate: () => `generated-${++sequence}` },
+    timers: { after(delay, action) { timers.set(action, delay); return () => { timers.delete(action) } } },
+    lifecycle: { onResume(listener) { resumed.add(listener); return () => { resumed.delete(listener) } } },
+    online: () => device.online, fetch: fetch as typeof globalThis.fetch, collection: 'history-test',
+  })
+  closers.push(() => { sync.stop(); storage.close() })
+  return {
+    name, locks, storage, sync, access, device, fetch, timers,
+    eventIds: async () => ids(await storage.readEvents()),
+    elapse() { for (const action of [...timers.keys()]) { timers.delete(action); action() } },
+    resume() { for (const listener of resumed) listener() },
+    settled: (kind: string) => vi.waitFor(() => expect(sync.state.outcome?.kind).toBe(kind)),
+  }
+}
+
+describe('connecting', () => {
+  it('contacts nobody before connecting, then publishes to this configuration only', async () => {
+    const drive = simulatedDrive()
+    const phone = await open(drive, { events: shared })
+    phone.resume()
+    await phone.storage.writeSettings({ preferences: defaultPreferences() })
+    expect(phone.timers.size).toBe(2)
+    phone.elapse()
+    expect(await phone.sync.exchangeNow()).toEqual({ kind: 'notReady' })
+    expect(phone.access.prepare).not.toHaveBeenCalled()
+    expect(phone.access.request).not.toHaveBeenCalled()
+    expect(phone.fetch).not.toHaveBeenCalled()
+
+    expect((await phone.sync.connect()).kind).toBe('connected')
+    await phone.settled('confirmed')
+    expect([...drive.files.values()].map(file => file.appProperties)).toEqual([
+      { collection: 'history-test', installationId: phone.sync.state.connection!.installationId },
+    ])
+  })
+
+  it('ignores copies of the ordinary app in the same folder', async () => {
+    const drive = simulatedDrive()
+    drive.files.set('real', { id: 'real', name: 'history.json', version: 1, appProperties: { collection: 'history', installationId: 'other' }, contents: 'private' })
+    const phone = await open(drive, { events: shared })
+    await phone.sync.connect()
+    await phone.settled('confirmed')
+    expect(drive.files.get('real')).toMatchObject({ version: 1, contents: 'private' })
+    expect(phone.fetch.mock.calls.filter(([url]) => url.includes('/files/real'))).toEqual([])
+  })
+
+  it('asks for access before touching storage, so the browser still allows the window', async () => {
+    const phone = await open(simulatedDrive())
+    const read = vi.spyOn(phone.storage.syncRecords, 'read')
+    void phone.sync.connect()
+    expect(phone.access.request).toHaveBeenCalledWith({ chooseAccount: true })
+    expect(read).not.toHaveBeenCalled()
+    await phone.settled('confirmed')
+    void phone.sync.connect()
+    expect(phone.access.request).toHaveBeenLastCalledWith({ chooseAccount: false })
+  })
+
+  it('keeps the connection after a relaunch but waits for access', async () => {
+    const drive = simulatedDrive()
+    const phone = await open(drive, { events: shared })
+    await phone.sync.connect()
+    await phone.settled('confirmed')
+    const { connection } = phone.sync.state
+    phone.sync.stop()
+    phone.storage.close()
+
+    const reopened = await open(drive, { name: phone.name })
+    expect(reopened.sync.state).toEqual({ connection })
+    expect(reopened.fetch).not.toHaveBeenCalled()
+    reopened.device.account = 'someone else'
+    expect(await reopened.sync.connect()).toEqual({ kind: 'differentAccount' })
+    expect(await reopened.sync.exchangeNow()).toEqual({ kind: 'notReady' })
+    expect(reopened.fetch).not.toHaveBeenCalled()
+    reopened.device.account = 'account'
+    expect(await reopened.sync.connect({ chooseAccount: true })).toEqual({ kind: 'connected', connection })
+    await reopened.settled('confirmed')
+  })
+})
+
+describe('joining existing history', () => {
+  async function laptopBesidePhone() {
+    const drive = simulatedDrive()
+    const phone = await open(drive, { events: [...shared, review('p', 'n', 5)] })
+    await phone.sync.connect()
+    await phone.settled('confirmed')
+    const laptop = await open(drive, { events: [...shared, review('l', 'n', 6)] })
+    await laptop.sync.connect()
+    await laptop.settled('joinUnconfirmed')
+    return { drive, phone, laptop }
+  }
+
+  it('adds the history only after confirmation, and both devices converge', async () => {
+    const { drive, phone, laptop } = await laptopBesidePhone()
+    expect(await laptop.eventIds()).not.toContain('p')
+    expect(drive.files.size).toBe(1)
+    expect((await laptop.sync.confirmJoin()).kind).toBe('confirmed')
+    expect(await laptop.eventIds()).toEqual(expect.arrayContaining(['l', 'p']))
+    expect((await phone.sync.exchangeNow()).kind).toBe('confirmed')
+    expect(await phone.eventIds()).toEqual(await laptop.eventIds())
+  })
+
+  it('exchanges again if an attempt from before the answer was still running', async () => {
+    const { drive, laptop } = await laptopBesidePhone()
+    let release: (() => void) | undefined
+    laptop.fetch.mockImplementationOnce(async (url, init) => {
+      await new Promise<void>(resolve => { release = resolve })
+      return drive.respond(url, init)
+    })
+    void laptop.sync.exchangeNow()
+    await vi.waitFor(() => expect(release).toBeDefined())
+    const before = laptop.fetch.mock.calls.length
+    const confirmed = laptop.sync.confirmJoin()
+    await vi.waitFor(async () => expect((await laptop.storage.syncRecords.read())!.exchange.joined).toBe(true))
+    expect(laptop.fetch).toHaveBeenCalledTimes(before)
+    release!()
+    expect((await confirmed).kind).toBe('confirmed')
+  })
+
+  it('leaves both sides alone and drops access after declining', async () => {
+    const { drive, laptop } = await laptopBesidePhone()
+    expect(await laptop.sync.declineJoin()).toBe(true)
+    expect(laptop.sync.state.connection).toBeUndefined()
+    expect(laptop.access.forget).toHaveBeenCalled()
+    expect(await laptop.sync.exchangeNow()).toEqual({ kind: 'notReady' })
+    expect(await laptop.eventIds()).not.toContain('p')
+    expect(drive.files.size).toBe(1)
+    expect(await laptop.sync.confirmJoin()).toEqual({ kind: 'disconnected' })
+  })
+
+  it('stays connected if it has already joined', async () => {
+    const { laptop } = await laptopBesidePhone()
+    await laptop.sync.confirmJoin()
+    expect(await laptop.sync.declineJoin()).toBe(false)
+    expect(laptop.sync.state.connection).toBeDefined()
+    expect(laptop.access.forget).not.toHaveBeenCalled()
+  })
+
+  it('notices that another window declined', async () => {
+    const { laptop } = await laptopBesidePhone()
+    const other = await open(simulatedDrive(), { name: laptop.name })
+    await other.sync.declineJoin()
+    expect((await laptop.sync.exchangeNow()).kind).toBe('disconnected')
+    expect(laptop.sync.state.connection).toBeUndefined()
+  })
+})
+
+describe('local changes', () => {
+  async function connected(events: readonly Event[] = shared) {
+    const drive = simulatedDrive()
+    const phone = await open(drive, { events })
+    await phone.sync.connect()
+    await phone.settled('confirmed')
+    return { drive, phone }
+  }
+
+  it('waits for the quiet delay outside a session and for its end inside one', async () => {
+    const { drive, phone } = await connected()
+    const contents = () => [...drive.files.values()][0]!.contents
+    await phone.storage.appendEvent(review('r1', 'n', 5))
+    expect([...phone.timers.values()].sort()).toEqual([30_000, 300_000])
+    phone.elapse()
+    await vi.waitFor(() => expect(contents()).toContain('"r1"'))
+    await phone.sync.exchangeNow()
+
+    phone.sync.sessionStarted()
+    await phone.storage.appendEvent(review('r2', 'n', 6))
+    expect(phone.timers.size).toBe(0)
+    expect(contents()).not.toContain('"r2"')
+    phone.sync.sessionEnded()
+    await vi.waitFor(() => expect(contents()).toContain('"r2"'))
+  })
+
+  it('does not treat additions from an exchange as local changes', async () => {
+    const { drive } = await connected([...shared, review('p', 'n', 5)])
+    const laptop = await open(drive, { events: shared })
+    await laptop.sync.connect()
+    await laptop.settled('joinUnconfirmed')
+    await laptop.sync.confirmJoin()
+    expect(await laptop.eventIds()).toContain('p')
+    expect(laptop.timers.size).toBe(0)
+  })
+
+  it('reports a storage failure, and does nothing more once stopped', async () => {
+    const { phone } = await connected()
+    const error = new Error('closed')
+    vi.spyOn(phone.storage.syncRecords, 'capture').mockRejectedValueOnce(error)
+    expect(await phone.sync.exchangeNow()).toEqual({ kind: 'failed', error })
+    expect(reportError).toHaveBeenCalledWith('Exchange sync history', error)
+
+    phone.sync.stop()
+    phone.fetch.mockClear()
+    await phone.storage.appendEvent(review('late', 'n', 9))
+    phone.resume()
+    expect(phone.timers.size).toBe(0)
+    expect(phone.fetch).not.toHaveBeenCalled()
+    expect(phone.access.forget).toHaveBeenCalled()
+  })
+})
+
+describe('reporting local writes', () => {
+  async function watched() {
+    const storage: IndexedDbStorage = await createIndexedDbStorage(scheduler, `sync-service-${++sequence}`)
+    closers.push(() => storage.close())
+    await storage.appendEvents(shared)
+    const changed = vi.fn()
+    storage.onLocalChange(changed)
+    const [note] = await storage.readNotes()
+    return { storage, changed, note: note! }
+  }
+  const time = '2026-02-01T00:00:00.000Z'
+  const word = { lexeme: makeLexeme({ lemma: 'oasis' }), version: '2026-10-01', inLexicon: true }
+
+  it.each<[string, (each: Awaited<ReturnType<typeof watched>>) => Promise<unknown>]>([
+    ['an event', ({ storage }) => storage.appendEvent(review('r', 'n', 5))],
+    ['study changes', ({ storage }) => storage.appendStudyChanges(() => [review('r', 'n', 5)])],
+    ['a deck', ({ storage }) => storage.appendDeckChange({ kind: 'create', deck: { ...(deck('other', 2, 'de') as Extract<Event, { type: 'deckChanged' }>).deck, id: 'other', name: 'Other' } }, 'd2', time)],
+    ['a note edit', ({ storage, note }) => storage.appendNoteEdit(note, { ...note, meaning: 'changed' }, 'e', time)],
+    ['a note and card edit', ({ storage, note }) => storage.appendNoteCardEdit(note, { ...note, meaning: 'changed' }, 'e', time, [])],
+    ['a note deletion', ({ storage, note }) => storage.appendNoteDeletion(note, 'e', time)],
+    ['settings', ({ storage }) => storage.writeSettings({ preferences: defaultPreferences() })],
+    ['a saved lexeme', ({ storage }) => storage.lexiconStore.saveLexeme(word)],
+  ])('reports %s once it commits', async (_, write) => {
+    const each = await watched()
+    await write(each)
+    expect(each.changed).toHaveBeenCalledTimes(1)
+  })
+
+  it('stays silent when nothing was written', async () => {
+    const { storage, changed, note } = await watched()
+    await storage.appendStudyChanges(() => [])
+    await expect(storage.appendNoteEdit({ ...note, meaning: 'stale' }, note, 'e', time)).rejects.toThrow()
+    await storage.lexiconStore.saveCheck('missing', { version: '1', cleanedText: { kind: 'word', text: 'x' } as never, candidateIds: [] })
+    await storage.lexiconStore.recordRefresh('fr', '1', { changed: 1, newlyMatched: 0, complete: false })
+    expect(changed).not.toHaveBeenCalled()
+  })
+})

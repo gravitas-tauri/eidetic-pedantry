@@ -1,6 +1,7 @@
 /.idea/
 node_modules/
 dist/
+dist-sync-test/
 test-results/
 playwright-report/
 *.local
