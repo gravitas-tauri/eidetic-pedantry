@@ -734,6 +734,32 @@ describe('conflicts', () => {
       expect(sync.resolve.mock.calls[0]![0].notes).toEqual([{ ...laptopNote, meaning: 'home, house' }])
     })
 
+    it('asks afresh when a deletion first appears or returns, whatever was picked before', async () => {
+      const sync = asked({ conflicts: [], notes: [note] })
+      const page = await opened(sync)
+      const ask = async (basis: string, notes: NoteConflict[]) => {
+        sync.state.question = { ...sync.state.question!, basis, notes }
+        await nextTick()
+      }
+      page.versions()[0]!.querySelector('button')!.click()
+      await nextTick()
+      await ask('second', [removed])
+      expect(checked(page)).toBeUndefined()
+      const other = { ...note, noteId: 'other' }
+      await page.pick('delete')
+      await ask('third', [other])
+      await ask('fourth', [other, removed])
+      expect(checked(page)).toBeUndefined()
+    })
+
+    it('needs a choice whatever the note ID', async () => {
+      const sync = asked({ conflicts: [], notes: [{ ...removed, noteId: 'constructor' }] })
+      const page = await opened(sync)
+      await page.press('Save and sync')
+      await vi.waitFor(() => expect((document.activeElement as HTMLInputElement).value).toBe('keep'))
+      expect(sync.resolve).not.toHaveBeenCalled()
+    })
+
     it('sends the deletion, without checking hidden text', async () => {
       const sync = asked({ conflicts: [], notes: [removed] })
       sync.resolve.mockResolvedValue({ kind: 'unavailable' })

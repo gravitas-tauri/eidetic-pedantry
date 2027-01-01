@@ -758,3 +758,10 @@ Both rated contrived and moderate.
 - Glossary markup in the [behaviour](https://github.com/gravitas-tauri/eidetic-pedantry/pull/217#discussion_r5118309225) and [implementation](https://github.com/gravitas-tauri/eidetic-pedantry/pull/217#discussion_r5118309228) specs — Accepted without change. The sentences are clear without it. Rated minor.
 
 **Pre-PR check.** When an action waits before a guarded write, check what can change during the wait and whether the draft survives a refusal.
+
+## 2027-01-01 · Note deletions between devices · [CodeRabbit review](https://github.com/gravitas-tauri/eidetic-pedantry/pull/221)
+
+- [Deletion choice made before the deletion appeared](https://github.com/gravitas-tauri/eidetic-pedantry/pull/221#discussion_r5118826549) — Valid, fixed. Picking a version stored “keep” even without a deletion, so a deletion arriving later was already answered. A choice could also return after its note left the question. Rated plausible and moderate.
+- Choice missing for a note whose ID is `constructor` — Valid, fixed by the same change. Such an ID can only come from an edited backup. Rated contrived and moderate.
+
+**Pre-PR check.** When a form keeps answers while its questions change, add, remove and return each question, and check that only an answer to that question survives.

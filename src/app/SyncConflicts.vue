@@ -37,10 +37,12 @@ watch(() => props.question, (question, previous) => {
   // Every exchange that still needs these answers asks again, such as after returning to the app.
   if (question.basis === previous?.basis) return
   const next: Record<string, NoteDraft> = {}
+  const choices: typeof deletedChoices.value = {}
   for (const conflict of question.notes) {
     const { noteId, decks } = conflict
-    if (!conflict.deletion) deletedChoices.value[noteId] = undefined
     const before = previous?.notes.find(note => note.noteId === noteId)
+    // Picking a version earlier did not answer whether to keep a note that has since been deleted.
+    choices[noteId] = conflict.deletion && before?.deletion ? deletedChoices.value[noteId] : undefined
     const draft = drafts.value[noteId]
     const initial = initialDraft(conflict)
     // Keep whatever the person typed or picked, even if that version has since been replaced.
@@ -49,6 +51,7 @@ watch(() => props.question, (question, previous) => {
       : initial
   }
   drafts.value = next
+  deletedChoices.value = choices
   for (const { key, options } of question.conflicts) {
     if (!options.some(option => option.id === chosen.value[key])) chosen.value[key] = undefined
   }
