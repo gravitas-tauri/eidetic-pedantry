@@ -767,3 +767,7 @@ Both rated contrived and moderate.
 - Choice missing for a note whose ID is `constructor` — Valid, fixed by the same change. Such an ID can only come from an edited backup. Rated contrived and moderate.
 
 **Pre-PR check.** When a form keeps answers while its questions change, add, remove and return each question, and check that only an answer to that question survives.
+
+## 2027-01-01 · Names for new decks · [CodeRabbit review](https://github.com/gravitas-tauri/eidetic-pedantry/pull/223)
+
+- [Glossary markup in the deck and restore specs](https://github.com/gravitas-tauri/eidetic-pedantry/pull/223#discussion_r5119070861) — Valid, accepted without change. The sentences are clear without it. Rated minor.
