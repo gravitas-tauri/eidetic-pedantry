@@ -750,3 +750,11 @@ Both rated contrived and moderate.
 **Resolution.** Accept without change. The app never produces an empty `fromDeck`, so someone must type it by hand, and nothing is lost. Rated contrived and minor.
 
 **Pre-PR check.** When a guard and a component key depend on the same address value, compare how each treats missing and empty values.
+
+## 2027-01-01 · Dictionary updates while choosing a lexeme · [CodeRabbit review](https://github.com/gravitas-tauri/eidetic-pedantry/pull/217)
+
+- [Matches stored while Save waits](https://github.com/gravitas-tauri/eidetic-pedantry/pull/217#discussion_r5118309232) — Valid, accepted without change. Lookups in one window share a file request, so a background check there cannot finish while the one on Save stays stalled. Another window must store newer matches within the two-second wait, and that wait must time out. Nothing is written and the draft stays on screen. Rated contrived and moderate.
+- [Refusal alert cleared by opening inflected forms](https://github.com/gravitas-tauri/eidetic-pedantry/pull/217#discussion_r5118309238) — Rejected. The PR described the alert staying until the next save as a limitation, not a requirement. By then the learner has made another choice, so clearing it loses nothing.
+- Glossary markup in the [behaviour](https://github.com/gravitas-tauri/eidetic-pedantry/pull/217#discussion_r5118309225) and [implementation](https://github.com/gravitas-tauri/eidetic-pedantry/pull/217#discussion_r5118309228) specs — Accepted without change. The sentences are clear without it. Rated minor.
+
+**Pre-PR check.** When an action waits before a guarded write, check what can change during the wait and whether the draft survives a refusal.
