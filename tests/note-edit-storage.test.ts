@@ -42,6 +42,22 @@ describe.each(['memory', 'indexeddb'] as const)('%s note edit storage', kind => 
     } finally { close() }
   })
 
+  it('records every identical edit that a later edit and deletion follow', async () => {
+    const { first, second, close } = await setup()
+    try {
+      const same = { ...note, targetText: 'salut' }
+      const edited = (id: string, timestamp: string): Event => ({ id, schemaVersion: 2, timestamp, reportedAt: timestamp, parentIds: ['add'], type: 'noteEdited', note: same })
+      await first.appendEvents([initialDeck, added, edited('phone', '2026-01-01T12:00:00.001Z'), edited('laptop', '2026-01-01T12:00:00.002Z')])
+      const changed = { ...same, meaning: 'hi' }
+      await first.appendNoteEdit(same, changed, 'later', time)
+      await second.appendNoteDeletion(changed, 'gone', time)
+      expect((await first.readEvents()).slice(4)).toMatchObject([
+        { id: 'later', type: 'noteEdited', parentIds: ['phone', 'laptop'] },
+        { id: 'gone', type: 'noteDeleted', parentIds: ['later'] },
+      ])
+    } finally { close() }
+  })
+
   it('compares all note properties canonically and rejects missing and deleted notes', async () => {
     const { first, close } = await setup()
     try {

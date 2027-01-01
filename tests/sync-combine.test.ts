@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { reduceEvents, type Event } from '../src/core/events'
 import type { Note } from '../src/core/model'
+import { prepareNoteDeletion, prepareNoteEdit } from '../src/core/storage'
 import { combineLogs, type CombineProblem } from '../src/core/sync'
 import { makeNote } from './fixtures'
 import { at, deck, noteWithCard, review, scheduler } from './restore-fixtures'
@@ -173,5 +174,63 @@ describe('competing note versions', () => {
     expect(competing(one, two, [...one, two[3]!])).toEqual(['one', 'two'])
     const resolved = [...one, two[3]!, edit('agreed', 7, both, ['one', 'two'])]
     expect(notes(combined(one, two, resolved))).toMatchObject([both])
+  })
+})
+
+describe('changes after identical edits (examples 52 and 53)', () => {
+  const phone = [...base, edit('phone', 5, { targetText: 'salut' }, ['n-a'])]
+  const laptop = [...base, edit('laptop', 6, { targetText: 'salut' }, ['n-a'])]
+  const current = makeNote({ ...original, targetText: 'salut' })
+  const change = (log: readonly Event[], id: string, changes: Partial<Note>, minute = 7) =>
+    prepareNoteEdit(log, notes(log)[0]!, { ...notes(log)[0]!, ...changes }, id, at(minute), scheduler)
+
+  it('accepts a later edit made on either device, whatever order the log is stored in', () => {
+    const both = combined(phone, laptop)
+    for (const log of [both, [...both].reverse()]) {
+      const later = change(log, 'later', { meaning: 'hi' })
+      expect(later).toMatchObject({ parentIds: ['phone', 'laptop'] })
+      const events = combined(phone, laptop, [...log, later])
+      expect(ids(events)).toEqual(['deck', 'n-a', 'n-b', 'phone', 'laptop', 'later'])
+      expect(notes(events)).toEqual([{ ...current, meaning: 'hi' }])
+    }
+  })
+
+  it('accepts a later deletion', () => {
+    const both = combined(phone, laptop)
+    const gone = prepareNoteDeletion(both, current, 'gone', at(7), scheduler)
+    expect(gone).toMatchObject({ parentIds: ['phone', 'laptop'] })
+    expect(notes(combined(phone, laptop, [...both, gone]))).toEqual([])
+  })
+
+  it('accepts a later edit after identical version 1 edits', () => {
+    const one = [...base, edit('one', 5, { targetText: 'salut' })]
+    const two = [...base, edit('two', 6, { targetText: 'salut' })]
+    const both = combined(one, two)
+    expect(notes(combined(one, two, [...both, change(both, 'later', { meaning: 'hi' })]))).toEqual([{ ...current, meaning: 'hi' }])
+  })
+
+  it('still asks about a deliberate reversion and a different edit', () => {
+    const away = [...base, change(base, 'away', { targetText: 'salut' }, 5)]
+    const back = [...away, change(away, 'back', { targetText: 'front n' }, 7)]
+    expect(back[4]).toMatchObject({ parentIds: ['away'] })
+    for (const minute of [4, 8]) {
+      const other = [...base, edit('other', minute, { targetText: 'coucou' }, ['n-a'])]
+      expect(competing(back, other).sort()).toEqual(['back', 'other'])
+    }
+  })
+
+  it('still asks when both devices made the same edit and one then returned to it deliberately', () => {
+    const further = [...phone, change(phone, 'further', { targetText: 'coucou' }, 7)]
+    const away = [...laptop, change(laptop, 'away', { targetText: 'bonsoir' }, 7)]
+    const back = [...away, change(away, 'back', { targetText: 'salut' }, 8)]
+    expect(competing(further, back)).toEqual(['further', 'back'])
+  })
+
+  it('does not settle a different edit that the person has not seen', () => {
+    const different = edit('different', 4, { meaning: 'hey' }, ['n-a'])
+    const log = [...phone, laptop[3]!, different]
+    const later = change(log, 'later', { meaning: 'hi' })
+    expect(later).toMatchObject({ parentIds: ['phone', 'laptop'] })
+    expect(competing([...log, later])).toEqual(['different', 'later'])
   })
 })
