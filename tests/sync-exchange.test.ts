@@ -867,6 +867,18 @@ describe('repaired local data', () => {
     expect(await restarted.eventIds()).toEqual(kept)
   })
 
+  it.each(waits)('reports the repair if it restores a damaged log during the %s', async wait => {
+    const collection = memorySyncCollection()
+    await established(collection, [...shared, d])
+    const phone = await device(collection, [...shared, e])
+    const damaged = { ...e, id: 'damaged', type: 'unsupported' }
+    whileWaiting(phone, wait, () => repairStore(phone.name, [], {
+      finish: transaction => { transaction.objectStore('events').add(damaged) },
+    }))
+    expect(await phone.exchange()).toEqual(repaired)
+    expect(await phone.storage.readEvents()).toContainEqual(damaged)
+  })
+
   it.each<[string, Parameters<typeof repairStore>[2]]>([
     ['it fails after setting the block', { finish: () => { throw new Error('stop') } }],
     ['it does not cover the sync records', { stores: ['events'] }],

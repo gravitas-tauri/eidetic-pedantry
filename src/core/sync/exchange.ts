@@ -120,6 +120,8 @@ async function attemptExchange(services: ExchangeServices, connection: SyncConne
 
   const final = await records.capture()
   if (!isBoundTo(final, connection)) return { kind: 'disconnected' }
+  // A repair can restore damaged records, which cannot be encoded.
+  if (final.repaired) return { kind: 'repaired' }
   if (encode(final.history) !== contents) return 'changed'
   const at = sources.now()
   // Nothing is left to add. The commit only proves that nothing changed since the capture.
