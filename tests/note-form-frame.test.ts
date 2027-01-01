@@ -135,3 +135,78 @@ it('uses the same header while editing in a session, then restores the session h
   expect(button(header(element), 'Cancel')).toBeUndefined()
   expect(document.activeElement?.textContent?.trim()).toBe('Reveal answer')
 })
+
+
+async function mountAdd(fromDeck: string) {
+  const view = await mount(`/library/add?fromDeck=${fromDeck}`)
+  await view.storage.appendEvent(makeDeckEvent({ id: 'travel', name: 'Travel' }, 'travel'))
+  return view
+}
+const deckSelect = (element: HTMLElement) => element.querySelector<HTMLSelectElement>('.deck select')
+const showsDeck = (element: HTMLElement, id: string) => vi.waitFor(() => expect(deckSelect(element)?.value).toBe(id))
+
+it('follows a changed starting deck on Add note, for the selection and for Cancel', async () => {
+  const { element, router } = await mountAdd('travel')
+  await showsDeck(element, 'travel')
+  const confirm = vi.spyOn(window, 'confirm')
+  await router.push('/library/add?fromDeck=default')
+  await showsDeck(element, 'default')
+  expect(confirm).not.toHaveBeenCalled()
+  expect(document.activeElement).toBe(element.querySelector('h1'))
+  button(header(element), 'Cancel')!.click()
+  await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/library/decks/default'))
+})
+
+it('opens the form when a missing starting deck is replaced by a current one, and back', async () => {
+  const { element, router } = await mountAdd('missing')
+  await vi.waitFor(() => expect(element.textContent).toContain('This deck is unavailable.'))
+  await router.push('/library/add?fromDeck=travel')
+  await showsDeck(element, 'travel')
+  expect(element.textContent).not.toContain('This deck is unavailable.')
+  await router.push('/library/add?fromDeck=missing')
+  await vi.waitFor(() => expect(element.textContent).toContain('This deck is unavailable.'))
+  expect(element.querySelector('form')).toBeNull()
+  expect(button(header(element), 'Cancel')).toBeUndefined()
+})
+
+it('keeps the draft, selection and return deck when asked to stay, and starts afresh when discarded', async () => {
+  const { element, router } = await mountAdd('travel')
+  await showsDeck(element, 'travel')
+  input(element.querySelector('textarea')!, 'draft')
+  await nextTick()
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true)
+  await router.push('/library/add?fromDeck=default')
+  await flush()
+  expect(confirm).toHaveBeenCalledExactlyOnceWith('Discard your unsaved note?')
+  expect(router.currentRoute.value.query.fromDeck).toBe('travel')
+  expect(element.querySelector('textarea')!.value).toBe('draft')
+  expect(deckSelect(element)!.value).toBe('travel')
+  await router.push('/library/add?fromDeck=default')
+  await showsDeck(element, 'default')
+  expect(confirm).toHaveBeenCalledTimes(2)
+  expect(element.querySelector('textarea')!.value).toBe('')
+})
+
+it('blocks a changed starting deck during a save, then returns to the original deck', async () => {
+  const { element, router, storage } = await mountAdd('travel')
+  await showsDeck(element, 'travel')
+  const [target, meaning] = element.querySelectorAll('textarea')
+  input(target!, 'salut')
+  input(meaning!, 'hi')
+  await nextTick()
+  const append = storage.appendEvents.bind(storage)
+  let finish!: () => void
+  const held = new Promise<void>(resolve => { finish = resolve })
+  vi.spyOn(storage, 'appendEvents').mockImplementationOnce(async (...args) => { await held; return append(...args) })
+  const confirm = vi.spyOn(window, 'confirm')
+  button(header(element), 'Save')!.click()
+  await vi.waitFor(() => expect(button(header(element), 'Saving…')).toBeDefined())
+  await router.push('/library/add?fromDeck=default')
+  await flush()
+  expect(confirm).not.toHaveBeenCalled()
+  expect(router.currentRoute.value.query.fromDeck).toBe('travel')
+  expect(target!.isConnected).toBe(true)
+  finish()
+  await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/library/decks/travel'))
+  expect((await storage.readNotes()).filter(item => item.targetText === 'salut').map(item => item.deckId)).toEqual(['travel'])
+})

@@ -44,7 +44,9 @@ On Settings I can
 - Add note and Import notes return to the page I started from. Edit note returns to the starting deck, Library or my current study question.
 - A direct link uses the same parent. Without a starting deck or study question, adding, importing and editing return to Library.
 - Dialogs keep focus inside. While a write is pending I cannot dismiss the dialog. Otherwise Cancel or Escape returns focus to the opener without committing a change.
+- Opening an Add note address for a different starting **deck** opens a fresh form with that **deck** selected. Cancel and Save return to it. The same applies after an address for a missing **deck**.
 - Leaving an unsaved note draft asks “Discard your unsaved note?” or “Discard your unsaved changes?”. Staying preserves my entries.
+- Changing the starting **deck** on Add note asks the same question. Staying also keeps the selected and starting **decks**.
 - During a save, deletion, import, restore or purge, in-app navigation and browser Back are blocked. During removal and on a [storage error](../local-storage/behaviour.md) there are no tabs.
 
 ## Bookmarks
@@ -62,7 +64,7 @@ Existing addresses still open the corresponding destination. Data operations ope
 | Library | `#/library` | `#/notes` |
 | [Decks](../managing-decks/behaviour.md) | `#/library/decks` | – |
 | A deck | `#/library/decks/<deck>` | – |
-| Add note | `#/library/add` | – |
+| Add note | `#/library/add`, or `#/library/add?fromDeck=<deck>` to start from a **deck** | – |
 | Review grammar | `#/library/link-words` | – |
 | Edit note | `#/library/<note>/edit` | `#/notes/<note>/edit` |
 | Settings | `#/data` | `#/data/settings` |
@@ -84,6 +86,9 @@ Predictable parents let me return even after a reload. Keeping old addresses pro
 ## Acceptance examples
 
 - Open a deck, choose Add a note and cancel. The same deck is still open.
+- Open the Add note address for Travel, then the one for Default in the same tab. Default is selected and Cancel opens Default.
+- Open the Add note address for a missing **deck**, then the one for Travel. The form opens with Travel selected.
+- Enter a draft from Travel, then open the Add note address for Default. Choosing to stay keeps the draft, and Cancel still returns to Travel. During a save the address change is blocked.
 - From Library, open Settings and use several dialogs. After closing them, one browser Back returns to Library.
 - From Settings, finish purging and open Study or Import notes. Browser Back returns to Settings without asking me to purge again.
 - From Settings, finish restoring and open Library. Browser Back returns to Settings without reopening the file picker.

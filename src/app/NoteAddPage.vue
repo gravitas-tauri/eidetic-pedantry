@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, onMounted, ref } from 'vue'
-import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
 import { servicesKey } from './providers'
 import { addNote, captureDecks } from '../modules/capture'
 import type { CaptureInput } from '../modules/capture'
@@ -9,11 +9,11 @@ import { DeckConflict, StaleDeckError } from '../core/storage'
 import { DEFAULT_DECK_ID, languageName, type Deck } from '../core/model'
 import { reportError } from '../shared/reportError'
 
+const { origin } = defineProps<{ origin?: string }>()
+
 const services = inject(servicesKey)
 const router = useRouter()
 const decks = ref<readonly Deck[]>([])
-const fromDeck = useRoute().query.fromDeck
-const origin = typeof fromDeck === 'string' && fromDeck ? fromDeck : undefined
 const missingOrigin = ref(false)
 const deckId = ref<string>(origin ?? DEFAULT_DECK_ID)
 const destination = computed(() => origin && decks.value.some(deck => deck.id === origin)
@@ -27,11 +27,14 @@ const error = ref<string | null>(null)
 const saved = ref(false)
 const captureForm = ref<InstanceType<typeof CaptureForm> | null>(null)
 
-onBeforeRouteLeave(() => {
+function canDiscard() {
   if (saved.value) return true
   if (busy.value) return false
   return !captureForm.value?.dirty || window.confirm('Discard your unsaved note?')
-})
+}
+
+onBeforeRouteLeave(canDiscard)
+onBeforeRouteUpdate((to, from) => to.query.fromDeck === from.query.fromDeck || canDiscard())
 
 async function load() {
   loading.value = true
