@@ -41,3 +41,12 @@ Tests simulate Drive's [file listing](https://developers.google.com/workspace/dr
 1. List the app folder and note whether each copy returns its `appProperties` and `version`.
 2. Read an unchanged copy several times. Its `version` should stay the same, or exchanges will repeat reads and can end unconfirmed.
 3. Replace its contents from a second device. The next read must return the new contents and a higher `version`.
+
+## Check writes
+
+Tests simulate Drive's [resumable uploads](https://developers.google.com/workspace/drive/api/guides/manage-uploads#resumable). The concurrency experiment used a different upload type, so confirm these in the browser and on an installed iPhone with a disposable account and synthetic data.
+
+1. Publish a first copy. The browser must be able to read the `Location` header of the first response, or every write is reported as unavailable.
+2. Note whether the final response returns `id`, `name`, `version` and `appProperties`. If any is missing, every exchange that publishes ends unconfirmed, and the next one has to recover it.
+3. Replace the copy, then publish contents larger than 5 MB. Read both back.
+4. Go offline during an upload. The next exchange must recover without losing or repeating work.

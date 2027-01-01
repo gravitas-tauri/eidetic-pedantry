@@ -38,6 +38,8 @@ export type ExchangeResult =
   | { readonly kind: 'mergeProblem'; readonly problem: MergeProblem; readonly copyIds: readonly string[] }
   /** The provider could not be used, gave no complete answer or refused the publication. */
   | { readonly kind: 'unavailable' | 'incomplete' | 'rejected' }
+  /** The provider account has no space for the publication. Additions to this store were kept. */
+  | { readonly kind: 'storageFull' }
   /** Histories kept changing, or a publication may not have taken effect. The next exchange recovers it. */
   | { readonly kind: 'unconfirmed' }
   /** The store is no longer bound to this connection. */
